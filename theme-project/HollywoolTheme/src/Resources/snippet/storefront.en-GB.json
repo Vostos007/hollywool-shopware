@@ -140,7 +140,9 @@
             "view": "View product"
         },
         "homeV4": {
-            "slides": "Slides"
+            "slides": "Slides",
+            "department": "Department",
+            "openDepartment": "Shop the department"
         },
         "rail": {
             "previous": "Previous arrivals",

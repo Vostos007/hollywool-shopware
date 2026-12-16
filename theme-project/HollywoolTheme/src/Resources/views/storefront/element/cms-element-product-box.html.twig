@@ -18,7 +18,8 @@
             {% sw_include '@HollywoolTheme/storefront/component/product/card/hw-v4-card.html.twig' with {
                 product: hwV4Product,
                 size: hwV4Kit ? 'wide' : 'compact',
-                fit: hwV4Kit ? 'cover' : 'contain'
+                fit: hwV4Kit ? 'cover' : 'contain',
+                hwSizesOverride: hwV4Kit and element.slot == 'left' ? '(min-width: 992px) 420px, (min-width: 701px) 92vw, 100vw' : null
             } only %}
         {% endif %}
     {% elseif ' hw-home-arrivals ' in hwBlockClasses and element.data.product %}

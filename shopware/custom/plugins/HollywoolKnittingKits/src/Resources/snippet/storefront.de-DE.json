@@ -110,6 +110,7 @@
     "sizeReadout": "Größe %size% · Umfang %girth% cm · flach gelegt %width% cm breit",
     "sizeHintMeasures": "Zwei Wege zur passenden Größe: Miss deinen eigenen Brustumfang an der stärksten Stelle, oder leg einen Pulli, der dir gut passt, flach hin und miss seine Breite unter den Armen.",
     "sizeMeasures": "Größe: dein Brustumfang und Breite des fertigen Kleidungsstücks",
+    "garment": { "t-shirt": "T-Shirt", "longsleeve": "Langarmshirt" },
     "sizeBodyLine": "Dein Brustumfang %range% cm",
     "sizeWidthLine": "Fertiges Teil flach gelegt %range% cm breit",
     "sizeReadoutMeasures": "Dein Brustumfang %body% cm · fertiges Kleidungsstück flach gelegt %width% cm breit (Umfang %round% cm)",

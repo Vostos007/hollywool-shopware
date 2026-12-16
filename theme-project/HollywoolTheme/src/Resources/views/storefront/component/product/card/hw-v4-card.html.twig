@@ -8,6 +8,8 @@
    shared product box.
 
    size:  wide (kit cards, "Keep exploring") | compact (tinted panels)
+   hwSizesOverride: optional `sizes` of the picture when the card is wider than its size says
+                    (the first kit card spans the phone's width)
    fit:   cover (photo, edge to edge) | contain (product shot in its white well) #}
 {% set hwCustomFields = product.translated.customFields|default(product.customFields|default({})) %}
 {% set hwChip = hwCustomFields.hollywool_card_chip|default('') %}
@@ -23,13 +25,22 @@
     wide: '(min-width: 992px) 420px, (min-width: 701px) 44vw, 50vw',
     compact: '(min-width: 992px) 300px, (min-width: 701px) 33vw, 50vw',
 } %}
+{# A product shot in its well (fit contain) is drawn only as wide as the well is tall: the wells are
+   150-172 px tall on compact cards, 190-265 px on wide ones, 125-128 px on the phone (measured
+   15.12 at 390-1920). Sizing it by the card's width made the browser fetch 800-1320 px files for
+   a ~170 px picture (owner 15.12: sharp AND light). The values keep headroom for a photo up to
+   ~1.4:1 landscape, so nothing turns soft. #}
+{% set hwContainSizes = {
+    wide: '(min-width: 701px) 300px, 170px',
+    compact: '(min-width: 992px) 240px, (min-width: 701px) 220px, 160px',
+} %}
 
 <a class="hw-v4-card hw-v4-card--{{ size }}{% if fit == 'contain' %} hw-v4-card--contain{% endif %}" href="{{ hwUrl }}">
     <div class="hw-v4-card-media">
         {% if hwCover %}
             {% sw_thumbnails 'hw-v4-card-thumbnails' with {
                 media: hwCover,
-                sizes: { default: hwSizes[size]|default('50vw') },
+                sizes: { default: hwSizesOverride|default((fit == 'contain' ? hwContainSizes : hwSizes)[size]|default('50vw')) },
                 attributes: {
                     'class': 'hw-v4-card-image',
                     'alt': hwCover.translated.alt|default(hwName),

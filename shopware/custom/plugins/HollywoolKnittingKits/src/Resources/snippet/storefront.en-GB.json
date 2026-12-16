@@ -110,6 +110,7 @@
     "sizeReadout": "Size %size% · chest %girth% cm · flat width %width% cm",
     "sizeHintMeasures": "Two ways to choose: measure your chest at its fullest, or lay a sweater you like flat and measure its width under the arms.",
     "sizeMeasures": "Size: your chest and the finished garment width",
+    "garment": { "t-shirt": "T-shirt", "longsleeve": "Long sleeve" },
     "sizeBodyLine": "Your chest %range% cm",
     "sizeWidthLine": "Garment laid flat %range% cm wide",
     "sizeReadoutMeasures": "Your chest %body% cm · finished garment laid flat %width% cm wide (round %round% cm)",

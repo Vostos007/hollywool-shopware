@@ -140,7 +140,9 @@
             "view": "Artikel ansehen"
         },
         "homeV4": {
-            "slides": "Folien"
+            "slides": "Folien",
+            "department": "Abteilung",
+            "openDepartment": "Zur Abteilung"
         },
         "rail": {
             "previous": "Vorherige Neuheiten",

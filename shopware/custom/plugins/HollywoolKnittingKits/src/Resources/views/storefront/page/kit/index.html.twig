@@ -165,17 +165,21 @@
                         {% if hwkGallery|length > 0 %}
                             {% set first = hwkGallery|first %}
                             {% set firstPhotoUrl = (first.thumbnails|filter(t => t.width >= 600)|sort((a, b) => a.width <=> b.width)|first).url|default(first|sw_encode_media_url) %}
+                            {# Sharp (owner 15.12): every thumbnail from 400 px in srcset, the browser takes the one its
+                               screen needs (600 on a phone, 1200 on a retina desktop) instead of one 600 px file. #}
+                            {% set firstPhotoSrcset = first.thumbnails|filter(t => t.width >= 400)|sort((a, b) => a.width <=> b.width)|map(t => t.url ~ ' ' ~ t.width ~ 'w')|join(', ') %}
                             <div class="hwk__gallery{% if hwkGallery|length > 1 %} has-thumbs{% endif %}" data-hw-kit-gallery>
                                 {% if hwkGallery|length > 1 %}
                                     <div class="hwk__thumbs">
                                         {% for media in hwkGallery %}
                                             {% set label = media.translated.title ?: media.translated.alt ?: patternName %}
                                             {% set stagePhotoUrl = (media.thumbnails|filter(t => t.width >= 600)|sort((a, b) => a.width <=> b.width)|first).url|default(media|sw_encode_media_url) %}
+                                            {% set stagePhotoSrcset = media.thumbnails|filter(t => t.width >= 400)|sort((a, b) => a.width <=> b.width)|map(t => t.url ~ ' ' ~ t.width ~ 'w')|join(', ') %}
                                             <a class="hwk__thumb-button" href="{{ media|sw_encode_media_url }}" data-hw-kit-pic="{{ loop.index0 }}"
-                                               data-src="{{ media|sw_encode_media_url }}" data-stage-src="{{ stagePhotoUrl }}" data-alt="{{ media.translated.alt ?: shortName }}" data-label="{{ label }}"
+                                               data-src="{{ media|sw_encode_media_url }}" data-stage-src="{{ stagePhotoUrl }}" data-stage-srcset="{{ stagePhotoSrcset }}" data-alt="{{ media.translated.alt ?: shortName }}" data-label="{{ label }}"
                                                aria-label="{{ label }}"
                                                {% if loop.first %}aria-current="true"{% endif %}>
-                                                <img src="{{ loop.first ? firstPhotoUrl : ((media.thumbnails|sort((a, b) => a.width <=> b.width)|first).url|default(media|sw_encode_media_url)) }}" alt="" loading="lazy" decoding="async" width="52" height="52">
+                                                <img src="{{ loop.first ? firstPhotoUrl : ((media.thumbnails|filter(t => t.width >= 140)|sort((a, b) => a.width <=> b.width)|first).url|default(media|sw_encode_media_url)) }}" alt="" loading="lazy" decoding="async" width="52" height="52">
                                             </a>
                                         {% endfor %}
                                     </div>
@@ -188,7 +192,7 @@
                                            so do the thumbnail buttons' data-src: kit-media.js puts it into both the img src and the
                                            link href when the buyer switches photos. The two try-on frames (their "original" layer;
                                            the canvas draws the textile close-up) use the same thumbnail as this image. #}
-                                        <img class="hwk__photo" src="{{ firstPhotoUrl }}" alt="{{ first.translated.alt ?: patternName }}" loading="eager" fetchpriority="high"
+                                        <img class="hwk__photo" src="{{ firstPhotoUrl }}"{% if firstPhotoSrcset %} srcset="{{ firstPhotoSrcset }}" sizes="(min-width: 1200px) 580px, (min-width: 992px) 48vw, 92vw"{% endif %} alt="{{ first.translated.alt ?: patternName }}" loading="eager" fetchpriority="high"
                                              {% if first.metaData.width|default(null) %}width="{{ first.metaData.width }}" height="{{ first.metaData.height }}"{% endif %}>
                                     </a>
                                     {% if hwkGallery|length > 1 %}
@@ -288,12 +292,42 @@
                             <p class="hwk__legend">{{ (hwkCurrentMeasures ? 'hwKit.sizeMeasures' : 'hwKit.size')|trans|sw_sanitize }}</p>
                             <ul class="hwk__sizes">
                                 {% for size in kit.recipes %}
+                                    {# A recipe label like "XS (T-Shirt)" names a garment style in brackets (no digits,
+                                       unlike "(EU 38–40)" or "(42–44)"): one pattern, two garments. Its sizes get a
+                                       heading per style, else the buyer sees two identical XS…XXL rows (owner 15.12). #}
+                                    {% set hwkStyle = size.sizeLabel matches '/\\(([^0-9()]+)\\)\\s*$/' ? size.sizeLabel|split('(')|last|split(')')|first|trim : '' %}
+                                    {% set hwkPrev = loop.first ? null : kit.recipes[loop.index0 - 1] %}
+                                    {% set hwkPrevStyle = hwkPrev and hwkPrev.sizeLabel matches '/\\(([^0-9()]+)\\)\\s*$/' ? hwkPrev.sizeLabel|split('(')|last|split(')')|first|trim : '' %}
+                                    {% if hwkStyle and hwkStyle != hwkPrevStyle %}
+                                        {% set hwkStyleKey = 'hwKit.garment.' ~ hwkStyle|lower|replace({ ' ': '-' }) %}
+                                        {% set hwkStyleText = hwkStyleKey|trans %}
+                                        <li class="hwk__size-group">{{ hwkStyleText == hwkStyleKey ? hwkStyle : hwkStyleText|sw_sanitize }}</li>
+                                    {% endif %}
                                     {% set girth = kit.sizeGirths[size.recipeKey]|default(hwkInfo.sizes[size.sizeLabel].girth|default(null)) %}
                                     {% set measures = kit.sizeMeasures[size.recipeKey]|default(null) %}
+                                    {# Codex #2336: sizes of one pattern differ only by garment, so the accessible name
+                                       says which is which. hwkStyleText above exists only on a group's first row, so
+                                       the label re-derives the garment name for every size. #}
+                                    {% if hwkStyle %}
+                                        {% set hwkAriaStyleKey = 'hwKit.garment.' ~ hwkStyle|lower|replace({ ' ': '-' }) %}
+                                        {% set hwkAriaStyleText = hwkAriaStyleKey|trans %}
+                                        {% set hwkAriaName = size.sizeLabel|split('(')|first|trim %}
+                                        {% if '(EU ' in size.sizeLabel %}{% set hwkAriaName = hwkAriaName ~ ' (' ~ (size.sizeLabel|split('(')|last|split(',')|first|split(')')|first|trim) ~ ')' %}{% endif %}
+                                        {% set hwkAriaName = size.sizeLabel == 'One size' ? hwkOneSize : (measures ? hwkAriaName : (size.sizeLabel ends with ' cm' ? size.sizeLabel[:-3] ~ ' ' ~ hwkCm : size.sizeLabel|replace({ ' cm)': ' ' ~ hwkCm ~ ')' }))) %}
+                                        {# Twig review 16.12 (WCAG 2.5.3 Label in Name): the visible text comes first and whole; the garment name goes last. #}
+                                        {% set hwkAriaLabel = hwkAriaName %}
+                                        {% if measures %}
+                                            {% set hwkAriaLabel = hwkAriaLabel ~ ', ' ~ 'hwKit.sizeBodyLine'|trans({ '%range%': measures.body[0] == measures.body[1] ? measures.body[0] : measures.body[0] ~ '–' ~ measures.body[1] }) ~ ', ' ~ 'hwKit.sizeWidthLine'|trans({ '%range%': measures.width[0] == measures.width[1] ? measures.width[0] : measures.width[0] ~ '–' ~ measures.width[1] }) %}
+                                        {% elseif girth %}
+                                            {# Codex #2336 (round 2): without measures the eye reads the girth line — the accessible name carries it too. #}
+                                            {% set hwkAriaLabel = hwkAriaLabel ~ ', ' ~ 'hwKit.girth'|trans({ '%cm%': girth }) %}
+                                        {% endif %}
+                                        {% set hwkAriaLabel = hwkAriaLabel ~ ', ' ~ (hwkAriaStyleText == hwkAriaStyleKey ? hwkStyle : hwkAriaStyleText) %}
+                                    {% endif %}
                                     <li>
                                         <a class="hwk__size{% if size.recipeKey == kit.recipe.recipeKey %} is-current{% endif %}"
                                            href="{{ path(hwKitViewRoute, { patternKey: kit.patternKey, size: size.recipeKey }) }}"
-                                           {% if size.recipeKey == kit.recipe.recipeKey %}aria-current="true"{% endif %}>{% if measures %}{% set hwkSizeName = size.sizeLabel|split('(')|first|trim %}{% if '(EU ' in size.sizeLabel %}{% set hwkSizeName = hwkSizeName ~ ' (' ~ (size.sizeLabel|split('(')|last|split(',')|first|split(')')|first|trim) ~ ')' %}{% endif %}<strong>{{ size.sizeLabel == 'One size' ? hwkOneSize : hwkSizeName }}</strong><small>{{ 'hwKit.sizeBodyLine'|trans({ '%range%': measures.body[0] == measures.body[1] ? measures.body[0] : measures.body[0] ~ '–' ~ measures.body[1] })|sw_sanitize }}</small><small>{{ 'hwKit.sizeWidthLine'|trans({ '%range%': measures.width[0] == measures.width[1] ? measures.width[0] : measures.width[0] ~ '–' ~ measures.width[1] })|sw_sanitize }}</small>{% else %}<strong>{{ (size.sizeLabel == 'One size' ? hwkOneSize : (size.sizeLabel ends with ' cm' ? size.sizeLabel[:-3] ~ ' ' ~ hwkCm : size.sizeLabel|replace({ ' cm)': ' ' ~ hwkCm ~ ')' }))) }}</strong>{% if girth %}<small>{{ 'hwKit.girth'|trans({ '%cm%': girth })|sw_sanitize }}</small>{% endif %}{% endif %}</a>
+                                           {% if size.recipeKey == kit.recipe.recipeKey %}aria-current="true"{% endif %}{% if hwkStyle %} aria-label="{{ hwkAriaLabel }}"{% endif %}>{% if measures %}{% set hwkSizeName = size.sizeLabel|split('(')|first|trim %}{% if '(EU ' in size.sizeLabel %}{% set hwkSizeName = hwkSizeName ~ ' (' ~ (size.sizeLabel|split('(')|last|split(',')|first|split(')')|first|trim) ~ ')' %}{% endif %}<strong>{{ size.sizeLabel == 'One size' ? hwkOneSize : hwkSizeName }}</strong><small>{{ 'hwKit.sizeBodyLine'|trans({ '%range%': measures.body[0] == measures.body[1] ? measures.body[0] : measures.body[0] ~ '–' ~ measures.body[1] })|sw_sanitize }}</small><small>{{ 'hwKit.sizeWidthLine'|trans({ '%range%': measures.width[0] == measures.width[1] ? measures.width[0] : measures.width[0] ~ '–' ~ measures.width[1] })|sw_sanitize }}</small>{% else %}<strong>{{ (size.sizeLabel == 'One size' ? hwkOneSize : (size.sizeLabel ends with ' cm' ? size.sizeLabel[:-3] ~ ' ' ~ hwkCm : size.sizeLabel|replace({ ' cm)': ' ' ~ hwkCm ~ ')' }))) }}</strong>{% if girth %}<small>{{ 'hwKit.girth'|trans({ '%cm%': girth })|sw_sanitize }}</small>{% endif %}{% endif %}</a>
                                     </li>
                                 {% endfor %}
                             </ul>

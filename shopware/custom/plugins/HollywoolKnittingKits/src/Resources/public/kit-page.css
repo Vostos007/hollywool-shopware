@@ -1096,3 +1096,6 @@ body.is-hw-sheet-open {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
+/* One pattern, two garments (Silk Road: T-shirt / long sleeve): a heading row per style in the size list. */
+.hwk .hwk__sizes .hwk__size-group{grid-column:1/-1;flex-basis:100%;margin:8px 0 0;font-weight:700;font-size:.875rem;color:var(--hwt-text)}
+.hwk .hwk__sizes .hwk__size-group:first-child{margin-top:0}

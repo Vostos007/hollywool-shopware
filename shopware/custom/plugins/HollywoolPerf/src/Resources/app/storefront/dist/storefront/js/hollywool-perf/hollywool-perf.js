@@ -8808,6 +8808,50 @@
           return info.displayIndex - 1;
         }
 
+        // Owner 15.12: the craft department buttons above the hero switch it in place too. Their
+        // slides follow the four theme slides; a craft tab (data-hw-v4-craft) is hidden and its
+        // button in the title block is the visible control, matched by address, else by order.
+        function homeV4CraftLinks(block, tabs) {
+          var links = document.querySelectorAll('.hw-home-v4-title .hw-v4-crafts a[href]');
+          var crafts = Array.prototype.filter.call(tabs, function (tab) {
+            return tab.hasAttribute('data-hw-v4-craft');
+          });
+          var path = function (el) {
+            try { return new URL(el.href, window.location.href).pathname; } catch (e) { return ''; }
+          };
+          var pairs = [];
+          Array.prototype.forEach.call(links, function (link, i) {
+            var tab = null;
+            crafts.forEach(function (candidate) {
+              if (!tab && candidate.hasAttribute('href') && path(candidate) === path(link)) tab = candidate;
+            });
+            tab = tab || crafts[i] || null;
+            if (tab) pairs.push({ link: link, index: parseInt(tab.getAttribute('data-hw-v4-tab'), 10) || 0 });
+          });
+          return pairs;
+        }
+
+        // A tap before the core slider has started must not leave the page: remember it and
+        // switch once the tabs are bound.
+        var homeV4Pending = null;
+        document.addEventListener('click', function (event) {
+          var target = event.target.closest && event.target.closest('.hw-home-v4-slider .hw-v4-tab[data-hw-v4-tab], .hw-home-v4-title .hw-v4-crafts a[href]');
+          if (!target) return;
+          var block = document.querySelector('.hw-home-v4-slider');
+          if (!block || block.getAttribute('data-hw-v4-bound') === '1') return;
+          var index = null;
+          if (target.hasAttribute('data-hw-v4-tab')) {
+            index = parseInt(target.getAttribute('data-hw-v4-tab'), 10) || 0;
+          } else {
+            homeV4CraftLinks(block, block.querySelectorAll('.hw-v4-tab[data-hw-v4-tab]')).forEach(function (pair) {
+              if (pair.link === target) index = pair.index;
+            });
+          }
+          if (index === null) return; // an old page without craft slides: the link leads on
+          event.preventDefault();
+          homeV4Pending = index;
+        }, true);
+
         function bindHomeV4Tabs(block) {
           var sliderRoot = block.querySelector('.base-slider[data-base-slider]');
           var tabs = block.querySelectorAll('.hw-v4-tab[data-hw-v4-tab]');
@@ -8831,6 +8875,13 @@
           Array.prototype.forEach.call(tabs, function (tab) {
             tab.setAttribute('role', 'tab');
           });
+          var crafts = homeV4CraftLinks(block, tabs);
+          var visible = Array.prototype.filter.call(tabs, function (tab) {
+            return !tab.hasAttribute('data-hw-v4-craft');
+          });
+          crafts.forEach(function (pair) {
+            pair.link.setAttribute('aria-controls', tabs[pair.index].getAttribute('aria-controls') || '');
+          });
           var selected = 0;
           var mark = function (index) {
             selected = index;
@@ -8842,6 +8893,10 @@
               } else {
                 tab.removeAttribute('aria-current');
               }
+            });
+            crafts.forEach(function (pair) {
+              if (pair.index === index) pair.link.setAttribute('aria-current', 'true');
+              else pair.link.removeAttribute('aria-current');
             });
             // Links of a hidden slide must not take the keyboard focus. The slider rebuilds its
             // slides on a breakpoint change, so the panels are looked up every time.
@@ -8873,15 +8928,22 @@
           sliderRoot.addEventListener('keydown', function (event) {
             var tab = event.target.closest && event.target.closest('.hw-v4-tab[data-hw-v4-tab]');
             if (!tab) return;
-            var index = parseInt(tab.getAttribute('data-hw-v4-tab'), 10);
-            if (event.key === 'ArrowRight') index = (index + 1) % tabs.length;
-            else if (event.key === 'ArrowLeft') index = (index + tabs.length - 1) % tabs.length;
-            else if (event.key === 'Home') index = 0;
-            else if (event.key === 'End') index = tabs.length - 1;
+            var at = visible.indexOf(tab);
+            if (at < 0) return;
+            if (event.key === 'ArrowRight') at = (at + 1) % visible.length;
+            else if (event.key === 'ArrowLeft') at = (at + visible.length - 1) % visible.length;
+            else if (event.key === 'Home') at = 0;
+            else if (event.key === 'End') at = visible.length - 1;
             else if (event.key !== 'Enter' && event.key !== ' ') return;
             event.preventDefault();
-            go(index);
-            tabs[index].focus();
+            go(parseInt(visible[at].getAttribute('data-hw-v4-tab'), 10) || 0);
+            visible[at].focus();
+          });
+          crafts.forEach(function (pair) {
+            pair.link.addEventListener('click', function (event) {
+              event.preventDefault();
+              go(pair.index);
+            });
           });
           // The core rebuilds the slider on a breakpoint change (rotation) and shifts the start
           // slide by one when loop is off: bind the new instance and return to the selected tab.
@@ -8913,6 +8975,10 @@
           });
           follow();
           block.setAttribute('data-hw-v4-bound', '1');
+          if (homeV4Pending !== null) {
+            go(homeV4Pending);
+            homeV4Pending = null;
+          }
           return true;
         }
 
@@ -8934,6 +9000,224 @@
           document.addEventListener('DOMContentLoaded', initHomeV4Tabs, { once: true });
         } else {
           initHomeV4Tabs();
+        }
+      })();
+
+      // V4 home "Keep exploring" (owner 15.12): the pills switch the grid in place. Each pill has
+      // its own product block (hw-home-v4-explore, in the pills' order); only the current one is
+      // shown. "Show more products" first opens the rest of the current block's cards, then leads
+      // to the current pill's department. A page with a single block keeps plain links.
+      (function () {
+        var SHOWN = 8;
+        function initHomeV4Explore() {
+          var sets = document.querySelectorAll('.hw-home-v4-explore');
+          var pills = document.querySelectorAll('.hw-home-v4-explore-pills .hw-v4-pills a[href]');
+          if (sets.length < 2 || !pills.length) return;
+          var more = document.querySelector('.hw-home-v4-explore-more .hw-v4-more a[href]');
+          var current = 0;
+          var reach = null; // the auto-load step of the watcher, shared with show()
+          var cards = function (set) {
+            var grid = set.querySelector('.hw-v4-grid');
+            return grid ? grid.children.length : 0;
+          };
+          var show = function (index, fromUser) {
+            current = index;
+            Array.prototype.forEach.call(sets, function (set, i) {
+              set.classList.toggle('is-hw-v4-current', i === index);
+              set.classList.remove('is-hw-v4-expanded');
+              set.hidden = i !== index;
+            });
+            Array.prototype.forEach.call(pills, function (pill, i) {
+              pill.classList.toggle('is-active', i === index);
+              pill.setAttribute('aria-pressed', i === index ? 'true' : 'false');
+            });
+            if (more) more.setAttribute('href', pills[index].getAttribute('href'));
+            // Codex #2336: a short new set can leave "more" already on screen; the reader will
+            // not scroll again, so load it the way the watcher would have loaded it. Round 2:
+            // only a user switch does this (the init call must not fetch), and only while the
+            // link is really in the window by both edges.
+            if (reach && fromUser === true) {
+              var r = more.getBoundingClientRect();
+              if (r.bottom > 0 && r.top < window.innerHeight + 600) reach();
+            }
+          };
+          Array.prototype.forEach.call(pills, function (pill, i) {
+            if (i >= sets.length) return;
+            pill.setAttribute('role', 'button');
+            if (!sets[i].id) sets[i].id = 'hw-v4-explore-' + i;
+            pill.setAttribute('aria-controls', sets[i].id);
+            pill.addEventListener('click', function (event) {
+              event.preventDefault();
+              show(i, true);
+            });
+            // Codex #2336: a role=button link answers the spacebar too; Enter already clicks it.
+            pill.addEventListener('keydown', function (event) {
+              if (event.key === ' ' || event.key === 'Spacebar') {
+                event.preventDefault();
+                show(i, true);
+              }
+            });
+          });
+          // Endless list (owner 15.12): when the reader reaches the end of the grid, the next cards
+          // come by themselves. First the cards the page already holds, then the pill's category
+          // through the native listing widget (12 per call, HTML of product boxes turned into V4
+          // cards). After AUTO calls the button stays, so the footer remains reachable; a press
+          // loads further, and when the category is exhausted the button leads to it.
+          var AUTO = 4;
+          var LIMIT = 12;
+          var router = window.router && window.router['frontend.checkout.confirm.page'];
+          var prefix = typeof router === 'string' ? router.replace(/\/checkout\/confirm$/, '') : '';
+          var state = [];
+          var stateOf = function (index) {
+            if (!state[index]) {
+              var match = /(?:^|\s)hw-nav-([0-9a-f]{32})(?:\s|$)/.exec(pills[index] ? pills[index].className : '');
+              state[index] = { nav: match ? match[1] : null, page: 0, auto: 0, done: !match, busy: false, fails: 0 };
+            }
+            return state[index];
+          };
+          var cardFrom = function (box) {
+            var link = box.querySelector('a.product-name[href]');
+            var image = box.querySelector('img.product-image');
+            if (!link) return null;
+            var info = {};
+            try { info = JSON.parse(box.getAttribute('data-product-information') || '{}'); } catch (e) { info = {}; }
+            var card = document.createElement('a');
+            card.className = 'hw-v4-card hw-v4-card--wide hw-v4-card--contain hw-v4-card--loaded';
+            card.href = link.href;
+            var media = document.createElement('div');
+            media.className = 'hw-v4-card-media';
+            if (image) {
+              var img = document.createElement('img');
+              img.className = 'hw-v4-card-image';
+              img.src = image.getAttribute('src');
+              if (image.getAttribute('srcset')) img.setAttribute('srcset', image.getAttribute('srcset'));
+              img.setAttribute('sizes', '(min-width: 992px) 420px, (min-width: 701px) 44vw, 50vw');
+              img.alt = image.getAttribute('alt') || '';
+              img.loading = 'lazy';
+              img.decoding = 'async';
+              if (image.getAttribute('width')) img.setAttribute('width', image.getAttribute('width'));
+              if (image.getAttribute('height')) img.setAttribute('height', image.getAttribute('height'));
+              media.appendChild(img);
+            }
+            var body = document.createElement('div');
+            body.className = 'hw-v4-card-body';
+            if (info.brand) {
+              var brand = document.createElement('p');
+              brand.className = 'hw-v4-brand';
+              brand.textContent = info.brand;
+              body.appendChild(brand);
+            }
+            var title = document.createElement('h3');
+            title.className = 'hw-v4-title';
+            title.textContent = info.name || link.getAttribute('title') || link.textContent.trim();
+            body.appendChild(title);
+            card.appendChild(media);
+            card.appendChild(body);
+            return card;
+          };
+          var load = function (index, byHand) {
+            var set = sets[index];
+            var grid = set.querySelector('.hw-v4-grid');
+            var st = stateOf(index);
+            if (!set.classList.contains('is-hw-v4-expanded') && cards(set) > SHOWN) {
+              set.classList.add('is-hw-v4-expanded');
+              return Promise.resolve(true);
+            }
+            set.classList.add('is-hw-v4-expanded');
+            if (!grid || st.done || st.busy || !window.fetch) return Promise.resolve(false);
+            if (!byHand && st.auto >= AUTO) return Promise.resolve(false);
+            st.busy = true;
+            if (!byHand) st.auto += 1;
+            st.page += 1;
+            grid.setAttribute('aria-busy', 'true');
+            var url = prefix + '/widgets/cms/navigation/' + st.nav + '?no-aggregations=1&limit=' + LIMIT + '&p=' + st.page;
+            // Codex #2336: a 503 or a dropped network is a hiccup, not the end of the category:
+            // hand the page back and let the next reach try it again.
+            var fail = function () {
+              st.page -= 1;
+              if (!byHand) st.auto -= 1;
+              // Codex #2336 (round 2): consecutive failures of the manual load are counted, so
+              // the "more" click can stop swallowing itself when the fetch is dead.
+              if (byHand) st.fails += 1;
+              return false;
+            };
+            return window.fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+              .then(function (response) {
+                if (!response.ok) return fail();
+                return response.text().then(function (text) {
+                  var doc = new DOMParser().parseFromString(text, 'text/html');
+                  var seen = {};
+                  // A card may link another variant of the same product: compare the name as well.
+                  var nameOf = function (card) {
+                    var t = card.querySelector('.hw-v4-title');
+                    return 'name:' + (t ? t.textContent.trim().toLowerCase() : '');
+                  };
+                  Array.prototype.forEach.call(grid.querySelectorAll('a.hw-v4-card[href]'), function (a) {
+                    seen[a.href.split('#')[0]] = true;
+                    seen[nameOf(a)] = true;
+                  });
+                  var boxes = doc.querySelectorAll('.card.product-box');
+                  var added = 0;
+                  Array.prototype.forEach.call(boxes, function (box) {
+                    var card = cardFrom(box);
+                    if (!card || seen[card.href] || seen[nameOf(card)]) return;
+                    seen[card.href] = true;
+                    seen[nameOf(card)] = true;
+                    grid.appendChild(card);
+                    added += 1;
+                  });
+                  if (boxes.length < LIMIT) st.done = true;
+                  st.fails = 0; // Codex #2336 round 3: reset only after the body was read and parsed
+                  return added > 0;
+                });
+              })
+              .catch(function () { return fail(); })
+              .then(function (added) {
+                st.busy = false;
+                grid.removeAttribute('aria-busy');
+                return added;
+              });
+          };
+          if (more) {
+            more.addEventListener('click', function (event) {
+              var set = sets[current];
+              var st = stateOf(current);
+              var hidden = !set.classList.contains('is-hw-v4-expanded') && cards(set) > SHOWN;
+              if (!hidden && st.done) return; // to the department
+              // Codex #2336 (round 2): two manual load failures in a row mean the fetch is dead;
+              // let the click go — the browser follows the href into the category.
+              if (st.fails >= 2) return;
+              // Codex #2336 rounds 6-7: a press while a request is still out is never swallowed —
+              // it goes to the category (a hung request cannot hold the link).
+              if (st.busy) return;
+              event.preventDefault();
+              load(current, true);
+            });
+            if ('IntersectionObserver' in window) {
+              reach = function () {
+                var from = current;
+                load(current, false).then(function (added) {
+                  // The new row may not fill the screen: keep going while the end is still in view.
+                  // Codex #2336 round 5: a late answer after a pill switch does not chain a load
+                  // for the new pill, and "more" must be in the window by both edges.
+                  if (!added || current !== from) return;
+                  var box = more.getBoundingClientRect();
+                  if (box.bottom > 0 && box.top < window.innerHeight + 400) reach();
+                });
+              };
+              var watcher = new IntersectionObserver(function (entries) {
+                if (!entries[0].isIntersecting) return;
+                reach();
+              }, { rootMargin: '0px 0px 600px 0px' });
+              watcher.observe(more);
+            }
+          }
+          show(0);
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', initHomeV4Explore, { once: true });
+        } else {
+          initHomeV4Explore();
         }
       })();
 

@@ -110,6 +110,7 @@
     "sizeReadout": "Taille %size% · tour %girth% cm · largeur à plat %width% cm",
     "sizeHintMeasures": "Deux façons de choisir : mesurez votre propre tour de poitrine à l'endroit le plus fort, ou posez à plat un pull qui vous va bien et mesurez sa largeur sous les bras.",
     "sizeMeasures": "Taille : votre tour de poitrine et largeur du vêtement terminé",
+    "garment": { "t-shirt": "T-shirt", "longsleeve": "Manches longues" },
     "sizeBodyLine": "Votre tour de poitrine %range% cm",
     "sizeWidthLine": "Vêtement à plat : %range% cm de large",
     "sizeReadoutMeasures": "Votre tour de poitrine %body% cm · vêtement terminé posé à plat %width% cm de large (tour %round% cm)",
