@@ -1,0 +1,142 @@
+// Header shell (HW-01): beige band, brown icons with 44 px targets, one search.
+.header-main {
+    background: var(--hwt-surface-shell);
+    color: var(--hwt-text);
+    border-bottom: 0;
+
+    .top-bar {
+        background: transparent;
+    }
+
+    .top-bar-nav-btn,
+    .header-actions-btn,
+    .nav-main-toggle-btn,
+    .header-cart-btn {
+        align-items: center;
+        color: var(--hwt-text-nav);
+        display: inline-flex;
+        justify-content: center;
+        min-height: var(--hwt-touch);
+        min-width: var(--hwt-touch);
+    }
+
+    .header-actions-btn .icon,
+    .header-cart-icon .icon,
+    .nav-main-toggle-btn .icon {
+        color: var(--hwt-text-nav);
+    }
+
+    .header-cart-total {
+        color: var(--hwt-text);
+        font-weight: 600;
+    }
+
+    // The pill border sits on the group and is not clipped: the search suggestions (Perf's
+    // .hollywool-fast-search, appended to this group, and the native ones) open below it.
+    // The children round their own outer corners; Bootstrap's input-group radius rules
+    // (:not() chains, and the panel makes the button no longer :last-child) need !important.
+    .header-search .input-group {
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-pill);
+    }
+
+    .header-search .form-control {
+        background: var(--hwt-surface-page);
+        border: 0;
+        border-radius: var(--hwt-radius-pill) 0 0 var(--hwt-radius-pill) !important;
+        color: var(--hwt-text);
+        min-height: var(--hwt-touch);
+        padding-inline: 20px;
+
+        &:focus-visible {
+            outline-offset: -3px;
+        }
+    }
+
+    .header-search .header-search-btn {
+        background: var(--hwt-accent-fill);
+        border: 0;
+        border-radius: 0 var(--hwt-radius-pill) var(--hwt-radius-pill) 0 !important;
+        color: var(--hwt-on-accent);
+        min-width: 52px;
+
+        .icon {
+            color: var(--hwt-on-accent);
+        }
+
+        &:focus-visible {
+            outline-color: var(--hwt-on-accent);
+            outline-offset: -4px;
+        }
+    }
+
+    // While suggestions are open Storefront swaps the search button for a close button: it is
+    // the right end of the pill then, without its own square border.
+    .header-search .js-search-close-btn {
+        border: 0;
+        border-radius: 0 var(--hwt-radius-pill) var(--hwt-radius-pill) 0 !important;
+        background: var(--hwt-surface-page);
+        color: var(--hwt-text-nav);
+    }
+
+    // Below 768 Perf puts the button inside the field on the left (left: 8px, absolute). The
+    // text starts after the button's right edge: 8 + 52 + 12 px gap. Both ends of the field and
+    // the button are round then.
+    @media (max-width: 767.98px) {
+        .header-search .form-control {
+            border-radius: var(--hwt-radius-pill) !important;
+            padding-inline-start: 72px;
+        }
+
+        // Above the focused field: Bootstrap lifts a focused .form-control to z-index 5.
+        .header-search .header-search-btn {
+            border-radius: var(--hwt-radius-pill) !important;
+            width: 52px;
+            z-index: 6;
+        }
+
+    }
+
+    .header-logo-main-img {
+        height: auto;
+        max-height: 48px;
+        width: auto;
+    }
+}
+
+.hw-usp-strip {
+    background: var(--hwt-surface-shell);
+    border-bottom: 1px solid var(--hwt-line);
+    color: var(--hwt-text);
+}
+
+// Tablet (768-991): logo, account, language and cart total left the search 147 px, the field
+// showed "Enter se" (v3, 768). HW-01: "if needed, the search field takes the next row" — the
+// native search column moves to a full-width second row, with the menu toggle beside it.
+// Order only; the markup and Perf's mobile header (<768) stay as they are. The native columns
+// carry order-sm-1 / order-sm-2, Bootstrap utilities with !important: a plain order lost to
+// them and the header fell into three rows at 768 (review r1, P3), hence !important here.
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .header-main {
+        .header-search-col {
+            flex: 0 0 100%;
+            max-width: 100%;
+            order: 3 !important;
+
+            > .row {
+                align-items: center;
+            }
+        }
+
+        .header-actions-col {
+            margin-left: auto;
+            order: 2 !important;
+        }
+
+        .header-search-col .header-search {
+            margin: 0 0 $hw-space-8;
+            max-width: none;
+            width: 100%;
+        }
+    }
+}

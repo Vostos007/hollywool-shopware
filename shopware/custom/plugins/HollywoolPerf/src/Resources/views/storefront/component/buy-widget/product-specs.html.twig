@@ -1,0 +1,66 @@
+{% set hwProductSpecs = hollywool_product_specs(product) %}
+
+{% if hwProductSpecs|length > 0 %}
+    {% set hwProductSpecsTitle = 'hollywool.productSpecs.title'|trans() %}
+
+    <section class="hw-product-specs" data-hollywool-product-specs aria-label="{{ hwProductSpecsTitle|striptags }}">
+        {% for spec in hwProductSpecs %}
+            {% set hwProductSpecLabelKey = 'hollywool.productSpecs.label.' ~ spec.slot %}
+            {% set hwProductSpecLabel = hwProductSpecLabelKey|trans() %}
+            {% if hwProductSpecLabel == hwProductSpecLabelKey %}
+                {% set hwProductSpecLabel = spec.label %}
+            {% endif %}
+            {% set hwProductSpecValue = spec.values|join(' · ') %}
+            <div class="hw-product-specs__item hw-product-specs__item--{{ spec.slot }}">
+                {% if spec.slot == 'care' %}
+                    <span class="hw-product-specs__label">
+                        {{ hwProductSpecLabel|sw_sanitize }}
+                    </span>
+                    <span class="hw-product-specs__care-list" title="{{ hwProductSpecValue }}">
+                        {% for value in spec.values %}
+                            {% set hwCareRule = spec.tokens[loop.index0] ?? null %}
+                            {% set hwCareLower = value|lower %}
+                            {% set hwCareIconClass = hwCareRule.class ?? 'care' %}
+                            {% set hwCareIconText = hwCareRule.text ?? 'i' %}
+                            {% if not hwCareRule %}
+                                {% if 'dry clean' in hwCareLower %}
+                                    {% set hwCareIconClass = 'dry-clean' %}
+                                    {% set hwCareIconText = 'P' %}
+                                {% elseif 'dry flat' in hwCareLower or 'flat' in hwCareLower %}
+                                    {% set hwCareIconClass = 'dry-flat' %}
+                                    {% set hwCareIconText = '' %}
+                                {% elseif 'tumble' in hwCareLower %}
+                                    {% set hwCareIconClass = 'no-tumble' %}
+                                    {% set hwCareIconText = '' %}
+                                {% elseif 'wash' in hwCareLower %}
+                                    {% set hwCareIconClass = 'wash' %}
+                                    {% set hwCareIconText = '30' %}
+                                {% elseif 'bleach' in hwCareLower %}
+                                    {% set hwCareIconClass = 'no-bleach' %}
+                                    {% set hwCareIconText = '' %}
+                                {% elseif 'do not iron' in hwCareLower %}
+                                    {% set hwCareIconClass = 'no-iron' %}
+                                    {% set hwCareIconText = '' %}
+                                {% elseif 'iron' in hwCareLower %}
+                                    {% set hwCareIconClass = 'iron' %}
+                                    {% set hwCareIconText = '••' %}
+                                {% endif %}
+                            {% endif %}
+                            <span class="hw-product-specs__care-chip hw-product-specs__care-chip--{{ hwCareIconClass }}">
+                                <span class="hw-product-specs__care-icon" aria-hidden="true">{{ hwCareIconText }}</span>
+                                <span class="hw-product-specs__care-text">{{ value }}</span>
+                            </span>
+                        {% endfor %}
+                    </span>
+                {% else %}
+                    <span class="hw-product-specs__label">
+                        {{ hwProductSpecLabel|sw_sanitize }}
+                    </span>
+                    <span class="hw-product-specs__value">
+                        {{ hwProductSpecValue }}
+                    </span>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </section>
+{% endif %}

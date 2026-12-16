@@ -1,0 +1,15 @@
+{% sw_extends '@Storefront/storefront/page/checkout/summary/summary-shipping.html.twig' %}
+
+{% block page_checkout_summary_shipping_label %}
+    {# The cart and guest checkout show the destination used for the current estimate. #}
+    {% if app.request.attributes.get('_route') in ['frontend.checkout.cart.page', 'frontend.checkout.register.page'] %}
+        <dt class="col-7 checkout-aside-summary-label">
+            {{ 'checkout.summaryShipping'|trans|sw_sanitize }}
+            {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-cart-shipping-country.html.twig' with {
+                delivery: delivery
+            } only %}
+        </dt>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,37 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-product-box.html.twig' %}
+
+{# V109 shelf (home "Идеи для подарка"): a product-box inside a CMS block that carries
+   the class hw-product-shelf renders the shelf card. Gift cards omit product prose.
+   V109 arrivals (home "Just in"): a product-box inside `hw-home-arrivals` renders the
+   dedicated homepage-only arrival card without touching shared product-box templates.
+   V4 home: a product-box inside `hw-home-v4-panel` renders the compact card of a tinted panel,
+   inside `hw-home-v4-kits` the wide kit card (hw-v4-card.html.twig). A kit card shows only a
+   published kit whose yarn can be bought: HollywoolKnittingKits adds the extension hwKitCard
+   with `buyable` (owner 12.12); without it nothing is rendered. #}
+{% block element_product_box_inner %}
+    {% set hwBlockClasses = ' ' ~ (block.cssClass|default('')) ~ ' ' %}
+    {% if ' hw-home-v4-panel ' in hwBlockClasses or ' hw-home-v4-kits ' in hwBlockClasses %}
+        {% set hwV4Kit = ' hw-home-v4-kits ' in hwBlockClasses %}
+        {% set hwV4Product = element.data.product|default(null) %}
+        {% set hwV4KitCard = hwV4Product ? hwV4Product.extensions.hwKitCard|default(null) : null %}
+        {% if hwV4Product and (not hwV4Kit or hwV4KitCard.buyable|default(false)) %}
+            {% sw_include '@HollywoolTheme/storefront/component/product/card/hw-v4-card.html.twig' with {
+                product: hwV4Product,
+                size: hwV4Kit ? 'wide' : 'compact',
+                fit: hwV4Kit ? 'cover' : 'contain'
+            } only %}
+        {% endif %}
+    {% elseif ' hw-home-arrivals ' in hwBlockClasses and element.data.product %}
+        {% sw_include '@HollywoolTheme/storefront/component/product/card/hw-home-arrival-card.html.twig' with {
+            'product': element.data.product
+        } only %}
+    {% else %}
+        {% sw_include '@Storefront/storefront/component/product/card/box.html.twig' with {
+            'product': element.data.product,
+            'layout': element.translated.config.boxLayout.value,
+            'displayMode': element.translated.config.displayMode.value,
+            'hwShelf': ' hw-product-shelf ' in hwBlockClasses,
+            'hwGiftShelf': ' hw-home-gift ' in hwBlockClasses
+        } %}
+    {% endif %}
+{% endblock %}

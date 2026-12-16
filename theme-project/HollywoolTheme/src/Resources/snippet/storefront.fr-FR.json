@@ -1,0 +1,190 @@
+{
+    "hollywoolTheme": {
+        "footer": {
+            "copyright": "Créé avec Shopware"
+        },
+        "colorScheme": {
+            "label": "Thème",
+            "system": "Système",
+            "light": "Clair",
+            "dark": "Sombre"
+        },
+        "account": {
+            "tabs": {
+                "orders": "Commandes",
+                "files": "Fichiers PDF",
+                "bonuses": "Points bonus"
+            },
+            "orders": {
+                "intro": "Statut, prochaine étape et documents de chaque commande au même endroit.",
+                "empty": "Vous n’avez pas encore de commande. Votre première commande apparaîtra ici.",
+                "emptyAction": "Commencer vos achats",
+                "actionsLabel": "Actions de la commande",
+                "openPdf": "Ouvrir le PDF",
+                "openPdfs": "Ouvrir vos fichiers PDF (%count%)",
+                "returnAfterDelivery": "Le retour et l’échange sont possibles après la livraison. Vous pouvez vous rétracter dès avant la livraison ; le délai est de 14 jours à compter de la réception des biens.",
+                "parcelsLabel": "Colis de cette commande",
+                "parcel": "Colis %n% sur %total%",
+                "trackShort": "Suivre",
+                "track": "Suivre le colis",
+                "trackNth": "Ouvrir le suivi %n% sur %total%",
+                "positions": "%count% articles"
+            },
+            "files": {
+                "title": "Fichiers PDF",
+                "intro": "Tous les patrons et fichiers achetés restent ici, séparés de l’historique de paiement.",
+                "empty": "Pas encore de fichier PDF. Les patrons achetés apparaissent ici dès que le paiement est confirmé.",
+                "emptyAction": "Trouver un patron",
+                "emptyOnPage": "Cette page de vos commandes ne contient aucun fichier PDF. D'autres pages peuvent en contenir.",
+                "otherPage": "Ouvrir une autre page",
+                "fromOrder": "Commande %number%, %date%",
+                "download": "Télécharger le PDF",
+                "downloadFor": "Télécharger le PDF de %name%",
+                "awaitingPayment": "Le fichier est disponible dès que le paiement est confirmé."
+            },
+            "guest": {
+                "title": "Commandé sans compte ?",
+                "text": "Ouvrez le lien de votre e-mail de commande ou utilisez l’une de ces voies.",
+                "track": "Suivre un colis",
+                "returns": "Retour ou échange avec numéro de commande et e-mail",
+                "withdraw": "Se rétracter du contrat"
+            },
+            "recovery": {
+                "title": "Plus d’accès à cet e-mail ?",
+                "text": "Écrivez-nous. Nous vérifions la commande avec vous avant d’afficher ou de modifier quoi que ce soit.",
+                "link": "Contacter le support"
+            }
+        },
+        "returns": {
+            "stepsLabel": "Étapes du retour",
+            "step": {
+                "find": "Commande",
+                "choose": "Articles",
+                "check": "Vérification",
+                "done": "Statut"
+            },
+            "switchToReturn": "Plutôt retourner ou échanger un article",
+            "switchToWithdrawal": "Plutôt se rétracter du contrat",
+            "aside": {
+                "title": "Votre boutique",
+                "text": "La commande et son suivi restent dans la boutique d’achat.",
+                "conditions": "Conditions de retour"
+            },
+            "eyebrow": "Aide pour une commande",
+            "headTitle": "Retour et échange",
+            "headLead": "En autonomie, en quelques étapes.",
+            "crumbHome": "Accueil",
+            "crumbHelp": "Aide",
+            "stage": {
+                "choose": "Choisir les articles"
+            }
+        },
+        "restock": {
+            "dialogTitle": "M’avertir du retour en stock",
+            "dialogLead": "Nous enverrons un seul e-mail quand cet article exact sera de retour. Sans compte et sans newsletter.",
+            "close": "Fermer",
+            "analogsTitle": "En stock maintenant, similaires",
+            "analogsLead": "Ces laines diffèrent légèrement par la fibre, le métrage ou l’échantillon. Vérifiez ce que demande votre modèle."
+        },
+        "pdp": {
+            "addons": {
+                "label": "Peut être utile",
+                "choose": "Choisir des accessoires",
+                "prev": "Précédents",
+                "next": "Suivants",
+                "fitsNeedle": "Diamètre adapté : %mm% mm dans la plage du fabricant (%range% mm).",
+                "chooseLength": "Choisir la longueur",
+                "chooseVariant": "Choisir la variante",
+                "view": "Voir le produit",
+                "dialogTitle": "Accessoires",
+                "close": "Fermer",
+                "none": "Rien de sélectionné",
+                "some": "Sélection : %count%",
+                "addSelected": "Ajouter la sélection"
+            },
+            "analogs": {
+                "note": "Similaire, pas identique : comparez l’échantillon et le métrage avant d’échanger, et tricotez d’abord un échantillon.",
+                "gauge": "%gauge% m. pour 10 cm",
+                "yardage": "%meters% m pour %grams% g",
+                "yardageOnly": "%meters% m"
+            },
+            "perSkein": "par pelote",
+            "skeinCaptionPrefix": "Pelote",
+            "crossAnalogs": {
+                "empty": "Cette sélection ne contient aucun fil dont la composition, le métrage et l'échantillon correspondent de façon confirmée.",
+                "open": "Ouvrir la rubrique « %section% »"
+            }
+        },
+        "redesign": {
+            "header": {
+                "allSections": "Tous les rayons",
+                "allYarn": "Tous les fils",
+                "allBrands": "Toutes les marques",
+                "byWeight": "Par épaisseur",
+                "byFibre": "Par composition",
+                "byBrand": "Par marque",
+                "catalog": "Catalogue",
+                "menuButton": "Menu du catalogue"
+            },
+            "footer": {
+                "shippingNote": "Expédié d’Allemagne",
+                "tagline": "Boutique de fournitures pour travaux manuels",
+                "linksLabel": "Informations sur la boutique",
+                "preferencesLabel": "Réglages de la boutique",
+                "languageLabel": "Langue : %language%",
+                "marketLabel": "Boutique et devise : %market%",
+                "marketName": "EU"
+            }
+        },
+        "shelf": {
+            "view": "Voir le produit"
+        },
+        "homeV4": {
+            "slides": "Diapositives"
+        },
+        "rail": {
+            "previous": "Arrivages précédents",
+            "next": "Arrivages suivants"
+        },
+        "arrivals": {
+            "new": "Nouveauté",
+            "shade": "Nouvelle teinte",
+            "restock": "De retour en stock"
+        },
+        "breadcrumb": {
+            "home": "Accueil"
+        },
+        "catalog": {
+            "draftApply": "Appliquer les filtres",
+            "draftApplyCount": "Afficher %count% produits",
+            "draftApplyOne": "Afficher %count% produit",
+            "draftApplyFew": "Afficher %count% produits",
+            "draftReset": "Réinitialiser",
+            "draftCancel": "Annuler",
+            "draftEmpty": "Aucun produit correspondant. Essayez de retirer un filtre.",
+            "draftLoading": "Recherche des produits correspondants…",
+            "draftError": "Impossible de charger le nombre de produits.",
+            "filters": "Filtres",
+            "facetSearch": "Chercher une option",
+            "facetSearchLabel": "Chercher une option dans %facet%",
+            "facetEmpty": "Aucune option correspondante",
+            "facetAll": "Afficher toutes les options",
+            "facetLess": "Afficher moins d’options",
+            "compact": "Compact",
+            "grid": "Cartes"
+        },
+        "giftGuide": {
+            "intro": "Choisissez un cadeau selon votre budget, même si vous ne connaissez pas ses outils.",
+            "budgetTitle": "Budget cadeau",
+            "upTo": "Jusqu’à %price%",
+            "over": "Plus de %price%",
+            "selected": "Sélection",
+            "clear": "Effacer le budget",
+            "note": "Prix des produits hors livraison.",
+            "noteFiltered": "Seuls les articles dans le budget choisi sont affichés, hors livraison."
+        }
+    },
+    "detail": {
+        "addProduct": "Ajouter au panier"
+    }
+}

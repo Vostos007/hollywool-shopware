@@ -1,0 +1,15 @@
+{% sw_extends '@Storefront/storefront/layout/header/actions/cart-widget.html.twig' %}
+
+{# The weight (kg) of the goods in the cart, next to the sum the header shows. The card's
+   shipping forecast (HollywoolPerf main.js, V109 review round 2) adds it to the weight being
+   added, so the weight band matches the sum it already reads here. The same weight the shop's
+   delivery price uses: positions without free delivery (DeliveryCalculator, by weight). This
+   widget is filled from /widgets/checkout/info after the page and after every add, so the value
+   is never the cached product page's. No delivery yet (empty cart): 0.
+   Unrounded (review round 3, finding 5): rounding before the band is chosen moves a cart at a
+   band edge into the wrong band; json_encode prints the shortest exact form of the float. #}
+{% block layout_header_actions_cart_widget %}
+    {{ parent() }}
+    {% set hwCartDelivery = page.cart.deliveries.first|default(null) %}
+    <span class="hw-cart-weight" hidden data-hw-cart-weight="{{ hwCartDelivery ? hwCartDelivery.positions.withoutDeliveryFree.weight|json_encode : 0 }}"></span>
+{% endblock %}

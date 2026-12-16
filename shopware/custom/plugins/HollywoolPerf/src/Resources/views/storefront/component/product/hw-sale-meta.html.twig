@@ -1,0 +1,26 @@
+{# D33 (owner 2026-10-06, unified sale-badge-1008): ONE sale-meta fact shared by
+   the listing card (price-unit.html.twig) and the PDP (buy-widget-price.html.twig).
+   Badge, money saved and the was-price wording render from the same offer in the
+   same markup, so a new promo (catalog_percent) displays identically on both
+   surfaces without new per-surface edits. Include with named variables only:
+     hwSalePercent   raw list percentage; badge shown when rounded > 0
+     hwSaleSave      was − now money; „Save €X“ shown when > 0
+     hwSaleWasPrice  was-price money; „previously €Y“ line shown when set (card)
+     hwSaleBreak     was-price on its own line, with the card old-price class
+     hwSaleBadge     set false on listing cards: the card keeps its single
+                     photo badge (DESIGN.md one-badge contract), the money
+                     saved and the was-price still render here #}
+{% set hwSaleMetaPercent = hwSalePercent|default(0)|round(0, 'common') %}
+<span class="hw-product-card-sale-meta">
+    {% if (hwSaleBadge is defined ? hwSaleBadge : true) and hwSaleMetaPercent > 0 %}
+        <span class="hw-product-card-sale-badge">{{ 'hollywool.productCard.discountBadge'|trans({'%percent%': hwSaleMetaPercent })|sw_sanitize }}</span>
+    {% endif %}
+    {% if hwSaleSave|default(0) > 0 %}
+        <span class="hw-product-card-sale-save">{{ 'hollywool.productCard.saleSave'|trans({'%amount%': hwSaleSave|currency })|sw_sanitize }}</span>
+    {% endif %}
+</span>
+{% if hwSaleWasPrice is defined and hwSaleWasPrice is not null %}
+    <span class="product-price with-regulation-price{% if hwSaleBreak|default(false) %} hw-product-card-old-price{% endif %}">
+        {% if hwSaleBreak|default(false) %}<br aria-hidden="true">{% endif %}<span class="regulation-price">{{ 'general.listPricePreviously'|trans({'%price%': hwSaleWasPrice|currency })|sw_sanitize }}</span>
+    </span>
+{% endif %}

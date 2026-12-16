@@ -1,0 +1,18 @@
+{% sw_extends '@Storefront/storefront/layout/header/top-bar.html.twig' %}
+
+{% block layout_header_top_bar %}
+    {# Hollywool: language switcher moved to main header actions (see header.html.twig override).
+       Top-bar keeps only currency-switcher path for the future case when >1 currency is active. #}
+    {% if header.currencies.count > 1 %}
+        <div class="top-bar hollywool-topbar hollywool-topbar--actions-only d-none d-lg-block">
+            <div class="container">
+                <div class="hollywool-topbar__inner">
+                    <nav class="top-bar-nav hollywool-topbar__actions"
+                         aria-label="{{ 'header.topBarAriaLabel'|trans|striptags }}">
+                        {% sw_include '@Storefront/storefront/layout/header/actions/currency-widget.html.twig' %}
+                    </nav>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

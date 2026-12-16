@@ -1,0 +1,31 @@
+// Sections under the buy box and around the carousels: the add-ons block and the
+// disclosure sections of HollywoolPerf (description, properties, safety, delivery, reviews).
+$hw-w4-pdp: "html body.is-ctl-product";
+
+#{$hw-w4-pdp} .hw-addons {
+    margin-top: $hw-space-48;
+
+    .nav-tabs {
+        border-bottom: 1px solid var(--hwt-line);
+    }
+
+    .product-detail-tab-navigation-link {
+        min-height: $hw-touch-target-min;
+        color: var(--hwt-text-nav);
+        font-weight: 700;
+
+        &.active {
+            color: var(--hwt-text);
+            border-bottom: 2px solid var(--hwt-line-strong);
+        }
+    }
+}
+
+#{$hw-w4-pdp} .hw-product-detail-section {
+    border-color: var(--hwt-line);
+}
+
+#{$hw-w4-pdp} .hw-product-detail-section__summary {
+    min-height: $hw-touch-target-min;
+    color: var(--hwt-text);
+}

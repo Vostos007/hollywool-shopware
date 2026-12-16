@@ -1,0 +1,96 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{% block base_head %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('bundles/hollywoolknittingkits/kit-page.css') }}">
+{% endblock %}
+
+{% block base_content %}
+    {% block hw_kit_list_page %}
+        <div class="hwkl" data-hw-kit-list>
+            <header class="hwkl__head">
+                <nav class="hwkl__crumbs" aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="{{ path('frontend.home.page') }}">{{ 'hwKit.crumb.home'|trans|sw_sanitize }}</a></li>
+                        <li class="breadcrumb-item">{{ 'hwKit.crumb.catalog'|trans|sw_sanitize }}</li>
+                        {% if kitType|default(null) %}
+                            <li class="breadcrumb-item"><a href="{{ path('frontend.hollywool.kit.index') }}">{{ 'hwKit.crumb.kits'|trans|sw_sanitize }}</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">{{ ('hwKit.type.' ~ kitType)|trans|sw_sanitize }}</li>
+                        {% else %}
+                            <li class="breadcrumb-item active" aria-current="page">{{ 'hwKit.crumb.kits'|trans|sw_sanitize }}</li>
+                        {% endif %}
+                    </ol>
+                </nav>
+                <h1 class="hwkl__title">
+                    {% if kitType|default(null) %}
+                        {{ 'hwKit.list.title'|trans|sw_sanitize }}: {{ ('hwKit.type.' ~ kitType)|trans|sw_sanitize }}
+                    {% else %}
+                        {{ 'hwKit.list.title'|trans|sw_sanitize }}
+                    {% endif %}
+                </h1>
+                <p class="hwkl__lead">{{ 'hwKit.list.lead'|trans|sw_sanitize }}</p>
+                {% if kitTypeCounts|default([]) is not empty %}
+                    <nav class="hwkl__types" aria-label="{{ 'hwKit.list.typesLabel'|trans|striptags }}">
+                        <a class="hwkl__type{% if not kitType|default(null) %} is-active{% endif %}" href="{{ path('frontend.hollywool.kit.index') }}"{% if not kitType|default(null) %} aria-current="page"{% endif %}>
+                            {{ 'hwKit.list.allTypes'|trans|sw_sanitize }} <span class="hwkl__type-count">{{ kitTotal }}</span>
+                        </a>
+                        {% for slug, count in kitTypeCounts %}
+                            <a class="hwkl__type{% if kitType == slug %} is-active{% endif %}" href="{{ path('frontend.hollywool.kit.index', { type: slug }) }}"{% if kitType == slug %} aria-current="page"{% endif %}>
+                                {{ ('hwKit.type.' ~ slug)|trans|sw_sanitize }} <span class="hwkl__type-count">{{ count }}</span>
+                            </a>
+                        {% endfor %}
+                    </nav>
+                {% endif %}
+            </header>
+
+            {% if kits is not empty %}
+                <ul class="hwkl__grid">
+                    {% for item in kits %}
+                        {% set coverMedia = item.pattern.cover.media|default(null) %}
+                        <li class="hwkl__item">
+                            <a class="hwkl__card" href="{{ path('frontend.hollywool.kit.page', item.sizeKey ? { patternKey: item.patternKey, size: item.sizeKey } : { patternKey: item.patternKey }) }}">
+                                <div class="hwkl__media">
+                                    {% if coverMedia and coverMedia.url %}
+                                        {# The card is a square: 2 columns on a phone, 3 from 768 px, 4 from 1024 px, at most 290 px (theme frame; gaps 16/20/24 px; measured live 12.12: 164 px at 390, 216 at 1024, 280 at 1280, 290 at 1440).
+                                           object-fit: cover fills it by height for a landscape cover, so the needed width grows by width/height.
+                                           The browser picks the thumbnail by this width and DPR; the full photo stays on the kit page. #}
+                                        {% set coverMeta = coverMedia.metaData|default({}) %}
+                                        {% set coverRatio = (coverMeta.width|default(0) > coverMeta.height|default(0) and coverMeta.height|default(0) > 0) ? (coverMeta.width / coverMeta.height)|round(2) : 1 %}
+                                        {% set coverSizes = '(min-width: 1320px) ' ~ (290 * coverRatio)|round ~ 'px, '
+                                            ~ '(min-width: 1024px) calc((100vw - 160px) / 4 * ' ~ coverRatio ~ '), '
+                                            ~ '(min-width: 768px) calc((100vw - 86px) / 3 * ' ~ coverRatio ~ '), '
+                                            ~ 'calc((100vw - 62px) / 2 * ' ~ coverRatio ~ ')' %}
+                                        {% sw_thumbnails 'hwkl-cover-thumbnails' with {
+                                            media: coverMedia,
+                                            sizes: { default: coverSizes },
+                                            attributes: {
+                                                class: 'hwkl__img',
+                                                alt: item.name,
+                                                loading: 'lazy',
+                                                decoding: 'async'
+                                            }
+                                        } %}
+                                    {% else %}
+                                        <div class="hwkl__placeholder" aria-hidden="true"></div>
+                                    {% endif %}
+                                </div>
+                                <div class="hwkl__body">
+                                    <h2 class="hwkl__name">{{ item.name }}</h2>
+                                    <p class="hwkl__meta">
+                                        {{ 'hwKit.list.sizes'|trans({ '%count%': item.sizeCount })|sw_sanitize }}
+                                        {% if item.colourCount > 0 %}
+                                            <span aria-hidden="true">·</span>
+                                            {{ 'hwKit.list.colours'|trans({ '%count%': item.colourCount })|sw_sanitize }}
+                                        {% endif %}
+                                    </p>
+                                </div>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="hwkl__empty">{{ 'hwKit.list.empty'|trans|sw_sanitize }}</p>
+            {% endif %}
+        </div>
+    {% endblock %}
+{% endblock %}

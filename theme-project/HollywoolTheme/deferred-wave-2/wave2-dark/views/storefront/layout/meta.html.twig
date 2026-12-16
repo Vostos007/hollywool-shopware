@@ -1,0 +1,10 @@
+{% sw_extends '@Storefront/storefront/layout/meta.html.twig' %}
+
+{# Wave 2 (Q5): light/dark theme. The choice lives only in the browser (localStorage
+   "hw-color-scheme": system | light | dark), never on the server: pages are cached for
+   everybody. Runs before the stylesheet so the first paint already has the right theme.
+   Default without a saved choice is light. Guard: test wave2 shell. #}
+{% block layout_head_stylesheet %}
+    <script>(function(){var d=document.documentElement,p="light";try{p=localStorage.getItem("hw-color-scheme")||"light"}catch(e){}if(p!=="system"&&p!=="dark")p="light";var m=p==="dark"||(p==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";d.setAttribute("data-hw-color-pref",p);d.setAttribute("data-hw-color-scheme",m);d.setAttribute("data-bs-theme",m)})();</script>
+    {{ parent() }}
+{% endblock %}

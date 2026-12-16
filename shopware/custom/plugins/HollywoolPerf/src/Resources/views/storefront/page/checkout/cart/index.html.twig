@@ -1,0 +1,84 @@
+{% sw_extends '@Storefront/storefront/page/checkout/cart/index.html.twig' %}
+
+{# V109 cart (mockup #cart). Everything below is view only: country and carrier post to the native
+   frontend.checkout.configure route through the native precalc form, promotion and points keep
+   their own forms, prices and the order total stay the native summary. #}
+{# On unless switched off on purpose (owner 06.12/07.12: V109 ships on, the flag is an emergency
+   switch); a key never stored reads as on. #}
+{% set hwScaleOn = config('HollywoolPerf.config.cartShippingScaleEnabled') is same as(false) ? false : true %}
+
+{# Cart page (desktop aside): the shipping-step hint sits between the totals
+   summary and the aside actions, so "add N EUR" reads right under what the
+   cart charges today. The offcanvas cart embeds the same partial with its own
+   modifier in offcanvas-cart.html.twig. With the V109 scale on, the scale in the
+   delivery block says the same thing from the same matrix, so the line steps aside
+   when the scale renders. #}
+{% block page_checkout_aside_actions %}
+    {% set hwLadder = hwScaleOn ? hollywool_shipping_ladder(context, page.cart) : [] %}
+    {% if not hwLadder %}
+        {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-shipping-step-hint.html.twig' with {
+            surface: 'cart'
+        } %}
+    {% endif %}
+
+    {% if hwScaleOn %}
+        {# Promotion and points moved into the "points and promo" disclosure above the totals. #}
+        {{ block('page_checkout_cart_action_proceed') }}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{# V109: crumbs and purchase steps above the grid, "continue shopping" under the title. #}
+{% block page_checkout_container %}
+    {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-purchase-header.html.twig' with { step: 1 } %}
+    {{ parent() }}
+{% endblock %}
+
+{# Not page_checkout_cart_header: HollywoolLoyalty owns that block. #}
+{% block page_checkout_cart_product_table %}
+    <a class="btn btn-outline-primary hw-cart-continue" href="{{ path('frontend.home.page') }}">{{ 'hwFlow.continue'|trans|sw_sanitize }}</a>
+    {{ parent() }}
+{% endblock %}
+
+{# Mockup section.panel opens with its own title; the column labels stay for screen readers.
+   A cart of files only (every product line is-download) is not "to be delivered" (owner 07.12,
+   review round 3, finding 4). #}
+{% block page_checkout_cart_table_header %}
+    {# One pass, counters only: the line item collection iterates as a generator. #}
+    {% set hwProductLines = 0 %}
+    {% set hwPostedLines = 0 %}
+    {% for hwItem in page.cart.lineItems %}
+        {% if hwItem.type == 'product' %}
+            {% set hwProductLines = hwProductLines + 1 %}
+            {% if 'is-download' not in (hwItem.states ?? []) %}{% set hwPostedLines = hwPostedLines + 1 %}{% endif %}
+        {% endif %}
+    {% endfor %}
+    {% set hwFilesOnly = hwProductLines > 0 and hwPostedLines == 0 %}
+    <li class="hw-cart-panel-title"><h2>{{ (hwFilesOnly ? 'hwFlow.itemsTitleFiles' : 'hwFlow.itemsTitle')|trans|sw_sanitize }}</h2></li>
+    {{ parent() }}
+{% endblock %}
+
+{# The mockup has no "add by product number" row; the delivery form moves into the order aside. #}
+{% block page_checkout_cart_add_product_and_shipping %}
+    {% if hwScaleOn %}
+        {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-cart-cross-sell.html.twig' %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block page_checkout_summary_header %}
+    {% if hwScaleOn %}
+        <h2 class="checkout-aside-summary-header">{{ 'hwFlow.orderTitle'|trans|sw_sanitize }}</h2>
+        {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-cart-delivery.html.twig' %}
+        <details class="hw-points-promo" id="hw-points-promo">
+            <summary>{{ 'hwFlow.pointsPromo'|trans|sw_sanitize }}</summary>
+            <div class="hw-points-promo__body checkout-aside-action">
+                {{ block('page_checkout_cart_add_promotion') }}
+            </div>
+        </details>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

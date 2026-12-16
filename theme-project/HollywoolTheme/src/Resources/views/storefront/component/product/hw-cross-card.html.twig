@@ -1,0 +1,25 @@
+{# V109 cross-selling card of the yarn card (add-ons and analogues): photo, name, one line, link.
+   «choice» is the add-on's hwAddonChoices row when there is one: a needle narrowed to the yarn's
+   range says so, and its link offers the length; otherwise the product's own description. #}
+{% set hwUrl = seoUrl('frontend.detail.page', { productId: product.id }) %}
+{% set hwName = product.translated.name %}
+<li class="hw-addon-card">
+    <a class="hw-addon-card__photo" href="{{ hwUrl }}" tabindex="-1" aria-hidden="true">
+        {% if product.cover and product.cover.media %}
+            {% sw_thumbnails 'hw-addon-card-thumbnails' with {
+                media: product.cover.media,
+                sizes: { xs: '90vw', md: '45vw', default: '600px' },
+                attributes: { class: 'hw-addon-card__img', alt: '', loading: 'lazy', decoding: 'async' }
+            } %}
+        {% endif %}
+    </a>
+    <h3 class="hw-addon-card__title"><a href="{{ hwUrl }}">{{ hwName }}</a></h3>
+    {% if choice and choice.matchedNeedle %}
+        {% set hwMin = choice.range[0]|number_format(1, ',', '')|replace({ ',0': '' }) %}
+        {% set hwMax = choice.range[1]|number_format(1, ',', '')|replace({ ',0': '' }) %}
+        <p class="hw-addon-card__text">{{ 'hollywoolTheme.pdp.addons.fitsNeedle'|trans({ '%mm%': hwMin, '%range%': hwMin == hwMax ? hwMin : hwMin ~ '–' ~ hwMax })|sw_sanitize }}</p>
+    {% elseif product.translated.description %}
+        <p class="hw-addon-card__text">{% set hwText = product.translated.description|striptags|trim %}{{ hwText|length > 140 ? hwText|slice(0, 139) ~ '…' : hwText }}</p>
+    {% endif %}
+    <a class="hw-addon-card__link" href="{{ hwUrl }}">{{ (choice and choice.matchedNeedle ? 'hollywoolTheme.pdp.addons.chooseLength' : (product.childCount > 0 ? 'hollywoolTheme.pdp.addons.chooseVariant' : 'hollywoolTheme.pdp.addons.view'))|trans|sw_sanitize }}</a>
+</li>

@@ -1,0 +1,26 @@
+{# V109 crumbs (lane pdpcat): home, the category path, and on a product its name, as plain
+   links separated by slashes. Used by the product and category pages only; the native
+   breadcrumb stays for every other page. Expects: hwCrumbs (list of {name, url, folder}),
+   hwCrumbLast (current page name or empty). #}
+<div class="cms-breadcrumb container">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link" href="{{ path('frontend.home.page') }}">{{ 'hollywoolTheme.breadcrumb.home'|trans|striptags }}</a>
+            </li>
+            {% for crumb in hwCrumbs %}
+                {% set isCurrent = loop.last and not hwCrumbLast %}
+                <li class="breadcrumb-item"{% if isCurrent %} aria-current="page"{% endif %}>
+                    {% if crumb.folder or not crumb.url %}
+                        <span>{{ crumb.name }}</span>
+                    {% else %}
+                        <a class="breadcrumb-link{% if isCurrent %} is-active{% endif %}" href="{{ crumb.url }}" title="{{ crumb.name }}">{{ crumb.name }}</a>
+                    {% endif %}
+                </li>
+            {% endfor %}
+            {% if hwCrumbLast %}
+                <li class="breadcrumb-item" aria-current="page"><span>{{ hwCrumbLast }}</span></li>
+            {% endif %}
+        </ol>
+    </nav>
+</div>

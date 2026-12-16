@@ -1,0 +1,22 @@
+{% sw_extends '@TcinnFreeThemeOne/storefront/theme/ft-social-icons.html.twig' %}
+
+{% block ft_social_icons %}
+    {% for item in ftSocialIcons %}
+        {% set hollywoolSocialLink = theme_config('ft-snippet-field-' ~ item ~ '-link') ?: ('freeThemeOne.socialIcons.' ~ item ~ '.link')|trans() %}
+
+        <a href="{{ hollywoolSocialLink|sw_sanitize }}"
+           class="ft-social-icon-link link-{{ item }}"
+           target="_blank"
+           rel="noopener noreferrer"
+        >
+            {% sw_include '@Storefront/storefront/utilities/social-icon.html.twig' ignore missing with {
+                name: item,
+                style: 'mono'
+            } %}
+
+            <span class="ft-social-icon-label visually-hidden">
+                {{ ('freeThemeOne.socialIcons.' ~ item ~ '.title')|trans()|sw_sanitize }} - {{ ('freeThemeOne.socialIcons.titleSuffix')|trans()|sw_sanitize }}
+            </span>
+        </a>
+    {% endfor %}
+{% endblock %}

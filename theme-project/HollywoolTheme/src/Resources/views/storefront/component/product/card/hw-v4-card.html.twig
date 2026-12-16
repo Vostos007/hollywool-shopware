@@ -1,0 +1,49 @@
+{# Card of the V4 home (Figma 25:2 "Homepage V4", the "Link" frames): the whole card is one link
+   to the product, or to its kit page when the product is the PDF of a published kit (extension
+   hwKitCard, HollywoolKnittingKits ShelfKitCardSubscriber). The chip on the photo and the sub-line
+   are the product's translated custom fields hollywool_card_chip and hollywool_card_line, the
+   brand is the manufacturer, the picture is the product cover. Rendered only by the V4 special
+   cases of element/cms-element-product-box (kit cards, tinted panels) and
+   element/cms-element-product-slider ("Keep exploring"); listings and every other card keep the
+   shared product box.
+
+   size:  wide (kit cards, "Keep exploring") | compact (tinted panels)
+   fit:   cover (photo, edge to edge) | contain (product shot in its white well) #}
+{% set hwCustomFields = product.translated.customFields|default(product.customFields|default({})) %}
+{% set hwChip = hwCustomFields.hollywool_card_chip|default('') %}
+{% set hwLine = hwCustomFields.hollywool_card_line|default('') %}
+{% set hwKit = product.extensions.hwKitCard|default(null) %}
+{% set hwName = product.translated.name|default(product.name|default('')) %}
+{% set hwBrand = product.manufacturer.translated.name|default(product.manufacturer.name|default('')) %}
+{% set hwCover = product.cover.media|default(null) %}
+{% set hwUrl = hwKit
+    ? path('frontend.hollywool.kit.page', { patternKey: hwKit.patternKey })
+    : seoUrl('frontend.detail.page', { productId: product.parentId ?: product.id }) %}
+{% set hwSizes = {
+    wide: '(min-width: 992px) 420px, (min-width: 701px) 44vw, 50vw',
+    compact: '(min-width: 992px) 300px, (min-width: 701px) 33vw, 50vw',
+} %}
+
+<a class="hw-v4-card hw-v4-card--{{ size }}{% if fit == 'contain' %} hw-v4-card--contain{% endif %}" href="{{ hwUrl }}">
+    <div class="hw-v4-card-media">
+        {% if hwCover %}
+            {% sw_thumbnails 'hw-v4-card-thumbnails' with {
+                media: hwCover,
+                sizes: { default: hwSizes[size]|default('50vw') },
+                attributes: {
+                    'class': 'hw-v4-card-image',
+                    'alt': hwCover.translated.alt|default(hwName),
+                    'loading': 'lazy'
+                }
+            } %}
+        {% else %}
+            {% sw_icon 'placeholder' style { 'size': 'fluid' } %}
+        {% endif %}
+        {% if hwChip %}<span class="hw-v4-chip">{{ hwChip|sw_sanitize }}</span>{% endif %}
+    </div>
+    <div class="hw-v4-card-body">
+        {% if hwBrand %}<p class="hw-v4-brand">{{ hwBrand|sw_sanitize }}</p>{% endif %}
+        <h3 class="hw-v4-title">{{ hwName|sw_sanitize }}</h3>
+        {% if hwLine %}<p class="hw-v4-line">{{ hwLine|sw_sanitize }}</p>{% endif %}
+    </div>
+</a>

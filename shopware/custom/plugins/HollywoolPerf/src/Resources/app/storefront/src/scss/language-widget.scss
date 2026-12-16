@@ -1,0 +1,11 @@
+.language-flag.country-fr {
+    background-image: linear-gradient(to right, #002654 33%, #fff 33%, #fff 66%, #ed2939 66%);
+}
+
+@media (max-width: 767.98px) {
+    .header-main .hw-header-language .top-bar-list .language-flag {
+        flex: 0 0 32px;
+        height: 24px;
+        width: 32px;
+    }
+}

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/shopware/trunk/src/Core/System/SystemConfig/Schema/config.xsd">
+    <card>
+        <title>Hollywool knitting kits</title>
+        <title lang="de-DE">Hollywool Stricksets</title>
+        <input-field type="bool">
+            <name>storefrontVisible</name>
+            <label>Show kit constructor on storefront (wave 7)</label>
+            <defaultValue>false</defaultValue>
+        </input-field>
+        <input-field type="text">
+            <name>previewCustomerId</name>
+            <label>Authorized signed-in customer UUID for private kit preview in this sales channel</label>
+        </input-field>
+        <input-field type="bool">
+            <name>atomicGuardEnabled</name>
+            <label>Reject kit add when native cart recalculation shrinks quantities</label>
+            <defaultValue>true</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>schematicsVisible</name>
+            <label>Show garment schematics from the pattern PDFs on pattern and kit pages (emergency switch)</label>
+            <defaultValue>true</defaultValue>
+        </input-field>
+    </card>
+</config>

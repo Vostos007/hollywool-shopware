@@ -1,0 +1,12 @@
+{% sw_extends '@Storefront/storefront/component/line-item/type/product.html.twig' %}
+
+{# Owner 07.12 (V109-PLAN.md): a digital item says it is a file that goes by no post, in the cart,
+   the offcanvas cart, at confirm and on the finish page. The native download state
+   (is-download) marks it, the same sign the returns use (ReturnLineGrouper::isDigital).
+   Shopware already keeps such an item out of the delivery and its cost. #}
+{% block component_line_item_type_product_label %}
+    {{ parent() }}
+    {% if 'is-download' in (lineItem.states ?? []) %}
+        <div class="hw-line-item-digital" data-hw-digital-note>{{ 'hollywool.detail.digitalNotShipped'|trans|sw_sanitize }}</div>
+    {% endif %}
+{% endblock %}

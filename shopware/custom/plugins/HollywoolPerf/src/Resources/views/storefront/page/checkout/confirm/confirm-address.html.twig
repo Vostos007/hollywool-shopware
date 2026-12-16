@@ -1,0 +1,50 @@
+{% sw_extends '@Storefront/storefront/page/checkout/confirm/confirm-address.html.twig' %}
+
+{% block page_checkout_confirm_address %}
+    {% if not page.isHideShippingAddress()
+        and billingAddress.id is same as(shippingAddress.id) %}
+        <div class="js-confirm-overview-addresses">
+            <div class="card-col confirm-shipping-address">
+                <div class="card checkout-card">
+                    <div class="card-body">
+                        {% block page_checkout_confirm_address_single_title %}
+                            <div class="card-title">
+                                {{ 'checkout.addressSingleHeader'|trans|sw_sanitize }}
+                            </div>
+                        {% endblock %}
+
+                        {% block page_checkout_confirm_address_single_data %}
+                            <div class="confirm-address-shipping mb-3">
+                                {% sw_include '@Storefront/storefront/component/address/address.html.twig' with {
+                                    address: shippingAddress
+                                } %}
+                            </div>
+                        {% endblock %}
+
+                        {% block page_checkout_confirm_address_single_actions %}
+                            {% set addressManagerOptions = {
+                                initialTab: 'shipping',
+                                activeShippingAddressId: shippingAddress.id,
+                                addressManagerUrl: path('frontend.account.addressmanager.get'),
+                                addressSwitchUrl: path('frontend.account.address.switch-default'),
+                            } %}
+
+                            <div class="card-actions">
+                                <a href="{{ path('frontend.account.address.edit.page', {addressId: shippingAddress.id}) }}"
+                                   title="{{ 'checkout.addressSingleChange'|trans|striptags }}"
+                                   class="btn btn-light"
+                                   data-address-manager="true"
+                                   data-address-manager-options="{{ addressManagerOptions|json_encode }}"
+                                >
+                                    {{ 'checkout.addressSingleChange'|trans|sw_sanitize }}
+                                </a>
+                            </div>
+                        {% endblock %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

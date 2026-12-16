@@ -1,0 +1,12 @@
+{% sw_extends '@Storefront/storefront/page/content/product-detail.html.twig' %}
+
+{# F8 — sticky add-to-cart bar (see component/buy-widget/sticky-atc.html.twig).
+   This template is the PDP entry, so the bar physically cannot render on any
+   non-PDP route. Sibling of .container-main, direct child of <main>: that is
+   what lets .sticky-atc { position: sticky; bottom: 0 } hold the viewport
+   bottom across the whole main box (the buy widget's own container is too
+   short to constrain a sticky element usefully). #}
+{% block base_main_inner %}
+    {{ parent() }}
+    {% sw_include '@HollywoolPerf/storefront/component/buy-widget/sticky-atc.html.twig' with { product: page.product } %}
+{% endblock %}

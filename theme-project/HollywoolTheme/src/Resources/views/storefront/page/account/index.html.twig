@@ -1,0 +1,9 @@
+{% sw_extends '@Storefront/storefront/page/account/index.html.twig' %}
+
+{# Wave 6: the "Bonuses" tab of the account navigation lands on the loyalty card of the overview
+   (HollywoolLoyalty owns the card and its numbers; wave 5 reworks the journal). The anchor is
+   an out-of-flow marker placed before the card, so Perf's overview grid keeps its children. #}
+{% block page_account_overview_main %}
+    <span id="hw-bonuses" class="hw-anchor" aria-hidden="true"></span>
+    {{ parent() }}
+{% endblock %}

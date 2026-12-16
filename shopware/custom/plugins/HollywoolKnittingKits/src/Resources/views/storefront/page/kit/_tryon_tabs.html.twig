@@ -1,0 +1,14 @@
+{# B1: Colour try-on tabs (Original / Colours on photo / Colours on schematic). #}
+{% if hwkViews %}
+    <div class="hwk__views" role="group" aria-label="{{ 'hwKit.media.label'|trans|striptags }}" hidden data-hw-kit-views>
+        <button type="button" data-hw-kit-view="photos" aria-pressed="true" aria-controls="hwk-view-photos">{{ 'hwKit.media.original'|trans|sw_sanitize }}</button>
+        {% if hwkTryOn %}
+            <button type="button" data-hw-kit-view="fit" aria-pressed="false" aria-controls="hwk-view-fit">{{ 'hwKit.media.fit'|trans|sw_sanitize }}</button>
+        {% endif %}
+        {# Only a drawing of this very item (its sketch or schematic): never a generic pullover
+           for a hat or socks (owner 11.12, Anina). #}
+        {% if hwkSchematic or hwkSketch %}
+            <button type="button" data-hw-kit-view="colors" aria-pressed="false" aria-controls="hwk-view-colors">{{ 'hwKit.media.colors'|trans|sw_sanitize }}</button>
+        {% endif %}
+    </div>
+{% endif %}

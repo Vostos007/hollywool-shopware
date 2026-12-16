@@ -1,0 +1,440 @@
+.header-main {
+    background: $hw-color-white;
+    border-bottom: 1px solid $hw-color-line;
+    color: $hw-color-ink;
+    position: relative;
+    z-index: 1021;
+
+    > .container {
+        max-width: $hw-content-max;
+        padding-inline: $hw-gutter-mobile;
+    }
+
+    .header-row {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        min-height: 64px;
+        padding: 8px 0 12px;
+    }
+
+    .header-logo-col {
+        flex: 1 1 auto;
+        margin: 0 !important;
+        order: 1;
+        padding: 0;
+        width: auto;
+    }
+
+    .header-logo-main {
+        margin: 0;
+        text-align: left !important;
+    }
+
+    .header-logo-picture {
+        margin: 0;
+        max-width: 100%;
+        min-width: 0;
+        text-align: left !important;
+    }
+
+    .header-logo-main-link {
+        align-items: center;
+        color: $hw-color-ink;
+        display: inline-flex;
+        min-height: $hw-touch-target-min;
+        text-decoration: none;
+    }
+
+    .header-logo-main-img {
+        display: block;
+        max-height: 44px;
+        max-width: 156px;
+        width: auto;
+    }
+
+    .header-search-col {
+        flex: 0 0 100%;
+        order: 3;
+        padding: 0;
+        width: 100%;
+
+        > .row {
+            margin: 0;
+        }
+    }
+
+    #searchCollapse {
+        display: block !important;
+        height: auto !important;
+        visibility: visible;
+    }
+
+    .header-search {
+        margin: 0 !important;
+        max-width: none;
+        width: 100%;
+    }
+
+    .header-search-form,
+    .header-search-form .input-group {
+        width: 100%;
+    }
+
+    .header-search-input {
+        background: $hw-color-cream;
+        border: 1px solid $hw-color-line;
+        border-radius: $hw-radius-control 0 0 $hw-radius-control;
+        color: $hw-color-ink;
+        min-height: 48px;
+        padding-inline: 16px;
+
+        &::placeholder {
+            color: $hw-color-muted;
+            opacity: 1;
+        }
+    }
+
+    .header-search-btn {
+        align-items: center;
+        background: $hw-color-cream;
+        border: 1px solid $hw-color-line;
+        border-left: 0;
+        border-radius: 0 $hw-radius-control $hw-radius-control 0;
+        color: $hw-color-action-dark;
+        display: inline-flex;
+        justify-content: center;
+        min-height: 48px;
+        min-width: 48px;
+    }
+
+    .header-actions-col {
+        flex: 0 0 auto;
+        order: 2;
+        padding: 0;
+        width: auto;
+
+        > .row {
+            align-items: center;
+            flex-wrap: nowrap;
+            gap: 0;
+            margin: 0;
+        }
+    }
+
+    .header-actions-btn,
+    .header-cart-btn,
+    .hw-header-language button,
+    .hw-header-language .top-bar-nav-btn {
+        align-items: center;
+        border-radius: $hw-radius-control;
+        color: $hw-color-ink;
+        display: inline-flex;
+        justify-content: center;
+        min-height: $hw-touch-target-min;
+        min-width: $hw-touch-target-min;
+        padding: 8px;
+    }
+
+    .header-actions-btn:hover,
+    .header-cart-btn:hover,
+    .hw-header-language button:hover,
+    .hw-header-language .top-bar-nav-btn:hover {
+        background: $hw-color-paper;
+        color: $hw-color-action-dark;
+    }
+
+    .header-actions-btn:focus-visible,
+    .header-logo-main-link:focus-visible,
+    .header-search-input:focus-visible,
+    .header-search-btn:focus-visible,
+    .header-cart-btn:focus-visible,
+    .hw-header-language button:focus-visible,
+    .hw-header-language .top-bar-nav-btn:focus-visible {
+        outline: 2px solid $hw-color-action-dark;
+        outline-offset: 2px;
+    }
+
+    .search-toggle {
+        display: none;
+    }
+}
+
+.nav-main {
+    display: none;
+}
+
+// Keep the native suggestion wrapper aligned with its positioned input group.
+// Shopware's result list is already positioned inside this wrapper; constraining
+// the wrapper to the input group gives it a real width without replacing that list.
+.header-main {
+    .header-search-form {
+        .input-group {
+            position: relative;
+        }
+
+        .search-suggest.js-search-result {
+            bottom: 0;
+            left: 0;
+            max-width: 100%;
+            min-width: 0;
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 100%;
+            z-index: 1080;
+            pointer-events: none;
+        }
+
+        .search-suggest-container {
+            max-height: min(68vh, 34rem);
+            overflow-y: auto;
+            pointer-events: auto;
+        }
+    }
+}
+
+.main-navigation-menu {
+    min-height: 52px;
+}
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .header-main {
+        > .container {
+            padding-inline: $hw-gutter-tablet;
+        }
+
+        .header-row {
+            flex-wrap: nowrap;
+            gap: 24px;
+            min-height: 80px;
+            padding-block: 12px;
+        }
+
+        .header-logo-col {
+            flex: 0 0 auto;
+        }
+
+        .header-logo-main-img {
+            max-width: 170px;
+        }
+
+        .header-search-col {
+            flex: 1 1 auto;
+            min-width: 240px;
+            order: 2;
+            width: auto;
+
+            > .row {
+                align-items: center;
+                flex-wrap: nowrap;
+            }
+
+            > .row > .col-sm-auto {
+                display: block !important;
+            }
+        }
+
+        .header-actions-col {
+            order: 3;
+        }
+
+        .nav-main-toggle-btn {
+            display: inline-flex !important;
+        }
+    }
+}
+
+@media (max-width: 767.98px) {
+    .header-main {
+        > .container {
+            padding-inline: $hw-gutter-mobile;
+        }
+
+        .header-row {
+            column-gap: 0;
+            display: grid;
+            grid-template-columns: $hw-touch-target-min minmax(0, 1fr) repeat(3, $hw-touch-target-min);
+            row-gap: 8px;
+
+            &:has(.header-wishlist) {
+                grid-template-columns: $hw-touch-target-min minmax(0, 1fr) repeat(4, $hw-touch-target-min);
+
+                .header-wishlist {
+                    grid-column: 3;
+                    grid-row: 1;
+                }
+
+                .account-menu {
+                    grid-column: 4;
+                }
+
+                .hw-header-language {
+                    grid-column: 5;
+                }
+
+                .header-cart {
+                    grid-column: 6;
+                }
+            }
+        }
+
+        .header-logo-col {
+            grid-column: 2;
+            grid-row: 1;
+            min-width: 0;
+        }
+
+        .header-logo-main,
+        .header-logo-main-link,
+        .header-logo-picture {
+            max-width: 100%;
+            min-width: 0;
+        }
+
+        .header-logo-main-link {
+            display: block;
+            width: 100%;
+        }
+
+        .header-logo-main-img {
+            height: auto;
+            max-width: 156px;
+            width: 100%;
+        }
+
+        .header-search-col {
+            grid-column: 1 / -1;
+            grid-row: 2;
+
+            > .row > .col-sm-auto {
+                display: none !important;
+            }
+        }
+
+        .header-actions-col,
+        .header-actions-col > .row,
+        .header-actions-col > .row > [class*="col"] {
+            display: contents !important;
+        }
+
+        .menu-button {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        .account-menu {
+            grid-column: 3;
+            grid-row: 1;
+        }
+
+        .hw-header-language {
+            grid-column: 4;
+            grid-row: 1;
+        }
+
+        .header-cart {
+            grid-column: 5;
+            grid-row: 1;
+        }
+
+        .header-cart-total {
+            display: none !important;
+        }
+    }
+}
+
+@media (max-width: 359.98px) {
+    .header-main .header-logo-main-img {
+        max-width: 104px !important;
+    }
+}
+
+@media (min-width: $hw-breakpoint-full-navigation) {
+    .header-main {
+        > .container {
+            padding-inline: $hw-gutter-desktop;
+        }
+
+        .header-row {
+            flex-wrap: nowrap;
+            gap: 32px;
+            min-height: 80px;
+            padding-block: 12px;
+        }
+
+        .header-logo-col {
+            flex: 0 0 180px;
+        }
+
+        .header-logo-main-img {
+            max-width: 180px;
+        }
+
+        .header-search-col {
+            flex: 1 1 520px;
+            min-width: 320px;
+            order: 2;
+            width: auto;
+        }
+
+        .header-actions-col {
+            order: 3;
+        }
+
+        .nav-main-toggle-btn {
+            display: none !important;
+        }
+    }
+
+    .nav-main {
+        background: $hw-color-white;
+        border-bottom: 1px solid $hw-color-line;
+        display: block;
+
+        > .container {
+            max-width: $hw-content-max;
+            padding-inline: $hw-gutter-desktop;
+        }
+    }
+
+    .main-navigation-menu {
+        justify-content: center;
+        min-height: 52px;
+    }
+
+    .main-navigation-menu-list {
+        gap: 8px;
+        justify-content: center;
+        width: 100%;
+    }
+
+    .main-navigation-link {
+        align-items: center;
+        border-bottom: 2px solid transparent;
+        color: $hw-color-ink;
+        display: inline-flex;
+        min-height: 52px;
+        padding: 0 16px !important;
+        text-decoration: none;
+
+        .main-navigation-link-text {
+            border-bottom: 0 !important;
+            padding-bottom: 0;
+        }
+
+        &:hover,
+        &:focus-visible,
+        &.active {
+            border-bottom-color: $hw-color-action-dark;
+            color: $hw-color-action-dark;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $hw-color-action-dark;
+            outline-offset: 2px;
+        }
+    }
+}

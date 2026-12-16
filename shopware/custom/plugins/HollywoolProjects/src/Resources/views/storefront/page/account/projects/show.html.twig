@@ -1,0 +1,213 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{% block base_content %}
+    <div class="hw-diary hw-diary--project container">
+        <p class="hw-diary__back"><a class="hw-link" href="{{ path('frontend.hollywool.projects.list') }}">{{ 'hollywool.projects.show.back'|trans|sw_sanitize }}</a></p>
+        <header class="hw-diary__head">
+            <h1 class="hw-diary__title">{{ project.title }}</h1>
+            <p class="hw-diary__status">
+                {% if isPublished %}<span class="hw-review-badge hw-review-badge--published">{{ 'hollywool.projects.review.published'|trans|sw_sanitize }}</span>
+                {% elseif project.review_state == 'pending' %}<span class="hw-review-badge hw-review-badge--pending">{{ 'hollywool.projects.review.pending'|trans|sw_sanitize }}</span>
+                {% elseif project.review_state == 'returned' %}<span class="hw-review-badge hw-review-badge--returned">{{ 'hollywool.projects.review.returned'|trans|sw_sanitize }}</span>
+                {% else %}<span class="hw-review-badge">{{ 'hollywool.projects.review.private'|trans|sw_sanitize }}</span>{% endif %}
+            </p>
+            {% if project.review_state == 'returned' and project.decision_note %}
+                <p class="hw-diary__note" role="note"><strong>{{ 'hollywool.projects.review.noteFromTeam'|trans|sw_sanitize }}</strong> {{ project.decision_note }}</p>
+            {% endif %}
+        </header>
+
+        <section class="hw-diary__stages" aria-labelledby="hw-stage-title">
+            <h2 id="hw-stage-title" class="hw-diary__h">{{ 'hollywool.projects.show.progress'|trans|sw_sanitize }}</h2>
+            <form action="{{ path('frontend.hollywool.projects.progress', { projectId: project.id }) }}" method="post" class="hw-stage-picker" role="group" aria-labelledby="hw-stage-title">
+                {% for state in ['planned', 'in_progress', 'done'] %}
+                    <button type="submit" name="state" value="{{ state }}" class="hw-stage-picker__btn{% if project.progress_state == state %} is-active{% endif %}" aria-pressed="{{ project.progress_state == state ? 'true' : 'false' }}">{{ ('hollywool.projects.state.' ~ state)|trans|sw_sanitize }}</button>
+                {% endfor %}
+            </form>
+            <p class="hw-form__hint">{{ 'hollywool.projects.show.progressHint'|trans|sw_sanitize }}</p>
+        </section>
+
+        <nav class="hw-diary__quick" aria-label="{{ 'hollywool.projects.show.quick'|trans|striptags }}">
+            <a class="btn btn-outline-primary" href="#hw-entry" data-hw-open="hw-entry">{{ 'hollywool.projects.show.addEntry'|trans|sw_sanitize }}</a>
+            <a class="btn btn-outline-primary" href="#hw-photo" data-hw-open="hw-photo">{{ 'hollywool.projects.show.addPhoto'|trans|sw_sanitize }}</a>
+            <a class="btn btn-outline-primary" href="#hw-materials" data-hw-open="hw-materials">{{ 'hollywool.projects.show.yarnAndUse'|trans|sw_sanitize }}</a>
+        </nav>
+
+        <details class="hw-diary__panel" id="hw-entry">
+            <summary>{{ 'hollywool.projects.show.addEntry'|trans|sw_sanitize }}</summary>
+            <form action="{{ path('frontend.hollywool.projects.entry', { projectId: project.id }) }}" method="post" enctype="multipart/form-data" class="hw-form">
+                <div class="hw-form__row">
+                    <label for="hw-entry-stage">{{ 'hollywool.projects.show.stageLabel'|trans|sw_sanitize }}</label>
+                    <select id="hw-entry-stage" name="stage" class="form-select">
+                        <option value="">{{ 'hollywool.projects.show.stageNone'|trans|sw_sanitize }}</option>
+                        {% for stage in ['sample', 'start', 'before_blocking', 'done'] %}
+                            <option value="{{ stage }}">{{ ('hollywool.projects.stage.' ~ stage)|trans|sw_sanitize }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="hw-form__row">
+                    <label for="hw-entry-body">{{ 'hollywool.projects.show.noteLabel'|trans|sw_sanitize }}</label>
+                    <textarea id="hw-entry-body" name="body" class="form-control" rows="4" maxlength="2000"></textarea>
+                </div>
+                <div class="hw-form__row">
+                    <label for="hw-entry-photos">{{ 'hollywool.projects.show.photosLabel'|trans|sw_sanitize }}</label>
+                    <input id="hw-entry-photos" type="file" name="photos[]" class="form-control" accept="image/jpeg,image/png,image/webp" multiple>
+                    <p class="hw-form__hint">{{ 'hollywool.projects.show.photosHint'|trans|sw_sanitize }}</p>
+                </div>
+                <div class="hw-form__row">
+                    <label for="hw-entry-alt">{{ 'hollywool.projects.show.altLabel'|trans|sw_sanitize }}</label>
+                    <input id="hw-entry-alt" type="text" name="alt" class="form-control" maxlength="160">
+                </div>
+                <div class="form-check">
+                    <input id="hw-entry-public" class="form-check-input" type="checkbox" name="public" value="1">
+                    <label class="form-check-label" for="hw-entry-public">{{ 'hollywool.projects.show.publicLabel'|trans|sw_sanitize }}</label>
+                </div>
+                <button type="submit" class="btn btn-primary">{{ 'hollywool.projects.show.saveEntry'|trans|sw_sanitize }}</button>
+            </form>
+        </details>
+
+        <details class="hw-diary__panel" id="hw-photo">
+            <summary>{{ 'hollywool.projects.show.addPhoto'|trans|sw_sanitize }}</summary>
+            <form action="{{ path('frontend.hollywool.projects.cover', { projectId: project.id }) }}" method="post" enctype="multipart/form-data" class="hw-form">
+                <div class="hw-form__row">
+                    <label for="hw-cover-file">{{ 'hollywool.projects.show.photoLabel'|trans|sw_sanitize }}</label>
+                    <input id="hw-cover-file" type="file" name="photo" class="form-control" accept="image/jpeg,image/png,image/webp">
+                </div>
+                {# V73: the camera is the device picker (capture), not a live stream; only on touch devices. #}
+                <div class="hw-form__row hw-form__row--camera">
+                    <label for="hw-cover-camera">{{ 'hollywool.projects.show.camera'|trans|sw_sanitize }}</label>
+                    <input id="hw-cover-camera" type="file" name="camera" class="form-control" accept="image/*" capture="environment">
+                </div>
+                <div class="hw-form__row">
+                    <label for="hw-cover-alt">{{ 'hollywool.projects.show.altLabel'|trans|sw_sanitize }}</label>
+                    <input id="hw-cover-alt" type="text" name="alt" class="form-control" maxlength="160">
+                </div>
+                <div class="form-check">
+                    <input id="hw-cover-public" class="form-check-input" type="checkbox" name="public" value="1" checked>
+                    <label class="form-check-label" for="hw-cover-public">{{ 'hollywool.projects.show.coverPublic'|trans|sw_sanitize }}</label>
+                </div>
+                <button type="submit" class="btn btn-primary">{{ 'hollywool.projects.show.uploadPhoto'|trans|sw_sanitize }}</button>
+            </form>
+        </details>
+
+        <details class="hw-diary__panel" id="hw-materials" open>
+            <summary>{{ 'hollywool.projects.show.yarnAndUse'|trans|sw_sanitize }}</summary>
+            {% if materials is not empty %}
+                <ul class="hw-materials">
+                    {% for material in materials %}
+                        <li>
+                            <span>
+                                {% if material.product_id and labels[material.product_id] is defined %}
+                                    <a class="hw-link" href="{{ seoUrl('frontend.detail.page', { productId: material.product_id }) }}">{{ labels[material.product_id].name }} · {{ labels[material.product_id].number }}</a>
+                                {% else %}{{ material.custom_label }}{% endif %}
+                                {% if material.quantity %}<span class="hw-work__qty">{{ material.quantity }}{% if material.unit %} {{ material.unit }}{% endif %}</span>{% endif %}
+                            </span>
+                            <form action="{{ path('frontend.hollywool.projects.material.remove', { projectId: project.id, materialId: material.id }) }}" method="post">
+                                <button type="submit" class="hw-link-button">{{ 'hollywool.projects.show.remove'|trans|sw_sanitize }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            <form action="{{ path('frontend.hollywool.projects.material', { projectId: project.id }) }}" method="post" class="hw-form hw-form--inline">
+                <div class="hw-form__row">
+                    <label for="hw-mat-number">{{ 'hollywool.projects.show.productNumber'|trans|sw_sanitize }}</label>
+                    <input id="hw-mat-number" type="text" name="productNumber" class="form-control" maxlength="64">
+                </div>
+                <div class="hw-form__row">
+                    <label for="hw-mat-label">{{ 'hollywool.projects.show.ownMaterial'|trans|sw_sanitize }}</label>
+                    <input id="hw-mat-label" type="text" name="label" class="form-control" maxlength="160">
+                    <p class="hw-form__hint">{{ 'hollywool.projects.show.ownMaterialHint'|trans|sw_sanitize }}</p>
+                </div>
+                <div class="hw-form__row hw-form__row--short">
+                    <label for="hw-mat-qty">{{ 'hollywool.projects.show.quantity'|trans|sw_sanitize }}</label>
+                    <input id="hw-mat-qty" type="number" name="quantity" class="form-control" min="1" max="9999" inputmode="numeric">
+                </div>
+                <div class="hw-form__row hw-form__row--short">
+                    <label for="hw-mat-unit">{{ 'hollywool.projects.show.unit'|trans|sw_sanitize }}</label>
+                    <input id="hw-mat-unit" type="text" name="unit" class="form-control" maxlength="16" placeholder="{{ 'hollywool.projects.show.unitHint'|trans|striptags }}">
+                </div>
+                <button type="submit" class="btn btn-outline-primary">{{ 'hollywool.projects.show.addMaterial'|trans|sw_sanitize }}</button>
+            </form>
+        </details>
+
+        <section class="hw-diary__entries" aria-labelledby="hw-entries-title">
+            <h2 id="hw-entries-title" class="hw-diary__h">{{ 'hollywool.projects.show.entries'|trans|sw_sanitize }}</h2>
+            {% if updates is empty %}
+                <p class="hw-diary__empty">{{ 'hollywool.projects.show.noEntries'|trans|sw_sanitize }}</p>
+            {% else %}
+                <ol class="hw-entries">
+                    {% for update in updates %}
+                        <li class="hw-entry">
+                            <div class="hw-entry__head">
+                                {% if update.stage %}<span class="hw-stage-badge">{{ ('hollywool.projects.stage.' ~ update.stage)|trans|sw_sanitize }}</span>{% endif %}
+                                <time datetime="{{ update.created_at|date('Y-m-d') }}">{{ update.created_at|date('d.m.Y') }}</time>
+                                <span class="hw-entry__vis">{{ (update.is_public ? 'hollywool.projects.show.entryPublic' : 'hollywool.projects.show.entryPrivate')|trans|sw_sanitize }}</span>
+                            </div>
+                            {% if update.body %}<p>{{ update.body|nl2br }}</p>{% endif %}
+                            {% set entryPhotos = photosByUpdate[update.id]|default([]) %}
+                            {% if entryPhotos is not empty %}
+                                <ul class="hw-entry__photos">
+                                    {% for photo in entryPhotos %}
+                                        <li><img src="{{ path('frontend.hollywool.works.photo', { photoId: photo.id }) }}" alt="{{ photo.alt }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" decoding="async"></li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                            <form action="{{ path('frontend.hollywool.projects.visibility', { projectId: project.id }) }}" method="post" class="hw-entry__toggle">
+                                <input type="hidden" name="kind" value="update">
+                                <input type="hidden" name="target" value="{{ update.id }}">
+                                <input type="hidden" name="public" value="{{ update.is_public ? '0' : '1' }}">
+                                <button type="submit" class="hw-link-button">{{ (update.is_public ? 'hollywool.projects.show.makePrivate' : 'hollywool.projects.show.makePublic')|trans|sw_sanitize }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% endif %}
+            {% set coverPhotos = photosByUpdate['project']|default([]) %}
+            {% if coverPhotos is not empty %}
+                <h3 class="hw-diary__h2">{{ 'hollywool.projects.show.projectPhotos'|trans|sw_sanitize }}</h3>
+                <ul class="hw-entry__photos">
+                    {% for photo in coverPhotos %}
+                        <li>
+                            <img src="{{ path('frontend.hollywool.works.photo', { photoId: photo.id }) }}" alt="{{ photo.alt }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" decoding="async">
+                            <form action="{{ path('frontend.hollywool.projects.visibility', { projectId: project.id }) }}" method="post">
+                                <input type="hidden" name="kind" value="photo">
+                                <input type="hidden" name="target" value="{{ photo.id }}">
+                                <input type="hidden" name="public" value="{{ photo.is_public ? '0' : '1' }}">
+                                <button type="submit" class="hw-link-button">{{ (photo.is_public ? 'hollywool.projects.show.makePrivate' : 'hollywool.projects.show.makePublic')|trans|sw_sanitize }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </section>
+
+        {% if publicGallery %}
+            <details class="hw-diary__panel hw-diary__publish" id="hw-publish">
+                <summary>{{ 'hollywool.projects.show.publishTitle'|trans|sw_sanitize }}</summary>
+                <p>{{ 'hollywool.projects.show.publishText'|trans|sw_sanitize }}</p>
+                {% if not pseudonym %}<p class="hw-form__hint">{{ 'hollywool.projects.flash.notReady.pseudonym'|trans|sw_sanitize }}</p>{% endif %}
+                {% if readiness %}<p class="hw-work__not-ready" role="status">{{ ('hollywool.projects.flash.notReady.' ~ readiness)|trans|sw_sanitize }}</p>{% endif %}
+                <div class="hw-diary__publish-actions">
+                    <a class="btn btn-outline-primary" href="{{ path('frontend.hollywool.projects.preview', { projectId: project.id }) }}">{{ 'hollywool.projects.show.preview'|trans|sw_sanitize }}</a>
+                    <form action="{{ path('frontend.hollywool.projects.submit', { projectId: project.id }) }}" method="post">
+                        <button type="submit" class="btn btn-primary"{% if readiness %} disabled{% endif %}>{{ 'hollywool.projects.show.submit'|trans|sw_sanitize }}</button>
+                    </form>
+                    {% if isPublished or project.review_state == 'pending' %}
+                        <form action="{{ path('frontend.hollywool.projects.withdraw', { projectId: project.id }) }}" method="post">
+                            <button type="submit" class="btn btn-outline-primary">{{ 'hollywool.projects.show.withdraw'|trans|sw_sanitize }}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            </details>
+        {% endif %}
+
+        <details class="hw-diary__panel hw-diary__danger">
+            <summary>{{ 'hollywool.projects.show.deleteTitle'|trans|sw_sanitize }}</summary>
+            <p>{{ 'hollywool.projects.show.deleteText'|trans|sw_sanitize }}</p>
+            <form action="{{ path('frontend.hollywool.projects.delete', { projectId: project.id }) }}" method="post">
+                <button type="submit" class="btn btn-outline-primary">{{ 'hollywool.projects.show.delete'|trans|sw_sanitize }}</button>
+            </form>
+        </details>
+    </div>
+    <script src="{{ asset('bundles/hollywoolprojects/hollywool-projects.js') }}" defer></script>
+{% endblock %}

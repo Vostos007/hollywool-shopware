@@ -1,0 +1,67 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{% block base_content %}
+    <div class="hw-diary container">
+        <p class="hw-diary__back"><a class="hw-link" href="{{ path('frontend.account.home.page') }}">{{ 'hollywool.projects.account.backToAccount'|trans|sw_sanitize }}</a></p>
+        <header class="hw-diary__head">
+            <h1 class="hw-diary__title">{{ 'hollywool.projects.account.title'|trans|sw_sanitize }}</h1>
+            <p class="hw-diary__lead">{{ 'hollywool.projects.account.lead'|trans|sw_sanitize }}</p>
+        </header>
+
+        <section class="hw-diary__new" aria-labelledby="hw-new-title">
+            <h2 id="hw-new-title" class="hw-diary__h">{{ 'hollywool.projects.account.new'|trans|sw_sanitize }}</h2>
+            <form action="{{ path('frontend.hollywool.projects.create') }}" method="post" class="hw-form">
+                {% if startPattern %}
+                    <input type="hidden" name="patternProductId" value="{{ startPattern.id }}">
+                    <p class="hw-diary__pattern">{{ 'hollywool.projects.account.forPattern'|trans({ '%name%': startPattern.name })|sw_sanitize }}</p>
+                {% endif %}
+                <div class="hw-form__row">
+                    <label for="hw-project-title">{{ 'hollywool.projects.account.titleLabel'|trans|sw_sanitize }}</label>
+                    <input id="hw-project-title" class="form-control" type="text" name="title" maxlength="160" required value="{{ startPattern ? startPattern.name : '' }}">
+                </div>
+                <div class="hw-form__row">
+                    <label for="hw-project-pseudonym">{{ 'hollywool.projects.account.pseudonymLabel'|trans|sw_sanitize }}</label>
+                    <input id="hw-project-pseudonym" class="form-control" type="text" name="pseudonym" maxlength="40" value="{{ pseudonym }}" {% if not pseudonym %}required{% endif %} autocomplete="nickname">
+                    <p class="hw-form__hint">{{ 'hollywool.projects.account.pseudonymHint'|trans|sw_sanitize }}</p>
+                </div>
+                <button type="submit" class="btn btn-primary">{{ 'hollywool.projects.account.create'|trans|sw_sanitize }}</button>
+            </form>
+        </section>
+
+        <section class="hw-diary__list" aria-labelledby="hw-list-title">
+            <h2 id="hw-list-title" class="hw-diary__h">{{ 'hollywool.projects.account.mine'|trans|sw_sanitize }}</h2>
+            {% if projects is empty %}
+                <p class="hw-diary__empty">{{ 'hollywool.projects.account.empty'|trans|sw_sanitize }}</p>
+            {% else %}
+                <ul class="hw-diary__cards">
+                    {% for project in projects %}
+                        <li class="hw-diary-card">
+                            <a class="hw-diary-card__link" href="{{ path('frontend.hollywool.projects.show', { projectId: project.id }) }}">
+                                <span class="hw-diary-card__photo">
+                                    {% if project.cover_photo_id %}
+                                        <img src="{{ path('frontend.hollywool.works.photo', { photoId: project.cover_photo_id }) }}" alt="" loading="lazy" decoding="async" width="160" height="160">
+                                    {% endif %}
+                                </span>
+                                <span class="hw-diary-card__body">
+                                    <span class="hw-diary-card__title">{{ project.title }}</span>
+                                    <span class="hw-work-state hw-work-state--{{ project.progress_state }}">{{ ('hollywool.projects.state.' ~ project.progress_state)|trans|sw_sanitize }}</span>
+                                    <span class="hw-diary-card__meta">
+                                        {% if project.published_revision and not project.hidden_at %}{{ 'hollywool.projects.review.published'|trans|sw_sanitize }}
+                                        {% elseif project.review_state == 'pending' %}{{ 'hollywool.projects.review.pending'|trans|sw_sanitize }}
+                                        {% elseif project.review_state == 'returned' %}{{ 'hollywool.projects.review.returned'|trans|sw_sanitize }}
+                                        {% else %}{{ 'hollywool.projects.review.private'|trans|sw_sanitize }}{% endif %}
+                                        · {{ 'hollywool.projects.account.entries'|trans({ '%count%': project.update_count })|sw_sanitize }}
+                                    </span>
+                                </span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if publicGallery %}
+                <p><a class="hw-link" href="{{ path('frontend.hollywool.works.gallery') }}">{{ 'hollywool.projects.account.toGallery'|trans|sw_sanitize }}</a></p>
+            {% endif %}
+        </section>
+    </div>
+    <script src="{{ asset('bundles/hollywoolprojects/hollywool-projects.js') }}" defer></script>
+{% endblock %}

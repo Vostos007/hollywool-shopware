@@ -1,0 +1,24 @@
+{% sw_extends '@Storefront/storefront/page/content/product-detail.html.twig' %}
+
+{# Works on this pattern / yarn. Present only when the page has at least one approved work
+   (ProductWorksSubscriber): a product with no examples gets no block and no empty frame. #}
+{% block cms_content %}
+    {{ parent() }}
+    {% set hwWorks = page.extensions.hollywoolWorks %}
+    {% if hwWorks and hwWorks.get('total') > 0 %}
+        <section class="hw-product-works container" aria-labelledby="hw-product-works-title" data-hw-product-works>
+            <div class="hw-product-works__head">
+                <h2 id="hw-product-works-title" class="hw-product-works__title">{{ 'hollywool.projects.product.title'|trans|sw_sanitize }}</h2>
+                <a class="hw-link" href="{{ path('frontend.hollywool.works.gallery', { pattern: hwWorks.get('productId') }) }}">{{ 'hollywool.projects.product.all'|trans({ '%count%': hwWorks.get('total') })|sw_sanitize }}</a>
+            </div>
+            <div class="hw-works__grid hw-works__grid--compact">
+                {% for work in hwWorks.get('items') %}
+                    {% sw_include '@HollywoolProjects/storefront/component/work-card.html.twig' with { work: work, labels: hwWorks.get('labels') } %}
+                {% endfor %}
+            </div>
+            {% if hwWorks.get('canWrite') %}
+                <p class="hw-product-works__start"><a class="hw-link" href="{{ path('frontend.hollywool.projects.list', { pattern: hwWorks.get('productId') }) }}">{{ 'hollywool.projects.product.start'|trans|sw_sanitize }}</a></p>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

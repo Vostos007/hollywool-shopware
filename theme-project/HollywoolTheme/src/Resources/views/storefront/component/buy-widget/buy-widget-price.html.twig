@@ -1,0 +1,17 @@
+{% sw_extends '@Storefront/storefront/component/buy-widget/buy-widget-price.html.twig' %}
+
+{# V109 (redesign-v109-pdp): the «за моток» unit word beside the price. Only
+   yarn gets it: the product must have yarn facts from hollywool_product_specs
+   (yardage/composition/yarn weight/sales unit). The price itself — promotion
+   preview, list and regulation prices — stays HollywoolPerf's via parent();
+   the cart remains the price authority. #}
+{% block buy_widget_price_content %}
+    {{ parent() }}
+    {% if product is defined and product.type != constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL') %}
+        {% set hwSpecs = hollywool_product_specs(product) %}
+        {% set hwYarnSlots = hwSpecs|filter(spec => spec.slot in ['yardage', 'composition', 'yarnWeight', 'salesUnit']) %}
+        {% if hwYarnSlots|length > 0 %}
+            <span class="hw-pdp-price-unit">{{ 'hollywoolTheme.pdp.perSkein'|trans|sw_sanitize }}</span>
+        {% endif %}
+    {% endif %}
+{% endblock %}

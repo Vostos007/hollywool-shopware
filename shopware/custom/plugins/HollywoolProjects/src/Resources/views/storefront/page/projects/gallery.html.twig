@@ -1,0 +1,52 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{% block base_content %}
+    {% set baseQuery = { state: filter.state, pattern: filter.pattern, sort: filter.sort == 'new' ? 'new' : null } %}
+    <div class="hw-works container">
+        <header class="hw-works__head">
+            <h1 class="hw-works__title">{{ 'hollywool.projects.gallery.title'|trans|sw_sanitize }}</h1>
+            <p class="hw-works__lead">{{ 'hollywool.projects.gallery.lead'|trans|sw_sanitize }}</p>
+        </header>
+
+        <div class="hw-works__toolbar">
+            <nav class="hw-works__filters" aria-label="{{ 'hollywool.projects.gallery.filterLabel'|trans|striptags }}">
+                <a class="hw-chip{% if not filter.state %} is-active{% endif %}" href="{{ path('frontend.hollywool.works.gallery', baseQuery|merge({ state: null, page: null })) }}"{% if not filter.state %} aria-current="true"{% endif %}>{{ 'hollywool.projects.gallery.all'|trans|sw_sanitize }}</a>
+                <a class="hw-chip{% if filter.state == 'done' %} is-active{% endif %}" href="{{ path('frontend.hollywool.works.gallery', baseQuery|merge({ state: 'done', page: null })) }}"{% if filter.state == 'done' %} aria-current="true"{% endif %}>{{ 'hollywool.projects.state.done'|trans|sw_sanitize }}</a>
+                <a class="hw-chip{% if filter.state == 'in_progress' %} is-active{% endif %}" href="{{ path('frontend.hollywool.works.gallery', baseQuery|merge({ state: 'in_progress', page: null })) }}"{% if filter.state == 'in_progress' %} aria-current="true"{% endif %}>{{ 'hollywool.projects.state.in_progress'|trans|sw_sanitize }}</a>
+                {% if filter.pattern %}
+                    <a class="hw-chip is-active hw-chip--clear" href="{{ path('frontend.hollywool.works.gallery', baseQuery|merge({ pattern: null, page: null })) }}">{{ 'hollywool.projects.gallery.clearPattern'|trans|sw_sanitize }}</a>
+                {% endif %}
+            </nav>
+            <p class="hw-works__count" role="status" aria-live="polite">{{ 'hollywool.projects.gallery.count'|trans({ '%count%': total })|sw_sanitize }}</p>
+            <nav class="hw-works__sort" aria-label="{{ 'hollywool.projects.gallery.sortLabel'|trans|striptags }}">
+                <a class="hw-works__sort-link{% if filter.sort != 'new' %} is-active{% endif %}" href="{{ path('frontend.hollywool.works.gallery', baseQuery|merge({ sort: null, page: null })) }}">{{ 'hollywool.projects.gallery.sortHelpful'|trans|sw_sanitize }}</a>
+                <a class="hw-works__sort-link{% if filter.sort == 'new' %} is-active{% endif %}" href="{{ path('frontend.hollywool.works.gallery', baseQuery|merge({ sort: 'new', page: null })) }}">{{ 'hollywool.projects.gallery.sortNew'|trans|sw_sanitize }}</a>
+            </nav>
+        </div>
+
+        {% if works is empty %}
+            <div class="hw-works__empty">
+                <p>{{ 'hollywool.projects.gallery.empty'|trans|sw_sanitize }}</p>
+                <a class="btn btn-primary" href="{{ path('frontend.home.page') }}">{{ 'hollywool.projects.gallery.emptyCta'|trans|sw_sanitize }}</a>
+            </div>
+        {% else %}
+            <div class="hw-works__grid">
+                {% for work in works %}
+                    {% sw_include '@HollywoolProjects/storefront/component/work-card.html.twig' with { work: work, labels: labels } %}
+                {% endfor %}
+            </div>
+            {% if pages > 1 %}
+                <nav class="hw-works__pager" aria-label="{{ 'hollywool.projects.gallery.pagerLabel'|trans|striptags }}">
+                    {% if filter.page > 1 %}<a class="hw-chip" rel="prev" href="{{ path('frontend.hollywool.works.gallery', baseQuery|merge({ page: filter.page - 1 })) }}">{{ 'hollywool.projects.gallery.prev'|trans|sw_sanitize }}</a>{% endif %}
+                    <span class="hw-works__pager-info">{{ 'hollywool.projects.gallery.pageOf'|trans({ '%page%': filter.page, '%pages%': pages })|sw_sanitize }}</span>
+                    {% if filter.page < pages %}<a class="hw-chip" rel="next" href="{{ path('frontend.hollywool.works.gallery', baseQuery|merge({ page: filter.page + 1 })) }}">{{ 'hollywool.projects.gallery.next'|trans|sw_sanitize }}</a>{% endif %}
+                </nav>
+            {% endif %}
+        {% endif %}
+
+        {% if canWrite %}
+            <p class="hw-works__own"><a class="hw-link" href="{{ path('frontend.hollywool.projects.list') }}">{{ 'hollywool.projects.gallery.ownCta'|trans|sw_sanitize }}</a></p>
+        {% endif %}
+    </div>
+    <script src="{{ asset('bundles/hollywoolprojects/hollywool-projects.js') }}" defer></script>
+{% endblock %}

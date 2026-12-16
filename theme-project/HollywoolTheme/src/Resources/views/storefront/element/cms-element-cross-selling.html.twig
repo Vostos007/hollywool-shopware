@@ -1,0 +1,67 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-cross-selling.html.twig' %}
+
+{# Wave 4 (HW-12, HW-14) and V109 (owner 06.12): the yarn card's native cross-selling groups.
+   The FIRST active group is the add-ons block («Может пригодиться для работы»): cards with a
+   photo, the name, one line why it fits and a link; «Выбрать дополнения» opens the chooser built
+   from HollywoolPerf's hwAddonChoices (the variants of the same group, Shopware prices). Every
+   further group is a «Близкие аналоги» block. Groups, names and products are Shopware's own
+   (manual, verified links); the theme adds no data. An add-ons group with no products renders
+   nothing (hwAddonsTotal > 0); an analogues group with none says so and links to the section. #}
+{% block cms_element_cross_selling_tabs_inner %}
+    {% set hwGroups = (element.data.crossSellings.elements ?? [])|filter(item => item.crossSelling.active == true) %}
+    {% set hwChoices = page.extensions.hwAddonChoices ?? null %}
+    {% for item in hwGroups %}
+        {% set hwGroupName = item.crossSelling.translated.name ?: item.crossSelling.name %}
+        {% set hwTitleId = 'hw-cross-' ~ item.crossSelling.id %}
+        {% if loop.first %}
+            {% set hwAddonsTotal = item.total %}
+            {% if hwAddonsTotal > 0 %}
+                <section class="hw-addons" data-hw-addons aria-labelledby="{{ hwTitleId }}">
+                    <div class="hw-addons__head">
+                        <h2 class="hw-addons__title" id="{{ hwTitleId }}">{{ hwGroupName }}</h2>
+                        <div class="hw-rail-nav" data-hw-rail-nav hidden>
+                            <button type="button" class="hw-rail-nav__btn" data-hw-rail-prev aria-label="{{ 'hollywoolTheme.pdp.addons.prev'|trans|striptags }}">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                            </button>
+                            <button type="button" class="hw-rail-nav__btn" data-hw-rail-next aria-label="{{ 'hollywoolTheme.pdp.addons.next'|trans|striptags }}">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    {% if hwChoices and hwChoices.get('groupId') == item.crossSelling.id %}
+                        <button type="button" class="hw-addons__choose" data-hw-addon-open aria-haspopup="dialog" aria-controls="hw-addon-dialog">{{ 'hollywoolTheme.pdp.addons.choose'|trans|sw_sanitize }}</button>
+                    {% endif %}
+                    <ul class="hw-addons__rail" data-hw-rail>
+                        {% for product in item.products %}
+                            {% set hwChoice = null %}
+                            {% for choice in (hwChoices ? hwChoices.get('items') : []) %}
+                                {% if choice.id == product.id %}{% set hwChoice = choice %}{% endif %}
+                            {% endfor %}
+                            {% sw_include '@HollywoolTheme/storefront/component/product/hw-cross-card.html.twig' with { product: product, choice: hwChoice } %}
+                        {% endfor %}
+                    </ul>
+                    {% if hwChoices and hwChoices.get('groupId') == item.crossSelling.id %}
+                        {% sw_include '@HollywoolTheme/storefront/component/product/hw-addon-dialog.html.twig' with { choices: hwChoices } %}
+                    {% endif %}
+                </section>
+            {% endif %}
+        {% else %}
+            <section class="hw-cross-analogs" data-hw-cross-analogs aria-labelledby="{{ hwTitleId }}">
+                <h2 class="hw-cross-analogs__title" id="{{ hwTitleId }}">{{ hwGroupName }}</h2>
+                {% if item.total > 0 %}
+                    <ul class="hw-addons__rail hw-cross-analogs__rail">
+                        {% for product in item.products %}
+                            {% sw_include '@HollywoolTheme/storefront/component/product/hw-cross-card.html.twig' with { product: product, choice: null } %}
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="hw-cross-analogs__empty">{{ 'hollywoolTheme.pdp.crossAnalogs.empty'|trans|sw_sanitize }}</p>
+                    {% set hwSection = page.product.seoCategory ?? null %}
+                    {% if hwSection %}
+                        <a class="hw-cross-analogs__link" href="{{ seoUrl('frontend.navigation.page', { navigationId: hwSection.id }) }}">{{ 'hollywoolTheme.pdp.crossAnalogs.open'|trans({ '%section%': hwSection.translated.name })|sw_sanitize }}</a>
+                    {% endif %}
+                {% endif %}
+            </section>
+        {% endif %}
+    {% endfor %}
+{% endblock %}

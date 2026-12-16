@@ -1,0 +1,66 @@
+// Buy box facts of a product page of any type (HW-10, HW-11): yarn, needles and hooks,
+// accessories, books, patterns, kits share one box; the theme styles it, Shopware and
+// HollywoolPerf keep price, stock, variants and the quantity step.
+$hw-w4-pdp: "html body.is-ctl-product";
+
+#{$hw-w4-pdp} .product-detail-name {
+    color: var(--hwt-text);
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+#{$hw-w4-pdp} .product-detail-price-container {
+    .product-detail-price {
+        color: var(--hwt-text);
+        font-weight: 700;
+    }
+}
+
+// Buy: one terracotta main action; the quantity field and the button share the 48px control height.
+#{$hw-w4-pdp} .product-detail-buy {
+    .btn-buy,
+    .btn-buy:hover,
+    .btn-buy:focus {
+        color: var(--hwt-on-buy);
+    }
+
+    .btn-buy {
+        min-height: $hw-control-height;
+        border-color: var(--hwt-buy);
+        background: var(--hwt-buy);
+        font-weight: 700;
+
+        &:hover {
+            border-color: var(--hwt-buy-hover);
+            background: var(--hwt-buy-hover);
+        }
+
+        &:focus-visible {
+            outline: $hw-focus-ring-width solid var(--hwt-focus);
+            outline-offset: $hw-focus-ring-offset;
+        }
+    }
+
+    .product-detail-quantity-select,
+    .product-detail-quantity-input {
+        min-height: $hw-control-height;
+    }
+}
+
+// The only action of a variant without stock is the restock request (wave 8 owns its
+// mechanic): here only the place, the panel and the tap size.
+#{$hw-w4-pdp} .hollywool-product-subscription {
+    padding: $hw-space-16;
+    border: 1px solid var(--hwt-line);
+    border-radius: $hw-radius-lg;
+    background: var(--hwt-surface-raised);
+
+    .form-control,
+    .btn {
+        min-height: $hw-control-height;
+    }
+
+    .btn {
+        font-weight: 700;
+    }
+}

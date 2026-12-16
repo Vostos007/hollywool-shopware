@@ -1,0 +1,65 @@
+:root {
+  --hw-color-accent: #c45c26;
+  --hw-text: #221f1b;
+  --hw-text-muted: #5e554c;
+  --hw-text-sm: 0.875rem;
+  --hw-space-12: 0.75rem;
+  --hw-radius-full: 999px;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; color: var(--hw-text); }
+
+.cms-block-gallery-buybox { max-width: 24rem; margin: 0 auto; padding: 0.5rem; }
+
+.product-detail-name { font-size: 1.25rem; margin: 0 0 0.25rem; }
+.hw-product-key-facts-line { margin: 0.35rem 0 0.85rem; color: var(--hw-text-muted); font-size: var(--hw-text-sm); }
+
+.product-detail-media .gallery-slider-image {
+  width: 100%;
+  height: clamp(9.5rem, 38vw, 14.5rem);
+  object-fit: cover;
+  display: block;
+}
+
+.gallery-slider-thumbnails {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--hw-space-12);
+  overflow-x: auto;
+  margin-top: 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-slider-thumbnails-item { flex: 0 0 auto; width: 4.6rem; height: 4.6rem; }
+.gallery-slider-thumbnails-image { width: 4.6rem; height: 4.6rem; display: block; }
+
+.hw-pdp-selected-colour { margin: 0 0 0.55rem; }
+.hw-pdp-selected-colour__name { color: var(--hw-color-accent); font-weight: 800; font-size: var(--hw-text-sm); }
+
+.hw-product-reference-price { margin: 0.35rem 0 0; color: var(--hw-text-muted); font-size: 0.8125rem; }
+
+.product-detail-configurator-group.is-hw-large-colour-configurator { margin: 0.75rem 0; }
+.product-detail-configurator-option { display: inline-block; margin: 0 0.35rem 0.35rem 0; }
+.product-detail-configurator-option-input { position: absolute; opacity: 0; pointer-events: none; }
+.product-detail-configurator-option-label { display: inline-flex; width: 3.25rem; height: 3.25rem; border: 1px solid #ccc; cursor: pointer; }
+.product-detail-configurator-option-image { width: 100%; height: 100%; object-fit: cover; }
+
+.hollywool-stock-status__meta { margin: 0.25rem 0 0; color: var(--hw-text-muted); font-size: 0.85rem; }
+
+.btn-buy {
+  display: block;
+  width: 100%;
+  margin-top: 0.75rem;
+  padding: 0.85rem;
+  font-size: 1rem;
+  border: 0;
+  background: var(--hw-color-accent);
+  color: #fff;
+}
+
+.hw-product-detail-sections { margin-top: 1rem; }
+.hw-product-detail-section { border-top: 1px solid rgba(34, 31, 27, 0.12); }
+.hw-product-detail-section__summary { padding: 0.75rem 0; cursor: pointer; list-style: none; }
+.hw-product-detail-section__body { padding-bottom: 0.75rem; font-size: var(--hw-text-sm); }

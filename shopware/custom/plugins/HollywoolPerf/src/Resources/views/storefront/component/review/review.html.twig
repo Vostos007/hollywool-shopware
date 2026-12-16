@@ -1,0 +1,60 @@
+{% sw_extends '@Storefront/storefront/component/review/review.html.twig' %}
+
+{# Reviews default to the page language: the server-side fuse
+   (HollywoolPerf ReviewLanguageDefaultSubscriber) arms the core
+   `language=filter-language` parameter for every storefront review surface
+   unless the request carries an explicit choice. This block is where the
+   explicit choice lives. The hidden field is always present, so an UNchecked
+   toggle submits `language=all` and "all languages" is a real, expressible
+   buyer decision instead of an indistinguishable missing parameter the fuse
+   would re-arm. PHP form parsing keeps the last duplicate field, and the
+   checkbox stands last in the DOM, so checking the toggle still submits
+   `filter-language` last. #}
+{% block component_review_list_action_language_switch %}
+    <input type="hidden" name="language" value="all">
+
+    <div class="form-check form-switch">
+        <input type="checkbox"
+               class="form-check-input"
+               id="showForeignReviews"
+               value="filter-language"
+               name="language"
+               {% if app.request.get('language') == 'filter-language' %}checked="checked"{% endif %}
+               {% if numberOfReviewsNotInCurrentLanguage is same as(0) and app.request.get('language') != 'filter-language' %}disabled="disabled"{% endif %}>
+        <label class="custom-control-label form-label"
+               for="showForeignReviews">
+            <small>{{ 'detail.reviewLanguageFilterLabel'|trans|sw_sanitize }}</small>
+        </label>
+    </div>
+{% endblock %}
+
+{# Owner 07.12 (V109-PLAN.md): the reviews tab is always there. When the product has no review in
+   any language, it invites the visitor to be the first and shows the native review form at once
+   (a guest gets the native login, as Shopware does). Reviews in other languages keep the native
+   "no reviews in your language" text: "be the first" would not be true there. #}
+{% set hwNoReviewAtAll = (reviews.matrix.totalReviewCount ?? 0) <= 0 and (reviews.total ?? 0) <= 0 %}
+
+{% block component_review_form_container %}
+    {% if hwNoReviewAtAll %}
+        <p class="hw-review-invite" data-hw-review-invite>{{ 'hollywool.detail.reviewsFirstInvite'|trans|sw_sanitize }}</p>
+        <div class="collapse multi-collapse show" id="review-form">
+            {% if context.customer and not context.customer.guest %}
+                <div class="product-detail-review-form">
+                    {% sw_include '@Storefront/storefront/component/review/review-form.html.twig' %}
+                </div>
+            {% else %}
+                <div class="product-detail-review-login">
+                    {% sw_include '@Storefront/storefront/component/review/review-login.html.twig' %}
+                </div>
+            {% endif %}
+        </div>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block component_review_list_empty %}
+    {% if not hwNoReviewAtAll %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

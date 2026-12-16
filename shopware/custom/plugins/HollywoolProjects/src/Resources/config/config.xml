@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/shopware/trunk/src/Core/System/SystemConfig/Schema/config.xsd">
+    <card>
+        <title>Hollywool projects and community</title>
+        <title lang="de-DE">Hollywool Projekte und Community</title>
+        <input-field type="bool">
+            <name>privateProjects</name>
+            <label>Private projects and diary in the account (flag, per sales channel)</label>
+            <defaultValue>true</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>publicGallery</name>
+            <label>Public works gallery, work pages and the product-page block (flag)</label>
+            <defaultValue>true</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>comments</name>
+            <label>Comments and the support reaction on public works (flag)</label>
+            <defaultValue>true</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>indexing</name>
+            <label>Allow search engines on works marked indexable (flag)</label>
+            <defaultValue>false</defaultValue>
+        </input-field>
+    </card>
+</config>

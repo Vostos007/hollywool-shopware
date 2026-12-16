@@ -1,0 +1,10 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{# Wave 2 (V81): the native "Skip to main content" link points at #content-main, but <main>
+   is not focusable, so activating it left document.activeElement on <body>. tabindex="-1"
+   lets the link move focus onto main without adding it to the Tab order. The native block
+   (and every block inside it) renders as before; only the opening tag gains the attribute.
+   Guard: test wave2 shell. #}
+{% block base_main %}
+    {{- parent()|replace({'<main class="content-main" id="content-main">': '<main class="content-main" id="content-main" tabindex="-1">'})|raw -}}
+{% endblock %}

@@ -1,0 +1,17 @@
+// Garment schematics from the pattern PDFs (HollywoolKnittingKits SchematicLibrary): the inline
+// SVG styles itself with --hwt-* tokens; here only its size. Kit page tab «Цвета на схеме» and
+// the PDF card tab «Схема изделия».
+.hwk__scheme {
+    margin: 0;
+
+    svg {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+}
+
+.hw-product-detail-section--schematic .hwk__scheme {
+    max-width: 36rem;
+    padding-block: var(--hwt-space-4);
+}

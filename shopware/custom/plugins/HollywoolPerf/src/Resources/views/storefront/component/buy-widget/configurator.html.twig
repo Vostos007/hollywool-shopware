@@ -1,0 +1,197 @@
+{% sw_extends '@Storefront/storefront/component/buy-widget/configurator.html.twig' %}
+
+{# Owner 02.10: the selected colour name follows the colour group title on one
+   line («Color: 854 Black Denim»). hwCaptionLabel/hwCaptionGroupId come from
+   buy-widget.html.twig; main.js keeps updating the same data attributes. #}
+{% block buy_widget_configurator_group_title_text %}
+    {# Core text repeated here: parent() ends with a newline, which renders a space before «:». #}
+    {{- 'component.product.configurator.legend'|trans({ '%group_name%': group.translated.name, '%hidden_cls%': 'visually-hidden' })|sw_sanitize -}}
+    {%- if hwCaptionGroupId is defined and hwCaptionGroupId and group.id == hwCaptionGroupId -%}
+        <span class="hw-pdp-selected-colour" data-hw-pdp-selected-colour{% if not hwCaptionLabel %} hidden{% endif %}>: <span class="hw-pdp-selected-colour__name" data-hw-pdp-selected-colour-name>{{ hwCaptionLabel }}</span></span>
+    {% endif %}
+{% endblock %}
+
+{% block buy_widget_configurator_option_radio_label %}
+    {%- apply spaceless -%}
+    {% set hwCustomFields = option.configuratorSetting ? option.configuratorSetting.customFields|default({}) : {} %}
+    {% set hwSelectedOptions = page.product.options|default([]) %}
+    {% set hwCombinationKey = hollywool_configurator_combination_key(option, hwSelectedOptions) %}
+    {% set hwPreviewByCombination = page.extensions.hollywoolConfiguratorPreviewByCombination|default(null) %}
+    {% set hwPreviewVariant = hwPreviewByCombination ? hwPreviewByCombination.get('byCombinationKey')[hwCombinationKey]|default(null) : null %}
+    {% set hwAmbiguousCombinations = hwPreviewByCombination ? (hwPreviewByCombination.get('ambiguousCombinations') ?? hwPreviewByCombination.ambiguousCombinations ?? null) : null %}
+    {% set hwColorGroupIds = page.extensions.hollywoolProductGroupVariants.get('colorGroupIds')|default([]) %}
+    {% set hwIsVisualGroup = group.id in hwColorGroupIds or hollywool_configurator_is_generic_visual_group(group.translated.name|default(group.name|default(''))) %}
+    {% set hwPreviewCoverUrl = '' %}
+    {% set hwPreviewSwatchSrcset = '' %}
+    {# Shade options can be shared across different product lines. Prefer the
+       exact combination's cover, keeping native media for unresolved choices. #}
+    {% if hwPreviewVariant and hwIsVisualGroup and not (displayType == 'color' and option.colorHexCode)
+        and (not media or hwAmbiguousCombinations is iterable)
+        and not hwAmbiguousCombinations[hwCombinationKey]|default(false) %}
+        {% set hwPreviewCoverMedia = hwPreviewVariant.cover.media|default(null) %}
+        {% if hwPreviewCoverMedia.url|default('') %}
+            {% set media = hwPreviewCoverMedia %}
+        {% else %}
+            {# Partial variants expose coverId, but cover.media.url may be empty. #}
+            {% set hwCoverUrls = page.extensions.hollywoolProductGroupVariants.get('coverUrlByCoverId')|default({}) %}
+            {% set hwCoverId = hwPreviewVariant.coverId|default('') %}
+            {% set hwPreviewCoverUrl = hwCoverUrls[hwCoverId]|default('') %}
+            {% set hwSwatchSrcsets = page.extensions.hollywoolProductGroupVariants.get('coverSwatchSrcsetByCoverId')|default({}) %}
+            {% set hwPreviewSwatchSrcset = hwSwatchSrcsets[hwCoverId]|default('') %}
+        {% endif %}
+        {% if media or hwPreviewCoverUrl %}
+            {% set displayType = 'media' %}
+        {% endif %}
+    {% endif %}
+    {% if hwPreviewVariant %}
+        {% set hwCustomFields = hwCustomFields|merge(hwPreviewVariant.translated.customFields|default(hwPreviewVariant.customFields)|default({})) %}
+    {% endif %}
+    {% set hwStockState = hwCustomFields.hollywool_variant_stock_state ?? null %}
+    {% if hwPreviewVariant %}
+        {% set hwStockState = hwPreviewVariant.availableStock > 0 ? 'in-stock' : (hwPreviewVariant.restockTime > 0 ? 'restock' : 'sold-out') %}
+    {% endif %}
+    {% set hwStockClass = hwStockState ? ' is-hw-stock-' ~ hwStockState : '' %}
+    {% set hwAvailableStock = hwPreviewVariant ? hwPreviewVariant.availableStock : hwCustomFields.hollywool_variant_available_stock|default(0) %}
+    {% set hwRestockTime = hwPreviewVariant ? hwPreviewVariant.restockTime : hwCustomFields.hollywool_variant_restock_time|default(0) %}
+    {% set hwPreviewStockLine = '' %}
+    {% set hwPreviewStockMeta = '' %}
+    {% if hwStockState == 'in-stock' %}
+        {% set hwPreviewStockLine = 'hollywool.stock.inStock'|trans|sw_sanitize %}
+        {% set hwPreviewStockMeta = hwAvailableStock ~ ' ' ~ ('hollywool.delivery.available'|trans|lower|sw_sanitize) %}
+    {% elseif hwStockState == 'restock' %}
+        {% set hwPreviewStockLine = 'hollywool.stock.restockExpected'|trans|sw_sanitize %}
+        {% set hwPreviewStockMeta = (hwRestockTime == 1 ? 'hollywool.stock.restockDay' : 'hollywool.stock.restockDays')|trans({
+            '%days%': hwRestockTime
+        })|sw_sanitize %}
+    {% elseif hwStockState == 'sold-out' %}
+        {% set hwPreviewStockLine = 'hollywool.stock.soldOut'|trans|sw_sanitize %}
+    {% endif %}
+    {% set hwPreviewPrice = '' %}
+    {% set hwPreviewReferencePrice = '' %}
+    {% if hwPreviewVariant %}
+        {% set hwVariantPrice = hwPreviewVariant.calculatedPrice %}
+        {% if hwPreviewVariant.calculatedPrices|length == 1 %}
+            {% set hwVariantPrice = hwPreviewVariant.calculatedPrices.first %}
+        {% endif %}
+        {% set hwPreviewPrice = hwVariantPrice.unitPrice|currency %}
+        {% if hwVariantPrice.referencePrice is not null %}
+            {% set hwVariantUnitShortCode = hwPreviewVariant.unit.shortCode|default(page.product.unit.shortCode|default(null)) %}
+            {% if hwVariantUnitShortCode == 'kg' %}
+                {# Same basis-keeping short form as the buy-widget reference line. #}
+                {% set hwPreviewReferencePrice = hwVariantPrice.referencePrice.price|currency ~ ' / ' ~ (hwVariantPrice.referencePrice.referenceUnit == 1 ? '' : hwVariantPrice.referencePrice.referenceUnit ~ ' ') ~ 'kg' %}
+            {% else %}
+                {% set hwPreviewReferencePrice = hwVariantPrice.referencePrice.price|currency ~ ' / ' ~ hwVariantPrice.referencePrice.referenceUnit ~ ' ' ~ hwVariantPrice.referencePrice.unitName %}
+            {% endif %}
+        {% endif %}
+    {% endif %}
+    {# Prepare the real label before the switch preview renders: a supplier
+       placeholder («Option 20») resolves to the variant's own tail. Same
+       semantics as StructuredData\VariantColorLabel::resolve, expressed with
+       builtin filters so the offline render harness (which registers no
+       plugin twig functions beyond its own list) compiles this template.
+       Missing/ambiguous data stays raw — nothing is fabricated. #}
+    {% set hwPreviewVariantName = hwPreviewVariant ? hwPreviewVariant.translated.name|default(hwPreviewVariant.name|default('')) : '' %}
+    {% set hwPreviewOptionLabel = option.translated.name %}
+    {# Placeholder matching runs on a TRIMMED copy (PR1474 review finding 2):
+       supplier data sometimes carries surrounding whitespace (« Option 20 »)
+       and the anchored regex would miss it, leaving the placeholder in the
+       instant-switch caption. VariantColorLabel::resolve trims the same input
+       before matching. Missing or genuine labels stay unchanged. #}
+    {% set hwPreviewOptionLabelTrimmed = hwPreviewOptionLabel|trim %}
+    {% if hwPreviewVariantName and hwPreviewOptionLabelTrimmed matches '/^Option\\s+\\d+$/i' and ' - ' in hwPreviewVariantName %}
+        {% set hwPreviewVariantTail = hwPreviewVariantName|split(' - ')|last|trim %}
+        {# Parentheses are load-bearing: twig's `not` (precedence 50) binds
+           tighter than `matches` (20), so «not X matches Y» would parse as
+           «(not X) matches Y» and the guard would never let a real tail
+           through. #}
+        {% if hwPreviewVariantTail and not (hwPreviewVariantTail matches '/^Option\\s+\\d+$/i') %}
+            {% set hwPreviewOptionLabel = hwPreviewVariantTail %}
+        {% endif %}
+    {% endif %}
+    {% if hwIsVisualGroup and hwPreviewVariant %}
+        {% set hwPreviewOptionLabel = hollywool_configurator_verified_color_label(hwPreviewOptionLabel, hwPreviewVariant.customFields|default({})|merge(hwPreviewVariant.translated.customFields|default({}))) %}
+    {% endif %}
+    {% set hwAccessibleOptionLabel = hwIsVisualGroup ? hwPreviewOptionLabel : option.translated.name %}
+
+    <label class="product-detail-configurator-option-label {{ isCombinableCls }} is-display-{{ displayType }}{{ hwStockClass }} btn btn-outline-secondary d-inline-flex justify-content-center align-items-center"
+        {% if displayType == 'color' and option.colorHexCode %}
+            style="background-color: {{ option.colorHexCode }}"
+        {% endif %}
+           {% if hwStockState %}data-hollywool-variant-stock-state="{{ hwStockState }}"{% endif %}
+           data-hw-variant-preview-combination-key="{{ hwCombinationKey|e('html_attr') }}"
+           {% if hwAmbiguousCombinations[hwCombinationKey]|default(false) %}data-hw-ambiguous-preview="true"{% endif %}
+           {# V109 «several colours» (owner 06.12): the variant behind this option and how many
+              units the shop can sell, so several shades go to the cart in one native add; with its
+              minimum, step and maximum per order (review M7, 07.12). #}
+           {% if hwPreviewVariant %}data-hw-variant-id="{{ hwPreviewVariant.id }}" data-hw-variant-available="{{ hwAvailableStock }}" data-hw-variant-min="{{ hwPreviewVariant.minPurchase|default(1) ?: 1 }}" data-hw-variant-step="{{ hwPreviewVariant.purchaseSteps|default(1) ?: 1 }}"{% if hwPreviewVariant.maxPurchase|default(null) %} data-hw-variant-max="{{ hwPreviewVariant.maxPurchase }}"{% endif %}{% endif %}
+           {# Only offer the exact native SEO URL for a uniquely mapped buyable combination. #}
+           {% if option.combinable and hwPreviewVariant.id|default('') and hwStockState == 'in-stock'
+               and hwAmbiguousCombinations is iterable and not hwAmbiguousCombinations[hwCombinationKey]|default(false) %}
+               data-hw-variant-detail-url="{{ seoUrl('frontend.detail.page', {productId: hwPreviewVariant.id}) }}"
+           {% endif %}
+           data-hw-variant-preview-label="{{ hwPreviewOptionLabel|e('html_attr') }}"
+           {% if hwPreviewStockLine %}data-hw-variant-preview-stock-line="{{ hwPreviewStockLine|e('html_attr') }}"{% endif %}
+           {% if hwPreviewStockMeta %}data-hw-variant-preview-stock-meta="{{ hwPreviewStockMeta|e('html_attr') }}"{% endif %}
+           {% if hwPreviewPrice %}data-hw-variant-preview-price="{{ hwPreviewPrice|e('html_attr') }}"{% endif %}
+           {% if hwPreviewReferencePrice %}data-hw-variant-preview-reference-price="{{ hwPreviewReferencePrice|e('html_attr') }}"{% endif %}
+           title="{{ hwAccessibleOptionLabel }}"
+           id="{{ optionIdentifier }}-label"
+           for="{{ optionIdentifier }}"
+           aria-hidden="true">
+
+        {% if displayType == 'media' and (media or hwPreviewCoverUrl) %}
+            {#
+                The image is marked as decorative because the <label> text already describes it.
+                Using alt text results in duplicate read out for screenreaders.
+            #}
+            {% block buy_widget_configurator_option_radio_label_media %}
+                {% if not hwPreviewCoverUrl %}
+                    {% sw_thumbnails 'configurator-option-img-thumbnails' with {
+                        media: media,
+                        sizes: {
+                            default: '52px'
+                        },
+                        attributes: {
+                            class: 'product-detail-configurator-option-image h-100',
+                            role: 'presentation',
+                            width: '52',
+                            height: '52',
+                            loading: 'lazy',
+                            decoding: 'async',
+                            fetchpriority: 'low',
+                        }
+                    } %}
+                {% else %}
+                    {# The original src still drives the gallery/zoom preview. #}
+                    <img src="{{ hwPreviewCoverUrl }}"{% if hwPreviewSwatchSrcset %}
+                         data-hw-swatch-candidates="{{ hwPreviewSwatchSrcset }}"{% endif %}
+                         class="product-detail-configurator-option-image h-100"
+                         alt="" width="52" height="52" loading="lazy" decoding="async" fetchpriority="low">
+                {% endif %}
+            {% endblock %}
+        {% endif %}
+
+        {#
+            Always offer an alternative text
+            * Display type media or color with data: Text is visually hidden for screen readers.
+            * Display type media or color without data: Text is shown as fallback.
+            * Display type text: Text is shown.
+        #}
+        {% if displayType == 'media' and (media or hwPreviewCoverUrl) or displayType == 'color' and option.colorHexCode %}
+            <span class="visually-hidden">{{ hwAccessibleOptionLabel }}</span>
+        {% else %}
+            {% block buy_widget_configurator_option_radio_label_text %}
+                {{ hwAccessibleOptionLabel }}
+            {% endblock %}
+        {% endif %}
+        {% if hwStockState == 'sold-out' %}
+            <small class="visually-hidden">({{ 'hollywool.stock.soldOut'|trans()|sw_sanitize }})</small>
+        {% elseif hwStockState == 'restock' %}
+            <small class="visually-hidden">({{ 'hollywool.stock.restockExpected'|trans()|sw_sanitize }})</small>
+        {% endif %}
+        {% if not option.combinable %}
+            <small class="visually-hidden">({{ 'detail.unavailableTooltip'|trans|sw_sanitize }})</small>
+        {% endif %}
+    </label>
+    {%- endapply -%}
+{% endblock %}

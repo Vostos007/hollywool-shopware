@@ -1,0 +1,483 @@
+# V109 only. The standard screenshot profile keeps its 1% threshold.
+# Source: original V109 dist with the recorded 390/1440 mockup snapshots and
+# mockup-side fields in the geometry receipts. The gate uses the frozen values.
+#
+# Theme phase precedes CMS reassignment and feature switches. It checks the
+# shared shell and requires the native page surfaces. Full also checks the V109
+# home/Yarn CMS layout and the product purchase layout. Cart is an empty guest
+# GET in both phases. The populated cart, recommendations, totals and delivery
+# scale require the separate fixture journey. No guest order or cart mutation
+# belongs in this verifier.
+#
+# Compare typography and fixed controls where localized content leaves them
+# comparable. Names, titles, label lengths, and dynamic results vary by locale
+# and catalog data. V109 defers the Colour and In Stock facets. The PDP buy
+# action width is excluded because the 44px quantity controls take priority
+# at 390px. Legal footer copy remains native; the footer wordmark is measured.
+# PDP server placeholders are checked in the response HTML before hydration.
+
+schema: 1
+source:
+  label: Original V109 dist mockup, Russian geometry receipt for both widths (08 December 2026)
+  sha256: c03a07e9bb29d36118acf096814cb39c4b66de70a37d847842c408e8b807bffc
+  geometry_report_sha256:
+    header: 45ba40079352f30a988903c962b5080c2cf4d9709c6fb59b01f449b13787c582
+    footer: b949dca600a938e3aeb6699512a2761724a521a201282e556e012d52a55f1fc6
+    home: abd59293d33d805e35f0eec65b92bb50c92cff0b4eda3e885941143db5a78384
+    catalog: 482877d9391a14c96c1de839075fba6207321c0a728c32d8dd94610b0686dce0
+    pdp: adea73114aba547a2b9514e6427028161507a7ac42edace2cce18eac9cce180f
+    cart: f44701771cb8884b1b856848e8408540b8f16a141ca29501a2d43a82afb087ad
+  mockup_snapshot_sha256:
+    header:
+      mobile: 8c2df21728d573ebad891740ce86309da22f8ae1a46c47c24846bf76666d4e68
+      desktop: c9dcb5341d83f30774967390a5b2e75e742f6e63402f356529911cc19c9754e3
+    footer:
+      mobile: 0093b5aa3e4d09ccf08acc480e6b8cf10885abe9a05229d93f3a17cd379536c3
+      desktop: 89d06f325e94c706ebe521741dc3ff803ced72a7c8b774e96d030bb5cb6c8dc4
+    home:
+      mobile: 09e7677819553196dc43fbbb1cc73b90528c163cf721c71f6f8356f72a6b4528
+      desktop: 0e4f16b2d4a24e03bd5bfe59e6117a67077c88e98e11dc1cf685c22e27cfcb77
+    catalog:
+      mobile: b19409fd253528c45d8027c5645374022b047b583c582753ee258d936630fbe3
+      desktop: d669563490072c10a44b538490037c78c73c1f4c8129c7edec7086c54e9d3725
+    pdp:
+      mobile: 6ff1bce465c5e298b77ef145c8645902f9b456169b2e91fef5858eaac3e50d69
+      desktop: 44cc19e3f147f458c1c9e6b5a8d5619c13acff4b4d670dc99a84471ddda83e62
+    cart:
+      mobile: c573134fd633f2193f02e3bd4e2791332e0320c66afd613b16c3f9937da1887b
+      desktop: d0b2d3401038af1262591c43acdff389f2c6576384e8a195e51f5c74b98c6f02
+viewports:
+  mobile:
+  - 390
+  - 900
+  desktop:
+  - 1440
+  - 900
+paths:
+  en:
+    home: /
+    catalog: /Yarn/
+    pdp: /Amano-Sami-Peruvian-Pima-Cotton/HW-AMANO-sami-peruvian-pima-cotton
+    cart: /checkout/cart
+  de:
+    home: /de/
+    catalog: /de/Wolle/
+    pdp: /de/Amano-Sami-Peruvian-Pima-Cotton/HW-AMANO-sami-peruvian-pima-cotton
+    cart: /de/checkout/cart
+  fr:
+    home: /fr/
+    catalog: /fr/Laines/
+    pdp: /fr/Amano-Sami-Coton-Pima-peruvien/HW-AMANO-sami-peruvian-pima-cotton
+    cart: /fr/checkout/cart
+  ru:
+    home: /ru/
+    catalog: /ru/Pryazha/
+    pdp: /ru/Amano-Sami-peruanskiy-hlopok-Pima/HW-AMANO-sami-peruvian-pima-cotton
+    cart: /ru/checkout/cart
+phases:
+  theme:
+    paths:
+      en:
+        pdp: /Sandnes-Garn-Tynn-Peer-Gynt-col.-5233-lavender-ca.-205-m-50-g/191-0001100-005223
+    pages:
+      home:
+      - id: v109-header
+        type: marker_count
+        selector: .hw-header-catalog
+        min: 1
+        visible: false
+      - id: header-logo-height
+        type: mockup_metric
+        selector: a.hw-wordmark-link
+        metric: height
+        expected:
+          mobile: 44.0
+          desktop: 44.0
+        relative_tolerance: 0.01
+      - id: header-search-button-radius
+        type: mockup_metric
+        selector: button.header-search-btn
+        metric: borderRadius
+        expected:
+          mobile: 8px
+          desktop: 8px
+      - id: native-home-main
+        type: marker_count
+        selector: main#content-main
+        min: 1
+      - id: home-cms-transition-pending
+        type: marker_count
+        selector: .hw-home-hero
+        exact: 0
+        visible: false
+      catalog:
+      - id: v109-header
+        type: marker_count
+        selector: .hw-header-catalog
+        min: 1
+        visible: false
+      - id: header-logo-height
+        type: mockup_metric
+        selector: a.hw-wordmark-link
+        metric: height
+        expected:
+          mobile: 44.0
+          desktop: 44.0
+        relative_tolerance: 0.01
+      - id: header-search-button-radius
+        type: mockup_metric
+        selector: button.header-search-btn
+        metric: borderRadius
+        expected:
+          desktop: 8px
+        viewports:
+        - desktop
+      - id: native-yarn-listing
+        type: marker_count
+        selector: .cms-element-product-listing
+        min: 1
+      - id: catalog-cms-transition-pending
+        type: marker_count
+        selector: .hw-catalog-listing
+        exact: 0
+        visible: false
+      pdp:
+      - id: v109-header
+        type: marker_count
+        selector: .hw-header-catalog
+        min: 1
+        visible: false
+      - id: header-logo-height
+        type: mockup_metric
+        selector: a.hw-wordmark-link
+        metric: height
+        expected:
+          mobile: 44.0
+          desktop: 44.0
+        relative_tolerance: 0.01
+      - id: header-search-button-radius
+        type: mockup_metric
+        selector: button.header-search-btn
+        metric: borderRadius
+        expected:
+          desktop: 8px
+        viewports:
+        - desktop
+      - id: native-product-heading
+        type: marker_count
+        selector: h1.product-detail-name
+        min: 1
+      - id: pdp-ssr-placeholder
+        type: marker_count
+        selector: '[data-hw-ssr-placeholder]'
+        min: 1
+        visible: false
+        source: html
+      cart:
+      - id: theme-frame
+        type: marker_count
+        selector: footer .hwt-frame
+        min: 1
+      - id: native-empty-cart-notice
+        type: marker_count
+        selector: main .checkout .alert-info
+        min: 1
+      - id: cart-has-no-product-lines
+        type: marker_count
+        selector: .checkout .line-item
+        exact: 0
+        visible: false
+      - id: footer-logo-width
+        type: mockup_metric
+        selector: footer .hw-footer-logo
+        metric: width
+        expected:
+          mobile: 116.0
+          desktop: 116.0
+        relative_tolerance: 0.01
+      - id: footer-logo-tap-height
+        type: mockup_metric
+        selector: footer .hw-footer-logo
+        metric: height
+        expected:
+          mobile: 44.0
+          desktop: 44.0
+        relative_tolerance: 0.01
+      - id: empty-notice-in-checkout
+        type: relation
+        left: main .checkout .alert-info
+        right: main .checkout
+        op: inside
+  full:
+    pages:
+      home:
+      - id: v109-header
+        type: marker_count
+        selector: .hw-header-catalog
+        min: 1
+        visible: false
+      - id: header-logo-height
+        type: mockup_metric
+        selector: a.hw-wordmark-link
+        metric: height
+        expected:
+          mobile: 44.0
+          desktop: 44.0
+        relative_tolerance: 0.01
+      - id: header-search-button-radius
+        type: mockup_metric
+        selector: button.header-search-btn
+        metric: borderRadius
+        expected:
+          mobile: 8px
+          desktop: 8px
+      - id: v109-home-hero
+        type: marker_count
+        selector: .hw-home-hero h1
+        exact: 1
+      - id: home-hero-width
+        type: mockup_metric
+        selector: .hw-home-hero
+        metric: width
+        expected:
+          mobile: 347.0
+          desktop: 1240.0
+        relative_tolerance: 0.01
+      - id: home-title-font-size
+        type: mockup_metric
+        selector: .hw-home-hero h1
+        metric: fontSize
+        expected:
+          mobile: 31.2px
+          desktop: 60.48px
+      - id: home-title-weight
+        type: mockup_metric
+        selector: .hw-home-hero h1
+        metric: fontWeight
+        expected:
+          mobile: '650'
+          desktop: '620'
+      - id: home-season-action-height
+        type: mockup_metric
+        selector: .hw-home-feature a.hw-home-btn
+        metric: height
+        expected:
+          mobile: 44.0
+          desktop: 44.0
+        relative_tolerance: 0.01
+      - id: home-title-within-hero
+        type: relation
+        left: .hw-home-hero h1
+        right: .hw-home-hero
+        op: inside
+      - id: home-season-follows-hero
+        type: relation
+        left: .hw-home-hero
+        right: .hw-home-feature
+        op: above
+      catalog:
+      - id: v109-header
+        type: marker_count
+        selector: .hw-header-catalog
+        min: 1
+        visible: false
+      - id: header-logo-height
+        type: mockup_metric
+        selector: a.hw-wordmark-link
+        metric: height
+        expected:
+          mobile: 44.0
+          desktop: 44.0
+        relative_tolerance: 0.01
+      - id: header-search-button-radius
+        type: mockup_metric
+        selector: button.header-search-btn
+        metric: borderRadius
+        expected:
+          desktop: 8px
+        viewports:
+        - desktop
+      - id: v109-yarn-heading
+        type: marker_count
+        selector: .hw-catalog-head h1.cms-element-category-name-headline
+        exact: 1
+      - id: v109-yarn-listing
+        type: marker_count
+        selector: .hw-catalog-listing .cms-element-product-listing
+        exact: 1
+      - id: v109-quick-filters
+        type: marker_count
+        selector: .hw-catalog-head .hw-listing-pill
+        exact: 3
+      - id: yarn-title-font-size
+        type: mockup_metric
+        selector: h1.cms-element-category-name-headline
+        metric: fontSize
+        expected:
+          mobile: 32px
+          desktop: 53.6px
+      - id: yarn-title-weight
+        type: mockup_metric
+        selector: h1.cms-element-category-name-headline
+        metric: fontWeight
+        expected:
+          mobile: '650'
+          desktop: '650'
+      - id: yarn-quick-filter-height
+        type: mockup_metric
+        selector: .hw-catalog-head .hw-listing-quick > a.hw-listing-pill:first-of-type
+        metric: height
+        expected:
+          mobile: 44.0
+          desktop: 44.0
+        relative_tolerance: 0.01
+      - id: yarn-sort-control-radius
+        type: mockup_metric
+        selector: select.sorting
+        metric: borderRadius
+        expected:
+          mobile: 8px
+          desktop: 8px
+      - id: yarn-title-before-sort
+        type: relation
+        left: h1.cms-element-category-name-headline
+        right: select.sorting
+        op: above
+      pdp:
+      - id: v109-header
+        type: marker_count
+        selector: .hw-header-catalog
+        min: 1
+        visible: false
+      - id: header-logo-height
+        type: mockup_metric
+        selector: a.hw-wordmark-link
+        metric: height
+        expected:
+          mobile: 44.0
+          desktop: 44.0
+        relative_tolerance: 0.01
+      - id: header-search-button-radius
+        type: mockup_metric
+        selector: button.header-search-btn
+        metric: borderRadius
+        expected:
+          desktop: 8px
+        viewports:
+        - desktop
+      - id: product-heading
+        type: marker_count
+        selector: h1.product-detail-name
+        exact: 1
+      - id: product-buy-action
+        type: marker_count
+        selector: '#productDetailPageBuyProductForm .btn-buy'
+        min: 1
+      - id: pdp-title-font-size
+        type: mockup_metric
+        selector: h1.product-detail-name
+        metric: fontSize
+        expected:
+          mobile: 31.2px
+          desktop: 57.6px
+      - id: pdp-title-weight
+        type: mockup_metric
+        selector: h1.product-detail-name
+        metric: fontWeight
+        expected:
+          mobile: '650'
+          desktop: '650'
+      - id: pdp-gallery-radius
+        type: mockup_metric
+        selector: .tns-slide-active .gallery-slider-item
+        metric: borderRadius
+        expected:
+          mobile: 8px
+          desktop: 8px
+      - id: pdp-buy-action-height
+        type: mockup_metric
+        selector: '#productDetailPageBuyProductForm .btn-buy'
+        metric: height
+        expected:
+          mobile: 52.0
+          desktop: 52.0
+        relative_tolerance: 0.01
+      - id: pdp-quantity-minus-width
+        type: mockup_metric
+        selector: '#productDetailPageBuyProductForm .btn-minus'
+        metric: width
+        expected:
+          mobile: 44.0
+          desktop: 44.0
+        relative_tolerance: 0.01
+      - id: mobile-product-title-before-gallery
+        type: relation
+        left: h1.product-detail-name
+        right: .tns-slide-active .gallery-slider-item
+        op: above
+        viewports:
+        - mobile
+      - id: desktop-gallery-left-of-title
+        type: relation
+        left: .tns-slide-active .gallery-slider-item
+        right: h1.product-detail-name
+        op: left_of
+        viewports:
+        - desktop
+      - id: pdp-quantity-and-buy-share-row
+        type: relation
+        left: '#productDetailPageBuyProductForm .btn-minus'
+        right: '#productDetailPageBuyProductForm .btn-buy'
+        op: same_row
+        tolerance_px: 1
+      - id: pdp-ssr-placeholder
+        type: marker_count
+        selector: '[data-hw-ssr-placeholder]'
+        min: 1
+        visible: false
+        source: html
+      cart:
+      - id: theme-frame
+        type: marker_count
+        selector: footer .hwt-frame
+        min: 1
+      - id: native-empty-cart-notice
+        type: marker_count
+        selector: main .checkout .alert-info
+        min: 1
+      - id: cart-has-no-product-lines
+        type: marker_count
+        selector: .checkout .line-item
+        exact: 0
+        visible: false
+      - id: footer-logo-width
+        type: mockup_metric
+        selector: footer .hw-footer-logo
+        metric: width
+        expected:
+          mobile: 116.0
+          desktop: 116.0
+        relative_tolerance: 0.01
+      - id: footer-logo-tap-height
+        type: mockup_metric
+        selector: footer .hw-footer-logo
+        metric: height
+        expected:
+          mobile: 44.0
+          desktop: 44.0
+        relative_tolerance: 0.01
+      - id: empty-notice-in-checkout
+        type: relation
+        left: main .checkout .alert-info
+        right: main .checkout
+        op: inside
+      - id: no-cart-delivery-scale-for-empty-cart
+        type: marker_count
+        selector: .hw-ship-scale
+        exact: 0
+        visible: false
+      - id: no-order-sidebar-for-empty-cart
+        type: marker_count
+        selector: .checkout-aside-container
+        exact: 0
+        visible: false

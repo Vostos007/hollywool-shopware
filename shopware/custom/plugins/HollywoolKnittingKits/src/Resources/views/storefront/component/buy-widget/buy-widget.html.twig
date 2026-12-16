@@ -1,0 +1,11 @@
+{% sw_extends '@Storefront/storefront/component/buy-widget/buy-widget.html.twig' %}
+
+{# Wave 7: compact kit card under the purchase facts of a pattern page. Present only when the
+   product has a published recipe and the kit page is open (PatternKitLinkSubscriber). #}
+{% block buy_widget_ordernumber_container %}
+    {{ parent() }}
+    {% set hwKitLink = product.extensions.hwKitLink ?? page.extensions.hwKitLink ?? null %}
+    {% if hwKitLink %}
+        {% sw_include '@HollywoolKnittingKits/storefront/component/kit/pattern-kit-card.html.twig' with { hwKitLink: hwKitLink } %}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,71 @@
+{#
+  Wave 6: the PDF library of the account. One row per downloadable file of the orders on this page.
+  Data and access stay native: the file link is Shopware's own download route, which checks the
+  owner and the paid state; a file whose access is not granted yet (payment open) shows no link.
+  Needs: page.orders (account order page).
+#}
+{% set hwFiles = [] %}
+{% set hwAnchored = [] %}
+{% for order in page.orders %}
+    {% for lineItem in order.lineItems %}
+        {% for download in lineItem.downloads %}
+            {% set hwFiles = hwFiles|merge([{ order: order, lineItem: lineItem, download: download }]) %}
+        {% endfor %}
+    {% endfor %}
+{% endfor %}
+
+{# the library is the order list in a second view, so one page of orders is all it can see:
+   a page without files is not an empty library while other pages exist (review round 2, P2) #}
+{% set hwLimit = (page.orders.criteria.limit|default(0)) %}
+{% set hwTotal = (page.orders.total|default(0)) %}
+{% set hwPages = hwLimit > 0 ? ((hwTotal / hwLimit)|round(0, 'ceil')) : 1 %}
+{% set hwCurrent = hwLimit > 0 ? (((page.orders.criteria.offset|default(0)) / hwLimit)|round(0, 'floor') + 1) : 1 %}
+
+<div class="hw-files">
+    {% if hwFiles|length == 0 and hwPages > 1 and page.orders|length > 0 %}
+        <div class="hw-empty-state">
+            <p>{{ 'hollywoolTheme.account.files.emptyOnPage'|trans|sw_sanitize }}</p>
+            <a class="btn hw-btn-primary" href="{{ path('frontend.account.order.page', { view: 'files', p: (hwCurrent < hwPages ? hwCurrent + 1 : 1)|round }) }}">{{ 'hollywoolTheme.account.files.otherPage'|trans|sw_sanitize }}</a>
+        </div>
+    {% elseif hwFiles|length == 0 %}
+        <div class="hw-empty-state">
+            <p>{{ 'hollywoolTheme.account.files.empty'|trans|sw_sanitize }}</p>
+            <a class="btn hw-btn-primary" href="{{ path('frontend.home.page') }}">{{ 'hollywoolTheme.account.files.emptyAction'|trans|sw_sanitize }}</a>
+        </div>
+    {% else %}
+        <ul class="hw-files__list list-unstyled">
+            {% for row in hwFiles %}
+                {% set cover = row.lineItem.cover %}
+                {# the order card links here: the first file of each order carries the anchor #}
+                <li class="hw-file"{% if row.order.id not in hwAnchored %} id="hw-files-order-{{ row.order.id }}"{% set hwAnchored = hwAnchored|merge([row.order.id]) %}{% endif %}>
+                    <div class="hw-file__photo">
+                        {% if cover and cover.url %}
+                            <img src="{{ cover.url }}" alt="" loading="lazy" width="72" height="72">
+                        {% else %}
+                            <span class="hw-file__photo-fallback" aria-hidden="true">PDF</span>
+                        {% endif %}
+                    </div>
+                    <div class="hw-file__body">
+                        <h2 class="hw-file__title">{{ row.lineItem.label }}</h2>
+                        <p class="hw-file__meta">
+                            <span class="hw-file__name">{{ row.download.media.fileName }}.{{ row.download.media.fileExtension }}</span>
+                            <span>{{ 'hollywoolTheme.account.files.fromOrder'|trans({ '%number%': row.order.orderNumber, '%date%': row.order.orderDateTime|format_date('medium', locale=app.request.locale) })|sw_sanitize }}</span>
+                        </p>
+                    </div>
+                    <div class="hw-file__action">
+                        {% if row.download.accessGranted %}
+                            <a class="btn hw-btn-primary"
+                               href="{{ path('frontend.account.order.single.download', { orderId: row.order.id, downloadId: row.download.id }) }}"
+                               target="_blank" rel="noopener"
+                               aria-label="{{ 'hollywoolTheme.account.files.downloadFor'|trans({ '%name%': row.lineItem.label })|striptags }}">
+                                {{ 'hollywoolTheme.account.files.download'|trans|sw_sanitize }}
+                            </a>
+                        {% else %}
+                            <span class="hw-file__pending">{{ 'hollywoolTheme.account.files.awaitingPayment'|trans|sw_sanitize }}</span>
+                        {% endif %}
+                    </div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

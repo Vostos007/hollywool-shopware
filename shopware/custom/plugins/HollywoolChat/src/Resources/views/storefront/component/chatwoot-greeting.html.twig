@@ -1,0 +1,119 @@
+<style data-hollywool-chatwoot-greeting>
+    .hw-chat-invitation {
+        position: fixed; right: 20px; bottom: 96px; z-index: 2147482999;
+        width: 320px; max-width: calc(100vw - 40px);
+        background: var(--hw-surface, #fff); color: var(--hw-text, #3a2a20);
+        border-radius: var(--hw-radius-lg, 12px);
+        box-shadow: 0 8px 28px rgba(58, 42, 32, .16);
+        font-family: var(--hw-font-body, 'Sen', sans-serif); font-size: 16px;
+    }
+    .hw-chat-invitation-content { padding: 20px; }
+    .hw-chat-invitation p { margin: 0 20px 16px 0; line-height: 1.5; }
+    .hw-chat-invitation button {
+        font: inherit; cursor: pointer; min-height: var(--hw-touch-min, 44px);
+    }
+    .hw-chat-invitation .hw-chat-invitation-cta {
+        display: block; width: 100%; padding: 11px 16px; border: 0;
+        border-radius: var(--hw-radius-md, 8px); line-height: 1.5; font-weight: 700;
+        background: var(--hw-color-accent, #a34f22); color: var(--hw-color-on-accent, #fff);
+        text-align: center; text-decoration: none;
+    }
+    .hw-chat-invitation .hw-chat-invitation-cta:hover {
+        background: var(--hw-color-accent-hover, #86401c);
+    }
+    .hw-chat-invitation .hw-chat-invitation-cta:active { background: var(--hw-color-accent-active, #753919); }
+    .hw-chat-invitation > button {
+        position: absolute; top: 4px; right: 4px; width: 44px; padding: 0; border: 0;
+        border-radius: var(--hw-radius-md, 8px); background: transparent;
+        color: var(--hw-text-muted, #6b5c4f); font-size: 24px; line-height: 1;
+    }
+    .hw-chat-invitation > button:hover { background: var(--hw-surface-soft, #f4efe6); }
+    .hw-chat-invitation button:focus-visible {
+        outline: 2px solid var(--hw-color-accent, #a34f22); outline-offset: 3px;
+    }
+    @media (min-width: 768px) { .hw-chat-invitation { bottom: 152px; } }
+</style>
+<script data-hollywool-chatwoot-greeting>
+(function () {
+    var greetings = {
+        {% for code in ['bg', 'hr', 'cs', 'da', 'nl', 'en', 'et', 'fi', 'fr', 'de', 'el', 'hu', 'ga', 'it', 'lv', 'lt', 'mt', 'pl', 'pt', 'ro', 'sk', 'sl', 'es', 'sv', 'ru'] %}
+        '{{ code }}': [
+            '{{ ('hollywool.chatwoot.invitation.' ~ code ~ '.message')|trans|striptags|e('js') }}',
+            '{{ ('hollywool.chatwoot.invitation.' ~ code ~ '.close')|trans|striptags|e('js') }}',
+            '{{ ('hollywool.chatwoot.invitation.' ~ code ~ '.cta')|trans|striptags|e('js') }}'
+        ]{{ not loop.last ? ',' : '' }}
+        {% endfor %}
+    };
+    // Язык приглашения = локаль страницы из base.html.twig (клэмп en/de/ru/fr),
+    // а не язык браузера: ру-браузер на en-витрине получает английский текст.
+    var language = '{{ locale|e('js') }}';
+    var storageKey = 'hw-chat-invitation-seen';
+    var invitation;
+    var stopped = false;
+    var quietUntil = 35000;
+    function noteInteraction() { quietUntil = Math.max(quietUntil, performance.now() + 10000); }
+    document.addEventListener('click', noteInteraction, true);
+    document.addEventListener('keydown', noteInteraction, true);
+    function dismiss() {
+        stopped = true;
+        if (invitation) invitation.remove();
+        try { sessionStorage.setItem(storageKey, '1'); } catch (error) { /* Keep hidden in this page. */ }
+    }
+    // An opened chat already has the visitor's attention; never invite over it.
+    window.addEventListener('chatwoot:opened', dismiss);
+    window.addEventListener('chatwoot:on-message', dismiss);
+    window.addEventListener('chatwoot:ready', function () {
+        setTimeout(function tryShow() {
+            if (stopped || !window.$chatwoot || document.hidden) return;
+            try { if (sessionStorage.getItem(storageKey)) return; } catch (error) { return; }
+            // Never stack invitations or follow a visitor's action immediately.
+            var offer = document.querySelector('.hw-ls');
+            if (offer && offer.getBoundingClientRect().height) {
+                noteInteraction();
+                setTimeout(tryShow, 1000);
+                return;
+            }
+            if (performance.now() < quietUntil) {
+                setTimeout(tryShow, quietUntil - performance.now());
+                return;
+            }
+            // If storage is blocked, skip the invitation rather than repeat it on navigation.
+            try {
+                sessionStorage.setItem(storageKey, '1');
+            } catch (error) { return; }
+            invitation = document.createElement('div');
+            invitation.className = 'hw-chat-invitation';
+            invitation.lang = language;
+            // Keep the mobile language offer and cookie controls unobstructed.
+            if (window.innerWidth < 768) {
+                var bottom = 96;
+                document.querySelectorAll('.hw-ls, .cookie-permission-container').forEach(function (panel) {
+                    var rect = panel.getBoundingClientRect();
+                    if (rect.height && rect.top > window.innerHeight / 2) {
+                        bottom = Math.max(bottom, window.innerHeight - rect.top + 12);
+                    }
+                });
+                invitation.style.bottom = bottom + 'px';
+            }
+            var content = document.createElement('div');
+            content.className = 'hw-chat-invitation-content';
+            var message = document.createElement('p');
+            message.textContent = greetings[language][0];
+            var open = document.createElement('button');
+            open.className = 'hw-chat-invitation-cta';
+            open.type = 'button';
+            open.textContent = greetings[language][2];
+            open.addEventListener('click', function () { dismiss(); window.$chatwoot.toggle('open'); });
+            var close = document.createElement('button');
+            close.type = 'button';
+            close.textContent = '×';
+            close.setAttribute('aria-label', greetings[language][1]);
+            close.addEventListener('click', dismiss);
+            invitation.addEventListener('keydown', function (event) { if (event.key === 'Escape') dismiss(); });
+            content.append(message, open);
+            invitation.append(content, close);
+            document.body.appendChild(invitation);
+        }, Math.max(0, quietUntil - performance.now()));
+    }, { once: true });
+}());
+</script>

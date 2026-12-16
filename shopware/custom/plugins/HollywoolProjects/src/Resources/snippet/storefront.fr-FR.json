@@ -1,0 +1,172 @@
+{
+  "hollywool": {
+    "projects": {
+      "state": {
+        "planned": "Prévu",
+        "in_progress": "En cours",
+        "done": "Terminé"
+      },
+      "stage": {
+        "sample": "Échantillon",
+        "start": "Début",
+        "before_blocking": "Avant le blocage",
+        "done": "Pièce terminée"
+      },
+      "by": "par %author%",
+      "gallery": {
+        "title": "Ouvrages terminés",
+        "lead": "De vrais ouvrages tricotés par des clientes et l’équipe : modèle, laine et notes.",
+        "filterLabel": "Filtrer les ouvrages",
+        "all": "Tous",
+        "clearPattern": "Retirer le filtre du modèle",
+        "count": "%count% ouvrages",
+        "sortLabel": "Trier les ouvrages",
+        "sortHelpful": "Avec matériaux et notes",
+        "sortNew": "Les plus récents",
+        "empty": "Aucun ouvrage ne correspond pour l’instant.",
+        "emptyCta": "Aller à la boutique",
+        "pagerLabel": "Pages",
+        "prev": "Précédent",
+        "next": "Suivant",
+        "pageOf": "Page %page% sur %pages%",
+        "ownCta": "Tenir le journal de votre projet"
+      },
+      "detail": {
+        "back": "Tous les ouvrages",
+        "photos": "Photos de l’ouvrage",
+        "prevPhoto": "Photo précédente",
+        "nextPhoto": "Photo suivante",
+        "originalLanguage": "Le texte est dans la langue d’origine de l’auteure ; il n’est pas traduit.",
+        "pattern": "Modèle",
+        "materials": "Laine et matériel",
+        "want": "Je veux tricoter ceci",
+        "openPattern": "Ouvrir le modèle",
+        "support": "Soutenir",
+        "supported": "Soutenu",
+        "notes": "Notes",
+        "reportWork": "Signaler cet ouvrage"
+      },
+      "comments": {
+        "title": "Discussion",
+        "empty": "Pas encore de commentaires.",
+        "reply": "Répondre",
+        "send": "Envoyer",
+        "report": "Signaler",
+        "reportReason": "Motif (facultatif)",
+        "reportSend": "Envoyer le signalement",
+        "add": "Ajouter un commentaire",
+        "login": "Connectez-vous pour commenter"
+      },
+      "preview": {
+        "title": "Aperçu.",
+        "text": "Voici ce que voit un visiteur. Les entrées et photos privées n’y figurent pas.",
+        "back": "Retour au projet"
+      },
+      "account": {
+        "title": "Projets et journal",
+        "lead": "Un espace privé pour votre tricot. Rien n’est public tant que vous ne l’avez pas envoyé et que nous ne l’avons pas validé.",
+        "backToAccount": "Retour au compte",
+        "new": "Commencer un projet",
+        "forPattern": "Nouveau projet pour le modèle : %name%",
+        "titleLabel": "Nom du projet",
+        "pseudonymLabel": "Nom affiché aux autres (pas votre vrai nom)",
+        "pseudonymHint": "Affiché à la place de votre nom. Ville, e-mail et commandes restent invisibles.",
+        "create": "Créer le projet",
+        "mine": "Mes projets",
+        "empty": "Aucun projet pour l’instant. Commencez le premier ci-dessus.",
+        "entries": "%count% entrées",
+        "toGallery": "Voir les ouvrages publics",
+        "wantTitle": "Le mien : %name%"
+      },
+      "review": {
+        "private": "Privé",
+        "pending": "En attente de validation",
+        "returned": "Renvoyé",
+        "published": "Publié",
+        "noteFromTeam": "Remarque de l’équipe :"
+      },
+      "show": {
+        "back": "Tous les projets",
+        "progress": "Avancement",
+        "progressHint": "Changer l’avancement ne publie rien et conserve vos notes.",
+        "quick": "Actions rapides",
+        "addEntry": "Ajouter une entrée",
+        "addPhoto": "Ajouter une photo",
+        "yarnAndUse": "Laine et consommation",
+        "stageLabel": "Étape de cette entrée (facultatif)",
+        "stageNone": "Sans étape",
+        "noteLabel": "Note",
+        "photosLabel": "Photos (jusqu’à 4)",
+        "photosHint": "JPEG, PNG ou WebP, 8 Mo maximum. Les données de localisation sont supprimées.",
+        "altLabel": "Description de la photo (lecteurs d’écran)",
+        "publicLabel": "Inclure cette entrée et ses photos dans l’ouvrage public",
+        "saveEntry": "Enregistrer",
+        "photoLabel": "Photo",
+        "coverPublic": "Montrer cette photo dans l’ouvrage public",
+        "uploadPhoto": "Téléverser la photo",
+        "productNumber": "Référence de la boutique",
+        "ownMaterial": "Ou votre propre matériel",
+        "ownMaterialHint": "Un matériel saisi par vous apparaît comme votre indication, pas comme un article confirmé.",
+        "quantity": "Quantité",
+        "unit": "Unité",
+        "unitHint": "pelotes, g, m",
+        "addMaterial": "Ajouter",
+        "remove": "Retirer",
+        "entries": "Journal",
+        "noEntries": "Pas encore d’entrées.",
+        "entryPublic": "Dans l’ouvrage public",
+        "entryPrivate": "Privé",
+        "makePublic": "Rendre public",
+        "makePrivate": "Rendre privé",
+        "projectPhotos": "Photos du projet",
+        "publishTitle": "Partager comme ouvrage public",
+        "publishText": "Il faut un nom d’affichage, au moins une photo publique et un matériel ou une note publique. Nous relisons avant publication. Vous pouvez retirer l’ouvrage à tout moment, il disparaît aussitôt.",
+        "preview": "Aperçu comme un visiteur",
+        "submit": "Envoyer pour validation",
+        "withdraw": "Retirer",
+        "deleteTitle": "Supprimer le projet",
+        "deleteText": "Supprime définitivement le projet, son journal et ses photos. Commandes et droits PDF ne sont pas touchés.",
+        "delete": "Supprimer définitivement",
+        "camera": "Ou prenez une photo maintenant"
+      },
+      "product": {
+        "title": "Ouvrages avec ce modèle et cette laine",
+        "all": "Tous les ouvrages · %count%",
+        "start": "Commencer un projet avec ceci"
+      },
+      "flash": {
+        "loginNeeded": "Veuillez vous connecter.",
+        "commentEmpty": "Écrivez d’abord un commentaire.",
+        "pseudonymNeeded": "Choisissez d’abord le nom affiché.",
+        "commentRate": "Trop de commentaires cette dernière heure. Réessayez plus tard.",
+        "commentSaved": "Commentaire ajouté.",
+        "reported": "Merci, nous allons l’examiner.",
+        "wantCreated": "Votre projet privé est prêt. Le matériel est lié.",
+        "titleNeeded": "Donnez un nom au projet.",
+        "created": "Projet créé.",
+        "photoRejected": "Ce fichier n’est pas une photo utilisable (JPEG, PNG ou WebP jusqu’à 8 Mo).",
+        "entryEmpty": "Écrivez une note ou ajoutez une photo.",
+        "entrySaved": "Enregistré.",
+        "productUnknown": "Cette référence n’existe pas dans la boutique.",
+        "materialEmpty": "Indiquez une référence ou votre matériel.",
+        "materialSaved": "Matériel ajouté.",
+        "submitted": "Envoyé. Nous le relirons avant publication.",
+        "withdrawn": "Retiré. Ce n’est plus public.",
+        "deleted": "Projet supprimé.",
+        "notReady": {
+          "title": "Ajoutez un nom de projet.",
+          "pseudonym": "Choisissez le nom affiché aux autres (liste des projets).",
+          "photo": "Marquez au moins une photo comme publique.",
+          "content": "Ajoutez un matériel ou une note publique."
+        }
+      },
+      "kit": {
+        "title": "Réalisations avec ce modèle",
+        "view": "Voir la réalisation",
+        "panelTitle": "Vous suivez ce modèle ?",
+        "panelText": "Gardez les teintes, photos et notes dans votre journal privé.",
+        "start": "Commencer un journal pour ce modèle"
+      }
+    }
+  }
+}

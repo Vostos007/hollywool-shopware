@@ -1,0 +1,33 @@
+{% sw_extends '@Storefront/storefront/component/listing/filter/filter-range.html.twig' %}
+
+{% block component_filter_range_container %}
+    {{ parent() }}
+
+    {% if maxInputValue is defined and maxInputValue is not empty %}
+        {% set hwRangeSliderMin = minInputValue|default(lowerBound|default(0)) %}
+        {% set hwRangeSliderMax = maxInputValue %}
+
+        <div class="hw-range-slider"
+             data-hw-range-slider="true">
+            <div class="hw-range-slider__control">
+                <span class="hw-range-slider__rail" aria-hidden="true"></span>
+
+                <input class="hw-range-slider__input hw-range-slider__input--min"
+                       type="range"
+                       min="{{ hwRangeSliderMin }}"
+                       max="{{ hwRangeSliderMax }}"
+                       step="any"
+                       value="{{ hwRangeSliderMin }}"
+                       aria-label="{{ filterRangeActiveMinLabel }}">
+
+                <input class="hw-range-slider__input hw-range-slider__input--max"
+                       type="range"
+                       min="{{ hwRangeSliderMin }}"
+                       max="{{ hwRangeSliderMax }}"
+                       step="any"
+                       value="{{ hwRangeSliderMax }}"
+                       aria-label="{{ filterRangeActiveMaxLabel }}">
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

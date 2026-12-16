@@ -1,0 +1,123 @@
+{% sw_extends '@Storefront/storefront/page/checkout/confirm/confirm-shipping.html.twig' %}
+
+{% block page_checkout_confirm_shipping_title %}
+    {% set shippingMethodInvalid = true %}
+    {% for shipping in page.shippingMethods %}
+        {% if shipping.id is same as(context.shippingMethod.id) %}
+            {% set shippingMethodInvalid = false %}
+        {% endif %}
+    {% endfor %}
+
+    <legend class="card-title d-flex align-items-center justify-content-between w-100">
+        <span>{{ 'checkout.confirmShippingMethod'|trans|sw_sanitize }}</span>
+        {% if not shippingMethodInvalid %}
+            <button type="button"
+                    class="btn btn-light btn-sm hw-confirm-method-toggle"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#hwConfirmShippingMethods"
+                    aria-expanded="false"
+                    aria-controls="hwConfirmShippingMethods">
+                {{ 'checkout.hwChangeSelection'|trans|sw_sanitize }}
+            </button>
+        {% endif %}
+    </legend>
+{% endblock %}
+
+{% block page_checkout_confirm_shipping_form %}
+    {% set shippingMethodInvalid = true %}
+    {% for shipping in page.shippingMethods %}
+        {% if shipping.id is same as(context.shippingMethod.id) %}
+            {% set shippingMethodInvalid = false %}
+        {% endif %}
+    {% endfor %}
+
+    {% if shippingMethodInvalid %}
+        {{ parent() }}
+    {% else %}
+        <div class="hw-confirm-selected-method fw-bold">
+            {{ context.shippingMethod.translated.name }}
+        </div>
+        <div class="collapse" id="hwConfirmShippingMethods">
+            {{ parent() }}
+        </div>
+    {% endif %}
+
+    {% for shipping in page.shippingMethods %}
+        {% if shipping.extensions.sendcloud.servicePointConfig.isServicePointDelivery %}
+            <section class="hw-pvz-picker"
+                     data-hw-pvz-picker
+                     data-shipping-method-id="{{ shipping.id }}"
+                     data-search-url="{{ path('frontend.hollywool.service_points.search') }}"
+                     data-selection-url="{{ path('frontend.hollywool.service_points.selection') }}"
+                     data-leaflet-js="{{ asset('bundles/hollywoolperf/leaflet-1.9.4/leaflet.js') }}"
+                     data-leaflet-css="{{ asset('bundles/hollywoolperf/leaflet-1.9.4/leaflet.css') }}"
+                     data-label-loading="{{ 'checkout.hwPvzLoading'|trans|striptags }}"
+                     data-label-results="{{ 'checkout.hwPvzResults'|trans|striptags }}"
+                     data-label-empty="{{ 'checkout.hwPvzNoResults'|trans|striptags }}"
+                     data-label-search-error="{{ 'checkout.hwPvzSearchError'|trans|striptags }}"
+                     data-label-save-error="{{ 'checkout.hwPvzSaveError'|trans|striptags }}"
+                     hidden>
+                <div class="hw-pvz-picker__heading">
+                    <strong>{{ 'sendcloud.selectServicePoint'|trans|sw_sanitize }}</strong>
+                    <div class="hw-pvz-picker__search" data-hw-pvz-search role="search">
+                        <label class="visually-hidden" for="hw-pvz-address-{{ shipping.id }}">
+                            {{ 'sendcloud.selectServicePoint'|trans|sw_sanitize }}
+                        </label>
+                        <input id="hw-pvz-address-{{ shipping.id }}"
+                               class="form-control"
+                               type="search"
+                               value="{{ context.customer.activeShippingAddress.zipcode }}"
+                               autocomplete="postal-code"
+                               data-hw-pvz-address>
+                        <button class="btn btn-primary" type="button" data-hw-pvz-search-button aria-label="{{ 'header.searchButton'|trans|striptags }}">
+                            {% sw_icon 'search' style { size: 'sm' } %}
+                        </button>
+                    </div>
+                </div>
+
+                <div class="hw-pvz-picker__layout">
+                    <div class="hw-pvz-picker__map"
+                         data-hw-pvz-map
+                         aria-label="{{ 'sendcloud.servicePointDelivery'|trans|striptags }}"></div>
+                    <div class="hw-pvz-picker__list"
+                         data-hw-pvz-list
+                         role="list"
+                         aria-label="{{ 'checkout.hwPvzListLabel'|trans|striptags }}"></div>
+                </div>
+
+                <article class="hw-pvz-picker__candidate"
+                         data-hw-pvz-candidate
+                         aria-labelledby="hw-pvz-candidate-name-{{ shipping.id }}"
+                         hidden>
+                    <button class="hw-pvz-picker__close"
+                            type="button"
+                            data-hw-pvz-close
+                            aria-label="{{ 'general.close'|trans|striptags }}">&times;</button>
+                    <strong id="hw-pvz-candidate-name-{{ shipping.id }}" data-hw-pvz-candidate-name></strong>
+                    <span data-hw-pvz-candidate-address></span>
+                    <button class="btn btn-primary" type="button" data-hw-pvz-choose>
+                        {{ 'sendcloud.selectServicePoint'|trans|sw_sanitize }}
+                    </button>
+                </article>
+
+                <div class="hw-pvz-picker__selected" data-hw-pvz-selected aria-live="polite" hidden>
+                    <span aria-hidden="true">&#10003;</span>
+                    <div>
+                        <strong>{{ 'sendcloud.servicePointDelivery'|trans|sw_sanitize }}</strong>
+                        <small data-hw-pvz-selected-address></small>
+                    </div>
+                    <button class="btn btn-light btn-sm" type="button" data-hw-pvz-change>
+                        {{ 'checkout.hwChangeSelection'|trans|sw_sanitize }}
+                    </button>
+                </div>
+
+                <p class="hw-pvz-picker__status"
+                   data-hw-pvz-status
+                   role="status"
+                   aria-live="polite"
+                   aria-atomic="true"
+                   hidden></p>
+            </section>
+        {% endif %}
+    {% endfor %}
+{% endblock %}

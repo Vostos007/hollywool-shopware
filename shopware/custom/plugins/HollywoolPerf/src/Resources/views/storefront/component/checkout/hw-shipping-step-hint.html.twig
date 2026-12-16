@@ -1,0 +1,18 @@
+{# Cart shipping-step hint ("add N EUR and delivery becomes cheaper",
+   owner 21.10). The line renders only when the live shipping_method_price
+   matrix of the chosen delivery method prices a strictly cheaper next
+   cart-goods step for this weight; missing matrix data renders nothing.
+   One shared partial for both cart surfaces, each with its own modifier:
+   the cart page (desktop aside) and the offcanvas cart (mobile) style the
+   line separately, wording and data stay shared. #}
+{% set hwStepHint = hollywool_shipping_step_hint(context, page.cart) %}
+{% if hwStepHint %}
+    <p class="hw-step-hint hw-step-hint--{{ surface }}" role="note"
+       data-hw-shipping-step-hint="{{ surface }}">
+        {%- if hwStepHint.free -%}
+            {{ 'hollywool.cart.stepHintFree'|trans({'%remaining%': hwStepHint.missing|currency})|sw_sanitize }}
+        {%- else -%}
+            {{ 'hollywool.cart.stepHint'|trans({'%remaining%': hwStepHint.missing|currency, '%price%': hwStepHint.price|currency})|sw_sanitize }}
+        {%- endif -%}
+    </p>
+{% endif %}

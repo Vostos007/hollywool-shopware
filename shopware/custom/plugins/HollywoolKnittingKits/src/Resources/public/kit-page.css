@@ -1,0 +1,1098 @@
+/* Kit page visual fixes (HollywoolKnittingKits). Loaded after theme CSS in page/kit/index.html.twig. */
+
+/* 1 & 2: Gallery — thumbnails as a full-width square tile grid below the main photo,
+   overlay prev/next arrows on the main photo, keep caption for screen readers only. */
+.hwk .hwk__stage {
+    position: relative;
+}
+
+.hwk .hwk__stage .hwk__photo {
+    transition: opacity 180ms ease;
+}
+
+.hwk .hwk__stage .hwk__photo.is-swapping {
+    opacity: 0.65;
+}
+
+.hwk .hwk__stage .hwk__toolbar {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0.65rem;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.hwk .hwk__stage .hwk__step-pic {
+    pointer-events: auto;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.hwk .hwk__stage .hwk__caption {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.hwk .hwk__gallery.has-thumbs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+    align-items: start;
+}
+
+.hwk .hwk__gallery.has-thumbs .hwk__stage {
+    grid-row: 1;
+    grid-column: 1;
+}
+
+.hwk .hwk__gallery.has-thumbs .hwk__thumbs {
+    grid-row: 2;
+    grid-column: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+    gap: 0.45rem;
+    contain: none;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    overscroll-behavior: auto;
+}
+
+.hwk .hwk__thumb-button {
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: 1 / 1;
+    padding: 2px;
+    border: 2px solid transparent;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.hwk .hwk__thumb-button img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 0.35rem;
+    object-fit: contain; /* #2264: whole photo, no crop */
+}
+
+.hwk .hwk__thumb-button[aria-current="true"] {
+    border-color: var(--hwt-olive, #4a5539);
+    box-shadow: 0 0 0 2px rgba(74, 85, 57, 0.22);
+}
+
+@media (max-width: 700px) {
+    .hwk .hwk__gallery.has-thumbs .hwk__thumbs {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.35rem;
+    }
+}
+
+/* Smoothness: stack media views in one grid cell so the media block keeps a constant height
+   across tab switches (including the thumbnail grid and captions), soft panel fade, tabular
+   numbers, and non-collapsing busy state during AJAX recalculation. */
+.hwk .hwk__media {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+}
+
+/* Below 992px the theme leaves the media block static; the stacked views need a containing
+   block. From 992px the theme makes it sticky, which already is one — do not override it. */
+@media (max-width: 991.98px) {
+    .hwk .hwk__media {
+        position: relative;
+    }
+}
+
+.hwk .hwk__media > .hwk__views {
+    grid-row: 1;
+    grid-column: 1;
+}
+
+.hwk .hwk__media > #hwk-view-photos {
+    grid-row: 2;
+    grid-column: 1;
+    min-width: 0;
+    position: relative;
+    z-index: 1;
+}
+
+.hwk .hwk__media > #hwk-view-photos[hidden] {
+    display: block !important;
+    visibility: hidden !important;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 0;
+}
+
+.hwk .hwk__media > .hwk__view[hidden],
+.hwk .hwk__media > .hwk__view[hidden] * {
+    visibility: hidden !important;
+}
+
+.hwk .hwk__media > .hwk__view:not(#hwk-view-photos) {
+    grid-row: 2;
+    grid-column: 1;
+    position: absolute;
+    inset: 0;
+    min-width: 0;
+    overflow-y: auto;
+    z-index: 2;
+}
+
+.hwk .hwk__stage,
+.hwk .hwk__fit .hwk__fit-frame,
+.hwk .hwk__sketch {
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    aspect-ratio: 501 / 486;
+}
+
+.hwk .hwk__sketch svg {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+}
+
+@keyframes hwk-view-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.hwk .hwk__view:not([hidden]) {
+    animation: hwk-view-fade 180ms ease both;
+}
+
+.hwk .hwk__fit-frame > img,
+.hwk .hwk__fit-frame > canvas {
+    transition: opacity 160ms ease;
+}
+
+.hwk .hwk__fit-frame[aria-busy="true"][data-mode="selected"] > canvas {
+    opacity: 0.82;
+}
+
+.hwk .hwk__total,
+.hwk .hwk__total strong,
+.hwk .hwk__price,
+.hwk .hwk__pdf-price,
+.hwk .hwk__included-head strong,
+.hwk .hwk__chosen-name span,
+.hwk .hwk__addon-picked li > span:last-child {
+    font-variant-numeric: tabular-nums;
+}
+
+.hwk .hwk__form .hwk__dock,
+.hwk .hwk__form .hwk__included,
+.hwk .hwk__form .hwk__step {
+    transition: opacity 150ms ease;
+}
+
+.hwk .hwk__form.is-busy .hwk__dock,
+.hwk .hwk__form.is-busy .hwk__included,
+.hwk .hwk__form.is-busy .hwk__step {
+    opacity: 0.72;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hwk .hwk__view:not([hidden]) {
+        animation: none;
+    }
+
+    .hwk .hwk__stage .hwk__photo,
+    .hwk .hwk__thumb-button,
+    .hwk .hwk__fit-frame > img,
+    .hwk .hwk__fit-frame > canvas,
+    .hwk .hwk__form .hwk__dock,
+    .hwk .hwk__form .hwk__included,
+    .hwk .hwk__form .hwk__step {
+        transition: none;
+    }
+}
+
+/* 3: Ready-pair swatch thumbnails & intentional empty-state placeholder for unchosen shade. */
+.hwk .hwk__pair i {
+    display: inline-block;
+    overflow: hidden;
+    background: var(--hwt-surface-option, #f3f1ea);
+}
+
+.hwk .hwk__pair i img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hwk .hwk__chosen .hwk__thumb--empty {
+    border: 1.5px dashed var(--hwt-line-control, #bfb9aa);
+    border-radius: 6px;
+    background: var(--hwt-surface-option, #f5f3ec);
+}
+
+/* 4: Step "3" badge spacing when the addons card contains only the PDF checkbox. */
+.hwk .hwk__step--pdf-only {
+    padding-left: calc(1.2rem + 1.75rem + 0.75rem);
+}
+
+.hwk .hwk__step--pdf-only::before {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+@media (max-width: 700px) {
+    .hwk .hwk__step--pdf-only {
+        padding-left: calc(12px + 1.75rem + 0.65rem);
+    }
+}
+
+/* 6: 390px try-on tabs — fit inside container without horizontal scroll across en/de/ru/fr. */
+@media (max-width: 700px) {
+    .hwk .hwk__views:not([hidden]) {
+        display: grid;
+        grid-template-columns: none;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 0.35rem;
+        overflow: visible;
+    }
+
+    .hwk .hwk__views button {
+        min-width: 0;
+        min-height: 44px;
+        padding: 0.35rem 0.4rem;
+        font-size: 0.78rem;
+        line-height: 1.2;
+        white-space: normal;
+        text-align: center;
+        overflow-wrap: break-word;
+    }
+}
+
+/* Public /kits/ index page grid: 2 columns at 390px, 3 on tablet, 4 at 1440px, zero horizontal overflow. */
+.hwkl {
+    max-width: 100%;
+    padding: 1.25rem 0 2.5rem;
+    box-sizing: border-box;
+}
+
+.hwkl__head {
+    margin-bottom: 1.5rem;
+}
+
+.hwkl__title {
+    margin: 0.5rem 0 0.5rem;
+}
+
+.hwkl__lead {
+    margin: 0;
+    max-width: 48rem;
+    color: var(--hwt-ink-muted, #5c5850);
+}
+
+.hwkl__types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+}
+
+.hwkl__type {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--hwt-line-control, #bfb9aa);
+    border-radius: 999px;
+    color: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.hwkl__type:hover,
+.hwkl__type:focus-visible {
+    border-color: currentColor;
+}
+
+.hwkl__type.is-active {
+    background: var(--hwt-surface-option, #f3f1ea);
+    border-color: var(--hwt-olive, #4a5539);
+    font-weight: 600;
+}
+
+.hwkl__type-count {
+    color: var(--hwt-ink-muted, #5c5850);
+    font-weight: 400;
+}
+
+@media (max-width: 575.98px) {
+    .hwkl__types {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin-inline: -16px;
+        padding: 4px 16px;
+        scrollbar-width: none;
+    }
+}
+
+.hwkl__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (min-width: 768px) {
+    .hwkl__grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.25rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .hwkl__grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1.5rem;
+    }
+}
+
+.hwkl__item {
+    min-width: 0;
+}
+
+.hwkl__card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+    border: 1px solid var(--hwt-line-subtle, #e6e2d8);
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--hwt-surface-card, #fff);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.hwkl__card:hover,
+.hwkl__card:focus-visible {
+    color: inherit;
+    text-decoration: none;
+    border-color: var(--hwt-line-control, #bfb9aa);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+}
+
+.hwkl__media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: var(--hwt-surface-option, #f3f1ea);
+}
+
+.hwkl__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hwkl__placeholder {
+    width: 100%;
+    height: 100%;
+}
+
+.hwkl__body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.75rem 0.85rem 0.9rem;
+}
+
+.hwkl__name {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.hwkl__meta {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--hwt-ink-muted, #5c5850);
+}
+
+.hwkl__empty {
+    margin: 1rem 0 0;
+    color: var(--hwt-ink-muted, #5c5850);
+}
+
+/* Yarn shades: a grid of small tiles (skein photo + shade). The yarn name and the price, the
+   same for every shade, are in the role header once; out-of-stock shades are not listed. */
+.hwk .hwk__options--shades {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+}
+
+.hwk .hwk__options--shades .hwk__card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "thumb" "name" "price" "stock";
+    justify-items: center;
+    align-content: start;
+    gap: 4px;
+    height: 100%;
+    padding: 8px 6px;
+    text-align: center;
+}
+
+.hwk .hwk__options--shades .hwk__input:checked + .hwk__card {
+    padding: 6px 4px;
+}
+
+.hwk .hwk__options--shades .hwk__thumb {
+    width: 72px;
+    height: 72px;
+}
+
+.hwk .hwk__name--shade {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: normal;
+    hyphens: auto;
+}
+
+@media (max-width: 575.98px) {
+    .hwk .hwk__options--shades {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Dock: the wave7 summary rule drew a second, shorter rule above the total, and on a phone the
+   total did not shrink and ran under the buy button (total left, button right, as the mockup). */
+.hwk .hwk__dock .hwk__summary {
+    flex: 1 1 0;
+    min-width: 0;
+    border-top: 0;
+}
+
+.hwk .hwk__dock .hwk__actions {
+    flex: 0 0 auto;
+}
+
+/* Colour picker (owner 13.12). Kits with two or more required yarn roles show one row instead of
+   the stacked role lists. The lists are the default (they are the form): kit-media.js swaps
+   them for the row (.hwk.is-picker-ready) once the picker's button works, so a script that
+   hangs or fails leaves the plain lists.
+   The dialog is a bottom sheet on a phone and a centred window from 768px. */
+.hwk .hwk__pick {
+    display: none;
+    gap: 12px;
+}
+
+.hwk.is-picker-ready .hwk__pick {
+    display: grid;
+}
+
+.hwk.is-picker-ready .hwk__role[data-hw-kit-pick] {
+    display: none;
+}
+
+.hwk .hwk__pick-list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hwk .hwk__pick-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.hwk .hwk__pick-swatch,
+.hwk .hwk__picker-swatch {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    border: 1px solid var(--hwt-line, #e3ddd0);
+    border-radius: 6px;
+    background: var(--hwt-surface-option, #f3f1ea);
+}
+
+.hwk .hwk__pick-swatch img,
+.hwk .hwk__picker-swatch img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hwk .hwk__pick-text,
+.hwk .hwk__picker-slot-text {
+    display: grid;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.hwk .hwk__pick-text small,
+.hwk .hwk__picker-slot-text small {
+    color: var(--hwt-text-muted, #5c5850);
+    font-size: 0.8125rem;
+}
+
+.hwk .hwk__pick-text strong,
+.hwk .hwk__picker-slot-text strong {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Plain buttons whatever height the theme's step grid gives their row (iPhone, owner 13.12). */
+.hwk .hwk__pick-open,
+.hwk .hwk__fit-open {
+    width: 100%;
+    height: auto;
+    min-height: 48px;
+    padding-block: 4px;
+    align-self: start;
+}
+
+body.is-hw-sheet-open {
+    overflow: hidden;
+}
+
+/* Phone (owner 13.12, second look): the sheet takes the screen; the photo gets all the height
+   the tabs, one tile row and the buttons leave, at full width. */
+.hwk dialog.hwk__picker {
+    width: 100%;
+    max-width: 100%;
+    height: calc(100dvh - 12px);
+    max-height: none;
+    margin: auto 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    background: var(--hwt-surface-page, #fff);
+    color: inherit;
+    overflow: hidden;
+}
+
+.hwk dialog.hwk__picker::backdrop {
+    background: rgba(24, 22, 18, 0.45);
+}
+
+/* A short or landscape screen: the photo keeps a floor, the sheet scrolls, the buttons stay. */
+.hwk .hwk__picker-flex {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.hwk .hwk__picker-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 8px 4px 16px;
+}
+
+.hwk .hwk__picker-title {
+    font-size: 1.0625rem;
+}
+
+.hwk .hwk__picker-close {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    font-size: 1.75rem;
+    line-height: 1;
+}
+
+.hwk .hwk__picker-preview {
+    position: relative;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    min-height: min(40dvh, 22rem);
+    padding: 0 16px 8px;
+}
+
+.hwk .hwk__picker-stage {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--hwt-surface-sunken, #efebe3);
+}
+
+.hwk .hwk__picker-views,
+.hwk .hwk__picker-tabs {
+    display: flex;
+    gap: 6px;
+}
+
+/* The view switch and the places sit on the photo's edges. */
+.hwk .hwk__picker-views {
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    right: 24px;
+    left: 24px;
+}
+
+.hwk .hwk__picker-views button {
+    flex: 0 1 auto;
+    background: rgba(255, 255, 255, 0.92);
+}
+
+.hwk .hwk__picker-views button,
+.hwk .hwk__picker-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 8px;
+    border: 1px solid var(--hwt-line, #e3ddd0);
+    border-radius: 999px;
+    background: var(--hwt-surface-page, #fff);
+    color: inherit;
+    font-size: 0.875rem;
+    line-height: 1.2;
+}
+
+.hwk .hwk__picker-views button[aria-pressed="true"],
+.hwk .hwk__picker-tab[aria-selected="true"] {
+    border-color: var(--hwt-olive, #4a5539);
+    background: var(--hwt-olive, #4a5539);
+    color: #fff;
+}
+
+.hwk .hwk__picker-stage > * {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    aspect-ratio: auto;
+}
+
+/* The photo fills the width, cropped to the garment's upper part (yoke and body). No try-on:
+   the kit's own photo, as it is (not recoloured). */
+.hwk .hwk__picker-stage .hwk__fit-frame > img,
+.hwk .hwk__picker-stage .hwk__fit-frame > canvas,
+.hwk .hwk__picker-photo img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+}
+
+.hwk .hwk__picker-stage .hwk__picker-sketch svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.hwk .hwk__picker-tabrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px 8px;
+}
+
+.hwk .hwk__picker-tabs {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.hwk .hwk__picker-info {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--hwt-line, #e3ddd0);
+    border-radius: 50%;
+    background: var(--hwt-surface-page, #fff);
+    color: inherit;
+    font-family: Georgia, serif;
+    font-size: 1.125rem;
+    font-style: italic;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.hwk .hwk__picker-info[aria-expanded="true"] {
+    border-color: var(--hwt-olive, #4a5539);
+    background: var(--hwt-olive, #4a5539);
+    color: #fff;
+}
+
+/* Tiles: one full row and the start of the next stay in view under the photo. */
+.hwk .hwk__picker-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 16px 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.hwk .hwk__picker-flex.has-preview .hwk__picker-body {
+    flex: 0 0 auto;
+    height: clamp(9.5rem, 30dvh, 16rem);
+}
+
+.hwk .hwk__picker-dock {
+    padding: 0 16px 8px;
+}
+
+.hwk .hwk__picker-preview .hwk__picker-dock {
+    position: absolute;
+    z-index: 1;
+    bottom: 16px;
+    left: 24px;
+    padding: 0;
+}
+
+/* One line of places: round chips with the colour and the place number. */
+.hwk .hwk__picker-slots {
+    display: flex;
+    gap: 6px;
+    width: max-content;
+    max-width: 100%;
+    margin: 0;
+    padding: 4px;
+    list-style: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.92);
+}
+
+.hwk .hwk__picker-slot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+}
+
+.hwk .hwk__picker-slot .hwk__picker-swatch {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+}
+
+.hwk .hwk__picker-slot.is-empty .hwk__picker-swatch {
+    border: 2px dashed var(--hwt-text-muted, #5c5850);
+    background: var(--hwt-surface-page, #fff);
+}
+
+/* The chosen shade ran short: it stays chosen, marked, until the buyer taps the place. */
+.hwk .hwk__picker-warn {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--hwt-danger, #9b2c1f);
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.hwk .hwk__picker-slot.is-target {
+    box-shadow: 0 0 0 2px var(--hwt-olive, #4a5539);
+}
+
+.hwk .hwk__picker-slot .hwk__picker-num {
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    font-size: 0.6875rem;
+    line-height: 1;
+}
+
+.hwk .hwk__picker-tip {
+    position: fixed;
+    z-index: 3;
+    width: max-content;
+    max-width: min(320px, calc(100vw - 32px));
+    margin: 0;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--hwt-text, #2b2722);
+    color: #fff;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.hwk .hwk__picker-num,
+.hwk .hwk__picker-badge {
+    display: inline-grid;
+    place-items: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--hwt-olive, #4a5539);
+    color: #fff;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.hwk .hwk__picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    grid-auto-flow: row dense;
+    gap: 6px;
+}
+
+/* A name with a word too wide for one tile even at 11px (kit-media.js fitNames). */
+.hwk .hwk__picker-tile.is-wide {
+    grid-column: span 2;
+}
+
+.hwk .hwk__picker-tile {
+    position: relative;
+    display: grid;
+    /* One column as wide as the tile: a long word must not widen it (fitNames measures here). */
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    gap: 4px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px 4px;
+    border: 1px solid var(--hwt-line, #e3ddd0);
+    border-radius: 10px;
+    background: var(--hwt-surface-page, #fff);
+    color: inherit;
+}
+
+.hwk .hwk__picker-tile .hwk__picker-swatch {
+    width: 56px;
+    height: 56px;
+}
+
+.hwk .hwk__picker-tile[aria-pressed="true"] {
+    border: 2px solid var(--hwt-olive, #4a5539);
+    padding: 5px 3px;
+}
+
+.hwk .hwk__picker-tile:disabled {
+    opacity: 0.45;
+}
+
+/* Taken by a place of another tab: muted, with a tick; a tap says where (owner 13.12). */
+.hwk .hwk__picker-tile.is-taken .hwk__picker-swatch {
+    opacity: 0.45;
+}
+
+/* A short shade keeps its real colour (the buyer subscribes to what they see), muted and struck
+   through; the name keeps full contrast. */
+.hwk .hwk__picker-tile.is-low {
+    border-style: dashed;
+}
+
+.hwk .hwk__picker-tile.is-low .hwk__picker-swatch {
+    position: relative;
+}
+
+.hwk .hwk__picker-tile.is-low .hwk__picker-swatch > img {
+    opacity: 0.55;
+}
+
+.hwk .hwk__picker-tile.is-low .hwk__picker-swatch::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top right, transparent calc(50% - 1.5px), var(--hwt-text, #2b2722) calc(50% - 1.5px), var(--hwt-text, #2b2722) calc(50% + 1.5px), transparent calc(50% + 1.5px)), rgba(255, 255, 255, 0.45);
+}
+
+.hwk .hwk__picker-low,
+.hwk .hwk__picker-notify-title {
+    margin: 14px 0 6px;
+    color: var(--hwt-text-muted, #5c5850);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.hwk .hwk__picker-notify {
+    margin-top: 8px;
+    padding: 4px 12px 10px;
+    border: 1px solid var(--hwt-line, #e3ddd0);
+    border-radius: 10px;
+}
+
+.hwk .hwk__picker-notify .hollywool-product-subscription__group > * {
+    min-height: 44px;
+}
+
+.hwk .hwk__picker-notify .form-check {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    min-height: 44px;
+    margin-top: 8px;
+    padding-left: 0;
+}
+
+.hwk .hwk__picker-notify .form-check-input {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    margin: 0;
+}
+
+.hwk .hwk__picker-badge {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+}
+
+.hwk .hwk__picker-name {
+    display: block;
+    max-width: 100%;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    text-align: center;
+    /* Whole names, between words only (owner 13.12: «серебристы/й», and no ellipsis): as many
+       lines as the name needs; a word wider than the tile gets a smaller font from kit-media.js
+       (fitNames, down to 11px). */
+    overflow-wrap: normal;
+    word-break: normal;
+}
+
+.hwk .hwk__picker-status {
+    /* Its own row between the tiles and the buttons (round 8): solid, edged when it speaks, and
+       at least two lines tall so the tiles above do not jump when a hint comes or goes; a longer
+       hint (narrow screen, larger text) makes it grow, never cut (Codex round 8b). */
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    box-sizing: border-box;
+    min-height: calc(2 * 1.3 * 0.8125rem + 10px);
+    margin: 0 16px;
+    padding: 5px 0;
+    border-top: 1px solid transparent;
+    background: var(--hwt-surface-page, #fff);
+    color: var(--hwt-danger, #9b2c1f);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.hwk .hwk__picker-status:not(:empty) {
+    border-top-color: var(--hwt-line, #e3ddd0);
+}
+
+.hwk .hwk__picker-foot {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    background: var(--hwt-surface-page, #fff);
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--hwt-line, #e3ddd0);
+}
+
+.hwk .hwk__picker-foot .btn {
+    flex: 1 1 0;
+    min-height: 44px;
+}
+
+@media (min-width: 768px) {
+    .hwk dialog.hwk__picker {
+        width: min(920px, 92vw);
+        height: min(88vh, 820px);
+        margin: auto;
+        border-radius: 14px;
+    }
+
+    .hwk .hwk__picker-flex.has-preview {
+        display: grid;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    }
+
+    .hwk .hwk__picker-flex.has-preview .hwk__picker-body {
+        height: auto;
+    }
+
+    .hwk .hwk__picker-top,
+    .hwk .hwk__picker-foot {
+        grid-column: 1 / -1;
+    }
+
+    .hwk .hwk__picker-preview {
+        grid-column: 1;
+        grid-row: 2 / 5;
+        align-content: start;
+    }
+
+    .hwk .hwk__picker-tabrow,
+    .hwk .hwk__picker-body,
+    .hwk .hwk__picker-status {
+        grid-column: 2;
+    }
+
+    .hwk .hwk__picker-tabrow { grid-row: 2; }
+    .hwk .hwk__picker-body { grid-row: 3; }
+    .hwk .hwk__picker-status { grid-row: 4; }
+
+    .hwk .hwk__picker-foot {
+        grid-row: 5;
+        justify-content: flex-end;
+    }
+
+    .hwk .hwk__picker-foot .btn {
+        flex: 0 0 auto;
+        min-width: 140px;
+    }
+
+    .hwk .hwk__pick-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

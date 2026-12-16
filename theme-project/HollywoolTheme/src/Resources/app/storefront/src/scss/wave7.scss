@@ -1,0 +1,6 @@
+// Wave 7 of the storefront redesign (OWNER-DECISIONS-20261203 Q13 p.7): the kit constructor and
+// the compact kit card on a pattern page. The markup lives in HollywoolKnittingKits
+// (page/kit/index.html.twig, component/kit/pattern-kit-card.html.twig); the look lives here, on
+// the wave 2 tokens. Guard: test wave7 kits.
+@import "abstract/tokens";
+@import "wave7/kits";

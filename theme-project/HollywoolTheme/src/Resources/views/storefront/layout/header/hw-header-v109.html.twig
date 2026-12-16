@@ -1,0 +1,150 @@
+{# V109 stage 1 (owner 06.12): the shell row — logo wordmark, «Каталог» button that
+   opens the catalogue disclosure on desktop or the category offcanvas on mobile.
+   The row also has native search and icon-only actions: wishlist (native switch), account, language, cart. Structure follows the
+   native header.html.twig blocks (layout_header_logo, layout_header_navigation_toggle,
+   layout_header_search, layout_header_actions_*); every interactive part is the
+   Storefront widget, only the row scaffolding is the theme's own. The V109 look
+   (grid areas, 74 px row, field styling) lives in
+   app/storefront/src/scss/redesign/_header.scss. Guard: test redesign header.
+
+   hwShell = 'checkout' (mockup header.hw-shell-checkout, the checkout with lines in the cart):
+   logo, language and cart only. The checkout pages ask for it through the native
+   headerParameters of the header ESI (layout/header/header-minimal.html.twig). #}
+
+{% set hwCheckoutShell = hwShell|default('') == 'checkout' %}
+
+{% block layout_header %}
+    <div class="header-row hw-header-row{{ hwCheckoutShell ? ' hw-header-row--checkout' : '' }}">
+        {% block layout_header_logo %}
+            <div class="hw-header-logo">
+                <a class="hw-wordmark-link"
+                   href="{{ path('frontend.home.page') }}"
+                   title="{{ 'header.logoLink'|trans|striptags }}">
+                    <img src="{{ asset('bundles/hollywooltheme/assets/hw-wordmark.svg') }}"
+                         alt="{{ 'header.logoLink'|trans|striptags }}"
+                         class="hw-wordmark"
+                         width="146"
+                         height="37">
+                </a>
+            </div>
+        {% endblock %}
+
+        {% block layout_header_navigation_toggle %}
+            {% if not hwCheckoutShell %}
+                {% set departments = header.navigation.tree|default([])|filter(item => item.category.seoUrl or item.children|length > 0) %}
+                <div class="hw-header-catalog{% if departments %} hw-header-catalog--mega dropdown position-static{% endif %}"
+                     id="main-navigation-menu" tabindex="-1">
+                    <button type="button"
+                            class="btn hw-catalog-btn hw-catalog-btn--drawer"
+                            data-off-canvas-menu="true"
+                            aria-label="{{ 'hollywoolTheme.redesign.header.menuButton'|trans|striptags }}">
+                        {% sw_icon 'stack' %}
+                        <span class="hw-catalog-btn-label">{{ 'hollywoolTheme.redesign.header.catalog'|trans|striptags }}</span>
+                    </button>
+                    {% if departments %}
+                        <button type="button"
+                                class="btn hw-catalog-btn hw-catalog-btn--desktop"
+                                id="hw-desktop-catalog-toggle"
+                                data-bs-toggle="dropdown"
+                                data-bs-display="static"
+                                data-bs-auto-close="outside"
+                                aria-expanded="false"
+                                aria-controls="hw-desktop-catalog">
+                            {% sw_icon 'stack' %}
+                            <span class="hw-catalog-btn-label">{{ 'hollywoolTheme.redesign.header.catalog'|trans|striptags }}</span>
+                        </button>
+                        {% sw_include '@HollywoolTheme/storefront/layout/header/hw-desktop-catalog.html.twig' with { departments: departments } only %}
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endblock %}
+
+        {% block layout_header_search %}
+            {% if not hwCheckoutShell %}
+            <div class="hw-header-search">
+                {% sw_include '@Storefront/storefront/layout/header/search.html.twig' %}
+            </div>
+            {% endif %}
+        {% endblock %}
+
+        {% block layout_header_actions %}
+            <div class="hw-header-actions">
+                <div class="row g-0">
+                    {# Phone, every page but the home: the field folds behind a magnifier (mockup
+                       .hw-shell-mobile-search), the native collapse toggle of #searchCollapse. #}
+                    {% block layout_header_search_toggle %}
+                        {% if not hwCheckoutShell %}
+                            <div class="col-auto hw-header-action hw-header-action-search">
+                                <button class="btn header-actions-btn search-toggle-btn js-search-toggle-btn collapsed"
+                                        type="button"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#searchCollapse"
+                                        aria-expanded="false"
+                                        aria-controls="searchCollapse"
+                                        aria-label="{{ 'header.searchButton'|trans|striptags }}">
+                                    {% sw_icon 'search' %}
+                                </button>
+                            </div>
+                        {% endif %}
+                    {% endblock %}
+
+                    {% if config('core.cart.wishlistEnabled') and not hwCheckoutShell %}
+                        {% block layout_header_actions_wishlist %}
+                            <div class="col-auto hw-header-action hw-header-action-wishlist">
+                                <div class="header-wishlist">
+                                    <a class="btn header-wishlist-btn header-actions-btn"
+                                       href="{{ path('frontend.wishlist.page') }}"
+                                       title="{{ 'header.wishlist'|trans|striptags }}"
+                                       aria-labelledby="wishlist-basket-live-area">
+                                        {% sw_include '@Storefront/storefront/layout/header/actions/wishlist-widget.html.twig' %}
+                                    </a>
+                                </div>
+                            </div>
+                        {% endblock %}
+                    {% endif %}
+
+                    {% block layout_header_actions_account %}
+                        {% if not hwCheckoutShell %}
+                        <div class="col-auto hw-header-action hw-header-action-account">
+                            <div class="account-menu">
+                                {% sw_include '@Storefront/storefront/layout/header/actions/account-widget.html.twig' %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% endblock %}
+
+                    {% block layout_header_actions_language %}
+                        {% if header.languages.count > 1 %}
+                            <div class="col-auto hw-header-action hw-header-action-language">
+                                <div class="header-language hw-header-language">
+                                    {% sw_include '@Storefront/storefront/layout/header/actions/language-widget.html.twig' with { position: 'header' } %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endblock %}
+
+                    {% set offcanvasCartOptions = {
+                        autoFocus: true
+                    } %}
+
+                    {% block layout_header_actions_cart %}
+                        <div class="col-auto hw-header-action hw-header-action-cart">
+                            <div class="header-cart"
+                                 data-off-canvas-cart="true"
+                                 data-off-canvas-cart-options="{{ offcanvasCartOptions|json_encode }}">
+                                <a class="btn header-cart-btn header-actions-btn"
+                                   href="{{ path('frontend.checkout.cart.page') }}"
+                                   data-cart-widget="true"
+                                   title="{{ 'checkout.cartTitle'|trans|striptags }}"
+                                   aria-labelledby="cart-widget-aria-label"
+                                   aria-haspopup="dialog">
+                                    {% sw_include '@Storefront/storefront/layout/header/actions/cart-widget.html.twig' %}
+                                </a>
+                            </div>
+                        </div>
+                    {% endblock %}
+                </div>
+            </div>
+        {% endblock %}
+    </div>
+{% endblock %}

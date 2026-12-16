@@ -1,0 +1,16 @@
+{# V109 purchase header (mockup nav.crumbs + nav.purchase-steps). View only: no cart, price or
+   payment data is read here. Params: step (1 cart, 2 checkout, 3 confirm). #}
+{% set hwStep = step|default(1) %}
+{% set hwNow = hwStep == 1 ? 'hwFlow.cart' : (hwStep == 2 ? 'hwFlow.checkout' : 'hwFlow.confirm') %}
+<div class="hw-purchase-head">
+    {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-crumbs.html.twig' with { label: hwNow } %}
+    <nav class="hw-purchase-steps" aria-label="{{ 'hwFlow.stepsLabel'|trans|sw_sanitize }}">
+        <ol>
+            {% for n, key in {1: 'hwFlow.cart', 2: 'hwFlow.checkout', 3: 'hwFlow.confirm'} %}
+                <li{% if n == hwStep %} aria-current="step" class="is-current"{% elseif n < hwStep %} class="is-done"{% endif %}>
+                    <span class="hw-purchase-steps__n">{{ n }}</span>{{ key|trans|sw_sanitize }}
+                </li>
+            {% endfor %}
+        </ol>
+    </nav>
+</div>

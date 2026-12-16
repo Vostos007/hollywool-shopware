@@ -1,0 +1,20 @@
+// Owner decisions 07.12 (V109 PLAN): the marks they add.
+// Kept apart from _pdp.scss and _cart.scss, which other lanes edit; only --hwt-* tokens.
+
+// Digital product: "File, not sent by post" on the card (instead of the delivery scale) and on
+// every line item (cart, offcanvas, confirm, finish).
+.hw-digital-note,
+.hw-line-item-digital {
+    color: var(--hwt-text-muted);
+    font-size: var(--hwt-text-xs);
+    line-height: 1.5;
+    margin: var(--hwt-space-2) 0 0;
+}
+
+// Reviews tab without any review: the invitation above the native form or login.
+.hw-review-invite {
+    color: var(--hwt-text-soft);
+    font-size: var(--hwt-text-base);
+    line-height: 1.5;
+    margin: 0 0 var(--hwt-space-4);
+}

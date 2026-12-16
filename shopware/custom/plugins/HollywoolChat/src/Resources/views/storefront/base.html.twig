@@ -1,0 +1,47 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{% block base_head %}
+    {{ parent() }}
+
+    {# Preconnect к чат-серверу: SDK грузится лениво по первому intent,
+       поэтому рукопожатие выгодно согреть заранее. Условия — те же, что у
+       самого виджета, иначе греть нечего. #}
+    {% set chatwootEnabled = config('HollywoolChat.config.enabled') %}
+    {% set chatwootBaseUrl = config('HollywoolChat.config.baseUrl') %}
+    {% set chatwootWebsiteToken = config('HollywoolChat.config.websiteToken') %}
+    {% if chatwootEnabled in [true, 1, '1']
+        and chatwootBaseUrl
+        and chatwootWebsiteToken %}
+        <link rel="preconnect" href="{{ chatwootBaseUrl }}" crossorigin>
+    {% endif %}
+{% endblock %}
+
+{% block base_body_script %}
+    {{ parent() }}
+
+    {% set chatwootEnabled = config('HollywoolChat.config.enabled') %}
+    {% set chatwootBaseUrl = config('HollywoolChat.config.baseUrl') %}
+    {% set chatwootWebsiteToken = config('HollywoolChat.config.websiteToken') %}
+    {% set chatwootLocale = context.languageInfo.localeCode|split('-')|first|lower %}
+    {% set chatwootWidgetLocale = chatwootLocale in ['en', 'de', 'ru', 'fr'] ? chatwootLocale : 'en' %}
+
+    {% if chatwootEnabled in [true, 1, '1']
+        and chatwootBaseUrl
+        and chatwootWebsiteToken %}
+        {% sw_include '@HollywoolChat/storefront/component/chatwoot-widget.html.twig' with {
+            baseUrl: chatwootBaseUrl,
+            websiteToken: chatwootWebsiteToken,
+            locale: chatwootWidgetLocale,
+            launcherLabel: 'hollywool.chatwoot.cookie.name'|trans|striptags,
+            welcomeTitle: 'hollywool.chatwoot.welcome.title'|trans|striptags,
+            welcomeDescription: 'hollywool.chatwoot.welcome.description'|trans|striptags,
+            availableMessage: 'hollywool.chatwoot.availability.available'|trans|striptags,
+            unavailableMessage: 'hollywool.chatwoot.availability.unavailable'|trans|striptags
+        } only %}
+        {% if app.request.attributes.get('_route') == 'frontend.home.page' %}
+            {% sw_include '@HollywoolChat/storefront/component/chatwoot-greeting.html.twig' with {
+                locale: chatwootWidgetLocale
+            } %}
+        {% endif %}
+    {% endif %}
+{% endblock %}

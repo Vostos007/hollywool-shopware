@@ -1,0 +1,11 @@
+{% sw_extends '@Storefront/storefront/layout/header/actions/language-widget.html.twig' %}
+
+{# Wave 2 (V84): the theme switch is the last row of the language menu. The native list
+   (and HollywoolPerf's hooks on it) stays as rendered; one row is added before </ul>. #}
+{% block layout_header_actions_languages_widget_form_items %}
+    {%- set hwLanguageList = parent() -%}
+    {%- set hwSchemeRow -%}
+        <li class="hw-color-scheme-item">{% sw_include '@HollywoolTheme/storefront/component/hw-color-scheme.html.twig' with { position: 'lang-' ~ position } %}</li>
+    {%- endset -%}
+    {{- hwLanguageList|replace({'</ul>': hwSchemeRow ~ '</ul>'})|raw -}}
+{% endblock %}

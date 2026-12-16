@@ -1,0 +1,12 @@
+// Wave 6 of the storefront redesign (OWNER-DECISIONS-20261203 Q13 p.6): account, guest order
+// search, return and exchange portal, PDF files. Loaded after wave2.scss (tokens and the --hwt-*
+// roles come from there) and after the plugins, so equal-specificity rules here win over
+// HollywoolPerf's account skin. Restyles the native DOM and the Perf returns pages; the few
+// templates the wave adds live in views/storefront/{page/account,page/returns,component}.
+// Guard: test wave6 account.
+@import "wave6/actions";
+@import "wave6/account-nav";
+@import "wave6/orders";
+@import "wave6/files";
+@import "wave6/guest";
+@import "wave6/returns";

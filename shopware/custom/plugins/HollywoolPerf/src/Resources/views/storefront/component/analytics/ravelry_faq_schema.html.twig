@@ -1,0 +1,26 @@
+{% if page.product is defined and page.product.customFields is defined and page.product.customFields.hollywool_ravelry_gauge is defined %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "What is the recommended gauge for {{ page.product.translated.name|default(page.product.name)|escape('js') }}?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The verified gauge for {{ page.product.translated.name|default(page.product.name)|escape('js') }} is {{ page.product.customFields.hollywool_ravelry_gauge|escape('js') }}."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What needle size is recommended for {{ page.product.translated.name|default(page.product.name)|escape('js') }}?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The recommended needle size for {{ page.product.translated.name|default(page.product.name)|escape('js') }} is {{ page.product.customFields.hollywool_ravelry_needle_size|default('3.0mm - 4.0mm')|escape('js') }}."
+      }
+    }
+  ]
+}
+</script>
+{% endif %}

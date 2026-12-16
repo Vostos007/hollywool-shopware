@@ -1,0 +1,57 @@
+// Wave 5, order confirmation (V79). The page is Shopware's finish page: the order number, the
+// payment and shipping lines and the order table are native and show the saved order. Only the
+// skin follows the theme roles; nothing here changes what is shown.
+html body.is-act-finishpage {
+    .finish-header,
+    .finish-ordernumber,
+    .finish-info,
+    .finish-order-details {
+        color: var(--hwt-text);
+    }
+
+    // Native cards on this page come without the padding Perf gives the confirm cards.
+    .card-body {
+        padding: $hw-space-16 $hw-space-24;
+    }
+
+    .finish-header {
+        margin-bottom: $hw-space-8;
+    }
+
+    .finish-address,
+    .finish-order-details {
+        margin-bottom: $hw-space-16;
+    }
+
+    // V92: no nested lines; the order number sits in the header card without a second frame.
+    .finish-ordernumber {
+        overflow-wrap: anywhere;
+        font-weight: 700;
+    }
+
+    .finish-info {
+        color: var(--hwt-text-muted);
+    }
+
+    .finish-order-details .card-title,
+    .finish-order-details dt {
+        color: var(--hwt-text);
+    }
+
+    .finish-order-details dd,
+    .line-item-details-characteristics {
+        color: var(--hwt-text-muted);
+    }
+
+    .line-item-img-container {
+        background: var(--hwt-photo-well);
+    }
+
+    .line-item-img {
+        object-fit: contain;
+    }
+
+    a:not(.btn) {
+        color: var(--hwt-accent-text);
+    }
+}

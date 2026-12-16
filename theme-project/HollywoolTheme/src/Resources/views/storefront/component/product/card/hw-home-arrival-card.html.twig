@@ -1,0 +1,66 @@
+{# Dedicated homepage-only arrival card (V109 mockup .arrival-card).
+   Scoped strictly to CMS blocks with class `hw-home-arrivals` so shared catalog/listing
+   product-box templates and ProductCardVariantPresenter stay untouched.
+
+   Reads real product signals only:
+   - customFields.hollywool_arrival_kind ('new' | 'shade' | 'restock')
+   - native product.isNew / customFields.plus_h_is_new -> 'new'
+   Never labels an existing in-stock product as 'restock' merely because stock > 0. #}
+{% set hwCustomFields = product.translated.customFields|default(product.customFields|default({})) %}
+{% set hwRawKind = hwCustomFields.hollywool_arrival_kind|default('') %}
+{% if hwRawKind in ['new', 'shade', 'restock'] %}
+    {% set hwArrivalKind = hwRawKind %}
+{% elseif product.isNew|default(false) or hwCustomFields.plus_h_is_new|default(false) %}
+    {% set hwArrivalKind = 'new' %}
+{% else %}
+    {% set hwArrivalKind = '' %}
+{% endif %}
+
+{% set hwProductName = product.translated.name|default(product.name|default('')) %}
+{% set hwBrandName = product.manufacturer.translated.name|default(product.manufacturer.name|default('')) %}
+{% set hwDetailUrl = seoUrl('frontend.detail.page', { productId: product.parentId ?: product.id }) %}
+{% set hwCover = product.cover.media|default(null) %}
+{% set hwPrice = product.calculatedCheapestPrice.unitPrice|default(product.calculatedPrice.unitPrice|default(null)) %}
+{% set hwShadeDetail = hwCustomFields.hollywool_arrival_detail|default('') %}
+
+<article class="card product-box hw-arrival-card"{% if hwArrivalKind %} data-arrival="{{ hwArrivalKind }}"{% endif %}>
+    <a href="{{ hwDetailUrl }}" class="card-body hw-arrival-link text-decoration-none">
+        <div class="product-image-wrapper">
+            {% if hwCover %}
+                {% sw_thumbnails 'hw-arrival-image-thumbnails' with {
+                    media: hwCover,
+                    sizes: {
+                        'xs': '133px',
+                        'md': '315px',
+                        'lg': '400px'
+                    },
+                    attributes: {
+                        'class': 'product-image is-standard',
+                        'alt': hwCover.translated.alt|default(hwProductName),
+                        'title': hwCover.translated.title|default(hwProductName),
+                        'loading': 'lazy'
+                    }
+                } %}
+            {% else %}
+                {% sw_icon 'placeholder' style { 'size': 'fluid' } %}
+            {% endif %}
+        </div>
+
+        {% if hwArrivalKind %}
+            <div class="product-badges">
+                <span class="badge hw-arrival-kind">{{ ('hollywoolTheme.arrivals.' ~ hwArrivalKind)|trans|sw_sanitize }}</span>
+            </div>
+        {% endif %}
+
+        <h3 class="product-name hw-product-card-title">{{ hwProductName|sw_sanitize }}</h3>
+
+        <p class="hw-product-card-brand">
+            {%- if hwShadeDetail -%}
+                <span class="hw-arrival-brand-text">{{ hwShadeDetail|sw_sanitize }}</span>
+            {%- else -%}
+                {%- if hwBrandName -%}<span class="hw-arrival-brand-text">{{ hwBrandName|sw_sanitize }}</span>{%- endif -%}
+                {%- if hwPrice is not null -%}<span class="hw-arrival-price">{% if hwBrandName %}· {% endif %}{{ hwPrice|currency }}</span>{%- endif -%}
+            {%- endif -%}
+        </p>
+    </a>
+</article>

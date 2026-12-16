@@ -1,0 +1,190 @@
+{
+    "hollywoolTheme": {
+        "footer": {
+            "copyright": "Realised with Shopware"
+        },
+        "colorScheme": {
+            "label": "Theme",
+            "system": "System",
+            "light": "Light",
+            "dark": "Dark"
+        },
+        "account": {
+            "tabs": {
+                "orders": "Orders",
+                "files": "PDF files",
+                "bonuses": "Bonuses"
+            },
+            "orders": {
+                "intro": "Status, next step and documents of every order in one place.",
+                "empty": "You have no orders yet. Your first order will appear here.",
+                "emptyAction": "Start shopping",
+                "actionsLabel": "Order actions",
+                "openPdf": "Open PDF",
+                "openPdfs": "Open your PDF files (%count%)",
+                "returnAfterDelivery": "Return and exchange open once the parcel is delivered. You can withdraw from the contract before delivery too; the period is 14 days from receipt of the goods.",
+                "parcelsLabel": "Parcels of this order",
+                "parcel": "Parcel %n% of %total%",
+                "trackShort": "Track",
+                "track": "Track parcel",
+                "trackNth": "Open tracking %n% of %total%",
+                "positions": "%count% items"
+            },
+            "files": {
+                "title": "PDF files",
+                "intro": "Every pattern and file you have bought stays here, apart from your payment history.",
+                "empty": "No PDF files yet. Patterns you buy appear here as soon as the payment is confirmed.",
+                "emptyAction": "Find a pattern",
+                "emptyOnPage": "There are no PDF files on this page of your orders. Other pages may have files.",
+                "otherPage": "Open another page",
+                "fromOrder": "Order %number%, %date%",
+                "download": "Download PDF",
+                "downloadFor": "Download the PDF of %name%",
+                "awaitingPayment": "The file is available after the payment is confirmed."
+            },
+            "guest": {
+                "title": "Ordered without an account?",
+                "text": "Open the link in your order e-mail, or use one of these ways.",
+                "track": "Track a parcel",
+                "returns": "Return or exchange with order number and e-mail",
+                "withdraw": "Withdraw from a contract"
+            },
+            "recovery": {
+                "title": "No access to that e-mail any more?",
+                "text": "Write to us. We will check the order with you before anything is shown or changed.",
+                "link": "Contact support"
+            }
+        },
+        "returns": {
+            "stepsLabel": "Return steps",
+            "step": {
+                "find": "Order",
+                "choose": "Items",
+                "check": "Review",
+                "done": "Status"
+            },
+            "switchToReturn": "Return or exchange an item instead",
+            "switchToWithdrawal": "Withdraw from the contract instead",
+            "aside": {
+                "title": "Your shop",
+                "text": "Your order and its status stay in the shop where you bought.",
+                "conditions": "Return conditions"
+            },
+            "eyebrow": "Help with an order",
+            "headTitle": "Returns and exchanges",
+            "headLead": "On your own, in a few steps.",
+            "crumbHome": "Home",
+            "crumbHelp": "Help",
+            "stage": {
+                "choose": "Choose the items"
+            }
+        },
+        "restock": {
+            "dialogTitle": "Notify me when it is back",
+            "dialogLead": "We will send one e-mail when this exact item is back in stock. No account and no newsletter.",
+            "close": "Close",
+            "analogsTitle": "In stock now, similar",
+            "analogsLead": "These yarns differ slightly in fibre, metreage or gauge. Check what your pattern asks for."
+        },
+        "pdp": {
+            "addons": {
+                "label": "May come in handy",
+                "choose": "Choose add-ons",
+                "prev": "Previous",
+                "next": "Next",
+                "fitsNeedle": "Fits the diameter: %mm% mm within the maker's range (%range% mm).",
+                "chooseLength": "Choose length",
+                "chooseVariant": "Choose variant",
+                "view": "View product",
+                "dialogTitle": "Add-ons",
+                "close": "Close",
+                "none": "Nothing selected",
+                "some": "Selected: %count%",
+                "addSelected": "Add selected"
+            },
+            "analogs": {
+                "note": "Similar, not identical: compare the gauge and yardage before you swap, and knit a swatch first.",
+                "gauge": "%gauge% sts per 10 cm",
+                "yardage": "%meters% m per %grams% g",
+                "yardageOnly": "%meters% m"
+            },
+            "perSkein": "per skein",
+            "skeinCaptionPrefix": "Skein",
+            "crossAnalogs": {
+                "empty": "This selection has no yarn with a confirmed match in fibre, yardage and gauge.",
+                "open": "Open the “%section%” section"
+            }
+        },
+        "redesign": {
+            "header": {
+                "allSections": "All sections",
+                "allYarn": "All yarn",
+                "allBrands": "All brands",
+                "byWeight": "By weight",
+                "byFibre": "By fibre",
+                "byBrand": "By brand",
+                "catalog": "Catalog",
+                "menuButton": "Catalog menu"
+            },
+            "footer": {
+                "shippingNote": "Shipped from Germany",
+                "tagline": "A shop for craft materials",
+                "linksLabel": "About the shop",
+                "preferencesLabel": "Shop settings",
+                "languageLabel": "Language: %language%",
+                "marketLabel": "Shop and currency: %market%",
+                "marketName": "EU"
+            }
+        },
+        "shelf": {
+            "view": "View product"
+        },
+        "homeV4": {
+            "slides": "Slides"
+        },
+        "rail": {
+            "previous": "Previous arrivals",
+            "next": "Next arrivals"
+        },
+        "arrivals": {
+            "new": "New arrival",
+            "shade": "New shade",
+            "restock": "Back in stock"
+        },
+        "breadcrumb": {
+            "home": "Home"
+        },
+        "catalog": {
+            "draftApply": "Apply filters",
+            "draftApplyCount": "Show %count% products",
+            "draftApplyOne": "Show %count% product",
+            "draftApplyFew": "Show %count% products",
+            "draftReset": "Reset",
+            "draftCancel": "Cancel",
+            "draftEmpty": "No matching products. Try removing a filter.",
+            "draftLoading": "Checking available products…",
+            "draftError": "Couldn’t load the product count.",
+            "filters": "Filters",
+            "facetSearch": "Find an option",
+            "facetSearchLabel": "Find an option in %facet%",
+            "facetEmpty": "No matching options",
+            "facetAll": "Show all options",
+            "facetLess": "Show fewer options",
+            "compact": "Compact",
+            "grid": "Cards"
+        },
+        "giftGuide": {
+            "intro": "Choose a gift by budget, even if you don’t know their tools.",
+            "budgetTitle": "Gift budget",
+            "upTo": "Up to %price%",
+            "over": "Over %price%",
+            "selected": "Selected",
+            "clear": "Clear budget",
+            "note": "Product prices exclude delivery.",
+            "noteFiltered": "Only items within the selected budget are shown; delivery isn’t included."
+        }
+    },
+    "detail": {
+        "addProduct": "Add to shopping cart"
+    }
+}

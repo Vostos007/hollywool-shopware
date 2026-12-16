@@ -1,0 +1,72 @@
+[
+  {
+    "locale": "ru",
+    "query": "спицы",
+    "required_any": ["спиц"],
+    "blocked_any": ["шнур", "книг", "сумк", "держател", "пряж"],
+    "min_relevant_top3": 3
+  },
+  {
+    "locale": "ru",
+    "query": "крючки",
+    "required_any": ["крюч"],
+    "blocked_any": ["спиц", "пряж", "книг"],
+    "min_relevant_top3": 3
+  },
+  {
+    "locale": "ru",
+    "query": "хлопок",
+    "required_any": ["хлоп", "cotton", "summerlite"],
+    "blocked_any": ["спиц", "крюч", "книг"],
+    "min_relevant_top3": 2
+  },
+  {
+    "locale": "ru",
+    "query": "sandnes garn",
+    "required_any": ["sandnes"],
+    "blocked_any": ["спиц", "крюч", "книг"],
+    "min_relevant_top3": 2
+  },
+  {
+    "locale": "ru",
+    "query": "адди свинг",
+    "required_any": ["swing", "свинг"],
+    "blocked_any": ["пряж", "книг"],
+    "min_relevant_top3": 1
+  },
+  {
+    "locale": "ru",
+    "query": "HW-NOVITA-hygge",
+    "required_any": ["novita hygge"],
+    "blocked_any": ["спиц", "крюч", "книг"],
+    "min_relevant_top3": 2
+  },
+  {
+    "locale": "ru",
+    "query": "191 9042605",
+    "required_any": ["2605"],
+    "blocked_any": ["спиц", "крюч", "пряж"],
+    "min_relevant_top3": 3
+  },
+  {
+    "locale": "ru",
+    "query": "круговые спицы",
+    "required_any": ["кругов", "спиц"],
+    "blocked_any": ["пряж", "книг", "сумк"],
+    "min_relevant_top3": 3
+  },
+  {
+    "locale": "ru",
+    "query": "крючек для вязания",
+    "required_any": ["крюч"],
+    "blocked_any": ["спиц", "пряж", "книг"],
+    "min_relevant_top3": 3
+  },
+  {
+    "locale": "ru",
+    "query": "санднес пер гюнт",
+    "required_any": ["peer gynt", "per gynt", "пер гюнт"],
+    "blocked_any": ["спиц", "крюч", "книг"],
+    "min_relevant_top3": 1
+  }
+]

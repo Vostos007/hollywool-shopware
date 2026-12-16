@@ -1,0 +1,16 @@
+{% sw_extends '@Storefront/storefront/layout/navigation/offcanvas/categories.html.twig' %}
+
+{% block layout_navigation_offcanvas_navigation_categories %}
+    {# One media lookup for the whole visible list, not one per row
+       (owner 05.10: menu icons from the category custom field `hw_menu_icon`). #}
+    {% set hwMenuIconIds = [] %}
+    {% for hwItem in navigation.getChildren(activeId).tree %}
+        {% set hwMenuIconId = hwItem.category.customFields.hw_menu_icon ?? null %}
+        {% if hwMenuIconId %}
+            {% set hwMenuIconIds = hwMenuIconIds|merge([hwMenuIconId]) %}
+        {% endif %}
+    {% endfor %}
+    {% set hwMenuIconMedia = hwMenuIconIds ? searchMedia(hwMenuIconIds, context.context) : null %}
+
+    {{ parent() }}
+{% endblock %}

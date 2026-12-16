@@ -1,0 +1,36 @@
+{% sw_extends '@Storefront/storefront/layout/structured-data/json-ld-webpage.html.twig' %}
+
+{% block layout_structured_data_webpage %}
+    {% set hwActiveCategory = page.category ?? null %}
+    {% set hwGuidesHubId = (config('HollywoolPerf.config.guidesCategory') ?? hollywool_config_default('guidesCategory')) %}
+    {% set hwIsGuideArticle = app.request.attributes.get('_route') == 'frontend.navigation.page'
+        and hwActiveCategory
+        and hwActiveCategory.parentId == hwGuidesHubId %}
+
+    {% if hwIsGuideArticle %}
+        {% set hwCanonical = page.metaInformation.canonical ?: app.request.uri %}
+        {% set hwArticleData = {
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            '@id': hwCanonical ~ '#article',
+            headline: hwActiveCategory.translated.name,
+            inLanguage: context.languageInfo.localeCode,
+            datePublished: hwActiveCategory.createdAt|date('c'),
+            dateModified: (hwActiveCategory.updatedAt ?: hwActiveCategory.createdAt)|date('c'),
+            publisher: {
+                '@id': app.request.schemeAndHttpHost ~ '/#organization'
+            },
+            mainEntityOfPage: {
+                '@type': 'WebPage',
+                '@id': hwCanonical
+            }
+        } %}
+
+        <script type="application/ld+json">
+        {# ludtwig-ignore twig-json-encode-escape-js #}
+        {{ hwArticleData|json_encode(jsonLdFlags)|raw }}
+        </script>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

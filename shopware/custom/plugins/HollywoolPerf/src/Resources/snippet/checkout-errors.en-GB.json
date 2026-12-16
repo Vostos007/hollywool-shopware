@@ -1,0 +1,6 @@
+{
+  "checkout": {
+    "product-variant-required": "Please select a variant of \"%name%\" before adding it to the cart.",
+    "placeholder-address": "Please enter your billing and delivery address before placing the order."
+  }
+}

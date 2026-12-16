@@ -1,0 +1,82 @@
+{% sw_extends '@Storefront/storefront/page/account/sidebar.html.twig' %}
+
+{# Wave 6 (account): three entries first, the settings after them (V52, ACCOUNT-SELF-SERVICE
+   "Три входа"): orders, PDF files, bonuses. The PDF library is the native order list in a
+   second view (?view=files), so no route or controller is added. Overview, profile and
+   addresses stay reachable (all URLs kept), as a quieter second group. #}
+{#
+    V109 (circle 5): on the account pages the nav holds the three tabs only (mockup
+    nav.account-tabs). Overview, profile, addresses and logout form the quiet tools row above it,
+    where the mockup has its .acct-header-tools row between the title and the tabs. The header
+    widget (headerWidget) keeps every link in its menu, as before.
+#}
+{% block page_account_sidebar_header %}
+    {{ parent() }}
+    {% if not headerWidget %}
+        <div class="hw-account-tools">
+            {{ block('hw_account_settings_links') }}
+            <a href="{{ path('frontend.account.logout.page') }}" class="hw-account-tools__link hw-account-logout">
+                {{ 'account.logout'|trans|sw_sanitize }}
+            </a>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block page_account_sidebar_footer %}
+    {% if headerWidget %}{{ parent() }}{% endif %}
+{% endblock %}
+
+{% block page_account_sidebar_menu_inner %}
+    {% set hwRoute = app.request.attributes.get('_route') %}
+    {% set hwFilesView = (app.request.query.get('view') ?? app.request.request.get('view')) == 'files' %}
+    {% set hwOrdersRoute = hwRoute == 'frontend.account.order.page' %}
+
+    <a href="{{ path('frontend.account.order.page') }}"
+       class="list-group-item list-group-item-action account-aside-item hw-account-tab{% if hwOrdersRoute and not hwFilesView %} is-active{% endif %}"
+       {% if hwOrdersRoute and not hwFilesView %}aria-current="page"{% endif %}>
+        {{ 'hollywoolTheme.account.tabs.orders'|trans|sw_sanitize }}
+    </a>
+    <a href="{{ path('frontend.account.order.page', { view: 'files' }) }}"
+       class="list-group-item list-group-item-action account-aside-item hw-account-tab{% if hwOrdersRoute and hwFilesView %} is-active{% endif %}"
+       {% if hwOrdersRoute and hwFilesView %}aria-current="page"{% endif %}>
+        {{ 'hollywoolTheme.account.tabs.files'|trans|sw_sanitize }}
+    </a>
+    {# The theme does not depend on HollywoolLoyalty: no plugin function is called here. The tab reads the plugin's own
+       switches (LoyaltyConfig: enabled, redemptionEnabled, eurOnly default on; "false"/"0"/"no"/"off" and empty mean off);
+       without the plugin the keys are not set and no tab is drawn. #}
+    {% set hwOff = ['', 'false', '0', 'no', 'off'] %}
+    {% set hwLoyaltyOn = config('HollywoolLoyalty.config.enabled') is not null and (('' ~ config('HollywoolLoyalty.config.enabled'))|lower|trim) not in hwOff
+        and config('HollywoolLoyalty.config.redemptionEnabled') is not null and (('' ~ config('HollywoolLoyalty.config.redemptionEnabled'))|lower|trim) not in hwOff
+        and (config('HollywoolLoyalty.config.eurOnly') is not null and (('' ~ config('HollywoolLoyalty.config.eurOnly'))|lower|trim) in hwOff
+            or context.currency.isoCode == 'EUR') %}
+    {% if hwLoyaltyOn %}
+        <a href="{{ path('frontend.account.home.page') }}#hw-bonuses"
+           class="list-group-item list-group-item-action account-aside-item hw-account-tab">
+            {{ 'hollywoolTheme.account.tabs.bonuses'|trans|sw_sanitize }}
+        </a>
+    {% endif %}
+
+    {% if headerWidget %}
+        <span class="hw-account-nav-divider" role="presentation"></span>
+        {{ block('hw_account_settings_links') }}
+    {% endif %}
+{% endblock %}
+
+{% block hw_account_settings_links %}
+    {% set hwRoute = app.request.attributes.get('_route') %}
+    <a href="{{ path('frontend.account.home.page') }}"
+       class="list-group-item list-group-item-action account-aside-item hw-account-settings{% if hwRoute == 'frontend.account.home.page' %} is-active{% endif %}"
+       {% if hwRoute == 'frontend.account.home.page' %}aria-current="page"{% endif %}>
+        {{ 'account.overviewLink'|trans|sw_sanitize }}
+    </a>
+    <a href="{{ path('frontend.account.profile.page') }}"
+       class="list-group-item list-group-item-action account-aside-item hw-account-settings{% if hwRoute == 'frontend.account.profile.page' %} is-active{% endif %}"
+       {% if hwRoute == 'frontend.account.profile.page' %}aria-current="page"{% endif %}>
+        {{ 'account.profileLink'|trans|sw_sanitize }}
+    </a>
+    <a href="{{ path('frontend.account.address.page') }}"
+       class="list-group-item list-group-item-action account-aside-item hw-account-settings{% if hwRoute starts with 'frontend.account.address' %} is-active{% endif %}"
+       {% if hwRoute == 'frontend.account.address.page' %}aria-current="page"{% endif %}>
+        {{ 'account.addressLink'|trans|sw_sanitize }}
+    </a>
+{% endblock %}

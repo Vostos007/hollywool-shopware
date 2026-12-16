@@ -1,0 +1,19 @@
+{#
+  Wave 6 (PDF-GUEST-EMAIL-RECOVERY-ACCEPTANCE): one plain way into support for a visitor who can
+  no longer read the mailbox of an order. The page reveals nothing about any order, file or link;
+  it is the shop's own contact page (core.basicInformation.contactPage) and, without it, the shop
+  e-mail from the same basic settings. Needs: hwSupportClass (optional).
+#}
+{% set hwContactPage = config('core.basicInformation.contactPage') %}
+{% set hwShopMail = config('core.basicInformation.email') %}
+{% if hwContactPage or hwShopMail %}
+    <p class="hw-support-link {{ hwSupportClass|default('') }}">
+        <strong>{{ 'hollywoolTheme.account.recovery.title'|trans|sw_sanitize }}</strong>
+        <span>{{ 'hollywoolTheme.account.recovery.text'|trans|sw_sanitize }}</span>
+        {% if hwContactPage %}
+            <a href="{{ path('frontend.cms.page', { id: hwContactPage }) }}">{{ 'hollywoolTheme.account.recovery.link'|trans|sw_sanitize }}</a>
+        {% else %}
+            <a href="mailto:{{ hwShopMail }}">{{ 'hollywoolTheme.account.recovery.link'|trans|sw_sanitize }}</a>
+        {% endif %}
+    </p>
+{% endif %}

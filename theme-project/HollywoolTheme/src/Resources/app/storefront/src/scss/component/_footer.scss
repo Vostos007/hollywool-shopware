@@ -1,0 +1,319 @@
+/* >>> hollywool:structured-footer:start */
+
+/* Hollywool structured footer/header chrome, 2026-05-15 */
+.freetheme .main-navigation-menu .nav-item:has(> .home-link[href="/"]),
+.freetheme .main-navigation-menu .home-link[href="/"] {
+  display: none !important;
+}
+
+.footer-main {
+  margin-top: clamp(48px, 6vw, 80px);
+  background:
+    linear-gradient(180deg, #fbf8f4 0%, #f5efe7 100%);
+  color: #30343b;
+  border-top: 1px solid #e4ddd4;
+  box-shadow: 0 -18px 34px rgba(48, 52, 59, 0.045);
+}
+.footer-main .footer-middle {
+  padding: 40px 0 0;
+  background: transparent;
+  color: #30343b;
+}
+.footer-main > .container:first-child {
+  padding-top: 24px;
+}
+.footer-main .footer-hotline {
+  align-self: start;
+  background: transparent;
+  border-radius: 8px;
+  display: block;
+  max-width: 300px;
+  min-height: 0;
+  padding: 20px;
+  width: auto;
+}
+.footer-main .footer-contact-social-icons {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+.footer-main .footer-contact-social-icons .ft-social-icon-link {
+  align-items: center;
+  color: #30343b;
+  display: inline-flex;
+  min-height: 32px;
+  min-width: 32px;
+  text-decoration: none;
+}
+.footer-main .footer-contact-social-icons .ft-social-icon-link:hover {
+  color: #9f4d2f;
+}
+.footer-main .footer-contact-form,
+.footer-main .footer-contact-form a,
+.footer-main .footer-hotline .footer-contact-form {
+  display: none !important;
+}
+.footer-main .ft-footer-logo {
+  display: block;
+  margin: 0 0 18px;
+}
+.footer-main .footer-logo-main-img {
+  height: auto;
+  max-height: 46px;
+  width: 160px;
+}
+.footer-main .footer-contact-hotline {
+  color: #5f5a55;
+  display: block;
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 0;
+  max-width: 240px;
+}
+.footer-main .footer-contact-form {
+  display: none;
+}
+.footer-main .footer-middle .row {
+  display: grid;
+  gap: 28px;
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  margin-left: 0;
+  margin-right: 0;
+}
+.footer-main .footer-middle .row > * {
+  max-width: none;
+  padding-left: 0;
+  padding-right: 0;
+  width: auto;
+}
+.footer-main .footer-navigation {
+  display: block;
+  flex: none;
+  max-width: 100%;
+  padding: 0 0 16px;
+  width: auto;
+}
+.footer-main #footerColumns,
+.footer-main .footer-columns {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 22px 28px;
+  margin-left: 0;
+  margin-right: 0;
+}
+.footer-main #footerColumns > *,
+.footer-main .footer-column {
+  flex: 0 1 auto !important;
+  grid-column: auto !important;
+  max-width: none !important;
+  min-width: 0;
+  padding: 0;
+  width: auto !important;
+}
+.footer-main .footer-column-headline {
+  border-bottom: 1px solid #e2d8cb;
+  color: #2b2b2b;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0;
+  margin: 0 0 10px;
+  padding: 0 0 8px;
+  text-transform: uppercase;
+}
+.footer-main .footer-column-headline button {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+.footer-main .footer-column-content {
+  color: #30343b;
+}
+@media (min-width: 768px) {
+  .footer-main .footer-column-toggle {
+    display: none !important;
+  }
+  .footer-main .footer-column-content {
+    display: block !important;
+  }
+}
+.footer-main .footer-column-content-inner,
+.footer-main .footer-column-content ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+}
+.footer-main .footer-link,
+.footer-main .footer-link-item,
+.footer-main .footer-service-menu-link,
+.footer-main .footer-contact-hotline a,
+.footer-main .footer-contact-form a {
+  color: #30343b;
+  font-size: 14px;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.footer-main .footer-link:hover,
+.footer-main .footer-service-menu-link:hover {
+  color: #9f4d2f;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer-main .footer-payment-shipping {
+  align-items: center;
+  background: rgba(255, 255, 255, 0.72);
+  border-top: 1px solid #e2d8cb;
+  box-sizing: border-box;
+  display: flex;
+  gap: 14px 20px;
+  justify-content: center;
+  margin: 24px 0 0;
+  padding: 16px 20px 18px;
+  width: 100%;
+}
+.footer-main .ft-footer-payment-shipping-headline {
+  color: #6f675f;
+  font-size: 13px;
+  margin: 0;
+  text-align: left;
+  white-space: nowrap;
+}
+.footer-main .footer-logos {
+  gap: 8px;
+  justify-content: flex-start;
+  margin-top: 0;
+  padding: 10px 0 12px;
+}
+.footer-main .footer-logo {
+  margin: 0;
+}
+.footer-main .footer-logo.is-payment {
+  display: none;
+}
+.footer-main .footer-logo.is-payment:has(img[alt*="card" i]),
+.footer-main .footer-logo.is-payment:has(img[alt*="pay online" i]),
+.footer-main .footer-logo.is-payment:has(img[alt*="paypal" i]),
+.footer-main .footer-logo.is-payment:has(img[alt*="visa" i]),
+.footer-main .footer-logo.is-payment:has(img[alt*="mastercard" i]),
+.footer-main .footer-logo.is-payment:has(img[alt*="american express" i]),
+.footer-main .footer-logo.is-payment:has(img[alt*="apple pay" i]),
+.footer-main .footer-logo.is-payment:has(img[alt*="google pay" i]),
+.footer-main .footer-logo.is-payment:has(img[alt*="stripe" i]),
+.footer-main .footer-logo.is-payment:has(img[src*="swag_paypal_card" i]) {
+  display: block;
+}
+.footer-main .footer-logo-image {
+  max-height: 24px;
+  width: auto;
+}
+.footer-main .footer-bottom {
+  padding: 10px 0 12px;
+  background: rgba(247, 245, 242, 0.9);
+  color: #5f5a55;
+  border-top: 1px solid #e2d8cb;
+}
+.footer-main .footer-service-menu-list {
+  gap: 0 18px;
+  margin-bottom: 6px;
+  padding: 0;
+}
+.footer-main .footer-vat p,
+.footer-main .footer-copyright {
+  margin-bottom: 4px;
+  color: #3f3933;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+@media (max-width: 767.98px) {
+  .footer-main {
+    margin-top: 40px;
+  }
+  .footer-main .footer-middle {
+    padding: 28px 0 0;
+  }
+  .footer-main > .container:first-child {
+    padding-top: 18px;
+  }
+  .footer-main .footer-middle .row {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .footer-main .footer-hotline {
+    max-width: none;
+    min-height: 0;
+  }
+  .footer-main #footerColumns,
+  .footer-main .footer-columns {
+    grid-template-columns: 1fr !important;
+    gap: 0;
+  }
+  .footer-main .footer-column {
+    border-top: 1px solid #e2d8cb;
+    padding: 0;
+  }
+  .footer-main .footer-column-headline {
+    border-bottom: 0;
+    margin: 0;
+    min-height: 48px;
+    padding: 14px 44px 14px 0;
+    position: relative;
+  }
+  .footer-main .footer-column-headline button {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    color: #2b2b2b;
+    display: flex;
+    inset: 0;
+    justify-content: space-between;
+    min-height: 48px;
+    padding: 4px 0;
+    position: absolute;
+    text-align: left;
+    width: 100%;
+  }
+  .footer-main .footer-column-headline button .icon {
+    margin-left: auto;
+  }
+  .footer-main .footer-column-headline button:focus-visible {
+    outline: 2px solid #8e4923;
+    outline-offset: 2px;
+  }
+  .footer-main .footer-column-content-inner,
+  .footer-main .footer-column-content ul {
+    gap: 0;
+    padding: 0 0 14px;
+  }
+  .footer-main .footer-link,
+  .footer-main .footer-link-item,
+  .footer-main .footer-service-menu-link {
+    align-items: center;
+    display: flex;
+    min-height: 40px;
+  }
+  .footer-main .footer-payment-shipping {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-top: 24px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .footer-main .ft-footer-payment-shipping-headline {
+    text-align: left;
+  }
+  .footer-main .footer-bottom {
+    padding: 8px 0 10px;
+  }
+  .footer-main .footer-service-menu-list {
+    margin-bottom: 4px;
+  }
+  .footer-main .footer-vat p,
+  .footer-main .footer-copyright {
+    margin-bottom: 0;
+  }
+}
+
+/* <<< hollywool:structured-footer:end */

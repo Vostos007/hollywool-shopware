@@ -1,0 +1,23 @@
+{% sw_extends '@Storefront/storefront/layout/header.html.twig' %}
+
+{# V109 stage 1 (owner 06.12): one shell row, no horizontal category bar. The outer
+   template stays Storefront's: <header class="header-main">, the offcanvas initial
+   content and the header ESI route are untouched. Two blocks change:
+   - base_header_inner renders the theme's own row file instead of the chain's
+     layout/header/header.html.twig (HollywoolPerf's USP strip, top-bar and tablet
+     toggle live there and are not part of the V109 header);
+   - base_navigation is emptied: the categories open through the offcanvas menu
+     (data-off-canvas-menu) triggered by the «Каталог» button, the horizontal
+     navbar row is gone. The offcanvas markup itself stays (base_offcanvas_navigation).
+   headerParameters (native ESI query of frontend.header) may carry hwShell: the
+   checkout pages ask for the short checkout row (layout/header/header-minimal.html.twig).
+   Guard: test redesign header. #}
+{% block base_header_inner %}
+    <div class="container">
+        {% sw_include '@HollywoolTheme/storefront/layout/header/hw-header-v109.html.twig' with {
+            hwShell: headerParameters.hwShell|default('')
+        } %}
+    </div>
+{% endblock %}
+
+{% block base_navigation %}{% endblock %}

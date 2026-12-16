@@ -1,0 +1,33 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-product-description-reviews.html.twig' %}
+
+{# Wave 4 (HW-13, HW-14): the "similar yarns" strip of HollywoolPerf is rendered at the end of the
+   same block, with the arrows switched off (controls: false), inline styles and no stated
+   difference. The block keeps everything HollywoolPerf renders before that strip (sections,
+   the German USP line) and the strip is replaced by the theme's carousel, which reads the same
+   extension (page.extensions.yarnSubstitutes, YarnSubstitutesSubscriber). No data of its own:
+   no extension, no items - no block.
+   The plugin strip exists only when that extension is not empty, so the cut is made only then,
+   at the LAST occurrence of the plugin's full opening tag (the strip is the final element of
+   the block; text of the product description comes before it and may even contain the marker,
+   it is never cut). tests/scripts/test_wave4_product.py compares the marker with the plugin
+   file, so a rename there fails the test instead of showing two strips. #}
+{% block element_product_description_reviews %}
+    {% set hwYarnSubstitutes = page.extensions.yarnSubstitutes ?? null %}
+    {% set hwHasAnalogs = hwYarnSubstitutes is not null and hwYarnSubstitutes.get('elements') is not empty %}
+    {% set hwReviewsBlock = '' ~ parent() %}
+    {% set hwAnalogsMarker = '<div class="yarn-subs-carousel-wrapper mt-5 pt-3 border-top">' %}
+    {% set hwReviewsParts = hwReviewsBlock|split(hwAnalogsMarker) %}
+    {% if hwHasAnalogs and hwReviewsParts|length > 1 %}
+        {{ hwReviewsParts|slice(0, hwReviewsParts|length - 1)|join(hwAnalogsMarker)|raw }}
+    {% else %}
+        {{ hwReviewsBlock|raw }}
+    {% endif %}
+
+    {% if hwHasAnalogs %}
+        {% sw_include '@HollywoolTheme/storefront/component/product/hw-analogs.html.twig' with {
+            products: hwYarnSubstitutes.get('elements'),
+            guideSlug: hwYarnSubstitutes.get('guideSlug'),
+            currentProduct: element.data.product
+        } only %}
+    {% endif %}
+{% endblock %}

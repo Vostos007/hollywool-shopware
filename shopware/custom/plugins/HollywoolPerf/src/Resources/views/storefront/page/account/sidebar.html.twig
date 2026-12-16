@@ -1,0 +1,10 @@
+{% sw_extends '@Storefront/storefront/page/account/sidebar.html.twig' %}
+
+{# Core checks only `not context.customer.guest`, which is also true for a
+   visitor without a session, so every page handed guests four links that
+   redirect to the login page. #}
+{% block page_account_sidebar_menu %}
+    {% if context.customer and not context.customer.guest %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,286 @@
+/* Guides article template (guides-quality lane, 2026-08-19).
+   Scoped to CMS sections carrying cssClass "hw-guide" (set server-side on the
+   Guides hub child pages). Specimen approved by the owner 2026-08-19:
+   720px article column, 820px hero, h2 accent rhythm, pull-quote, product
+   cards row. Only descendant selectors of .hw-guide; no page-type guessing. */
+
+.hw-guide {
+  /* Article measure: one text slot must not stretch to the 1400px container. */
+  .cms-element-text {
+    max-width: 720px;
+    margin-inline: auto;
+  }
+
+  /* Hero: h1 + first paragraph of the first text block. */
+  .cms-block-text:first-child h1 {
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.15;
+    color: var(--hw-secondary, #2C3E50);
+    margin: 0 0 12px;
+  }
+  .cms-block-text:first-child .cms-element-text > p:first-of-type {
+    font-size: 19.5px;
+    line-height: 1.6;
+  }
+
+  /* h2 rhythm with the accent rule from the specimen. */
+  .cms-element-text h2 {
+    font-size: var(--hw-text-xl);
+    line-height: 1.3;
+    color: var(--hw-secondary, #2C3E50);
+    margin: 44px 0 10px;
+  }
+  .cms-element-text h2::before {
+    content: "";
+    display: block;
+    width: 34px;
+    border-top: 3px solid var(--hw-primary, #C86B3C);
+    margin-bottom: 12px;
+  }
+  .cms-element-text h3 {
+    font-size: 19px;
+    margin: 28px 0 8px;
+  }
+  .cms-element-text p {
+    margin-bottom: 16px;
+  }
+  .cms-element-text p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Pull-quote (blockquotes inside the article text). */
+  .cms-element-text blockquote {
+    margin: 36px 0;
+    padding: 18px 22px;
+    background: var(--hw-surface, #fff);
+    border: 1px solid var(--hw-border, #E7DFD4);
+    border-left: 4px solid var(--hw-primary, #C86B3C);
+    border-radius: 0 10px 10px 0;
+    font-size: 18px;
+    color: var(--hw-secondary, #2C3E50);
+  }
+  .cms-element-text blockquote p {
+    margin: 0;
+    font-size: inherit;
+  }
+
+  /* Product cards row: image-text-row block used as three spec cards. */
+  .cms-block-image-text-row {
+    max-width: 1080px;
+    margin-inline: auto;
+    .cms-element-text { max-width: none; }
+    .card,
+    .cms-element-text {
+      background: var(--hw-surface, #fff);
+      border: 1px solid var(--hw-border, #E7DFD4);
+      border-radius: 12px;
+      height: 100%;
+    }
+    img { border-radius: 8px; }
+    a {
+      color: var(--hw-primary-dark, #8B4A2A);
+      text-decoration: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--hw-primary, #C86B3C) 60%, transparent);
+      font-weight: 600;
+    }
+    a:hover,
+    a:focus { border-bottom-color: currentColor; }
+    p { margin: 0 0 6px; font-size: 15px; }
+    p:last-child { margin-bottom: 0; }
+    p:first-of-type { font-size: 16px; }
+  }
+  /* Guides Hub (/Guides/, /de/Ratgeber/, /fr/Guides/, /ru/Guides/):
+     Editorial V109 card-grid layout driven purely by semantic HTML in the CMS slot
+     (h1 + lead p + ol jump-nav + blockquote spotlight + h2 sections + ul card grids). */
+  &.hw-guide-hub {
+    .cms-element-text {
+      max-width: 1120px;
+      padding-block: 12px 48px;
+    }
+
+    .cms-block-text:first-child h1 {
+      max-width: 780px;
+      font-size: clamp(30px, 4.2vw, 44px);
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+
+    .cms-block-text:first-child .cms-element-text > p:first-of-type {
+      max-width: 720px;
+      font-size: var(--hw-text-lg);
+      line-height: 1.6;
+      color: var(--hw-text-muted);
+      margin-bottom: 24px;
+    }
+
+    /* Quick-jump topic pills (<ol>) */
+    .cms-element-text ol {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      list-style: none;
+      padding: 0;
+      margin: 0 0 32px;
+    }
+
+    .cms-element-text ol li {
+      margin: 0;
+    }
+
+    .cms-element-text ol a {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 14px;
+      border-radius: var(--hw-radius-pill, 999px);
+      background: var(--hw-surface);
+      border: 1px solid var(--hw-border);
+      color: var(--hw-secondary);
+      font-size: var(--hw-text-sm);
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+
+      &:hover {
+        border-color: var(--hw-primary);
+        color: var(--hw-primary-dark);
+        background: var(--hw-surface-soft);
+      }
+
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--hw-focus-ring);
+      }
+    }
+
+    /* Featured Yarn Substitutes spotlight (<blockquote>) */
+    .cms-element-text blockquote {
+      margin: 0 0 40px;
+      padding: 24px 28px;
+      background: var(--hw-surface);
+      border: 1px solid var(--hw-border);
+      border-left: 4px solid var(--hw-primary);
+      border-radius: var(--hw-radius-md);
+      box-shadow: var(--hw-shadow-sm);
+      font-size: var(--hw-text-base);
+      line-height: 1.6;
+      color: var(--hw-text);
+
+      p + p {
+        margin-top: 12px;
+      }
+
+      strong {
+        color: var(--hw-secondary);
+      }
+
+      a {
+        color: var(--hw-primary-dark);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+
+        &:hover {
+          color: var(--hw-primary);
+        }
+
+        &:focus-visible {
+          outline: none;
+          box-shadow: var(--hw-focus-ring);
+          border-radius: var(--hw-radius-sm);
+        }
+      }
+    }
+
+    .cms-element-text h2 {
+      margin: 44px 0 18px;
+      font-size: var(--hw-text-xl);
+      scroll-margin-top: 96px;
+    }
+
+    /* Responsive editorial card grid (<ul>) */
+    .cms-element-text ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 16px;
+      list-style: none;
+      padding: 0;
+      margin: 0 0 12px;
+    }
+
+    .cms-element-text ul li {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 20px 22px;
+      background: var(--hw-surface);
+      border: 1px solid var(--hw-border);
+      border-radius: var(--hw-radius-md);
+      font-size: var(--hw-text-sm);
+      line-height: 1.55;
+      color: var(--hw-text-muted);
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+
+      &:hover {
+        border-color: var(--hw-primary);
+        box-shadow: var(--hw-shadow-sm);
+        transform: translateY(-2px);
+      }
+
+      &:focus-within {
+        border-color: var(--hw-primary);
+        box-shadow: var(--hw-focus-ring);
+      }
+    }
+
+    .cms-element-text ul li a {
+      display: block;
+      font-size: var(--hw-text-lg);
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--hw-secondary);
+      text-decoration: none;
+
+      &::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+      }
+
+      &:hover {
+        color: var(--hw-primary-dark);
+      }
+
+      &:focus-visible {
+        outline: none;
+      }
+    }
+  }
+}
+
+@media (max-width: 575.98px) {
+  .hw-guide {
+    .cms-element-text { padding-inline: 4px; }
+    .cms-element-text h2 { margin-top: 32px; }
+
+    &.hw-guide-hub {
+      .cms-element-text {
+        padding-block: 8px 32px;
+      }
+
+      .cms-element-text blockquote {
+        padding: 18px;
+        margin-bottom: 28px;
+      }
+
+      .cms-element-text ul {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .cms-element-text ul li {
+        padding: 16px 18px;
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{# Seamless shell around the hosted Sendcloud tracking portal. Hollywool
+   does not render or collect any tracking input. #}
+
+{% block base_content %}
+    <div class="hollywool-tracking">
+        <h1>{{ 'hollywool.tracking.pageTitle'|trans|sw_sanitize }}</h1>
+        <p>{{ 'hollywool.tracking.intro'|trans|sw_sanitize }}</p>
+        {% if (app.request.locale|default('')) starts with 'ru' %}
+            <p>{{ 'hollywool.tracking.languageNotice'|trans|sw_sanitize }}</p>
+        {% endif %}
+        <p>
+            <a href="{{ hollywoolTrackingPortalUrl|e('html_attr') }}"
+               class="btn btn-primary"
+               target="_blank"
+               rel="noopener noreferrer">
+                {{ 'hollywool.tracking.fallbackLinkLabel'|trans|sw_sanitize }}
+            </a>
+        </p>
+    </div>
+{% endblock %}

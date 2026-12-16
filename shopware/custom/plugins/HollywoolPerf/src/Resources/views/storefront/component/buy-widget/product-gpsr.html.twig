@@ -1,0 +1,29 @@
+{% set hwGpsrFields = product.translated.customFields ?? product.customFields ?? {} %}
+{% set hwGpsrManufacturerName = hwGpsrFields.plus_h_gpsr_manufacturer_name ?? '' %}
+{% set hwGpsrManufacturerAddress = hwGpsrFields.plus_h_gpsr_manufacturer_address ?? '' %}
+{% set hwGpsrManufacturerOnline = hwGpsrFields.plus_h_gpsr_manufacturer_online ?? '' %}
+{% set hwGpsrResponsibleName = hwGpsrFields.plus_h_gpsr_responsible_name ?? '' %}
+{% set hwGpsrResponsibleAddress = hwGpsrFields.plus_h_gpsr_responsible_address ?? '' %}
+{% set hwGpsrResponsibleOnline = hwGpsrFields.plus_h_gpsr_responsible_online ?? '' %}
+{% set hwGpsrCountryNames = {
+    'Finnland': 'hollywool.gpsr.countryFinland'|trans
+} %}
+
+{% if hwGpsrManufacturerName or hwGpsrResponsibleName %}
+    <details class="hw-product-gpsr" data-hollywool-product-gpsr>
+        <summary class="hw-product-gpsr__summary">
+            <span class="hw-product-gpsr__title">{{ 'hollywool.gpsr.title'|trans()|sw_sanitize }}</span>
+            <span class="hw-product-gpsr__preview">
+                {% if hwGpsrManufacturerName %}
+                    {{ 'hollywool.gpsr.manufacturer'|trans()|sw_sanitize }}: {{ hwGpsrManufacturerName|e }}
+                {% else %}
+                    {{ 'hollywool.gpsr.responsiblePerson'|trans()|sw_sanitize }}: {{ hwGpsrResponsibleName|e }}
+                {% endif %}
+            </span>
+        </summary>
+
+        {% sw_include '@HollywoolPerf/storefront/component/product/_product-gpsr-rows.html.twig' with {
+            product: product
+        } only %}
+    </details>
+{% endif %}

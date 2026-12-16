@@ -1,0 +1,172 @@
+{
+  "hollywool": {
+    "projects": {
+      "state": {
+        "planned": "Planned",
+        "in_progress": "In progress",
+        "done": "Finished"
+      },
+      "stage": {
+        "sample": "Swatch",
+        "start": "Cast on",
+        "before_blocking": "Before blocking",
+        "done": "Finished piece"
+      },
+      "by": "by %author%",
+      "gallery": {
+        "title": "Finished works",
+        "lead": "Real pieces knitted by customers and the team: the pattern, the yarn and the notes.",
+        "filterLabel": "Filter works",
+        "all": "All",
+        "clearPattern": "Pattern filter: remove",
+        "count": "%count% works",
+        "sortLabel": "Sort works",
+        "sortHelpful": "With materials and notes",
+        "sortNew": "Newest first",
+        "empty": "No works match this selection yet.",
+        "emptyCta": "Go to the shop",
+        "pagerLabel": "Pages",
+        "prev": "Previous",
+        "next": "Next",
+        "pageOf": "Page %page% of %pages%",
+        "ownCta": "Keep a diary of your own project"
+      },
+      "detail": {
+        "back": "All works",
+        "photos": "Photos of the work",
+        "prevPhoto": "Previous photo",
+        "nextPhoto": "Next photo",
+        "originalLanguage": "The author wrote this in the original language; it is not translated.",
+        "pattern": "Pattern",
+        "materials": "Yarn and materials",
+        "want": "I want to knit this",
+        "openPattern": "Open the pattern",
+        "support": "Support",
+        "supported": "Supported",
+        "notes": "Notes",
+        "reportWork": "Report this work"
+      },
+      "comments": {
+        "title": "Discussion",
+        "empty": "No comments yet.",
+        "reply": "Reply",
+        "send": "Send",
+        "report": "Report",
+        "reportReason": "Reason (optional)",
+        "reportSend": "Send report",
+        "add": "Add a comment",
+        "login": "Log in to comment"
+      },
+      "preview": {
+        "title": "Preview.",
+        "text": "This is exactly what a visitor sees. Private entries and photos are not included.",
+        "back": "Back to the project"
+      },
+      "account": {
+        "title": "Projects and diary",
+        "lead": "A private place for your knitting. Nothing is public until you send it for review and we approve it.",
+        "backToAccount": "Back to my account",
+        "new": "Start a project",
+        "forPattern": "New project for the pattern: %name%",
+        "titleLabel": "Project name",
+        "pseudonymLabel": "Name shown to others (not your real name)",
+        "pseudonymHint": "Shown instead of your name. We never show your city, e-mail or orders.",
+        "create": "Create project",
+        "mine": "My projects",
+        "empty": "You have no projects yet. Start the first one above.",
+        "entries": "%count% entries",
+        "toGallery": "See the public works",
+        "wantTitle": "Mine: %name%"
+      },
+      "review": {
+        "private": "Private",
+        "pending": "Waiting for review",
+        "returned": "Returned to you",
+        "published": "Published",
+        "noteFromTeam": "Note from the team:"
+      },
+      "show": {
+        "back": "All projects",
+        "progress": "Stage",
+        "progressHint": "Changing the stage does not publish anything and keeps your notes.",
+        "quick": "Quick actions",
+        "addEntry": "Add an entry",
+        "addPhoto": "Add a photo",
+        "yarnAndUse": "Yarn and consumption",
+        "stageLabel": "Stage of this entry (optional)",
+        "stageNone": "No stage",
+        "noteLabel": "Note",
+        "photosLabel": "Photos (up to 4)",
+        "photosHint": "JPEG, PNG or WebP, up to 8 MB each. Location data is removed.",
+        "altLabel": "Photo description (for screen readers)",
+        "publicLabel": "Include this entry and its photos in the public work",
+        "saveEntry": "Save entry",
+        "photoLabel": "Photo",
+        "coverPublic": "Show this photo in the public work",
+        "uploadPhoto": "Upload photo",
+        "productNumber": "Product number from the shop",
+        "ownMaterial": "Or your own material",
+        "ownMaterialHint": "A material you typed yourself is shown as your note, not as a confirmed shop item.",
+        "quantity": "Amount",
+        "unit": "Unit",
+        "unitHint": "balls, g, m",
+        "addMaterial": "Add material",
+        "remove": "Remove",
+        "entries": "Diary",
+        "noEntries": "No entries yet.",
+        "entryPublic": "Goes into the public work",
+        "entryPrivate": "Private",
+        "makePublic": "Make public",
+        "makePrivate": "Make private",
+        "projectPhotos": "Project photos",
+        "publishTitle": "Share as a public work",
+        "publishText": "Needs a name for you, at least one photo marked public, and a material or a public note. We read it before it appears. You can withdraw it any time and it disappears at once.",
+        "preview": "Preview as a visitor",
+        "submit": "Send for review",
+        "withdraw": "Withdraw",
+        "deleteTitle": "Delete the project",
+        "deleteText": "Removes the project, its diary and photos for good. Orders and PDF rights are not affected.",
+        "delete": "Delete for good",
+        "camera": "Or take a photo now"
+      },
+      "product": {
+        "title": "Works on this pattern and yarn",
+        "all": "All works · %count%",
+        "start": "Start a project with this"
+      },
+      "flash": {
+        "loginNeeded": "Please log in to continue.",
+        "commentEmpty": "Write a comment first.",
+        "pseudonymNeeded": "Choose the name shown to others first.",
+        "commentRate": "Too many comments in the last hour. Please try again later.",
+        "commentSaved": "Comment added.",
+        "reported": "Thank you, we will look at it.",
+        "wantCreated": "Your private project is ready. The materials are linked.",
+        "titleNeeded": "Give the project a name.",
+        "created": "Project created.",
+        "photoRejected": "This file is not a usable photo (JPEG, PNG or WebP up to 8 MB).",
+        "entryEmpty": "Write a note or add a photo.",
+        "entrySaved": "Saved.",
+        "productUnknown": "We could not find this product number in the shop.",
+        "materialEmpty": "Enter a product number or your own material.",
+        "materialSaved": "Material added.",
+        "submitted": "Sent. We will read it before it appears.",
+        "withdrawn": "Withdrawn. It is no longer public.",
+        "deleted": "Project deleted.",
+        "notReady": {
+          "title": "Add a project name.",
+          "pseudonym": "Choose the name shown to others (on the project list).",
+          "photo": "Mark at least one photo as public.",
+          "content": "Add a material or a public note."
+        }
+      },
+      "kit": {
+        "title": "Projects from this pattern",
+        "view": "View project",
+        "panelTitle": "Making this pattern?",
+        "panelText": "Keep shades, photos and notes in your private journal.",
+        "start": "Start a journal for this pattern"
+      }
+    }
+  }
+}

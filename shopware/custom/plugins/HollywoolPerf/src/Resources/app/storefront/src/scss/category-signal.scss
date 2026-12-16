@@ -1,0 +1,115 @@
+.hw-category-signal {
+    margin: 0 0 24px;
+    border: 1px solid #d8c9b5;
+    border-radius: 8px;
+    background: #fffaf3;
+    color: #222;
+}
+
+.hw-category-signal__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 20px;
+    align-items: center;
+    padding: 24px 28px;
+}
+
+.hw-category-signal__eyebrow {
+    margin-bottom: 8px;
+    color: #9a4d24;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+}
+
+.hw-category-signal__headline {
+    margin: 0;
+    color: #222;
+    font-size: 24px;
+    line-height: 1.2;
+}
+
+.hw-category-signal__body {
+    max-width: 760px;
+    margin: 10px 0 0;
+    color: #5f574f;
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+.hw-category-signal__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.hw-category-signal__code,
+.hw-category-signal__cta {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    border-radius: 4px;
+    padding: 10px 14px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.hw-category-signal__code {
+    border: 1px solid #d8c9b5;
+    background: #fff;
+    color: #222;
+}
+
+.hw-category-signal__cta {
+    border: 1px solid #9a4d24;
+    background: #9a4d24;
+    color: #fff;
+    text-decoration: none;
+}
+
+.hw-category-signal__cta:hover,
+.hw-category-signal__cta:focus {
+    background: #7d3d1c;
+    border-color: #7d3d1c;
+    color: #fff;
+    text-decoration: none;
+}
+
+.hw-category-signal--default {
+    background: #fff;
+}
+
+.hw-category-signal--tip {
+    background: #f6faf3;
+    border-color: #cfdcc6;
+}
+
+.hw-category-signal--event {
+    background: #f7f7fb;
+    border-color: #d7d7e5;
+}
+
+@media (max-width: 767.98px) {
+    .hw-category-signal__inner {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        padding: 20px;
+    }
+
+    .hw-category-signal__headline {
+        font-size: 20px;
+    }
+
+    .hw-category-signal__actions {
+        justify-content: stretch;
+    }
+
+    .hw-category-signal__code,
+    .hw-category-signal__cta {
+        width: 100%;
+        justify-content: center;
+    }
+}

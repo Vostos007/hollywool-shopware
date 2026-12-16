@@ -1,0 +1,34 @@
+{# B1: Phone try-on sample & one-tap ready colour pairs (only in-stock pairs). #}
+{% if hwkTryOnReady and kit.gallery|length > 0 %}
+    {# Phone: a small try-on sample inside the step (the media tabs sit far above). #}
+    <div class="hwk__sample" data-hw-kit-sample{% if hwkShades|length < 1 %} hidden{% endif %}>
+        <div class="hwk__fit-frame" data-hw-kit-fit data-mode="original">
+            {# Same frame as the recolour: the bundle's own photo (see _tryon_views). #}
+            <img src="{{ asset('bundles/hollywoolknittingkits/kit-fit/' ~ hwkTryOnReady.textile) }}" alt="" width="{{ hwkTryOnReady.frame.w }}" height="{{ hwkTryOnReady.frame.h }}" loading="lazy">
+            <canvas width="{{ hwkTryOnReady.frame.w }}" height="{{ hwkTryOnReady.frame.h }}" role="img" aria-label="{{ 'hwKit.media.fitCanvas'|trans|striptags }}"></canvas>
+            <span class="hwk__fit-loading" role="status">{{ 'hwKit.media.fitLoading'|trans|sw_sanitize }}</span>
+            <p class="hwk__fit-error" data-hw-kit-fit-error hidden>{{ 'hwKit.media.fitError'|trans|sw_sanitize }}</p>
+        </div>
+        <div>
+            <strong>{{ 'hwKit.media.fit'|trans|sw_sanitize }}</strong>
+            <p data-hw-kit-shade-caption data-empty-caption="{{ 'hwKit.media.pickShadesHint'|trans|e('html_attr') }}">{{ hwkCaption ?: ('hwKit.media.pickShadesHint'|trans|sw_sanitize) }}</p>
+            <button type="button" class="hwk__textbtn" data-hw-kit-compare aria-pressed="false" data-on="{{ 'hwKit.media.compareBack'|trans|e('html_attr') }}" data-off="{{ 'hwKit.media.compare'|trans|e('html_attr') }}">{{ 'hwKit.media.compare'|trans|sw_sanitize }}</button>
+        </div>
+    </div>
+{% endif %}
+{% if kit.presets|length > 0 %}
+    <div class="hwk__pairs" aria-label="{{ 'hwKit.pairs'|trans|striptags }}">
+        <p>{{ 'hwKit.pairs'|trans|sw_sanitize }}</p>
+        <div>
+            {% for preset in kit.presets %}
+                {% set presetParams = { patternKey: kit.patternKey, size: kit.recipe.recipeKey, role: preset.roles } %}
+                {% if kit.includePattern %}{% set presetParams = presetParams|merge({ pdf: 1 }) %}{% endif %}
+                <a class="hwk__pair" href="{{ path(hwKitViewRoute, presetParams) }}"
+                   data-hw-kit-pair="{{ preset.roles|json_encode|e('html_attr') }}"
+                   {% if preset.current %}aria-current="true"{% endif %}>
+                    <span aria-hidden="true">{% for product in preset.products %}{% set hx = (product.options|first).colorHexCode|default('') %}{% set pairThumbUrl = product.cover and product.cover.media ? ((product.cover.media.thumbnails|default([])|sort((a, b) => a.width <=> b.width)|first).url|default(product.cover.media|sw_encode_media_url)) : null %}<i{% if hx matches '/^#[0-9a-fA-F]{3,8}$/' %} style="background:{{ hx }}"{% endif %}>{% if pairThumbUrl %}<img src="{{ pairThumbUrl }}" alt="" loading="lazy" width="16" height="16">{% endif %}</i>{% endfor %}</span>{{ preset.label }}
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}

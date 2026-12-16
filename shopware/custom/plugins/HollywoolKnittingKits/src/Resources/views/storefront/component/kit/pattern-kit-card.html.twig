@@ -1,0 +1,6 @@
+{# Compact kit card on a pattern page (V74, patternKitLink). Links only; nothing is added here. #}
+<aside class="hwk-card" aria-labelledby="hwk-card-title">
+    <h2 class="hwk-card__title" id="hwk-card-title">{{ 'hwKit.card.title'|trans|sw_sanitize }}</h2>
+    <p class="hwk-card__text">{{ 'hwKit.card.text'|trans|sw_sanitize }}</p>
+    <a class="btn btn-outline-primary hwk-card__link" href="{{ path('frontend.hollywool.kit.page', { patternKey: hwKitLink.patternKey }) }}">{{ 'hwKit.card.cta'|trans|sw_sanitize }}</a>
+</aside>

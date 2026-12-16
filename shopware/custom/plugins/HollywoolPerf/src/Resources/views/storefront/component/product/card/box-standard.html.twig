@@ -1,0 +1,147 @@
+{% sw_extends '@Storefront/storefront/component/product/card/box-standard.html.twig' %}
+
+{# Core renders the cover without width/height. CSS sizes the image to its
+   wrapper either way; the attributes only give the browser the ratio before
+   the file arrives. #}
+{% block component_product_box_image_thumbnail %}
+    {# Core titles the image with the media record title, which for supplier
+       imports is a file name («5630-011053223-01_…») and alt the media alt (article number or
+       technical text); show the product name for both. #}
+    {% set attributes = attributes|merge({ alt: name, title: name }) %}
+    {# seo-1105 C1: Shopware has no setting for the card `sizes`; the inherited
+       map told a 390px phone to pick a 500px slot and download the 1320px file.
+       Measured .product-image widths: 143px at 390, 329 at 768, 313 at 1100,
+       298 at 1440. Keys are the core breakpoints (xs 0, sm 576, md 768, lg 992,
+       xl 1200, xxl 1400), the core utility turns them into the `sizes` string. #}
+    {% set sizes = {
+        xs: '40vw',
+        sm: '40vw',
+        md: '330px',
+        lg: '320px',
+        xl: '320px',
+        xxl: '300px'
+    } %}
+    {% if cover.metaData.width|default(0) > 0 and cover.metaData.height|default(0) > 0 %}
+        {% set attributes = attributes|merge({ width: cover.metaData.width, height: cover.metaData.height }) %}
+    {% endif %}
+    {{ parent() }}
+{% endblock %}
+
+{% block component_product_box_name %}
+    {% set hwCard = hollywool_product_card(product) %}
+    {% set hwCardSeoProductId = product.parentId ?: product.id %}
+
+    {% if hwCard.brand %}
+        <div class="hw-product-card-brand">{{ hwCard.brand }}</div>
+    {% endif %}
+
+    {% if headlineLevel is not empty %}
+        {{ "<h#{headlineLevel} class=\"#{headlineClasses} hw-product-card-title\">"|raw }}
+            <a href="{{ seoUrl('frontend.detail.page', { productId: hwCardSeoProductId }) }}"
+               title="{{ name }}"
+               class="product-name">
+                {{ hwCard.name ?: name }}
+            </a>
+        {{ "</h#{headlineLevel}>"|raw }}
+    {% else %}
+        <a href="{{ seoUrl('frontend.detail.page', { productId: hwCardSeoProductId }) }}"
+           title="{{ name }}"
+           class="product-name hw-product-card-title">
+            {{ hwCard.name ?: name }}
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block component_product_box_variant_characteristics %}
+    {% set hwCard = hollywool_product_card(product) %}
+
+    {% if hwCard.facts|length > 0 %}
+        {# WP5 compact facts (afcb transplant, owner 29.09): composition leads as
+           a full row, then weight/metres/needle values follow inline — labels
+           stay in the dl for screen readers, never as tall labelled tables.
+           The yarn weight name is folded into the weight-first yardage value. #}
+        <dl class="hw-product-card-facts hw-product-card-facts--compact" data-hollywool-product-card-meta="true">
+            {% for fact in hwCard.facts %}
+                {% if fact.slot == 'yardageUnit' %}
+                    {% set hwFactLabel = 'hollywool.productSpecs.label.yardage'|trans() ~ ' · ' ~ 'hollywool.productSpecs.label.salesUnit'|trans() %}
+                {% else %}
+                    {% set hwFactLabel = ('hollywool.productSpecs.label.' ~ fact.slot)|trans() %}
+                {% endif %}
+                <div class="hw-product-card-fact hw-product-card-fact--{{ fact.slot }}{% if fact.slot == 'yarnWeight' %} visually-hidden{% endif %}" data-hollywool-product-card-fact="{{ fact.slot }}">
+                    <dt class="hw-product-card-fact__label visually-hidden">{{ hwFactLabel|sw_sanitize }}</dt>
+                    {% set hwFactValue = fact.value %}
+                    {% if fact.slot == 'yardageUnit' %}
+                        {% set hwYardageParts = fact.value|split(' / ') %}
+                        {% if hwYardageParts|length == 2 %}
+                            {% set hwFactValue = hwYardageParts|reverse|join(' · ') %}
+                        {% endif %}
+                    {% endif %}
+                    <dd class="hw-product-card-fact__value" title="{{ fact.value }}">{{ hwFactValue }}</dd>
+                </div>
+            {% endfor %}
+        </dl>
+    {% endif %}
+
+    {% set hwOptionCount = hwCard.optionCount ?: hwCard.colourCount %}
+    {# EU-UI-11: the count line wording follows the axis (D6). A real group name
+       earns colour wording only when the group IS colour; the legacy yarn flag
+       survives only for the groupless cover-fallback. Behaviour (tray, links)
+       keeps hwCard.isColourOptions untouched. #}
+    {% set hwColourWorded = hwCard.optionGroupName is defined and hwCard.optionGroupName is not empty
+        ? hwCard.isColourGroup : hwCard.isColourOptions %}
+    {% set hwOptionLabel = hwColourWorded ? 'hollywool.productCard.colourOptions' : 'hollywool.productCard.variantOptions' %}
+    {% set hwDirectBuy = hwCard.directVariant is not empty and hwCard.isOrderable %}
+
+    {# Owner 02.10: the card shows the option count as plain text; variant
+       choice happens on the product page, not in a card tray. #}
+    {% if not hwDirectBuy and (hwCard.optionLabels|length > 0 or hwOptionCount > 0) %}
+        <div class="hw-product-card-options-count"
+             aria-label="{{ hwOptionLabel|trans|striptags }}"
+             data-total-options="{{ hwOptionCount }}">
+            <span class="hw-product-card-colour-count">
+                {% if hwOptionCount > 0 %}
+                    {% if hwColourWorded and hwOptionCount == 1 %}
+                        {{ 'hollywool.productCard.colourOne'|trans({'%count%': hwOptionCount})|sw_sanitize }}
+                    {% elseif hwColourWorded %}
+                        {{ 'hollywool.productCard.colourMany'|trans({'%count%': hwOptionCount})|sw_sanitize }}
+                    {% elseif hwOptionCount == 1 %}
+                        {{ 'hollywool.productCard.optionOne'|trans({'%count%': hwOptionCount})|sw_sanitize }}
+                    {% else %}
+                        {{ 'hollywool.productCard.optionMany'|trans({'%count%': hwOptionCount})|sw_sanitize }}
+                    {% endif %}
+                {% endif %}
+            </span>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block component_product_box_description %}
+{% endblock %}
+
+{% block component_product_box_price %}
+    {% set hwCard = hollywool_product_card(product) %}
+    {% set hwIsDigital = product.type == constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL')
+        or product.states|default([]) == ['is-download'] %}
+    <div class="hw-product-card-buy-row">
+        <div class="hw-product-card-price">
+            {{ parent() }}
+        </div>
+
+        {% if not hwIsDigital and hwCard.stockSnippet %}
+            <div class="hw-product-card-stock hw-product-card-stock--{{ hwCard.stockState }}"
+                 data-hw-card-line-stock
+                 data-label-in-stock="{{ 'hollywool.stock.inStock'|trans()|striptags }}"
+                 data-label-sold-out="{{ 'hollywool.stock.soldOut'|trans()|striptags }}"
+                 aria-live="polite">
+                {{ hwCard.stockSnippet|trans|sw_sanitize }}
+            </div>
+        {% endif %}
+    </div>
+    {% if not hwIsDigital %}
+        {% sw_include '@HollywoolPerf/storefront/component/product/restock-badge.html.twig' with {
+            restockBadge: hwCard.restockBadge,
+            surface: 'card',
+            renderEmpty: hwCard.optionCount > 0
+        } %}
+    {% endif %}
+{% endblock %}

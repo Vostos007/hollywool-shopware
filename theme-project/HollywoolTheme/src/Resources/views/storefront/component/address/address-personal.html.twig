@@ -1,0 +1,20 @@
+{% sw_extends '@Storefront/storefront/component/address/address-personal.html.twig' %}
+
+{#
+    hwSalutationAfterName (V109 checkout register only): the optional salutation and title row
+    follows the name row, as the mockup's optional line follows the names. Everywhere else core's
+    order is unchanged.
+#}
+{% block component_address_personal_fields_salutation_title %}
+    {% if not hwSalutationAfterName|default(false) or hwSalutationNow|default(false) %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block component_address_personal_fields_name %}
+    {{ parent() }}
+    {% if hwSalutationAfterName|default(false) %}
+        {% set hwSalutationNow = true %}
+        {{ block('component_address_personal_fields_salutation_title') }}
+    {% endif %}
+{% endblock %}

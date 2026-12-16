@@ -1,0 +1,80 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-product-listing.html.twig' %}
+
+{# Dedicated V109 Gift Guide budget selector (home-merch.js:94-160).
+   Wired into native element_product_listing_wrapper in cms-element-product-listing.html.twig
+   and resolved from Shopware 6.7 NavigationPage page.category.
+   Uses Shopware's native PriceListingFilterHandler query params (max-price / min-price)
+   and real sales-channel currency — zero custom JS. #}
+{% block element_product_listing_wrapper %}
+    {% set hwActiveCat = page.category|default(null) %}
+    {% set hwGiftStreamId = '96ce250750594c08a8e9e722598febb9' %}
+    {% set hwIsGiftGuide = hwActiveCat is not null and (
+        hwActiveCat.productStreamId|default('') == hwGiftStreamId
+        or (hwActiveCat.translated.customFields.hollywool_gift_guide|default(hwActiveCat.customFields.hollywool_gift_guide|default(false)))
+    ) %}
+
+    {% if hwIsGiftGuide %}
+        {% set hwCurrencyIso = context.currency.isoCode|default('EUR') %}
+        {% set hwPresets = hwCurrencyIso == 'RUB' ? [2000, 4000, 6000, 8000, 10000] : [20, 40, 60, 80, 100] %}
+        {% set hwMaxPreset = hwPresets|last %}
+        {% set hwOverMin = hwCurrencyIso == 'RUB' ? 10001 : 100.01 %}
+
+        {% set hwCurMaxRaw = app.request.query.get('max-price') %}
+        {% set hwCurMinRaw = app.request.query.get('min-price') %}
+        {% set hwMaxValid = hwCurMaxRaw is not null and hwCurMaxRaw matches '/^\\d+(\\.\\d+)?$/' %}
+        {% set hwMinValid = hwCurMinRaw is not null and hwCurMinRaw matches '/^\\d+(\\.\\d+)?$/' %}
+        {% set hwHasPriceParam = (hwCurMaxRaw is not null and hwCurMaxRaw != '') or (hwCurMinRaw is not null and hwCurMinRaw != '') %}
+
+        {% set hwIsOver = hwMinValid and (hwCurMinRaw + 0) > hwMaxPreset and (hwCurMaxRaw is null or hwCurMaxRaw == '') %}
+        {% set hwActivePreset = hwIsOver ? 'over' : ((hwMaxValid and (hwCurMinRaw is null or hwCurMinRaw == '') and (hwCurMaxRaw + 0) in hwPresets) ? (hwCurMaxRaw + 0) : null) %}
+
+        {% set hwBaseQuery = {} %}
+        {% for k, v in app.request.query.all %}
+            {% if k not in ['min-price', 'max-price', 'p'] %}
+                {% set hwBaseQuery = hwBaseQuery|merge({ (k): v }) %}
+            {% endif %}
+        {% endfor %}
+        {% set hwCatUrl = seoUrl('frontend.navigation.page', { 'navigationId': hwActiveCat.id }) %}
+        {% set hwResetUrl = hwCatUrl ~ (hwBaseQuery|length ? '?' ~ hwBaseQuery|url_encode : '') %}
+
+        <section class="hw-gift-budget p-3 mb-3 rounded-3 border" aria-labelledby="hw-gift-budget-title">
+            <p class="hw-gift-budget-intro text-muted small mb-2">{{ 'hollywoolTheme.giftGuide.intro'|trans|sw_sanitize }}</p>
+            <h2 id="hw-gift-budget-title" class="hw-gift-budget-title h5 mb-2">{{ 'hollywoolTheme.giftGuide.budgetTitle'|trans|sw_sanitize }}</h2>
+            <nav class="hw-gift-budget-values d-flex flex-wrap gap-2" aria-label="{{ 'hollywoolTheme.giftGuide.budgetTitle'|trans|striptags }}">
+                {% for amount in hwPresets %}
+                    {% set hwAmountLabel = amount|currency %}
+                    {% set hwPresetQuery = hwBaseQuery|merge({ 'max-price': amount }) %}
+                    <a class="hw-gift-budget-chip hw-listing-pill{% if hwActivePreset is same as(amount) %} btn btn-buy{% endif %}"
+                       href="{{ hwCatUrl }}?{{ hwPresetQuery|url_encode }}"
+                       {% if hwActivePreset is same as(amount) %} aria-current="true"{% endif %}>
+                        {{- 'hollywoolTheme.giftGuide.upTo'|trans({'%price%': hwAmountLabel})|sw_sanitize -}}
+                    </a>
+                {% endfor %}
+                {% set hwOverLabel = hwMaxPreset|currency %}
+                {% set hwOverQuery = hwBaseQuery|merge({ 'min-price': hwOverMin }) %}
+                <a class="hw-gift-budget-chip hw-listing-pill{% if hwActivePreset is same as('over') %} btn btn-buy{% endif %}"
+                   href="{{ hwCatUrl }}?{{ hwOverQuery|url_encode }}"
+                   {% if hwActivePreset is same as('over') %} aria-current="true"{% endif %}>
+                    {{- 'hollywoolTheme.giftGuide.over'|trans({'%price%': hwOverLabel})|sw_sanitize -}}
+                </a>
+            </nav>
+
+            {% if hwHasPriceParam %}
+                <div class="hw-gift-budget-applied d-flex flex-wrap align-items-center gap-3 small mt-2">
+                    {% if hwActivePreset is same as('over') %}
+                        <span>{{ 'hollywoolTheme.giftGuide.selected'|trans|sw_sanitize }}: <strong>{{ 'hollywoolTheme.giftGuide.over'|trans({'%price%': hwMaxPreset|currency})|sw_sanitize }}</strong></span>
+                    {% elseif hwActivePreset is not null %}
+                        <span>{{ 'hollywoolTheme.giftGuide.selected'|trans|sw_sanitize }}: <strong>{{ 'hollywoolTheme.giftGuide.upTo'|trans({'%price%': hwActivePreset|currency})|sw_sanitize }}</strong></span>
+                    {% endif %}
+                    <a class="hw-gift-budget-reset link-dark text-decoration-underline" href="{{ hwResetUrl }}">{{ 'hollywoolTheme.giftGuide.clear'|trans|sw_sanitize }}</a>
+                </div>
+            {% endif %}
+
+            <p class="hw-gift-budget-note text-muted small mt-2 mb-0">
+                {{- (hwActivePreset is not null ? 'hollywoolTheme.giftGuide.noteFiltered' : 'hollywoolTheme.giftGuide.note')|trans|sw_sanitize -}}
+            </p>
+        </section>
+    {% endif %}
+
+    {{ parent() }}
+{% endblock %}

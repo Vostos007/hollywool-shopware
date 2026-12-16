@@ -1,0 +1,87 @@
+{% sw_extends '@Storefront/storefront/component/checkout/offcanvas-cart.html.twig' %}
+
+{% block utilities_offcanvas %}{% set hwUspLocale = context.languageInfo.localeCode|split('-')|first|lower %}{%- if hwUspLocale == 'de' -%}<div class="hw-usp-line hw-usp-line--cart" role="note">{{ 'hollywool.usp.shippingDelivery'|trans|sw_sanitize }}</div>
+    {%- endif %}
+
+    <div class="hw-cart-frame{% if not app.request.xmlHttpRequest %} hw-cart-frame--standalone{% endif %}"
+         data-hw-cart-frame="v1">
+        {{ parent() }}
+
+        {% if not app.request.xmlHttpRequest %}
+            <script data-hw-cart-standalone-actions="true">
+                (() => {
+                    const frame = document.currentScript.closest('.hw-cart-frame--standalone');
+                    const quantityTimers = new WeakMap();
+
+                    if (!frame) {
+                        return;
+                    }
+
+                    frame.addEventListener('click', (event) => {
+                        const toggle = event.target.closest('.js-toggle-shipping-selection');
+
+                        if (!toggle || !frame.contains(toggle)) {
+                            return;
+                        }
+
+                        event.preventDefault();
+
+                        const preference = frame.querySelector('.offcanvas-shipping-preference');
+                        const hiddenClass = 'offcanvas-shipping-preference--hidden';
+
+                        if (!preference) {
+                            return;
+                        }
+
+                        const isOpening = preference.classList.contains(hiddenClass);
+                        preference.classList.toggle(hiddenClass, !isOpening);
+                        toggle.setAttribute('aria-expanded', isOpening ? 'true' : 'false');
+
+                        if (isOpening) {
+                            preference.querySelector('select')?.focus();
+                        }
+                    });
+
+                    frame.addEventListener('change', (event) => {
+                        const control = event.target;
+
+                        if (control.matches('.js-offcanvas-cart-change-quantity-number')) {
+                            window.clearTimeout(quantityTimers.get(control));
+                            quantityTimers.set(control, window.setTimeout(() => {
+                                control.closest('form')?.requestSubmit();
+                            }, 800));
+                            return;
+                        }
+
+                        if (control.matches('.offcanvas-shipping-preference select')) {
+                            control.closest('form')?.requestSubmit();
+                        }
+                    });
+                })();
+            </script>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block component_offcanvas_cart_actions_checkout %}
+    {% if isCartNotEmpty %}
+        {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-shipping-step-hint.html.twig' with {
+            surface: 'offcanvas'
+        } %}
+    {% endif %}
+
+    {{ parent() }}
+{% endblock %}
+
+{% block utilities_offcanvas_close %}
+    {% if app.request.xmlHttpRequest %}
+        {{ parent() }}
+    {% else %}
+        <a href="{{ path('frontend.home.page') }}"
+           class="btn btn-secondary offcanvas-close js-offcanvas-close"
+           data-hw-cart-standalone-close="true">
+            {% sw_icon 'arrow-head-left' style { size: 'sm' } %}
+            {{ 'checkout.continueShopping'|trans|sw_sanitize }}
+        </a>
+    {% endif %}
+{% endblock %}

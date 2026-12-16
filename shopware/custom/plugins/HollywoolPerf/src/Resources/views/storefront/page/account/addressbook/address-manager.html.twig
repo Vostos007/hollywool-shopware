@@ -1,0 +1,19 @@
+{% sw_extends '@Storefront/storefront/page/account/addressbook/address-manager.html.twig' %}
+
+{% block address_base_default_address_item %}
+    {% if defaultShippingAddress.id is same as(defaultBillingAddress.id) %}
+        {% sw_include '@Storefront/storefront/page/account/addressbook/address-item.html.twig' with {
+            address: defaultShippingAddress,
+            defaultShipping: true,
+            defaultBilling: true
+        } %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block address_base_list_address_item %}
+    {% if address.id is not same as(defaultShippingAddress.id) and address.id is not same as(defaultBillingAddress.id) %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

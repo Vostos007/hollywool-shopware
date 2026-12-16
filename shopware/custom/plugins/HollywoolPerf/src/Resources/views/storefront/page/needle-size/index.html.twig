@@ -1,0 +1,23 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{# Indexable needle-size listing page (backlog 9a4434bd, draft). The native
+   search template is reused for the listing, but the headline names the size
+   (the whole point of the page). Robots/canonical/title come from
+   page.metaInformation set by the controller (indexable only when populated,
+   always self-canonical);
+   the core layout/meta include in base.html.twig prints them — the noindex
+   search meta of the native search template is not in play here. #}
+
+{% block base_content %}
+    {% block hw_needle_size_page %}
+        <div class="cms-page search-page">
+            {% block hw_needle_size_headline %}
+                <h1 class="search-headline text-center mb-4">
+                    {{- page.searchTerm -}}
+                </h1>
+            {% endblock %}
+
+            {% sw_include '@Storefront/storefront/page/search/search-pagelet.html.twig' with { page: page } %}
+        </div>
+    {% endblock %}
+{% endblock %}

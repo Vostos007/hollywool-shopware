@@ -1,0 +1,11 @@
+{% sw_extends '@Storefront/storefront/layout/header/logo.html.twig' %}
+
+{# CLS fix: add explicit width/height to SVG logo so browser reserves space before load #}
+{% block layout_header_logo_image_default %}
+    {% if theme_config('sw-logo-desktop') %}
+        <img src="{{ theme_config('sw-logo-desktop')|sw_encode_url }}"
+             alt="{{ 'header.logoLink'|trans|striptags }}"
+             class="img-fluid header-logo-main-img"
+             width="176" height="48">
+    {% endif %}
+{% endblock %}

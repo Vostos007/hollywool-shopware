@@ -1,0 +1,35 @@
+// Pager (V101 to V103): numbers and arrows in brown, 44 px targets. Shopware does not render
+// the pager for a single page, so it never shows an empty frame.
+.pagination-nav .pagination {
+    flex-wrap: wrap;
+    gap: $hw-space-8;
+    justify-content: center;
+    // Five numbers and four arrows are 460 px of 44 px targets: on a phone the row wraps
+    // instead of running past the screen edge.
+    margin-inline: 0;
+    max-width: 100%;
+    padding-inline: 0;
+
+    .page-link {
+        align-items: center;
+        background: var(--hwt-surface-page);
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-sm);
+        color: var(--hwt-text-nav);
+        display: inline-flex;
+        justify-content: center;
+        min-height: var(--hwt-touch);
+        min-width: var(--hwt-touch);
+    }
+
+    .page-item.active .page-link {
+        background: var(--hwt-accent-fill);
+        border-color: var(--hwt-accent-fill);
+        color: var(--hwt-on-accent);
+        font-weight: 700;
+    }
+
+    .page-item.disabled .page-link {
+        opacity: 0.55;
+    }
+}

@@ -1,0 +1,16 @@
+/* Guide page colour tokens used by the yarn-substitute Twig templates
+   outside the .hw-guide CMS scope; kept apart from guides.scss so its
+   reviewed .hw-guide-only scope stays intact. */
+:root {
+  --hw-guide-soft-fallback: #FDFBF7;
+  --hw-guide-secondary-fallback: #2C3E50;
+  --hw-guide-primary-fallback: #A34F22;
+  --hw-guide-background-fallback: #FAF7F2;
+  --hw-guide-card: #ffffff;
+  --hw-guide-stock-background: #e8f5e9;
+  --hw-guide-stock-text: #2e7d32;
+  --hw-guide-difference-background: #FDF4EB;
+  --hw-guide-difference-border: #F5D7B5;
+  --hw-guide-difference-heading: #933E16;
+  --hw-guide-difference-text: #6E3B1B;
+}

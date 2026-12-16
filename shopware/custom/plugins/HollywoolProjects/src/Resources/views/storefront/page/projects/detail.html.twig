@@ -1,0 +1,190 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{% block base_content %}
+    {% set snap = view %}
+    {% set photos = snap.photos|default([]) %}
+    <article class="hw-work container">
+        {% if preview %}
+            <div class="hw-work__preview" role="note">
+                <strong>{{ 'hollywool.projects.preview.title'|trans|sw_sanitize }}</strong>
+                <span>{{ 'hollywool.projects.preview.text'|trans|sw_sanitize }}</span>
+                <a class="hw-link" href="{{ path('frontend.hollywool.projects.show', { projectId: previewProjectId }) }}">{{ 'hollywool.projects.preview.back'|trans|sw_sanitize }}</a>
+            </div>
+        {% else %}
+            <p class="hw-work__back"><a class="hw-link" href="{{ path('frontend.hollywool.works.gallery') }}">{{ 'hollywool.projects.detail.back'|trans|sw_sanitize }}</a></p>
+        {% endif %}
+
+        <div class="hw-work__layout">
+            <section class="hw-work__stage" aria-label="{{ 'hollywool.projects.detail.photos'|trans|striptags }}">
+                {% if photos is not empty %}
+                    <ul class="hw-work__slides" data-hw-work-slides tabindex="0">
+                        {% for photo in photos %}
+                            <li class="hw-work__slide" id="hw-work-photo-{{ loop.index }}">
+                                <img src="{{ path('frontend.hollywool.works.photo', { photoId: photo.id }) }}"
+                                     alt="{{ photo.alt|default(snap.title) }}"
+                                     {% if photo.width and photo.height %}width="{{ photo.width }}" height="{{ photo.height }}"{% endif %}
+                                     {% if loop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}
+                                     decoding="async">
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% if photos|length > 1 %}
+                        <div class="hw-work__slide-nav" data-hw-work-slide-nav>
+                            <button type="button" class="btn btn-outline-primary" data-hw-slide="-1" aria-label="{{ 'hollywool.projects.detail.prevPhoto'|trans|striptags }}">&larr;</button>
+                            <button type="button" class="btn btn-outline-primary" data-hw-slide="1" aria-label="{{ 'hollywool.projects.detail.nextPhoto'|trans|striptags }}">&rarr;</button>
+                        </div>
+                    {% endif %}
+                {% endif %}
+            </section>
+
+            <div class="hw-work__info">
+                <span class="hw-work-state hw-work-state--{{ snap.state }}">{{ ('hollywool.projects.state.' ~ snap.state)|trans|sw_sanitize }}</span>
+                <h1 class="hw-work__title">{{ snap.title }}</h1>
+                <p class="hw-work__author">{{ 'hollywool.projects.by'|trans({ '%author%': snap.pseudonym })|sw_sanitize }}
+                    {% if work.publishedAt %}<span class="hw-work__date">· {{ work.publishedAt|date('d.m.Y') }}</span>{% endif %}</p>
+                {% if not sameLanguage %}
+                    <p class="hw-work__lang-note">{{ 'hollywool.projects.detail.originalLanguage'|trans|sw_sanitize }}</p>
+                {% endif %}
+
+                {% if snap.patternProductId and snap.labels[snap.patternProductId] is defined %}
+                    <p class="hw-work__pattern">
+                        <span class="hw-work__label">{{ 'hollywool.projects.detail.pattern'|trans|sw_sanitize }}</span>
+                        <a class="hw-link" href="{{ seoUrl('frontend.detail.page', { productId: snap.patternProductId }) }}">{{ snap.labels[snap.patternProductId].name }}</a>
+                    </p>
+                {% endif %}
+
+                {% if snap.materials is not empty %}
+                    <section class="hw-work__materials">
+                        <h2 class="hw-work__h">{{ 'hollywool.projects.detail.materials'|trans|sw_sanitize }}</h2>
+                        <ul class="hw-work__material-list">
+                            {% for material in snap.materials %}
+                                <li>
+                                    {% if material.productId and snap.labels[material.productId] is defined %}
+                                        {% set item = snap.labels[material.productId] %}
+                                        <a class="hw-link" href="{{ seoUrl('frontend.detail.page', { productId: material.productId }) }}">{{ item.name }} · {{ item.number }}</a>
+                                    {% else %}
+                                        {{ material.label }}
+                                    {% endif %}
+                                    {% if material.quantity %}<span class="hw-work__qty">{{ material.quantity }}{% if material.unit %} {{ material.unit }}{% endif %}</span>{% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </section>
+                {% endif %}
+
+                {% if not preview %}
+                    <div class="hw-work__actions">
+                        {% if canWrite %}
+                            <form action="{{ path('frontend.hollywool.works.want', { slug: work.slug }) }}" method="post">
+                                <button type="submit" class="btn btn-primary hw-work__want">{{ 'hollywool.projects.detail.want'|trans|sw_sanitize }}</button>
+                            </form>
+                        {% endif %}
+                        {% if snap.patternProductId and snap.labels[snap.patternProductId] is defined %}
+                            <a class="btn btn-outline-primary" href="{{ seoUrl('frontend.detail.page', { productId: snap.patternProductId }) }}">{{ 'hollywool.projects.detail.openPattern'|trans|sw_sanitize }}</a>
+                        {% endif %}
+                    </div>
+                    {% if commentsOn %}
+                        <form class="hw-work__support" action="{{ path('frontend.hollywool.works.support', { slug: work.slug }) }}" method="post">
+                            <button type="submit" class="btn btn-outline-primary" aria-pressed="{{ reacted ? 'true' : 'false' }}">
+                                {{ (reacted ? 'hollywool.projects.detail.supported' : 'hollywool.projects.detail.support')|trans|sw_sanitize }}
+                            </button>
+                            {% if work.reactions > 0 %}<span class="hw-work__support-count">{{ work.reactions }}</span>{% endif %}
+                        </form>
+                    {% endif %}
+                {% else %}
+                    <div class="hw-work__actions">
+                        {% if readiness is null %}
+                            <form action="{{ path('frontend.hollywool.projects.submit', { projectId: previewProjectId }) }}" method="post">
+                                <button type="submit" class="btn btn-primary">{{ 'hollywool.projects.show.submit'|trans|sw_sanitize }}</button>
+                            </form>
+                        {% else %}
+                            <p class="hw-work__not-ready" role="status">{{ ('hollywool.projects.flash.notReady.' ~ readiness)|trans|sw_sanitize }}</p>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if snap.updates is not empty %}
+            <section class="hw-work__notes">
+                <h2 class="hw-work__h">{{ 'hollywool.projects.detail.notes'|trans|sw_sanitize }}</h2>
+                <ol class="hw-work__note-list">
+                    {% for update in snap.updates %}
+                        <li class="hw-work__note">
+                            <div class="hw-work__note-head">
+                                {% if update.stage %}<span class="hw-stage-badge">{{ ('hollywool.projects.stage.' ~ update.stage)|trans|sw_sanitize }}</span>{% endif %}
+                                <time datetime="{{ update.createdAt|date('Y-m-d') }}">{{ update.createdAt|date('d.m.Y') }}</time>
+                            </div>
+                            {% if update.body %}<p>{{ update.body|nl2br }}</p>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+        {% endif %}
+
+        {% if commentsOn and not preview %}
+            <section class="hw-work__comments" id="comments">
+                <h2 class="hw-work__h">{{ 'hollywool.projects.comments.title'|trans|sw_sanitize }}</h2>
+                {% if comments is empty %}
+                    <p class="hw-work__muted">{{ 'hollywool.projects.comments.empty'|trans|sw_sanitize }}</p>
+                {% endif %}
+                <ul class="hw-comments">
+                    {% for comment in comments %}
+                        <li class="hw-comment" id="comment-{{ comment.id }}">
+                            <div class="hw-comment__head"><strong>{{ comment.pseudonym }}</strong> <time datetime="{{ comment.createdAt|date('Y-m-d') }}">{{ comment.createdAt|date('d.m.Y') }}</time></div>
+                            <p>{{ comment.body|nl2br }}</p>
+                            {% if loggedIn %}
+                                <details class="hw-comment__reply">
+                                    <summary>{{ 'hollywool.projects.comments.reply'|trans|sw_sanitize }}</summary>
+                                    <form action="{{ path('frontend.hollywool.works.comment', { slug: work.slug }) }}" method="post">
+                                        <input type="hidden" name="parent" value="{{ comment.id }}">
+                                        <label class="visually-hidden" for="reply-{{ comment.id }}">{{ 'hollywool.projects.comments.reply'|trans|striptags }}</label>
+                                        <textarea id="reply-{{ comment.id }}" name="body" class="form-control" rows="2" maxlength="1000" required></textarea>
+                                        <button type="submit" class="btn btn-outline-primary">{{ 'hollywool.projects.comments.send'|trans|sw_sanitize }}</button>
+                                    </form>
+                                </details>
+                                <details class="hw-comment__report">
+                                    <summary>{{ 'hollywool.projects.comments.report'|trans|sw_sanitize }}</summary>
+                                    <form action="{{ path('frontend.hollywool.works.report', { slug: work.slug }) }}" method="post">
+                                        <input type="hidden" name="comment" value="{{ comment.id }}">
+                                        <label class="visually-hidden" for="report-{{ comment.id }}">{{ 'hollywool.projects.comments.reportReason'|trans|striptags }}</label>
+                                        <input id="report-{{ comment.id }}" type="text" name="reason" class="form-control" maxlength="300" placeholder="{{ 'hollywool.projects.comments.reportReason'|trans|striptags }}">
+                                        <button type="submit" class="btn btn-outline-primary">{{ 'hollywool.projects.comments.reportSend'|trans|sw_sanitize }}</button>
+                                    </form>
+                                </details>
+                            {% endif %}
+                            {% if comment.replies is not empty %}
+                                <ul class="hw-comment__replies">
+                                    {% for reply in comment.replies %}
+                                        <li class="hw-comment" id="comment-{{ reply.id }}">
+                                            <div class="hw-comment__head"><strong>{{ reply.pseudonym }}</strong> <time datetime="{{ reply.createdAt|date('Y-m-d') }}">{{ reply.createdAt|date('d.m.Y') }}</time></div>
+                                            <p>{{ reply.body|nl2br }}</p>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if loggedIn %}
+                    <form class="hw-comment-form" action="{{ path('frontend.hollywool.works.comment', { slug: work.slug }) }}" method="post">
+                        <label for="hw-comment-body">{{ 'hollywool.projects.comments.add'|trans|sw_sanitize }}</label>
+                        <textarea id="hw-comment-body" name="body" class="form-control" rows="3" maxlength="1000" required></textarea>
+                        <button type="submit" class="btn btn-primary">{{ 'hollywool.projects.comments.send'|trans|sw_sanitize }}</button>
+                    </form>
+                    <details class="hw-work__report">
+                        <summary>{{ 'hollywool.projects.detail.reportWork'|trans|sw_sanitize }}</summary>
+                        <form action="{{ path('frontend.hollywool.works.report', { slug: work.slug }) }}" method="post">
+                            <label class="visually-hidden" for="report-work">{{ 'hollywool.projects.comments.reportReason'|trans|striptags }}</label>
+                            <input id="report-work" type="text" name="reason" class="form-control" maxlength="300" placeholder="{{ 'hollywool.projects.comments.reportReason'|trans|striptags }}">
+                            <button type="submit" class="btn btn-outline-primary">{{ 'hollywool.projects.comments.reportSend'|trans|sw_sanitize }}</button>
+                        </form>
+                    </details>
+                {% else %}
+                    <p class="hw-work__login"><a class="hw-link" href="{{ path('frontend.account.login.page', { redirectTo: 'frontend.hollywool.works.detail', redirectParameters: { slug: work.slug }|json_encode }) }}">{{ 'hollywool.projects.comments.login'|trans|sw_sanitize }}</a></p>
+                {% endif %}
+            </section>
+        {% endif %}
+    </article>
+    <script src="{{ asset('bundles/hollywoolprojects/hollywool-projects.js') }}" defer></script>
+{% endblock %}

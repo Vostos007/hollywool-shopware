@@ -1,0 +1,138 @@
+{% sw_extends '@Storefront/storefront/component/skip-to-content.html.twig' %}
+
+{# Hollywool GA consent guard — COOKIE-FIX 2026-08-14.
+   Shopware core storefront.google-analytics.plugin initialises this.events
+   only inside startGoogleAnalytics(). When a visitor declines optional
+   cookies before analytics ever started, handleCookies() still calls
+   disableEvents(), which crashes on this.events.forEach and breaks the
+   remaining cookie-update subscribers. This override patches the plugin
+   prototype so disableEvents() becomes a no-op when no events were ever
+   registered. The started-analytics path keeps the original behaviour. #}
+
+{% block component_skip_to_content %}
+    {{ parent() }}
+
+    <script data-hw-ga-consent-guard="1">
+        (function () {
+            'use strict';
+
+            function applyGuard(prototype) {
+                if (!prototype || typeof prototype.disableEvents !== 'function') {
+                    return false;
+                }
+                if (prototype.__hwGaEventsGuardApplied) {
+                    return true;
+                }
+                var originalDisableEvents = prototype.disableEvents;
+                prototype.__hwGaEventsGuardApplied = true;
+                prototype.disableEvents = function () {
+                    if (this && Array.isArray(this.events)) {
+                        return originalDisableEvents.apply(this, arguments);
+                    }
+                };
+                return true;
+            }
+
+            function tryPatch() {
+                try {
+                    var pluginManager = window.PluginManager;
+                    if (!pluginManager || typeof pluginManager.getPlugin !== 'function') {
+                        return false;
+                    }
+                    var entry = pluginManager.getPlugin('GoogleAnalytics', false);
+                    if (!entry || typeof entry.get !== 'function') {
+                        return false;
+                    }
+                    var instances = entry.get('instances');
+                    if (instances && instances.length > 0) {
+                        return applyGuard(Object.getPrototypeOf(instances[0]));
+                    }
+                    var pluginClass = entry.get('class');
+                    return !!(pluginClass && pluginClass.prototype && applyGuard(pluginClass.prototype));
+                } catch (error) {
+                    return false;
+                }
+            }
+
+            function poll(attempt) {
+                if (tryPatch()) {
+                    return;
+                }
+                if (attempt < 39) {
+                    window.setTimeout(function () { poll(attempt + 1); }, 500);
+                }
+            }
+
+            document.addEventListener('click', function (event) {
+                var target = event.target;
+                if (target && typeof target.closest === 'function'
+                    && target.closest('.js-cookie-permission-button, .js-offcanvas-cookie-submit')) {
+                    tryPatch();
+                }
+            }, true);
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function () { poll(0); });
+            } else {
+                poll(0);
+            }
+        })();
+    </script>
+
+    <script data-hw-cart-init-guard="1">
+        (function () {
+            'use strict';
+
+            function getHeaderCartOffcanvas(cart) {
+                try {
+                    var owner = cart.closest('[data-off-canvas-cart]');
+                    var offcanvas = owner && window.PluginManager
+                        && window.PluginManager.getPluginInstanceFromElement(owner, 'OffCanvasCart');
+                    return offcanvas && offcanvas._initialized === true ? offcanvas : null;
+                } catch (error) {
+                    return null;
+                }
+            }
+
+            function openHeaderCartWhenReady(cart, attempt) {
+                var offcanvas = getHeaderCartOffcanvas(cart);
+                if (offcanvas) {
+                    window.setTimeout(function () { delete cart.dataset.hwCartOpening; }, 750);
+                    offcanvas.openOffCanvas(window.router['frontend.cart.offcanvas'], false);
+                    return;
+                }
+
+                if (attempt < 40) {
+                    window.setTimeout(function () { openHeaderCartWhenReady(cart, attempt + 1); }, 50);
+                    return;
+                }
+
+                delete cart.dataset.hwCartOpening;
+                window.location.assign(cart.href);
+            }
+
+            function handleHeaderCartOpen(event) {
+                var cart = event.target && typeof event.target.closest === 'function'
+                    ? event.target.closest('a[data-cart-widget="true"]')
+                    : null;
+
+                if (!cart) {
+                    return;
+                }
+
+                event.preventDefault();
+                event.stopImmediatePropagation();
+
+                if (cart.dataset.hwCartOpening === '1') {
+                    return;
+                }
+
+                cart.dataset.hwCartOpening = '1';
+                openHeaderCartWhenReady(cart, 0);
+            }
+
+            document.addEventListener('touchstart', handleHeaderCartOpen, { capture: true, passive: false });
+            document.addEventListener('click', handleHeaderCartOpen, true);
+        })();
+    </script>
+{% endblock %}

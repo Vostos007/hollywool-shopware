@@ -1,0 +1,48 @@
+{# V109 add-on chooser (owner 06.12): the variants HollywoolPerf lists in hwAddonChoices, with
+   Shopware's unit price. The form is the native add-to-cart form (data-add-to-cart, the offcanvas
+   cart opens as on the buy button); a ticked box enables that variant's hidden line-item
+   fields, so only ticked variants are posted. Nothing is priced here. #}
+<dialog class="hw-addon-dialog" id="hw-addon-dialog" aria-labelledby="hw-addon-dialog-title" data-hw-addon-dialog>
+    <form class="hw-addon-dialog__form" action="{{ path('frontend.checkout.line-item.add') }}" method="post" data-add-to-cart="true">
+        <input type="hidden" name="redirectTo" value="frontend.cart.offcanvas">
+        <div class="hw-addon-dialog__head">
+            <h2 class="hw-addon-dialog__title" id="hw-addon-dialog-title">{{ 'hollywoolTheme.pdp.addons.dialogTitle'|trans|sw_sanitize }}</h2>
+            <button type="button" class="hw-addon-dialog__close" data-hw-addon-close aria-label="{{ 'hollywoolTheme.pdp.addons.close'|trans|striptags }}">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 14 14M19 5 5 19"/></svg>
+            </button>
+        </div>
+        <div class="hw-addon-dialog__body">
+            {% for item in choices.get('items') %}
+                <fieldset class="hw-addon-dialog__product">
+                    <legend class="hw-addon-dialog__product-head">
+                        {% if item.cover %}<img class="hw-addon-dialog__thumb" src="{{ item.cover }}" alt="" width="52" height="52" loading="lazy">{% endif %}
+                        <span class="hw-addon-dialog__name">{{ item.name }}</span>
+                    </legend>
+                    {% for variant in item.variants %}
+                        {% set hwField = 'lineItems[' ~ variant.id ~ ']' %}
+                        {% set hwSoldOut = variant.available < variant.minPurchase %}
+                        <label class="hw-addon-dialog__variant{% if hwSoldOut %} is-sold-out{% endif %}">
+                            <input type="checkbox" class="hw-addon-dialog__check" data-hw-addon-variant="{{ variant.id }}" data-price="{{ variant.unitPrice }}"{% if hwSoldOut %} disabled{% endif %}>
+                            <span class="hw-addon-dialog__label">{{ variant.label ?: item.name }}</span>
+                            <span class="hw-addon-dialog__price">{{ variant.unitPrice|currency }}</span>
+                        </label>
+                        <span hidden data-hw-addon-fields="{{ variant.id }}">
+                            <input type="hidden" name="{{ hwField }}[id]" value="{{ variant.id }}" disabled>
+                            <input type="hidden" name="{{ hwField }}[type]" value="product" disabled>
+                            <input type="hidden" name="{{ hwField }}[referencedId]" value="{{ variant.id }}" disabled>
+                            <input type="hidden" name="{{ hwField }}[quantity]" value="{{ variant.minPurchase }}" disabled>
+                            <input type="hidden" name="{{ hwField }}[stackable]" value="1" disabled>
+                            <input type="hidden" name="{{ hwField }}[removable]" value="1" disabled>
+                        </span>
+                    {% endfor %}
+                </fieldset>
+            {% endfor %}
+        </div>
+        <div class="hw-addon-dialog__foot">
+            <p class="hw-addon-dialog__summary" data-hw-addon-summary aria-live="polite"
+               data-empty="{{ 'hollywoolTheme.pdp.addons.none'|trans|striptags|e('html_attr') }}"
+               data-some="{{ 'hollywoolTheme.pdp.addons.some'|trans|striptags|e('html_attr') }}">{{ 'hollywoolTheme.pdp.addons.none'|trans|sw_sanitize }}</p>
+            <button type="submit" class="btn hw-addon-dialog__submit" data-hw-addon-submit disabled>{{ 'hollywoolTheme.pdp.addons.addSelected'|trans|sw_sanitize }}</button>
+        </div>
+    </form>
+</dialog>

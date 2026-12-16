@@ -1,0 +1,28 @@
+{
+    "hollywool": {
+        "auth": {
+            "checkoutAccountTitle": "Создайте аккаунт при оформлении заказа",
+            "checkoutAccountBody": "Выберите товары сейчас, а аккаунт создайте при оформлении заказа. Мы попросим только данные, необходимые для доставки, заказов и программы лояльности.",
+            "checkoutAccountButton": "Начать покупки",
+            "standaloneRegisterTitle": "Зарегистрироваться отдельно",
+            "standaloneRegisterBody": "Предпочитаете создать аккаунт до покупок? Воспользуйтесь отдельной формой регистрации.",
+            "standaloneRegisterButton": "Открыть форму регистрации",
+            "standaloneRegisterFormTitle": "Создайте логин",
+            "quickRegisterIntro": "Создайте учётные данные сейчас. Адрес доставки мы попросим только при оформлении заказа.",
+            "quickRegisterNameLabel": "Ваше имя",
+            "quickRegisterNameHelp": "Введите полное имя — мы автоматически разделим его на имя и фамилию.",
+            "quickRegisterNamePlaceholder": "например, Ada Lovelace",
+            "quickRegisterEmailPlaceholder": "имя@example.com",
+            "quickRegisterEmailConfirmationPlaceholder": "Повторите адрес электронной почты",
+            "quickRegisterPasswordPlaceholder": "Не менее %minLength% символов",
+            "quickRegisterPasswordConfirmationPlaceholder": "Повторите пароль",
+            "quickRegisterAddressDeferredNotice": "Адрес можно добавить позже перед оформлением заказа.",
+            "quickRegisterButton": "Создать аккаунт",
+            "completeAddressBeforeCheckout": "Пожалуйста, добавьте адрес доставки перед оформлением заказа. Ваш аккаунт уже создан.",
+            "googlePrivacyNotice": "Вход через Google использует вашу почту, имя и идентификатор Google-аккаунта только для входа и привязки аккаунта. Если аккаунта ещё нет, он будет создан автоматически — продолжая, вы принимаете нашу политику конфиденциальности."
+        }
+    },
+    "checkout": {
+        "registerCustomermodeLabel": "Создайте аккаунт покупателя для истории заказов, быстрого оформления и баллов лояльности."
+    }
+}

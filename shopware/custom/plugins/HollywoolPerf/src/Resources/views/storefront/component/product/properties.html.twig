@@ -1,0 +1,136 @@
+{% block component_product_properties_inner %}
+    <style data-hollywool-properties-tab>
+        .product-detail-tabs .properties-tab { white-space: nowrap; }
+        .product-detail-properties-tab .product-detail-properties { margin-top: 0; }
+        .hw-product-properties { width: 100%; }
+        {# Одобрено владельцем 09.10 (pdp-desc-layout-1009): строки читаются
+           «подпись слева, значение справа», без серой колонки и рамок чипов;
+           в контейнере от 960px — две колонки строк, ниже — одна. Разметка
+           остаётся обычной таблицей. #}
+        .hw-product-detail-sections .hw-product-properties__table-wrap { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+        .hw-product-detail-sections .hw-product-properties__table { display: block; color: var(--hw-text); }
+        .hw-product-detail-sections .hw-product-properties__table tbody { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 4rem; }
+        @container hwdesc (min-width: 960px) {
+            .hw-product-detail-sections .hw-product-properties__table tbody { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        .hw-product-detail-sections .hw-product-properties__row {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 1.5rem; row-gap: 0.125rem;
+            padding: 0.875rem 0; border-bottom: 1px solid var(--hw-border); background: transparent;
+        }
+        .hw-product-detail-sections .hw-product-properties__label,
+        .hw-product-detail-sections .hw-product-properties__value { width: auto; min-width: 0; padding: 0; border: 0; background: transparent; }
+        .hw-product-detail-sections .hw-product-properties__label { color: var(--hw-text-muted); font-weight: 400; }
+        .hw-product-detail-sections .hw-product-properties__value { font-weight: 600; text-align: right; max-width: 100%; }
+        .hw-product-detail-sections .hw-product-properties__chip { display: inline; padding: 0; margin: 0; white-space: normal; border: 0; border-radius: 0; background: transparent; font: inherit; color: inherit; }
+        .hw-product-detail-sections .hw-product-properties__chip:not(:last-child)::after { content: ","; }
+    </style>
+
+    {% set hwPropertyGroups = {} %}
+    {% set hwAvailablePropertyGroupIds = [] %}
+    {% for option in product.properties %}
+        {% if option.group.id not in hwAvailablePropertyGroupIds %}
+            {% set hwAvailablePropertyGroupIds = hwAvailablePropertyGroupIds|merge([option.group.id]) %}
+        {% endif %}
+    {% endfor %}
+    {# The yarn weight class (DK, Sport…) is shown in the key-facts line under the H1 (V109,
+       owner 06.12), so the facts table does not repeat it. #}
+    {% set hwHiddenPropertyGroupIds = ['59888411b85c58e6858ee3f30e0e5b1a', 'e88ee0e8a5a258bcbe908e8f2af24b9f', 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4'] %}
+    {% set hwHiddenPropertyOptionIds = ['cecf89d13a775d10ae340d896d8778d6', 'eda64964269c507ba3e1aef753b3817c'] %}
+    {% if '2dc597c47c435dfcadd62da644cbd0b8' in hwAvailablePropertyGroupIds and '07eb34c7ba315d29b46738d79ba68f8d' in hwAvailablePropertyGroupIds %}
+        {% set hwHiddenPropertyGroupIds = hwHiddenPropertyGroupIds|merge(['4833d1c368215c1b9ce7496c2a714ab5', '5061da15efef5209a6feb2700cdbd719', 'e7d7f006f5ee52639a44b3852389625d']) %}
+    {% endif %}
+    {% if 'b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5' in hwAvailablePropertyGroupIds %}
+        {% set hwHiddenPropertyGroupIds = hwHiddenPropertyGroupIds|merge(['d51c4e23e205586d91eb205a24a1507d', 'f4e828ea8dd0477da40dd64a53d41431']) %}
+    {% elseif 'd51c4e23e205586d91eb205a24a1507d' in hwAvailablePropertyGroupIds %}
+        {% set hwHiddenPropertyGroupIds = hwHiddenPropertyGroupIds|merge(['f4e828ea8dd0477da40dd64a53d41431']) %}
+    {% endif %}
+    {% for option in product.properties %}
+        {% set group = option.group %}
+        {% set groupId = group.id %}
+        {% set groupName = group.translated.name ?? group.name ?? '' %}
+        {% set optionName = option.translated.name ?? option.name ?? '' %}
+        {% set groupKey = groupName|trim|lower %}
+
+        {# Порядок вкладки читается по id группы (plan C, тупик #9: расширять
+           таблицу переведёнными именами нельзя — на переведённых страницах
+           имена другие и порядок рассыпается). Одинаковые переведённые имена
+           разных групп не сливаются: ключ — id. #}
+        {% if groupName and optionName and option.id not in hwHiddenPropertyOptionIds and groupId not in hwHiddenPropertyGroupIds and not (groupKey starts with 'kategorienr') %}
+            {% set currentGroup = hwPropertyGroups[groupId] ?? {name: groupName, values: []} %}
+            {% if optionName not in currentGroup.values %}
+                {% set hwPropertyGroups = hwPropertyGroups|merge({ (groupId): {name: groupName, values: currentGroup.values|merge([optionName])} }) %}
+            {% endif %}
+        {% endif %}
+    {% endfor %}
+
+    {% if hwPropertyGroups is empty and product.sortedProperties|length > 0 %}
+        {% for group in product.sortedProperties %}
+            {% set groupName = group.translated.name ?? group.name ?? '' %}
+            {% set groupId = group.id %}
+            {% set groupKey = groupName|trim|lower %}
+            {% if groupId not in hwHiddenPropertyGroupIds and not (groupKey starts with 'kategorienr') %}
+                {% set values = group.options|filter(option => option.id not in hwHiddenPropertyOptionIds)|map(option => "#{option.translated.name}") %}
+                {% set hwPropertyGroups = hwPropertyGroups|merge({ (groupId): {name: groupName, values: values} }) %}
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+
+    {# Collapse whitespace/case variants of the same option value ("165m" vs "165 m")
+       so a group never renders two chips for one fact. #}
+    {% set hwDedupedPropertyGroups = {} %}
+    {% for groupId, groupData in hwPropertyGroups %}
+        {% set hwKeptValues = [] %}
+        {% set hwKeptKeys = [] %}
+        {% for value in groupData.values %}
+            {% set hwValueKey = value|trim|lower|replace({' ': ''}) %}
+            {% if hwValueKey not in hwKeptKeys %}
+                {% set hwKeptValues = hwKeptValues|merge([value]) %}
+                {% set hwKeptKeys = hwKeptKeys|merge([hwValueKey]) %}
+            {% endif %}
+        {% endfor %}
+        {% set hwDedupedPropertyGroups = hwDedupedPropertyGroups|merge({ (groupId): {name: groupData.name, values: hwKeptValues} }) %}
+    {% endfor %}
+    {% set hwPropertyGroups = hwDedupedPropertyGroups %}
+
+    {% set hwGroupOrderById = hollywool_property_group_order() %}
+    <div class="product-detail-properties hw-product-properties">
+        {% block component_product_properties_container %}
+            <div class="hw-product-properties__table-wrap">
+                {% block component_product_properties_table %}
+                    <table class="table product-detail-properties-table hw-product-properties__table">
+                        <tbody>
+                        {# @var product \Shopware\Core\Content\Product\SalesChannel\SalesChannelProductEntity #}
+                        {% for groupId, groupData in hwPropertyGroups %}
+                            {% set hwGroupName = groupData.name|trim %}
+                            {% set hwGroupKey = hwGroupName|lower %}
+                            {% if not (hwGroupKey starts with 'kategorienr') %}
+                            {# Реестр знает слоты до 230; Color/Shade идут ПОСЛЕДНИМИ
+                               (300/310, решение владельца #2), поэтому незарегистрированные
+                               группы встают в хвост известных слотов (240+), а не за Color/Shade. #}
+                            {% set hwGroupOrder = hwGroupOrderById[groupId] ?? (240 + loop.index) %}
+                            {% block component_product_properties_table_row %}
+                                <tr class="properties-row hw-product-properties__row" style="order: {{ hwGroupOrder }}">
+                                    {% block component_product_properties_item_label %}
+                                        <th class="properties-label hw-product-properties__label" scope="row">
+                                            {{ hwGroupName|e }}
+                                        </th>
+                                    {% endblock %}
+
+                                    {% block component_product_properties_item_value %}
+                                        <td class="properties-value hw-product-properties__value">
+                                            {% for value in groupData.values %}
+                                                <span class="hw-product-properties__chip">{{ value|e }}</span>
+                                            {% endfor %}
+                                        </td>
+                                    {% endblock %}
+                                </tr>
+                            {% endblock %}
+                            {% endif %}
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                {% endblock %}
+            </div>
+        {% endblock %}
+    </div>
+{% endblock %}

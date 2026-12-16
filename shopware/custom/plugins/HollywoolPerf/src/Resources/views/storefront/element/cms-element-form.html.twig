@@ -1,0 +1,14 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-form.html.twig' %}
+
+{#- /contact had no h1 (OpenSEO audit 14.11.2026): the core renders the contact form title
+    as a div. The title becomes the page h1; the shop has one contact form slot, and the
+    newsletter and revocation forms keep their own markup. -#}
+{% block element_form_contact_form_title %}
+    <h1 class="card-title mb-4 h3">
+        {% if element.config.title.value %}
+            {{ element.config.title.value }}
+        {% else %}
+            {{ 'contact.headline'|trans }}
+        {% endif %}
+    </h1>
+{% endblock %}

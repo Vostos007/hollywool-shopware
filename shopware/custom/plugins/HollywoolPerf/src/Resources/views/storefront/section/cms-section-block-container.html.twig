@@ -1,0 +1,12 @@
+{% sw_extends '@Storefront/storefront/section/cms-section-block-container.html.twig' %}
+
+{% block section_content_block %}
+    {% if block.type == 'hollywool-content-panel' %}
+        {% set panelSlot = block.slots.getSlot('panel') %}
+        {% if panelSlot and panelSlot.data and panelSlot.data.visible %}
+            {{ parent() }}
+        {% endif %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

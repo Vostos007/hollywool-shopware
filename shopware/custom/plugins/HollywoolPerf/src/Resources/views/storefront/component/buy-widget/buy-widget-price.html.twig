@@ -1,0 +1,101 @@
+{% sw_extends '@Storefront/storefront/component/buy-widget/buy-widget-price.html.twig' %}
+
+{# sale-badge-1008 (owner 2026-10-08): the PDP sale fact mirrors the listing
+   card. The kernel's bare "%" badge becomes the shared −N% badge + „Save €X“
+   (hw-sale-meta include, same markup as the card), and the Omnibus
+   „previously …“ line no longer repeats the struck list price when both carry
+   the SAME amount — the struck price stays visible (Directive 98/6/EC
+   art. 6a). When the regulation price differs from the list price, both facts
+   stay on the page: they are legally distinct statements. #}
+
+{% block buy_widget_price_content %}
+    {% set hwPromoPreview = product.getExtension('promotionPreview') %}
+    {# PR #1688 thread: a failed lazy resolution (promotion exists but does not
+       apply to this product) stays at neutral zeros — fall back to the native
+       branch instead of rendering a €0.00 promotion price. Reference-unit
+       products keep the native PDP too: the PDP Grundpreis block is not ours
+       to scale, so a preview would contradict its €/kg line. #}
+    {% if hwPromoPreview and hwPromoPreview.previewPrice and not price.referencePrice %}
+        {# promotion-bridge-1009: presentation-only preview pair on the PDP
+           (struck base price, promotion price, shared sale-meta include).
+           Canonical prices stay native; the cart remains the price authority. #}
+        <span class="visually-hidden product-detail-price-label">
+            {{ 'listing.listPriceLabel'|trans|sw_sanitize }}
+        </span>
+
+        <p class="product-detail-price with-list-price">{{ hwPromoPreview.previewPrice|currency }}</p>
+
+        {% sw_include '@HollywoolPerf/storefront/component/product/hw-sale-meta.html.twig' with {
+            hwSalePercent: hwPromoPreview.percentage,
+            hwSaleSave: hwPromoPreview.originalPrice - hwPromoPreview.previewPrice,
+            hwSaleWasPrice: hwPromoPreview.originalPrice,
+            hwSaleBreak: true,
+        } %}
+    {% else %}
+        {% set listPrice = price.listPrice %}
+        {% set isListPrice = price.listPrice.percentage > 0 %}
+        {% set isRegulationPrice = price.regulationPrice != null %}
+
+        <span class="visually-hidden product-detail-price-label">
+            {% if isListPrice %}
+                {{ 'listing.listPriceLabel'|trans|sw_sanitize }}
+            {% else %}
+                {{ 'listing.regularPriceLabel'|trans|sw_sanitize }}
+            {% endif %}
+        </span>
+
+    <p class="product-detail-price{% if isListPrice %} with-list-price{% endif %}{% if isRegulationPrice %} with-regulation-price{% endif %}">
+        {{ price.unitPrice|currency }}
+    </p>
+
+    {% if isListPrice %}
+        {% block buy_widget_was_price %}
+            {% block buy_widget_was_price_badge %}
+                {% sw_include '@HollywoolPerf/storefront/component/product/hw-sale-meta.html.twig' with {
+                    hwSalePercent: listPrice.percentage,
+                    hwSaleSave: listPrice.price - price.unitPrice,
+                } %}
+            {% endblock %}
+
+            {# @deprecated tag:v6.8.0 - Snippets listing.beforeListPrice and listing.afterListPrice will be removed. Use twig blocks instead. #}
+            {% set afterListPriceSnippetExists = 'listing.afterListPrice'|trans|length > 0 %}
+            {% set beforeListPriceSnippetExists = 'listing.beforeListPrice'|trans|length > 0 %}
+
+            {% block buy_widget_was_price_wrapper %}
+                <span class="product-detail-list-price-wrapper">
+                    {% block buy_widget_was_price_before %}
+                        {% sw_include '@Storefront/storefront/component/product/list-price-affix.html.twig' with {
+                            position: 'before'
+                        } %}
+                    {% endblock %}
+
+                    {# @deprecated tag:v6.8.0 - Snippet listing.beforeListPrice output will be removed. Use twig blocks instead. #}
+                    {% if beforeListPriceSnippetExists %}{{ 'listing.beforeListPrice'|trans|trim }}{% endif %}
+
+                    <span class="visually-hidden list-price-label">{{ 'listing.regularPriceLabel'|trans|sw_sanitize }}</span>
+
+                    {# @deprecated tag:v6.8.0 - The conditional "list-price-price" class will be set unconditionally. #}
+                    <span{% if not (afterListPriceSnippetExists or beforeListPriceSnippetExists) %} class="list-price-price"{% endif %}>{{ listPrice.price|currency }}</span>
+
+                    {% block buy_widget_was_price_after %}
+                        {% sw_include '@Storefront/storefront/component/product/list-price-affix.html.twig' with {
+                            position: 'after'
+                        } %}
+                    {% endblock %}
+
+                    {# @deprecated tag:v6.8.0 - Snippet listing.afterListPrice output will be removed. Use twig blocks instead. #}
+                    {% if afterListPriceSnippetExists %}{{ 'listing.afterListPrice'|trans|trim }}{% endif %}
+                </span>
+            {% endblock %}
+        {% endblock %}
+    {% endif %}
+        {% if isRegulationPrice and (not isListPrice or price.regulationPrice.price != listPrice.price) %}
+            <span class="product-detail-list-price-wrapper">
+                <span class="regulation-price">{{ 'general.listPricePreviously'|trans({'%price%': price.regulationPrice.price|currency }) }}</span>
+            </span>
+        {% endif %}
+    {% endif %}
+    {% if product.type == constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL') %}
+        <span class="hw-pdp-price-unit">{{ 'hollywool.detail.perDownload'|trans|sw_sanitize }}</span>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,55 @@
+{% sw_extends '@Storefront/storefront/page/content/product-detail.html.twig' %}
+
+{# Yarn card, tab «Проект из этой пряжи» (V109, owner 06.12): kits that use this yarn
+   (YarnKitTabSubscriber). HollywoolPerf's card script moves the section into the details tabs;
+   without the script it stays a plain section under the card. No kit, no section. #}
+{% block cms_content %}
+    {{ parent() }}
+    {% set hwYarnKits = page.extensions.hwYarnKits.get('kits')|default([]) %}
+    {% if hwYarnKits is not empty %}
+        <section class="hw-product-detail-section hw-product-detail-section--project container" data-hw-pdp-project
+                 data-hw-tab-title="{{ 'hwKit.yarnTab.title'|trans|striptags|e('html_attr') }}" aria-labelledby="hw-yarn-kit-title-0">
+            {% for kit in hwYarnKits %}
+                {% set hwPdf = kit.pattern %}
+                <article class="hwk-yarn-kit">
+                    {% if hwPdf and hwPdf.cover and hwPdf.cover.media %}
+                        <a class="hwk-yarn-kit__photo" href="{{ path('frontend.hollywool.kit.page', { patternKey: kit.patternKey }) }}" tabindex="-1" aria-hidden="true">
+                            {% sw_thumbnails 'hwk-yarn-kit-thumbnails' with {
+                                media: hwPdf.cover.media,
+                                sizes: { default: '200px' },
+                                attributes: { class: 'hwk-yarn-kit__img', alt: '', loading: 'lazy', decoding: 'async' }
+                            } %}
+                        </a>
+                    {% endif %}
+                    <div class="hwk-yarn-kit__body">
+                        <p class="hwk-yarn-kit__kicker">{{ 'hwKit.yarnTab.kicker'|trans|sw_sanitize }}</p>
+                        <h2 class="hwk-yarn-kit__title" id="hw-yarn-kit-title-{{ loop.index0 }}">{{ hwPdf ? hwPdf.translated.name : kit.patternKey }}</h2>
+                        <p class="hwk-yarn-kit__lead">{{ 'hwKit.yarnTab.lead'|trans|sw_sanitize }}</p>
+                        <dl class="hwk-yarn-kit__facts">
+                            <div><dt>{{ 'hwKit.yarnTab.sizes'|trans|sw_sanitize }}</dt><dd>{{ kit.sizes|join(' / ') }}</dd></div>
+                            <div><dt>{{ 'hwKit.yarnTab.colours'|trans|sw_sanitize }}</dt><dd>{{ 'hwKit.yarnTab.coloursValue'|trans({ '%count%': kit.colours })|sw_sanitize }}</dd></div>
+                            <div><dt>{{ 'hwKit.yarnTab.yarn'|trans|sw_sanitize }}</dt><dd>{{ 'hwKit.yarnTab.skeinsValue'|trans({ '%range%': kit.skeinsMin == kit.skeinsMax ? kit.skeinsMin : kit.skeinsMin ~ '–' ~ kit.skeinsMax })|sw_sanitize }}</dd></div>
+                        </dl>
+                        <p class="hwk-yarn-kit__actions">
+                            <a class="btn hwk-yarn-kit__cta" href="{{ path('frontend.hollywool.kit.page', { patternKey: kit.patternKey }) }}">{{ 'hwKit.card.cta'|trans|sw_sanitize }}</a>
+                            {% if hwPdf %}<a class="hwk-yarn-kit__pdf" href="{{ seoUrl('frontend.detail.page', { productId: hwPdf.id }) }}">{{ 'hwKit.yarnTab.pdf'|trans|sw_sanitize }}</a>{% endif %}
+                        </p>
+                    </div>
+                </article>
+            {% endfor %}
+        </section>
+    {% endif %}
+    {# PDF pattern card: the garment schematic drawn from the PDF (PatternSchematicSubscriber), in the
+       recipe's colours and the theme tokens, without the stitch chart. Perf's card script moves it
+       into the details tabs like the project section; without the script it is a plain section. #}
+    {% set hwSchematic = page.extensions.hwSchematic|default(null) %}
+    {% if hwSchematic and hwYarnKits is empty %}
+        <section class="hw-product-detail-section hw-product-detail-section--schematic container" data-hw-pdp-project
+                 data-hw-tab-title="{{ 'hwKit.schematic.tab'|trans|striptags|e('html_attr') }}">
+            <figure class="hwk__scheme" data-hw-kit-scheme="{{ hwSchematic.get('key') }}">
+                {{ hwSchematic.get('svg')|raw }}
+                <figcaption class="hwk__disclaimer">{{ 'hwKit.schematic.note'|trans|sw_sanitize }}</figcaption>
+            </figure>
+        </section>
+    {% endif %}
+{% endblock %}

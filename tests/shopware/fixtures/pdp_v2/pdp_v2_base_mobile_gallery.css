@@ -1,0 +1,6 @@
+/* Excerpt from HollywoolPerf base.scss @media (max-width: 575.98px) — gallery thumbnails cover. */
+@media (max-width: 575.98px) {
+  .cms-block-gallery-buybox .product-detail-media .gallery-slider-thumbnails-image {
+    object-fit: cover;
+  }
+}

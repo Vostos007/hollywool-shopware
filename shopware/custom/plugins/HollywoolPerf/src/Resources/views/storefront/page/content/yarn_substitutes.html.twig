@@ -1,0 +1,485 @@
+{% sw_extends '@Storefront/storefront/page/content/index.html.twig' %}
+
+
+{# 1. Extract clean line name (parent name without color / variant / meterage suffixes) #}
+{% set cleanLineName = yarnName %}
+{% for sep in [
+    ' col. ', ' col.', ' Col. ', ' col ', ' Col ',
+    ' colour ', ' Colour ', ' color ', ' Color ', ' coloris ', ' Coloris ',
+    ' Farbe ', ' farbe ', ' Farb-Nr. ', ' Farb-Nr ',
+    ' цвет ', ' Цвет ', ' цв. ', ' Цв. ', ' cv. ',
+    ' ca. ', ' ca ', ' approx. ', ' approx ',
+    ' Art. ', ' art. ', ' ANR ', ' anr ', ' Nr. ', ' nr. ', ' No. ', ' no. ',
+    ' - col', ' - Col', ' - Farbe', ' / 100 g', ' / 50 g', ' / 25 g',
+    ' – col', ' – Col', ' – Farbe', ' – Stärke', ' - Stärke'
+] %}
+    {% if sep in cleanLineName %}
+        {% set cleanLineName = cleanLineName|split(sep)|first %}
+    {% endif %}
+{% endfor %}
+{% if ' – ' in cleanLineName %}
+    {% set dashParts = cleanLineName|split(' – ') %}
+    {% if dashParts|length > 1 and (dashParts[1]|trim matches '/^[0-9]/') %}
+        {% set cleanLineName = dashParts[0] %}
+    {% endif %}
+{% endif %}
+{% if ' - ' in cleanLineName %}
+    {% set dashParts = cleanLineName|split(' - ') %}
+    {% if dashParts|length > 1 and (dashParts[1]|trim matches '/^[0-9]/') %}
+        {% set cleanLineName = dashParts[0] %}
+    {% endif %}
+{% endif %}
+{% set cleanLineName = cleanLineName|trim(' -;,–') %}
+
+{# 2. Specs formatting — safe display without raw JSON / code residue #}
+{% set rawGauge = sourceSpecs.gauge ?? null %}
+{% set hasGauge = rawGauge is not empty and rawGauge != '—' and rawGauge != '-' %}
+
+{% set rawComp = sourceSpecs.composition ?? null %}
+{% set formattedComp = rawComp %}
+{% if formattedComp is iterable %}
+    {% set formattedComp = formattedComp|join(', ') %}
+{% elseif formattedComp is string and ('[' in formattedComp or '{' in formattedComp) %}
+    {% set rawList = formattedComp|replace({'[': '', ']': '', '{': '', '}': '', '"': '', "'": ''})|split(',') %}
+    {% set cleanParts = [] %}
+    {% for item in rawList %}
+        {% set itemTrimmed = item|trim %}
+        {% if itemTrimmed is not empty and not (itemTrimmed matches '/^[0-9]+$/') %}
+            {% set cleanParts = cleanParts|merge([itemTrimmed|capitalize]) %}
+        {% endif %}
+    {% endfor %}
+    {% set formattedComp = cleanParts|join(', ') %}
+{% endif %}
+{% set hasComp = formattedComp is not empty and formattedComp != '—' and formattedComp != '-' %}
+
+{# 3. Two match tiers: exactMatches and closeMatches #}
+{% set exactList = exactMatches ?? substitutes ?? [] %}
+{% set closeList = closeMatches ?? [] %}
+{% set hasExact = exactList|length > 0 %}
+{% set hasClose = closeList|length > 0 %}
+{% set hasAnySubstitutes = hasExact or hasClose %}
+
+{# 4. Head & Title Texts #}
+{% if pageType == 'substitutes' %}
+    {% if hasAnySubstitutes %}
+        {% set titleText = 'hollywool.guide.substitutesTitle'|trans({ '%yarn%': cleanLineName }) %}
+        {% set subText = 'hollywool.guide.substitutesSubtitle'|trans({ '%yarn%': cleanLineName }) %}
+        {% if yarnSlug == 'sandnes-garn-peer-gynt' %}
+            {% set subText = 'hollywool.guide.leadPeerGynt'|trans %}
+        {% elseif yarnSlug == 'sandnes-garn-sunday' %}
+            {% set subText = 'hollywool.guide.leadSunday'|trans %}
+        {% elseif yarnSlug == 'sandnes-garn-kos' %}
+            {% set subText = 'hollywool.guide.leadKos'|trans %}
+        {% elseif yarnSlug == 'sandnes-garn-atlas' %}
+            {% set subText = 'hollywool.guide.leadAtlas'|trans %}
+        {% elseif yarnSlug == 'sandnes-garn-atlas-by-petiteknit' %}
+            {% set subText = 'hollywool.guide.leadAtlasPk'|trans %}
+        {% endif %}
+    {% else %}
+        {% set titleText = 'hollywool.guide.substitutesEmptyTitle'|trans({ '%yarn%': cleanLineName }) %}
+        {% if not hasGauge %}
+            {% set subText = 'hollywool.guide.emptyNoGaugeSubtitle'|trans({ '%yarn%': cleanLineName }) %}
+        {% else %}
+            {% set subText = 'hollywool.guide.emptyOutOfStockSubtitle'|trans({ '%yarn%': cleanLineName }) %}
+        {% endif %}
+    {% endif %}
+{% else %}
+    {% set titleText = 'hollywool.guide.whatToKnitTitle'|trans({ '%yarn%': cleanLineName }) %}
+    {% if titleText == 'hollywool.guide.whatToKnitTitle' %}
+        {% set titleText = 'hollywool.guide.projectTitle'|trans({ '%yarn%': cleanLineName }) %}
+    {% endif %}
+    {% set subText = 'hollywool.guide.whatToKnitSubtitle'|trans({ '%yarn%': cleanLineName }) %}
+    {% if subText == 'hollywool.guide.whatToKnitSubtitle' %}
+        {% set subText = 'hollywool.guide.projectSubtitle'|trans({ '%yarn%': cleanLineName }) %}
+    {% endif %}
+{% endif %}
+
+{% block layout_head_meta_tags_description %}
+    <meta name="description" content="{{ subText }}">
+{% endblock %}
+
+{% block page_content %}
+<div class="cms-page">
+    <div class="container my-5">
+        <div class="row">
+            <div class="col-12">
+                {# BREADCRUMB NAVIGATION — built from clean line name #}
+                <nav aria-label="breadcrumb" class="mb-4">
+                    <ol class="breadcrumb" style="background: transparent; padding: 0;">
+                        <li class="breadcrumb-item"><a href="{{ path('frontend.home.page') }}">{{ 'general.homeLink'|trans|default('Home') }}</a></li>
+                        <li class="breadcrumb-item"><a href="{{ path('frontend.home.page') }}Yarn/">{{ 'hollywool.guide.yarnBreadcrumb'|trans }}</a></li>
+                        <li class="breadcrumb-item"><a href="{{ url('frontend.guide.yarn_substitutes_hub') }}">{{ 'hollywool.guide.guidesBreadcrumb'|trans }}</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">{{ cleanLineName }}</li>
+                    </ol>
+                </nav>
+
+                {# MAIN HEADINGS #}
+                <h1 class="mb-3 font-weight-bold">{{ titleText }}</h1>
+                <p class="lead text-muted mb-4">{{ subText }}</p>
+                <p class="small text-muted mb-4">{{ 'hollywool.guide.authorByline'|trans }}</p>
+
+                {# YARN SPECS SUMMARY CARD — data-driven from sourceSpecs #}
+                {% set specsTitle = 'hollywool.guide.specsOverview'|trans %}
+                {% if specsTitle == 'hollywool.guide.specsOverview' %}
+                    {% set specsTitle = 'hollywool.guide.specsTitle'|trans %}
+                {% endif %}
+                <div class="card mb-5 p-4 border-0 shadow-sm" style="background: var(--hw-surface-soft, var(--hw-guide-soft-fallback)); border-radius: var(--hw-radius-lg, 12px);">
+                    <h2 class="h4 mb-3 font-weight-bold" style="color: var(--hw-secondary, var(--hw-guide-secondary-fallback));">{{ specsTitle }}</h2>
+                    <div class="row text-center">
+                        <div class="col-md-3 col-6 mb-3">
+                            <div class="p-3 bg-white rounded border">
+                                <span class="text-muted d-block small uppercase">{{ 'hollywool.productSpecs.label.gauge'|trans|default('hollywool.guide.gaugeFallback'|trans) }}</span>
+                                <strong style="font-size: 1.1rem; color: var(--hw-primary, var(--hw-guide-primary-fallback));">{{ hasGauge ? rawGauge : '—' }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <div class="p-3 bg-white rounded border">
+                                <span class="text-muted d-block small uppercase">{{ 'hollywool.productSpecs.label.needleSize'|trans|default('hollywool.guide.needleSizeFallback'|trans) }}</span>
+                                <strong style="font-size: 1.1rem; color: var(--hw-primary, var(--hw-guide-primary-fallback));">{{ sourceSpecs.needle|default('—') }}</strong>
+                            </div>
+                        </div>
+                        {% set yardageLabel = 'hollywool.productSpecs.label.yardage'|trans %}
+                        {% if yardageLabel == 'hollywool.productSpecs.label.yardage' or yardageLabel == 'Length' %}
+                            {% set yardageLabel = 'hollywool.guide.yardage'|trans %}
+                        {% endif %}
+                        <div class="col-md-3 col-6 mb-3">
+                            <div class="p-3 bg-white rounded border">
+                                <span class="text-muted d-block small uppercase">{{ yardageLabel }}</span>
+                                <strong style="font-size: 1.1rem; color: var(--hw-primary, var(--hw-guide-primary-fallback));">{{ sourceSpecs.yardage|default('—') }}</strong>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-6 mb-3">
+                            <div class="p-3 bg-white rounded border">
+                                <span class="text-muted d-block small uppercase">{{ 'hollywool.productSpecs.label.composition'|trans|default('hollywool.guide.compositionFallback'|trans) }}</span>
+                                <strong style="font-size: 1.1rem; color: var(--hw-primary, var(--hw-guide-primary-fallback));">{{ hasComp ? formattedComp : '—' }}</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {# SUBSTITUTE PRODUCTS — specification tiers or humanized empty state #}
+                {% if hasAnySubstitutes %}
+                    {# TIER 1: CLOSEST BY SPECIFICATIONS #}
+                    {% if hasExact %}
+                        {% set exactTitle = 'hollywool.guide.exactMatchesTitle'|trans %}
+                        {% if exactTitle == 'hollywool.guide.exactMatchesTitle' %}
+                            {% set exactTitle = 'hollywool.guide.exactTitle'|trans %}
+                        {% endif %}
+                        {% set exactSub = 'hollywool.guide.exactMatchesSubtitle'|trans %}
+                        {% if exactSub == 'hollywool.guide.exactMatchesSubtitle' %}
+                            {% set exactSub = 'hollywool.guide.exactSubtitle'|trans %}
+                        {% endif %}
+
+                        <div class="mb-5 cms-element-product-listing">
+                            <h2 class="h3 mb-2 font-weight-bold" style="color: var(--hw-secondary, var(--hw-guide-secondary-fallback));">{{ exactTitle }}</h2>
+                            <p class="text-muted mb-4">{{ exactSub }}</p>
+                            <div class="row cms-listing-row js-listing-wrapper">
+                                {% for subProduct in exactList %}
+                                    {% set subCf = subProduct.customFields ?? subProduct.translated.customFields ?? {} %}
+                                    {% set gMin = subCf.hollywool_yarn_specs_gauge_stitches_min_per_10cm ?? null %}
+                                    {% set gMax = subCf.hollywool_yarn_specs_gauge_stitches_max_per_10cm ?? null %}
+                                    {% set nMin = subCf.hollywool_yarn_specs_needle_size_min ?? null %}
+                                    {% set nMax = subCf.hollywool_yarn_specs_needle_size_max ?? null %}
+                                    {% set yMeters = subCf.hollywool_yarn_specs_yardage_meters ?? null %}
+                                    {% set yGrams = subCf.hollywool_yarn_specs_skein_weight_grams ?? subCf.hollywool_yarn_specs_weight_grams ?? subCf.hollywool_yarn_specs_ball_weight_grams ?? null %}
+
+                                    {% set rawSubComp = subCf.hollywool_yarn_specs_composition ?? null %}
+                                    {% set cleanSubComp = rawSubComp %}
+                                    {% if cleanSubComp is iterable %}
+                                        {% set cleanSubComp = cleanSubComp|join(', ') %}
+                                    {% elseif cleanSubComp is string and ('[' in cleanSubComp or '{' in cleanSubComp) %}
+                                        {% set rawParts = cleanSubComp|replace({'[': '', ']': '', '{': '', '}': '', '"': '', "'": ''})|split(',') %}
+                                        {% set cleanList = [] %}
+                                        {% for part in rawParts %}
+                                            {% set partTrimmed = part|trim %}
+                                            {% if partTrimmed is not empty and not (partTrimmed matches '/^[0-9]+$/') %}
+                                                {% set cleanList = cleanList|merge([partTrimmed|capitalize]) %}
+                                            {% endif %}
+                                        {% endfor %}
+                                        {% set cleanSubComp = cleanList|join(', ') %}
+                                    {% endif %}
+
+                                    <div class="col-sm-6 col-md-4 col-lg-4 mb-4 cms-listing-col">
+                                        <div class="card h-100 border-0 shadow-sm rounded-lg overflow-hidden p-3" style="background: var(--hw-guide-card); transition: transform 0.2s ease;">
+                                            {% if subProduct.cover and subProduct.cover.media %}
+                                                <a href="{{ seoUrl('frontend.detail.page', {'productId': subProduct.id}) }}" class="text-decoration-none text-center mb-3 d-block bg-light rounded p-2" style="height: 180px;">
+                                                    <img src="{{ subProduct.cover.media.url }}"
+                                                         alt="{{ subProduct.translated.name }}"
+                                                         loading="lazy"
+                                                         class="img-fluid h-100" style="object-fit: contain;">
+                                                </a>
+                                            {% endif %}
+
+                                            <div class="card-body p-0 d-flex flex-column justify-content-between">
+                                                <div>
+                                                    {% if subProduct.manufacturer %}
+                                                        <span class="text-uppercase text-muted d-block small font-weight-bold mb-1" style="font-size: 0.7rem; tracking-wide: 0.05em;">
+                                                            {{ subProduct.manufacturer.translated.name }}
+                                                        </span>
+                                                    {% endif %}
+
+                                                    <h3 class="h5 card-title font-weight-bold mb-2">
+                                                        <a href="{{ seoUrl('frontend.detail.page', {'productId': subProduct.id}) }}" class="text-dark text-decoration-none">
+                                                            {{ subProduct.translated.name }}
+                                                        </a>
+                                                    </h3>
+
+                                                    {# YARN SPECS BADGES #}
+                                                    {% if gMin or cleanSubComp or nMin or yMeters %}
+                                                        <div class="yarn-sub-card-specs my-2 pt-2 border-top">
+                                                            <div class="d-flex flex-wrap gap-1 mb-1">
+                                                                {% if gMin %}
+                                                                    <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.75rem; font-weight: 500;">
+                                                                        <span class="text-muted mr-1">Gauge:</span> {{ gMin }}{{ gMax and gMax != gMin ? '–' ~ gMax : '' }} sts
+                                                                    </span>
+                                                                {% endif %}
+                                                                {% if nMin %}
+                                                                    <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.75rem; font-weight: 500;">
+                                                                        <span class="text-muted mr-1">Needles:</span> {{ nMin }}{{ nMax and nMax != nMin ? '–' ~ nMax : '' }} mm
+                                                                    </span>
+                                                                {% endif %}
+                                                                {% if yMeters %}
+                                                                    <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.75rem; font-weight: 500;">
+                                                                        <span class="text-muted mr-1">{{ 'hollywool.guide.yardageLabel'|trans }}</span> {{ yMeters }}m{{ yGrams ? ' / ' ~ yGrams ~ 'g' : '' }}
+                                                                    </span>
+                                                                {% endif %}
+                                                            </div>
+                                                            {% if cleanSubComp %}
+                                                                <div class="small text-truncate text-muted mt-1" style="font-size: 0.75rem;" title="{{ cleanSubComp }}">
+                                                                    <strong>{{ 'hollywool.guide.compositionLabel'|trans }}</strong> {{ cleanSubComp }}
+                                                                </div>
+                                                            {% endif %}
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="mt-3 pt-2 border-top d-flex align-items-center justify-content-between">
+                                                    <span class="badge bg-success-soft text-success rounded-pill px-2 py-1 small" style="background: var(--hw-guide-stock-background); color: var(--hw-guide-stock-text); font-size: 0.75rem;">
+                                                        ● {{ 'hollywool.guide.inStock'|trans }}
+                                                    </span>
+                                                    <a href="{{ seoUrl('frontend.detail.page', {'productId': subProduct.id}) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" style="font-size: 0.78rem;">
+                                                        {{ 'hollywool.guide.viewYarn'|trans }}
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    {# TIER 2: CLOSE MATCHES #}
+                    {% if hasClose %}
+                        {% set closeTitle = 'hollywool.guide.closeMatchesTitle'|trans %}
+                        {% if closeTitle == 'hollywool.guide.closeMatchesTitle' %}
+                            {% set closeTitle = 'hollywool.guide.closeTitle'|trans %}
+                        {% endif %}
+                        {% set closeSub = 'hollywool.guide.closeMatchesSubtitle'|trans %}
+                        {% if closeSub == 'hollywool.guide.closeMatchesSubtitle' %}
+                            {% set closeSub = 'hollywool.guide.closeSubtitle'|trans %}
+                        {% endif %}
+
+                        <div class="mb-5 cms-element-product-listing">
+                            <h2 class="h3 mb-2 font-weight-bold" style="color: var(--hw-secondary, var(--hw-guide-secondary-fallback));">{{ closeTitle }}</h2>
+                            <p class="text-muted mb-4">{{ closeSub }}</p>
+                            <div class="row cms-listing-row js-listing-wrapper">
+                                {% for subProduct in closeList %}
+                                    {% set subCf = subProduct.customFields ?? subProduct.translated.customFields ?? {} %}
+                                    {% set gMin = subCf.hollywool_yarn_specs_gauge_stitches_min_per_10cm ?? null %}
+                                    {% set gMax = subCf.hollywool_yarn_specs_gauge_stitches_max_per_10cm ?? null %}
+                                    {% set nMin = subCf.hollywool_yarn_specs_needle_size_min ?? null %}
+                                    {% set nMax = subCf.hollywool_yarn_specs_needle_size_max ?? null %}
+                                    {% set yMeters = subCf.hollywool_yarn_specs_yardage_meters ?? null %}
+                                    {% set yGrams = subCf.hollywool_yarn_specs_skein_weight_grams ?? subCf.hollywool_yarn_specs_weight_grams ?? subCf.hollywool_yarn_specs_ball_weight_grams ?? null %}
+
+                                    {% set rawSubComp = subCf.hollywool_yarn_specs_composition ?? null %}
+                                    {% set cleanSubComp = rawSubComp %}
+                                    {% if cleanSubComp is iterable %}
+                                        {% set cleanSubComp = cleanSubComp|join(', ') %}
+                                    {% elseif cleanSubComp is string and ('[' in cleanSubComp or '{' in cleanSubComp) %}
+                                        {% set rawParts = cleanSubComp|replace({'[': '', ']': '', '{': '', '}': '', '"': '', "'": ''})|split(',') %}
+                                        {% set cleanList = [] %}
+                                        {% for part in rawParts %}
+                                            {% set partTrimmed = part|trim %}
+                                            {% if partTrimmed is not empty and not (partTrimmed matches '/^[0-9]+$/') %}
+                                                {% set cleanList = cleanList|merge([partTrimmed|capitalize]) %}
+                                            {% endif %}
+                                        {% endfor %}
+                                        {% set cleanSubComp = cleanList|join(', ') %}
+                                    {% endif %}
+
+                                    {# fixup #1610 (бот): отличия приходят отдельной страничной картой
+                                       из контроллера (differsBy, ключ — id кандидата); раньше она
+                                       не читалась и строка «Differs by» не печаталась никогда. #}
+                                    {% set diffList = (differsBy ?? {})[subProduct.id] ?? subProduct.differsBy ?? subCf.differsBy ?? null %}
+
+                                    <div class="col-sm-6 col-md-4 col-lg-4 mb-4 cms-listing-col">
+                                        <div class="card h-100 border-0 shadow-sm rounded-lg overflow-hidden p-3" style="background: var(--hw-guide-card); transition: transform 0.2s ease;">
+                                            {% if subProduct.cover and subProduct.cover.media %}
+                                                <a href="{{ seoUrl('frontend.detail.page', {'productId': subProduct.id}) }}" class="text-decoration-none text-center mb-3 d-block bg-light rounded p-2" style="height: 180px;">
+                                                    <img src="{{ subProduct.cover.media.url }}"
+                                                         alt="{{ subProduct.translated.name }}"
+                                                         loading="lazy"
+                                                         class="img-fluid h-100" style="object-fit: contain;">
+                                                </a>
+                                            {% endif %}
+
+                                            <div class="card-body p-0 d-flex flex-column justify-content-between">
+                                                <div>
+                                                    {% if subProduct.manufacturer %}
+                                                        <span class="text-uppercase text-muted d-block small font-weight-bold mb-1" style="font-size: 0.7rem; tracking-wide: 0.05em;">
+                                                            {{ subProduct.manufacturer.translated.name }}
+                                                        </span>
+                                                    {% endif %}
+
+                                                    <h3 class="h5 card-title font-weight-bold mb-2">
+                                                        <a href="{{ seoUrl('frontend.detail.page', {'productId': subProduct.id}) }}" class="text-dark text-decoration-none">
+                                                            {{ subProduct.translated.name }}
+                                                        </a>
+                                                    </h3>
+
+                                                    {# YARN SPECS BADGES #}
+                                                    {% if gMin or cleanSubComp or nMin or yMeters %}
+                                                        <div class="yarn-sub-card-specs my-2 pt-2 border-top">
+                                                            <div class="d-flex flex-wrap gap-1 mb-1">
+                                                                {% if gMin %}
+                                                                    <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.75rem; font-weight: 500;">
+                                                                        <span class="text-muted mr-1">Gauge:</span> {{ gMin }}{{ gMax and gMax != gMin ? '–' ~ gMax : '' }} sts
+                                                                    </span>
+                                                                {% endif %}
+                                                                {% if nMin %}
+                                                                    <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.75rem; font-weight: 500;">
+                                                                        <span class="text-muted mr-1">Needles:</span> {{ nMin }}{{ nMax and nMax != nMin ? '–' ~ nMax : '' }} mm
+                                                                    </span>
+                                                                {% endif %}
+                                                                {% if yMeters %}
+                                                                    <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.75rem; font-weight: 500;">
+                                                                        <span class="text-muted mr-1">{{ 'hollywool.guide.yardageLabel'|trans }}</span> {{ yMeters }}m{{ yGrams ? ' / ' ~ yGrams ~ 'g' : '' }}
+                                                                    </span>
+                                                                {% endif %}
+                                                            </div>
+                                                            {% if cleanSubComp %}
+                                                                <div class="small text-truncate text-muted mt-1" style="font-size: 0.75rem;" title="{{ cleanSubComp }}">
+                                                                    <strong>{{ 'hollywool.guide.compositionLabel'|trans }}</strong> {{ cleanSubComp }}
+                                                                </div>
+                                                            {% endif %}
+                                                        </div>
+                                                    {% endif %}
+
+                                                    {# DIFFERS BY CONTAINER #}
+                                                    {% if diffList is not empty %}
+                                                        <div class="yarn-sub-differs-by mt-2 p-2 rounded" style="background: var(--hw-guide-difference-background); border: 1px solid var(--hw-guide-difference-border); font-size: 0.75rem;">
+                                                            <span class="d-block font-weight-bold mb-1" style="color: var(--hw-guide-difference-heading);">
+                                                                {{ 'hollywool.guide.differsByLabel'|trans|default('hollywool.guide.differsByLabelFallback'|trans) }}
+                                                            </span>
+                                                            {% if diffList is iterable %}
+                                                                <ul class="mb-0 pl-3" style="color: var(--hw-guide-difference-text);">
+                                                                    {% for diffItem in diffList %}
+                                                                        {% if diffItem.code is defined and diffItem.code == 'composition' %}
+                                                                            <li>{{ ('hollywool.guide.compositionDifference'|trans) ~ diffItem.from ~ ' → ' ~ diffItem.to }}</li>
+                                                                        {% elseif diffItem.code is defined and diffItem.code == 'yardage' %}
+                                                                            <li>{{ ('hollywool.guide.yardageDifference'|trans) ~ diffItem.from ~ ' → ' ~ diffItem.to ~ ' m/50g' }}</li>
+                                                                        {% elseif diffItem.code is defined and diffItem.code == 'yardageUnknown' %}
+                                                                            <li>{{ 'hollywool.guide.yardageUnknown'|trans }}</li>
+                                                                        {% else %}
+                                                                            <li>{{ diffItem }}</li>
+                                                                        {% endif %}
+                                                                    {% endfor %}
+                                                                </ul>
+                                                            {% else %}
+                                                                <span style="color: var(--hw-guide-difference-text);">{{ diffList }}</span>
+                                                            {% endif %}
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+
+                                                <div class="mt-3 pt-2 border-top d-flex align-items-center justify-content-between">
+                                                    <span class="badge bg-success-soft text-success rounded-pill px-2 py-1 small" style="background: var(--hw-guide-stock-background); color: var(--hw-guide-stock-text); font-size: 0.75rem;">
+                                                        ● {{ 'hollywool.guide.inStock'|trans }}
+                                                    </span>
+                                                    <a href="{{ seoUrl('frontend.detail.page', {'productId': subProduct.id}) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" style="font-size: 0.78rem;">
+                                                        {{ 'hollywool.guide.viewYarn'|trans }}
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% endif %}
+                {% else %}
+                    {# EMPTY GUIDE CONTAINER — separated by missing gauge vs out of stock #}
+                    <div class="card p-5 border-0 shadow-sm text-center mb-5" style="background: var(--hw-guide-card); border-radius: var(--hw-radius-lg, 12px);">
+                        <div class="py-3">
+                            <h2 class="h4 font-weight-bold mb-3" style="color: var(--hw-secondary, var(--hw-guide-secondary-fallback));">
+                                {% if not hasGauge %}
+                                    {{ 'hollywool.guide.emptyNoGaugeNotice'|trans({ '%yarn%': cleanLineName }) }}
+                                {% else %}
+                                    {{ 'hollywool.guide.emptyOutOfStockNotice'|trans({ '%yarn%': cleanLineName }) }}
+                                {% endif %}
+                            </h2>
+                            <p class="text-muted mb-4 mx-auto" style="max-width: 600px;">
+                                {% if not hasGauge %}
+                                    {{ 'hollywool.guide.emptyNoGaugeAction'|trans }}
+                                {% else %}
+                                    {{ 'hollywool.guide.emptyOutOfStockAction'|trans }}
+                                {% endif %}
+                            </p>
+                            <span class="d-none">{{ 'hollywool.guide.noVerifiedSubstitutes'|trans({ '%yarn%': cleanLineName }) }}</span>
+                            <a href="{{ path('frontend.home.page') }}Yarn/" class="btn text-white rounded-pill px-4 py-2" style="background-color: var(--hw-primary, var(--hw-guide-primary-fallback)); font-weight: 500;">
+                                {{ 'hollywool.guide.browseCatalog'|trans|default('hollywool.guide.browseCatalogFallback'|trans) }}
+                            </a>
+                        </div>
+                    </div>
+                {% endif %}
+
+                {# FREQUENTLY ASKED QUESTIONS — dynamic specs in answer, no dashes #}
+                {% set faqTitle = 'hollywool.guide.faqTitle'|trans %}
+                {% if faqTitle == 'hollywool.guide.faqTitle' %}
+                    {% set faqTitle = 'hollywool.guide.substituteFaqTitle'|trans %}
+                {% endif %}
+                <div class="card p-4 border-0" style="background: var(--hw-bg, var(--hw-guide-background-fallback)); border-radius: var(--hw-radius-lg, 12px);">
+                    <h2 class="h3 mb-4 font-weight-bold" style="color: var(--hw-secondary, var(--hw-guide-secondary-fallback));">{{ faqTitle }}</h2>
+
+                    {% if pageType != 'substitutes' or hasAnySubstitutes %}
+                        {% set q1 = 'hollywool.guide.faqGaugeQuestion'|trans({ '%yarn%': cleanLineName }) %}
+                        {% if q1 == 'hollywool.guide.faqGaugeQuestion' %}
+                            {% set q1 = 'hollywool.guide.faqSubstituteQuestion'|trans({ '%yarn%': cleanLineName }) %}
+                        {% endif %}
+
+                        {% if hasGauge and hasComp %}
+                            {% set a1 = 'hollywool.guide.faqGaugeAnswerBoth'|trans({ '%yarn%': cleanLineName, '%gauge%': rawGauge, '%composition%': formattedComp }) %}
+                        {% elseif hasGauge %}
+                            {% set a1 = 'hollywool.guide.faqGaugeAnswerGauge'|trans({ '%yarn%': cleanLineName, '%gauge%': rawGauge }) %}
+                        {% elseif hasComp %}
+                            {% set a1 = 'hollywool.guide.faqGaugeAnswerComp'|trans({ '%yarn%': cleanLineName, '%composition%': formattedComp }) %}
+                        {% else %}
+                            {% set a1 = 'hollywool.guide.faqGaugeAnswerGeneric'|trans({ '%yarn%': cleanLineName }) %}
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <h3 class="h5 font-weight-bold" style="color: var(--hw-primary, var(--hw-guide-primary-fallback));">{{ q1 }}</h3>
+                            <p class="text-muted">{{ a1 }}</p>
+                        </div>
+                    {% endif %}
+
+                    {% set q2 = 'hollywool.guide.faqSweaterQuestion'|trans({ '%yarn%': cleanLineName }) %}
+                    {% if q2 == 'hollywool.guide.faqSweaterQuestion' %}
+                        {% set q2 = 'hollywool.guide.faqMeterageQuestion'|trans %}
+                    {% endif %}
+                    {% set a2 = 'hollywool.guide.faqSweaterAnswer'|trans({ '%yarn%': cleanLineName }) %}
+                    {% if a2 == 'hollywool.guide.faqSweaterAnswer' %}
+                        {% set a2 = 'hollywool.guide.faqMeterageAnswer'|trans %}
+                    {% endif %}
+                    <div class="mb-3">
+                        <h3 class="h5 font-weight-bold" style="color: var(--hw-primary, var(--hw-guide-primary-fallback));">{{ q2 }}</h3>
+                        <p class="text-muted">{{ a2 }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

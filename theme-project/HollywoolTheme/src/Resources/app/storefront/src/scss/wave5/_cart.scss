@@ -1,0 +1,180 @@
+// Wave 5, cart and line items (V89 cart, V92). Skin only: the markup, the quantity and
+// remove forms, prices and stock come from Shopware and HollywoolLoyalty untouched. The
+// old HollywoolPerf checkout skin (scss/base.scss, body.is-ctl-checkout) keeps the layout
+// grid; here the colours, borders and touch targets take the theme roles. One element more
+// than Perf's selectors (html body.is-ctl-checkout).
+html body.is-ctl-checkout {
+    // Cards and the product table: white on the beige page, one brown 1px edge (money.css:12),
+    // no shadow stack.
+    .card,
+    .checkout-product-table,
+    .checkout-card,
+    .checkout-aside-container {
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-raised);
+        box-shadow: none;
+    }
+
+    // V92: spacing and headings instead of nested lines: rows inside the product table are
+    // separated by one hairline, the table has no second frame inside the card.
+    .checkout-product-table > .card-body {
+        padding: 0;
+    }
+
+    // The column header (li.cart-table-header) already has a rule under it; the first row's own
+    // top rule would double it.
+    .cart-table-header + .line-item {
+        border-top: 0;
+    }
+
+    .line-item {
+        border-top: 1px solid var(--hwt-line);
+        background: transparent;
+
+        &:first-of-type {
+            border-top: 0;
+        }
+    }
+
+    // Packshots sit on the photo well, contained, never cropped or recoloured (V69, V78).
+    .line-item-img-container {
+        background: var(--hwt-photo-well);
+        border-radius: var(--hwt-radius-sm);
+    }
+
+    .line-item-img {
+        object-fit: contain;
+        background: var(--hwt-photo-well);
+    }
+
+    .line-item-label {
+        color: var(--hwt-text);
+        font-weight: 700;
+
+        &:hover {
+            color: var(--hwt-accent-text);
+        }
+    }
+
+    .line-item-characteristics,
+    .line-item-product-number,
+    .line-item-delivery-date,
+    .line-item-quantity-label,
+    .line-item-unit-price-label,
+    .line-item-total-price-label,
+    .line-item-tax-price-label,
+    .cart-header-row {
+        color: var(--hwt-text-muted);
+    }
+
+    .line-item-total-price-value,
+    .line-item-unit-price-value {
+        color: var(--hwt-text);
+    }
+
+    // Quantity stepper and remove button: a 44 px target each (WCAG 2.5.8), brown edge.
+    .quantity-selector-group {
+        border: 1px solid var(--hwt-line-strong);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-raised);
+
+        .btn,
+        .form-control {
+            min-width: var(--hwt-touch);
+            min-height: var(--hwt-touch);
+            border: 0;
+            background: transparent;
+            color: var(--hwt-text);
+        }
+
+        .btn:hover {
+            background: var(--hwt-surface-page);
+        }
+    }
+
+    .line-item-remove .btn,
+    .line-item-remove-button {
+        min-width: var(--hwt-touch);
+        min-height: var(--hwt-touch);
+        border-radius: var(--hwt-radius-sm);
+        color: var(--hwt-text);
+
+        &:hover {
+            background: var(--hwt-surface-page);
+            color: var(--hwt-accent-text);
+        }
+    }
+
+    // Order summary: the total is the one figure with a rule above it (V92).
+    .checkout-aside-summary-list dd,
+    .checkout-aside-summary-total {
+        color: var(--hwt-text);
+    }
+
+    .checkout-aside-summary-list dt {
+        color: var(--hwt-text-muted);
+    }
+
+    .checkout-aside-summary-total {
+        padding-top: $hw-space-8;
+        border-top: 1px solid var(--hwt-line);
+    }
+
+    // Promo code and shipping estimate fields: a brown field edge, 44 px high (V92, V93).
+    .cart-add-promotion,
+    .cart-shipping-costs-container,
+    .cart-add-product-container {
+        border-top: 0;
+    }
+
+    .cart-add-promotion .input-group,
+    .checkout-aside-add-code.input-group,
+    .cart-add-product-container .input-group,
+    .hollywool-loyalty .input-group {
+        min-height: var(--hwt-touch);
+        border: 1px solid var(--hwt-line-strong);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-raised);
+    }
+
+    .cart-add-promotion .form-control,
+    .cart-add-promotion .btn,
+    .hollywool-loyalty .form-control,
+    .hollywool-loyalty .btn {
+        min-height: var(--hwt-touch);
+        color: var(--hwt-text);
+    }
+
+    // Bootstrap's outline button turns dark on hover; the dark tick on it was 2.05:1. The hover
+    // stays light, so the tick keeps the full text contrast (review round 1). The keyboard
+    // focus is light too (round 2), and its ring sits inside the button: the group has
+    // overflow: hidden and would cut an outer ring.
+    .cart-add-promotion .btn:hover,
+    .cart-add-promotion .btn:active,
+    .cart-add-promotion .btn:focus-visible {
+        border-color: var(--hwt-line-strong);
+        background: var(--hwt-surface-shell);
+        color: var(--hwt-text);
+    }
+
+    .cart-add-promotion .btn:focus-visible {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: -$hw-focus-ring-width;
+    }
+
+    .cart-add-promotion label {
+        color: var(--hwt-text);
+        font-weight: 600;
+    }
+}
+
+// The stepper is 3 x 44 px = 132 px; Perf's 7 rem quantity column (112 px) let it run over the
+// VAT column on a wide desktop. Only the column width changes, and only where Perf keeps the
+// one-row grid (from 1280 px; below that the row stacks).
+@media (min-width: 1280px) {
+    html body.is-ctl-checkout .line-item > .line-item-row,
+    html body.is-ctl-checkout .cart-header-row {
+        grid-template-columns: minmax(9rem, 1fr) 9rem 5rem 5rem 2.75rem;
+    }
+}

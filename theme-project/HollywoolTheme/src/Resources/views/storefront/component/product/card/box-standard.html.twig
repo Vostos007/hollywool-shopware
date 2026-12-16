@@ -1,0 +1,72 @@
+{% sw_extends '@Storefront/storefront/component/product/card/box-standard.html.twig' %}
+
+{# V109 tile foot (mockup .cardfoot): price on the left, the CTA on the right,
+   one row at the bottom of the tile. The wrapper opens at the start of the
+   price block and closes after the action block. Both blocks always render
+   (HollywoolPerf keeps them unconditional) and the description block between
+   them is empty in HollywoolPerf, so the opened element stays balanced.
+
+   Shelf card (hwShelf, set by element/cms-element-product-box for a block with the class
+   hw-product-shelf): kicker, the full product name, the price and a link to the product.
+   Outside the home gift shelf, the card can also show product copy. A kit card (extension hwKitCard from HollywoolKnittingKits) says "Набор",
+   its sizes, the skein range and the price "от", and the link goes to the kit page. #}
+{% block component_product_box_name %}
+    {% set hwKit = product.extensions.hwKitCard|default(null) %}
+    {% if hwShelf|default(false) or hwKit %}
+        {% set hwShelfHref = hwKit ? path('frontend.hollywool.kit.page', { patternKey: hwKit.patternKey }) : seoUrl('frontend.detail.page', { productId: product.parentId ?: product.id }) %}
+        <div class="hw-product-card-brand">{{ hwKit ? 'hwKit.shelf.kicker'|trans|sw_sanitize : product.manufacturer.translated.name }}</div>
+        <h3 class="product-name-heading hw-product-card-title">
+            <a href="{{ hwShelfHref }}" title="{{ name }}" class="product-name">{{ hwKit ? 'hwKit.shelf.name'|trans({ '%name%': hwKit.name })|sw_sanitize : name }}</a>
+        </h3>
+        {% if not hwGiftShelf|default(false) %}
+            {% set hwShelfText = hwKit ? ('hwKit.shelf.text'|trans) : (product.translated.description|striptags|trim) %}
+            {% if hwShelfText %}
+                <p class="hw-shelf-text">{{ hwShelfText|sw_sanitize }}</p>
+            {% endif %}
+        {% endif %}
+        {% if hwKit %}
+            <div class="hw-shelf-meta">
+                <span class="hw-shelf-tag">{{ 'hwKit.shelf.sizes'|trans({ '%count%': hwKit.sizeCount })|sw_sanitize }}</span>
+                <span>{{ 'hwKit.shelf.skeins'|trans({ '%count%': hwKit.skeinsMax, '%range%': hwKit.skeinRange })|sw_sanitize }}</span>
+            </div>
+        {% endif %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block component_product_box_variant_characteristics %}
+    {% if not (hwShelf|default(false) or product.extensions.hwKitCard|default(null)) %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block component_product_box_price %}
+    <div class="hw-v109-tile-foot">
+        {% if (hwShelf|default(false) or product.extensions.hwKitCard|default(null)) and product.extensions.hwKitCard|default(null) %}
+            <div class="hw-shelf-price"><span class="hw-shelf-from">{{ 'hwKit.shelf.from'|trans|sw_sanitize }}</span> <strong class="product-price">{{ product.extensions.hwKitCard.fromPrice|currency }}</strong></div>
+        {% else %}
+            {{ parent() }}
+        {% endif %}
+{% endblock %}
+
+{% block component_product_box_action %}
+        {% if hwShelf|default(false) or product.extensions.hwKitCard|default(null) %}
+            {% set hwKit = product.extensions.hwKitCard|default(null) %}
+            <a class="hw-shelf-link" href="{{ hwKit ? path('frontend.hollywool.kit.page', { patternKey: hwKit.patternKey }) : seoUrl('frontend.detail.page', { productId: product.parentId ?: product.id }) }}">{{ (hwKit ? 'hwKit.shelf.cta' : 'hollywoolTheme.shelf.view')|trans|sw_sanitize }}</a>
+        {% else %}
+            {{ parent() }}
+        {% endif %}
+    </div>
+{% endblock %}
+
+{# Speed, lane G (07.12): core loads every card picture lazily, so on the catalog the LCP picture
+   (a first-row card) waited for layout (Lighthouse 390: 1.4 s load delay). In a listing
+   (searchResult, the product loop of core listing.html.twig) the first row loads at once and its
+   first two pictures with high priority; every other card stays lazy. #}
+{% block component_product_box_image_thumbnail %}
+    {% if searchResult is defined and loop is defined and loop.index <= 4 %}
+        {% set attributes = attributes|merge({ loading: 'eager' }|merge(loop.index <= 2 ? { fetchpriority: 'high' } : {})) %}
+    {% endif %}
+    {{ parent() }}
+{% endblock %}

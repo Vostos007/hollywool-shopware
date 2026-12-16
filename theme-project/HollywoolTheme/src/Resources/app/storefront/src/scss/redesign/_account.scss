@@ -1,0 +1,838 @@
+// V109 account ("кабинет", mockup #account; dist/account-studio.css): tabs as one soft pill group,
+// large page title, orders as rounded cards, quiet
+// secondary links, one card language for profile, addresses, sign-in, registration and the guest
+// order search (track-order). Built on wave 6 (navigation, order actions, files); roles come
+// from wave 2 tokens only, no new colour and no custom property. Guard: test redesign account.
+.account-content,
+.hollywool-tracking {
+    h1,
+    .account-welcome h1 {
+        margin: 0 0 $hw-space-16;
+        font-size: var(--hwt-text-h1);
+        font-weight: var(--hwt-weight-heading);
+        line-height: var(--hwt-leading-heading);
+        letter-spacing: var(--hwt-tracking-heading);
+        color: var(--hwt-text);
+    }
+
+    .account-welcome p {
+        margin: 0 0 $hw-space-24;
+        color: var(--hwt-text-muted);
+        line-height: 1.45;
+    }
+}
+
+// Breadcrumbs above the account shell (mockup nav.crumbs), on the frame of the page.
+.hw-account-crumbs {
+    @include hwt-frame;
+    // The shared layer took the 20px top padding off .container-main (round 2); the crumbs carry
+    // the mockup's own top margin (.crumbs, 18.4px), as on the card and the catalog.
+    margin-block: 18.4px 22px;
+
+    .hw-crumbs {
+        color: var(--hwt-text-soft);
+        font-size: var(--hwt-text-xs);
+        line-height: var(--hwt-leading-body);
+    }
+
+    .breadcrumb {
+        margin: 0;
+        padding: 0;
+    }
+}
+
+// Tabs: one rounded group, the active tab is a filled pill.
+.hw-account-nav.hollywool-account-sidebar {
+    .account-menu-inner {
+        padding: $hw-space-4;
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-page);
+    }
+
+    .account-aside-item.hw-account-tab {
+        min-height: var(--hwt-touch);
+        border-radius: var(--hwt-radius-pill) !important;
+        font-weight: 600;
+    }
+
+    .hw-account-settings {
+        border-radius: var(--hwt-radius-pill) !important;
+    }
+}
+
+// Order cards: rounded tiles, quiet text links below.
+.account-content-main {
+    .account-orders .order-wrapper,
+    .hw-empty-state,
+    .account-profile .card,
+    .account-address-box,
+    .address-box,
+    .card {
+        border: 1px solid var(--hwt-line);
+        border-radius: 1rem;
+        background: var(--hwt-surface-raised);
+        box-shadow: none;
+    }
+
+    .order-wrapper {
+        padding: clamp(0.9rem, 2.2vw, 1.35rem);
+        margin: 0;
+    }
+
+    .order-table-header-order-table-body {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .hw-empty-state {
+        display: grid;
+        gap: $hw-space-8;
+        justify-items: start;
+        padding: $hw-space-24;
+        background: var(--hwt-surface-page);
+
+        p {
+            margin: 0;
+            color: var(--hwt-text-muted);
+        }
+    }
+
+    .btn {
+        min-height: var(--hwt-touch);
+        border-radius: var(--hwt-radius-sm);
+    }
+
+    :focus-visible {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: $hw-focus-ring-offset;
+    }
+}
+
+// Sign-in, registration and the guest order search share the card.
+.login-card,
+.register-card,
+.hw-guest-lookup,
+.hollywool-tracking {
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-sm);
+    background: var(--hwt-surface-raised);
+}
+
+.hw-guest-lookup {
+    background: var(--hwt-surface-page);
+
+    &__title {
+        font-size: 1.25rem;
+    }
+}
+
+.hollywool-tracking {
+    max-width: 40rem;
+    margin-inline: auto;
+    padding: clamp(1rem, 3vw, 2rem);
+
+    .btn {
+        min-height: var(--hwt-touch);
+    }
+
+    :focus-visible {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: $hw-focus-ring-offset;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .account-content-main .btn {
+        width: 100%;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Circle 2 (06.12): tabs on top instead of the side menu, order tiles in two columns, status
+// pills (mockup nav.account-tabs, .acct-tiles, span.acct-status; dist/account-studio.css).
+// The markup stays the wave 6 nav (one flat list, tested on 390 by test_wave6_review_r3), so the
+// tab group's background is the nav's ::before, a grid item under the three tabs. The settings
+// links (overview, profile, addresses) and "log out" stay reachable as quiet links beside it.
+// The shell is shared by every account page (also the returns lane's /account/order/*/return).
+// ---------------------------------------------------------------------------------------------
+.hw-account-head {
+    @include hwt-frame;
+}
+
+.hw-account-title {
+    margin-block: 7.5px 17px;
+    max-width: 620px;
+    color: var(--hwt-text);
+    font-size: clamp(2rem, 3.75vw, 3.35rem);
+    font-weight: var(--hwt-weight-heading);
+    letter-spacing: var(--hwt-tracking-heading);
+    line-height: 1.04;
+}
+
+// The shell sits on the page frame, like the crumbs and the title; its two parts lose the
+// Bootstrap column gutters.
+html body .account.account-content {
+    @include hwt-frame;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 0;
+    row-gap: 22.4px;
+
+    > .account-content-aside,
+    > .account-content-main {
+        max-width: 1024px;
+        padding-inline: 0;
+    }
+}
+
+html body .hw-account-nav.hollywool-account-sidebar {
+    .account-menu-inner {
+        align-items: center;
+        background: transparent;
+        // Perf base frames this card with !important; the tab strip has no frame.
+        border: 0 !important;
+        box-shadow: none;
+        display: grid;
+        gap: 8px 16px;
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: 0;
+    }
+
+    .account-aside-header {
+        clip: rect(0 0 0 0);
+        height: 1px;
+        overflow: hidden;
+        padding: 0;
+        position: absolute;
+        white-space: nowrap;
+        width: 1px;
+    }
+
+    .account-aside-list-group {
+        align-items: center;
+        display: grid;
+        gap: 4.8px;
+        grid-template-columns: repeat(3, minmax(0, 180px)) minmax(0, 1fr) auto auto auto;
+        padding: 0;
+
+        &::before {
+            background: color-mix(in srgb, var(--hwt-surface-shell) 50%, var(--hwt-surface-page));
+            border: 1px solid var(--hwt-line-soft);
+            border-radius: 13.6px;
+            content: "";
+            grid-column: 1 / span 3;
+            grid-row: 1;
+            margin: -4.5px;
+            min-height: 100%;
+            padding: 4.5px;
+            align-self: stretch;
+            box-sizing: content-box;
+        }
+    }
+
+    .account-aside-item.hw-account-tab {
+        align-items: center;
+        background: transparent;
+        border: 0 !important;
+        border-radius: 0 !important;
+        color: var(--hwt-text);
+        display: grid;
+        font-size: 1rem;
+        font-weight: 780;
+        grid-row: 1;
+        justify-content: center;
+        line-height: 1.15;
+        min-height: 45px;
+        padding: 8px 1.6px;
+        text-align: center;
+
+        &.is-active,
+        &[aria-current="page"] {
+            background: transparent;
+            box-shadow: inset 0 -2px 0 var(--hwt-active-indicator);
+            color: var(--hwt-text);
+        }
+    }
+
+    // Auto-placement skips the cells under ::before, so the tabs are placed on it explicitly.
+    .hw-account-tab:nth-child(1) {
+        grid-column: 1;
+    }
+
+    .hw-account-tab:nth-child(2) {
+        grid-column: 2;
+    }
+
+    .hw-account-tab:nth-child(3) {
+        grid-column: 3;
+    }
+
+    .hw-account-nav-divider {
+        grid-row: 1;
+        height: 0;
+        margin: 0;
+    }
+
+    .account-aside-item.hw-account-settings,
+    .account-aside-btn {
+        background: transparent;
+        border: 0 !important;
+        border-radius: 0 !important;
+        color: var(--hwt-text-soft);
+        font-size: 0.875rem;
+        font-weight: 600;
+        grid-row: 1;
+        min-height: var(--hwt-touch);
+        padding: 0 4px;
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+        width: auto;
+
+        &.is-active {
+            background: transparent;
+            color: var(--hwt-text);
+        }
+    }
+
+    .account-aside-footer {
+        background: transparent;
+        border: 0;
+        padding: 0;
+    }
+
+    .account-aside-btn {
+        align-items: center;
+        display: inline-flex;
+        gap: 6px;
+
+        .icon {
+            height: 1rem;
+            width: 1rem;
+        }
+    }
+}
+
+// Orders: the section title, then the tiles in two columns from 992px. Prefixed with html body:
+// wave 6 sets the same selectors later in the bundle.
+html body .account-content-main {
+    .hw-account-content-title {
+        color: var(--hwt-text);
+        font-size: clamp(1.68rem, 2.67vw, 2.4rem);
+        font-weight: var(--hwt-weight-heading);
+        letter-spacing: var(--hwt-tracking-heading);
+        line-height: 1.12;
+        margin: 0 0 8px;
+    }
+
+    .account-orders-overview {
+        display: grid;
+        gap: 14.4px;
+        grid-template-columns: minmax(0, 1fr);
+        margin: 0;
+    }
+
+    // The list item carries a frame of its own (core list styles); the tile is the article.
+    .account-orders-overview > .order-table {
+        border: 0;
+        margin: 0;
+        padding: 0;
+    }
+
+    // Perf base sets the card frame with !important (account cards share it).
+    .account-orders .order-wrapper {
+        border-color: var(--hwt-line-soft) !important;
+        border-radius: 16px !important;
+        height: 100%;
+        padding: clamp(14.4px, 1.5vw, 21.6px);
+    }
+
+    .order-table-header-heading {
+        font-size: 1.125rem;
+        font-weight: 750;
+        line-height: 1.25;
+    }
+
+    // Status pills: the native badge and the four status cells of the order row.
+    // The last cell holds the "show details" button: it is not a status and gets no pill.
+    .order-item-status-badge,
+    .order-table-header-order-table-body > [class*="col"]:not(:has(.btn)) {
+        background: var(--hwt-surface-page);
+        border: 1px solid var(--hwt-line-soft);
+        border-radius: 16px;
+        color: var(--hwt-text);
+        font-size: 0.875rem;
+        font-weight: 650;
+        line-height: 1.25;
+        // Perf zeroes the first cell's side padding.
+        padding: 5px 10px !important;
+    }
+
+    .order-table-header-order-table-body > [class*="col"]:has(.btn) {
+        background: transparent;
+        border: 0;
+        padding: 0 !important;
+    }
+
+    .order-table-header-order-table-body {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 0;
+
+        > [class*="col"] {
+            flex: none;
+            width: auto;
+        }
+    }
+}
+
+@media (min-width: 992px) {
+    html body .account-content-main .account-orders-overview {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .account-content-main > .account-orders {
+        max-width: none;
+    }
+}
+
+@media (min-width: 1280px) {
+    // Mockup frame of the cabinet: content from x=123 at 1440, 1024px wide.
+    // Crumbs and title by margin (their boxes are measured), the shell by padding.
+    .hw-account-crumbs .hw-crumbs,
+    .hw-account-title {
+        margin-inline: 30px;
+    }
+
+    html body .account.account-content {
+        padding-inline: 30px;
+    }
+}
+
+@media (max-width: 991.98px) {
+    html body .hw-account-nav.hollywool-account-sidebar {
+        .account-menu-inner {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .account-aside-list-group {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            padding: 0;
+
+            &::before {
+                grid-column: 1 / -1;
+            }
+        }
+
+        .account-aside-item.hw-account-tab {
+            font-size: 0.875rem;
+            min-height: 50px;
+        }
+
+        .hw-account-nav-divider {
+            grid-column: 1 / -1;
+            grid-row: 2;
+        }
+
+        .account-aside-item.hw-account-settings {
+            grid-row: 3;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Circle 3 (07.12): the cabinet's own ink (--acct-ink, --hwt-text-studio), the tab tray
+// (--hwt-surface-tray), crumbs and title at the mockup's rhythm. The mockup's demo line between
+// the title and the tabs ("Демонстрационные данные", 53.6px) is not ported: the tabs and all
+// below stand that much higher than the mockup.
+// ---------------------------------------------------------------------------------------------
+html body .hw-account-crumbs {
+    margin-block: clamp(0.65rem, 2vw, 1.15rem) 0;
+
+    // The crumb items and links carry the 16px body line otherwise; the nav's 14px line rules.
+    .hw-crumbs :is(.breadcrumb, .breadcrumb-item, a, span),
+    .hw-crumbs .breadcrumb-item + .breadcrumb-item::before {
+        font-size: inherit;
+        line-height: inherit;
+    }
+
+    .hw-crumbs .breadcrumb-item + .breadcrumb-item::before {
+        padding-top: 0;
+    }
+}
+
+html body .hw-account-title {
+    color: var(--hwt-text-studio);
+    // Mockup .page-top margin (collapsing with the title's .14em) and the title's .32em.
+    margin-block: clamp(0.75rem, 2vw, 1.35rem) 0.32em;
+}
+
+html body .account.account-content,
+html body .account-content-main .hw-account-content-title,
+html body .account-content-main .account-orders .order-wrapper,
+html body .account-content-main .order-table-header-heading {
+    color: var(--hwt-text-studio);
+}
+
+html body .hw-account-nav.hollywool-account-sidebar {
+    // The tray is inset by its 4.48px padding (::before reaches out by 4.5px), so the tabs start
+    // 5.5px in from the frame and the tray's top edge lines up with the mockup's nav.
+    .account-aside-list-group {
+        margin: 4.5px 5.5px;
+
+        &::before {
+            background: var(--hwt-surface-tray);
+        }
+    }
+
+    // The tabs carry the tray fill as well, so a tab reads on the tray it sits in.
+    .account-aside-item.hw-account-tab {
+        background: var(--hwt-surface-tray);
+        font-weight: 400;
+
+        &.is-active,
+        &[aria-current="page"] {
+            background: var(--hwt-surface-tray);
+            font-weight: 780;
+        }
+    }
+}
+
+// Orders section: title, its line and the tiles at the mockup's 16.8px section rhythm
+// (section.acct-content gap); the title starts the section, no padding above it.
+html body .account-content-main .account-orders {
+    gap: 16.8px;
+
+    > .account-welcome {
+        margin: 0;
+        padding-top: 0;
+
+        p {
+            margin: 0;
+        }
+    }
+
+    .hw-account-content-title {
+        margin-bottom: 16.8px;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Circle 4 (07.12): the order card as the mockup's article.acct-order (account-studio.css):
+// number and date | status; first product and count | total between two hairlines; actions.
+// Markup: page/account/order-history/order-item.html.twig. The cabinet's own colours have no
+// role yet (в общий слой: --acct-line #d8dacd card frame, --acct-soft #55584d date and count,
+// #e9e9e0 list hairline); the nearest roles stand in: text-soft, line-photo (the frame keeps the
+// cards' line-soft above).
+// ---------------------------------------------------------------------------------------------
+html body .account-content-main .account-orders .order-wrapper {
+    display: grid;
+    gap: 13.6px;
+    height: auto;
+    position: relative;
+
+    .order-item-header {
+        gap: 13.6px;
+        margin: 0;
+        padding: 0;
+    }
+
+    // Number and date | status: the core row as a flex line, its Bootstrap columns released.
+    .order-item-header > .row {
+        align-items: flex-start;
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 10.4px;
+        justify-content: space-between;
+        margin: 0;
+
+        > * {
+            flex: 0 1 auto;
+            margin: 0;
+            padding: 0;
+            width: auto;
+        }
+    }
+
+    .hw-order-head {
+        min-width: 0;
+    }
+
+    .order-table-header-heading {
+        font-size: 1.125rem;
+        font-weight: var(--hwt-weight-strong);
+        letter-spacing: -0.035em;
+        line-height: 1.25;
+        margin: 0;
+    }
+
+    .hw-order-date,
+    .hw-order-info__items p {
+        color: var(--hwt-text-soft);
+        font-size: 0.9rem;
+        line-height: 1.45;
+        margin: 3.52px 0 0;
+    }
+
+    .order-table-header-order-status {
+        margin: 0;
+    }
+
+    .order-item-status-badge {
+        background: var(--hwt-surface-page);
+        border: 1px solid var(--hwt-line-soft);
+        border-radius: 16px;
+        color: var(--hwt-text);
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 650;
+        // core's .badge-lg fixes the height at 28px
+        height: auto;
+        line-height: 1.25;
+        min-height: 0;
+        padding: 5.12px 9.92px;
+        text-align: center;
+        white-space: normal;
+    }
+
+    // First product and count | total, between the list's hairlines.
+    .hw-order-info {
+        align-items: flex-start;
+        border-block: 1px solid var(--hwt-line-photo);
+        display: flex;
+        gap: 10.4px;
+        justify-content: space-between;
+        padding: 12px 0;
+
+        strong {
+            font-weight: 700;
+        }
+    }
+
+    .hw-order-info__total {
+        flex: none;
+    }
+
+    // Delivery and payment status under the product line (review M8): core's cells as pills.
+    .hw-order-info + .order-table-header-order-table-body {
+        margin-top: 10.4px;
+    }
+
+    // Actions: the theme's next step, then core's details toggle and context menu.
+    .hw-order-foot {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7.2px 10.4px;
+    }
+
+    .hw-order-foot .hw-order-actions {
+        border: 0;
+        display: contents;
+        margin: 0;
+        padding: 0;
+    }
+
+    // Core's toggle follows the next step, as the mockup's "Детали"; the context menu sits at the end.
+    .hw-order-foot__core {
+        display: contents;
+    }
+
+    .hw-order-foot__core .order-table-header-context-menu-wrapper {
+        margin-left: auto;
+    }
+
+    .hw-order-action:not(.hw-order-action--quiet) {
+        align-items: center;
+        background: var(--hwt-buy);
+        border: 1px solid transparent;
+        border-radius: var(--hwt-radius-sm);
+        color: var(--hwt-on-buy);
+        display: flex;
+        font-size: 0.94rem;
+        font-weight: var(--hwt-weight-button);
+        line-height: 1.25;
+        min-height: 44px;
+        padding: 10.4px 13.6px;
+    }
+
+    // The quiet links of the row: mockup a.acct-quiet (.95rem/650, underlined, 44px target).
+    .hw-order-action--quiet,
+    .order-hide-btn {
+        align-items: center;
+        background: transparent;
+        border: 0;
+        color: var(--hwt-text);
+        display: flex;
+        font-size: 0.95rem;
+        font-weight: 650;
+        line-height: 1.55;
+        min-height: 44px;
+        padding: 0;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .order-table-header-context-menu-wrapper {
+        margin: 0;
+        padding: 0;
+        position: static;
+        width: auto;
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Circle 5 (07.12): the nav is the mockup's tab tray itself (nav.account-tabs: tray fill, hairline,
+// 13.6px radius, 4.48px inset, at most 560px), holding the three tabs only. Overview, profile,
+// addresses and logout are the quiet tools row above it, in the mockup's .acct-header-tools slot
+// (44px, .6rem under it). Markup: page/account/sidebar.html.twig.
+// ---------------------------------------------------------------------------------------------
+html body .hw-account-nav.hollywool-account-sidebar {
+    .account-menu-inner {
+        display: block;
+    }
+
+    .hw-account-tools {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 8px;
+        margin-bottom: 9.6px;
+        min-height: var(--hwt-touch);
+
+        // The four links fit one row at 390 (tap height 44px each).
+        > a,
+        > a.account-aside-item.hw-account-settings {
+            align-items: center;
+            display: inline-flex;
+            line-height: 1.25;
+            padding: 0;
+        }
+    }
+
+    .hw-account-logout {
+        color: var(--hwt-text-soft);
+        font-size: 0.875rem;
+        font-weight: 600;
+        min-height: var(--hwt-touch);
+        text-decoration: underline;
+        text-underline-offset: 0.18em;
+    }
+
+    .account-aside-list-group {
+        background: var(--hwt-surface-tray);
+        border: 1px solid var(--hwt-line-soft);
+        border-radius: 13.6px;
+        color: var(--hwt-text-studio);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin: 0;
+        max-width: 560px;
+        padding: 4.48px;
+
+        &::before {
+            content: none;
+        }
+    }
+}
+
+// The shell's row gap (22.4px, the mockup's nav margin) is the only space under the tabs; the
+// aside's own 16px phone margin (Perf) would add to it.
+html body .account.account-content > .hw-account-nav.hollywool-account-sidebar {
+    margin-bottom: 0;
+}
+
+// Card actions in one row as the mockup's .acct-actions (next step, then "Детали"): every link and
+// button keeps its own width; a phone rule elsewhere stretched each to the card's full width.
+html body .account-content-main .account-orders .order-wrapper .hw-order-foot :is(.hw-order-action, .order-hide-btn, .order-table-header-context-menu) {
+    width: auto;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Circle 6 (07.12): the card's rows in the mockup's order. The mockup card is number and date |
+// status, the product line, then the actions; our card also keeps the delivery and payment
+// pills (review M8) and, under the actions, the note and the parcel rows. The header's rows
+// become rows of the card (display: contents), so the pills can follow the actions without a
+// change of the markup order (screen readers still read the statuses before the actions).
+// ---------------------------------------------------------------------------------------------
+html body .account-content-main .account-orders .order-wrapper {
+    .order-item-header {
+        display: contents;
+    }
+
+    // Core draws a rule above this row; under the actions it would read as a second hairline.
+    .order-item-header > .order-table-header-order-table-body {
+        border-top: 0;
+        margin-top: 0;
+        order: 1;
+        padding-top: 0;
+    }
+
+    .order-item-detail {
+        order: 2;
+    }
+
+    // The number fills the left column (the date line sets its width), as the mockup's h3.
+    .order-table-header-heading {
+        display: block;
+    }
+
+    // Action row: the next step (track, return, PDF), core's details toggle, then the quiet
+    // withdrawal link and the context menu; the note and the parcel rows wrap below the row.
+    .hw-order-foot .hw-order-action--quiet,
+    .hw-order-foot__core .order-table-header-context-menu-wrapper {
+        order: 1;
+    }
+
+    .hw-order-foot .hw-order-note,
+    .hw-order-foot .hw-order-parcels {
+        flex-basis: 100%;
+        order: 2;
+    }
+
+    // Each action keeps its own width on the phone too (mockup .acct-actions .btn); wave 6
+    // stretched the next step to the full row below 576px.
+    .hw-order-foot .hw-order-action {
+        flex: 0 0 auto;
+    }
+
+    // The status pill hangs from the top of its row (mockup .acct-order-top: flex-start); core
+    // gives the badge a 10px top margin from 576px.
+    .order-table-header-order-status {
+        display: block;
+    }
+
+    .order-item-status-badge {
+        margin: 0;
+    }
+
+    // The mockup card ends at the actions, but delivery and payment status, the return note and
+    // the parcel row stay visible on the closed card: the buyer must not open every order to see
+    // whether it is paid and shipped (review M8, shop function wins, V109-PLAN §1a).
+}
+
+// At 1440 the card padding (1.5vw = 21.6px) leaves 13.6px under the action row that the
+// mockup card does not have. Phone padding stays: the action row wraps there.
+@media (min-width: 1200px) {
+    html body .account-content-main .account-orders .order-wrapper {
+        padding-bottom: 8px;
+    }
+}
+
+// The mockup puts its status chips between the section title and the cards (a 44px row). The
+// cabinet has no filters yet (owner 07.12); the intro line takes that row, so the cards start
+// where the mockup's do.
+html body .account-content-main .account-orders > .account-welcome p {
+    min-height: var(--hwt-touch);
+}
+
+// The guest card's links read as the mockup's quiet links (a.acct-quiet: .95rem/650, underlined,
+// 44px target) under the order list.
+html body .hw-guest-lookup--account .hw-guest-lookup__links a {
+    border-radius: 0;
+    color: var(--hwt-text);
+    font-size: 0.95rem;
+    font-weight: 650;
+    line-height: 1.55;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}

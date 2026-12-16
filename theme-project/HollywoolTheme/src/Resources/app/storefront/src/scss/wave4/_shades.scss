@@ -1,0 +1,109 @@
+// Shades (HW-11, V55): large photo swatches with the number and the name visible, one chosen
+// state that does not rely on colour alone, 44px minimum targets. The markup and the sections,
+// counts and "show all" of HollywoolPerf's colour configurator are kept.
+// The caption is the plugin's own first <span class="visually-hidden"> of the label (number and
+// name of the shade, the same text the screen reader gets): the theme shows it under the photo
+// and leaves the stock-state <small> notes hidden. HollywoolPerf pins the tile to a square and
+// to 2.5rem with !important, so the rules below repeat !important on a more specific selector.
+$hw-w4-pdp: "html body.is-ctl-product";
+
+#{$hw-w4-pdp} .product-detail-configurator-option-label.is-display-media {
+    border: 1px solid var(--hwt-line);
+    border-radius: $hw-radius-md;
+    background: var(--hwt-photo-well);
+    overflow: hidden;
+    min-width: $hw-touch-target-min;
+    min-height: $hw-touch-target-min;
+
+    &:hover {
+        border-color: var(--hwt-line-strong);
+    }
+
+    img {
+        object-fit: contain;
+    }
+}
+
+// Chosen shade: a frame in the navigation brown and a second outer ring.
+#{$hw-w4-pdp} .btn-check:checked + .product-detail-configurator-option-label,
+#{$hw-w4-pdp} .product-detail-configurator-option-input:checked + .product-detail-configurator-option-label {
+    border-color: var(--hwt-line-strong);
+    box-shadow: 0 0 0 2px var(--hwt-surface-shell), 0 0 0 4px var(--hwt-line-strong);
+}
+
+#{$hw-w4-pdp} .product-detail-configurator-option-input:focus-visible + .product-detail-configurator-option-label {
+    outline: $hw-focus-ring-width solid var(--hwt-focus);
+    outline-offset: 4px;
+}
+
+// The photo tile with its caption: photo on top, number and name below, 44px at least. One mixin
+// for both markups HollywoolPerf produces: the palette of up to 24 shades has no wrapper, a
+// larger one is wrapped in .hw-colour-configurator (grid, collapsed viewport, "show all").
+@mixin hw-w4-shade-tile {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: $hw-space-4;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: $hw-touch-target-min !important;
+    aspect-ratio: auto !important;
+    padding: $hw-space-4;
+    text-align: center;
+
+    img,
+    .product-detail-configurator-option-image {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1 / 1;
+        object-fit: contain;
+    }
+
+    > span.visually-hidden {
+        position: static !important;
+        width: auto !important;
+        height: auto !important;
+        margin: 0 !important;
+        overflow: visible !important;
+        clip: auto !important;
+        clip-path: none !important;
+        white-space: normal !important;
+        color: var(--hwt-text) !important;
+        font-size: 0.75rem !important;
+        font-weight: 600;
+        line-height: 1.25 !important;
+        overflow-wrap: anywhere;
+    }
+}
+
+// Palette of up to 24 photo shades: no wrapper, the options sit directly in the options box.
+#{$hw-w4-pdp} .product-detail-configurator-options:not(:has(.hw-colour-configurator)):has(.product-detail-configurator-option-label.is-display-media img) {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+    gap: $hw-space-8;
+}
+
+#{$hw-w4-pdp} .product-detail-configurator-options .product-detail-configurator-option .product-detail-configurator-option-label.is-display-media:has(img) {
+    @include hw-w4-shade-tile;
+}
+
+// Palette of more than 24: the wrapper of HollywoolPerf.
+#{$hw-w4-pdp} .hw-colour-configurator.is-hw-visual-configurator {
+    .hw-colour-configurator__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr));
+        gap: $hw-space-8;
+    }
+
+    .product-detail-configurator-option-label.is-display-media {
+        @include hw-w4-shade-tile;
+    }
+}
+
+// The collapsed state shows the first row of captioned tiles whole (HollywoolPerf cuts it at 6rem,
+// which is a bare 40px square without a caption).
+#{$hw-w4-pdp} .hw-colour-configurator.is-hw-visual-configurator.is-hw-colour-collapsed .hw-colour-configurator__viewport {
+    max-height: 11rem;
+}

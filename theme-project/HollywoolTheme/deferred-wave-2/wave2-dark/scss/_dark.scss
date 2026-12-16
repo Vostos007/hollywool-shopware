@@ -1,0 +1,342 @@
+// Dark theme: html[data-hw-color-scheme="dark"], set before first paint by the head script
+// (views/storefront/layout/meta.html.twig) together with Bootstrap's data-bs-theme="dark".
+// Product photos keep the light studio well in both themes (V78); the logo SVG is not
+// replaced, only re-tinted for contrast on the dark shell.
+:root[data-hw-color-scheme="dark"] {
+    --hwt-surface-shell: #{$hw-dark-surface-soft};
+    --hwt-surface-page: #{$hw-dark-bg};
+    --hwt-surface-raised: #{$hw-dark-surface};
+    --hwt-text: #{$hw-dark-text};
+    --hwt-text-nav: #{$hw-dark-navigation};
+    --hwt-text-muted: #{$hw-dark-muted};
+    --hwt-accent-text: #{$hw-dark-accent};
+    --hwt-accent-fill: #{$hw-dark-navigation};
+    --hwt-on-accent: #{$hw-dark-on-accent};
+    --hwt-line: #{$hw-dark-line};
+    --hwt-line-strong: #{$hw-dark-line-strong};
+    --hwt-focus: #{$hw-dark-navigation};
+    --bs-body-bg: #{$hw-dark-bg};
+    --bs-body-color: #{$hw-dark-text};
+    --bs-heading-color: #{$hw-dark-text};
+    --bs-border-color: #{$hw-dark-line};
+    --bs-primary: #{$hw-dark-accent};
+    --bs-primary-rgb: 233, 160, 129;
+    --bs-link-color: #{$hw-dark-accent};
+    --bs-link-color-rgb: 233, 160, 129;
+    --bs-link-hover-color: #{$hw-dark-text};
+    --bs-secondary-bg: #{$hw-dark-surface};
+    --bs-tertiary-bg: #{$hw-dark-surface-soft};
+    // Shopware's buy and price roles (DESIGN.md dark buy / on-buy / price).
+    --buy-btn-bg: #{$hw-dark-navigation};
+    --buy-btn-color: #{$hw-dark-on-accent};
+    --price-color: #{$hw-dark-text};
+    // HollywoolPerf's own neutrals and status texts (its base.scss :root) follow too.
+    --hw-bg: #{$hw-dark-bg};
+    --hw-surface: #{$hw-dark-surface};
+    --hw-surface-soft: #{$hw-dark-surface-soft};
+    --hw-border: #{$hw-dark-line};
+    --hw-text: #{$hw-dark-text};
+    --hw-text-muted: #{$hw-dark-muted};
+    --hw-success-text: #{$hw-dark-success-text};
+    --hw-warning-text: #{$hw-dark-warning-text};
+    --hw-stock-alert: #{$hw-dark-danger-text};
+    color-scheme: dark;
+
+    body {
+        background: var(--hwt-surface-page);
+        color: var(--hwt-text);
+    }
+
+    a:not(.btn) {
+        color: var(--bs-link-color);
+    }
+
+    // Bootstrap compiles btn-primary from the light brand colour: brown on dark brown.
+    .btn-primary {
+        --bs-btn-bg: #{$hw-dark-navigation};
+        --bs-btn-border-color: #{$hw-dark-navigation};
+        --bs-btn-color: #{$hw-dark-on-accent};
+        --bs-btn-hover-bg: #{$hw-dark-accent};
+        --bs-btn-hover-border-color: #{$hw-dark-accent};
+        --bs-btn-hover-color: #{$hw-dark-on-accent};
+    }
+
+    .header-main a,
+    .nav-main a,
+    .footer-main a,
+    .navigation-offcanvas a {
+        color: inherit;
+    }
+
+    .header-logo-main-img,
+    .footer-logo-main-img {
+        filter: invert(1) hue-rotate(180deg);
+    }
+
+    .card,
+    .product-box,
+    .cms-element-product-listing .card,
+    .dropdown-menu,
+    .modal-content,
+    .navigation-offcanvas,
+    .account-menu-inner,
+    .cookie-permission-container {
+        background-color: var(--hwt-surface-raised);
+        color: var(--hwt-text);
+    }
+
+    .form-control,
+    .form-select {
+        background-color: var(--hwt-surface-page);
+        border-color: var(--hwt-line);
+        color: var(--hwt-text);
+    }
+
+    .product-name,
+    .product-price,
+    .product-detail-name,
+    .product-detail-price,
+    .cms-element-title,
+    h1, h2, h3, h4, h5, h6 {
+        color: var(--hwt-text);
+    }
+
+    .product-image-wrapper,
+    .gallery-slider-item,
+    .line-item-img-container,
+    .product-detail-media,
+    .product-detail-media .cms-element-image-gallery {
+        background-color: var(--hwt-photo-well);
+    }
+}
+
+// HollywoolPerf pages define their palettes on their own scopes; re-point them in dark.
+html[data-hw-color-scheme="dark"] body.is-act-home.is-act-home {
+    --hw-home-surface: #{$hw-dark-bg};
+    --hw-home-text: #{$hw-dark-text};
+    --hw-home-muted: #{$hw-dark-muted};
+    --hw-home-line: #{$hw-dark-line};
+    // Links and the CMS button fill: light terracotta; the button text is --hw-home-surface
+    // (dark here), so the pair stays readable.
+    --hw-home-accent: #{$hw-dark-accent};
+}
+
+html[data-hw-color-scheme="dark"] .hw-cart-frame {
+    --hw-cart-paper: #{$hw-dark-bg};
+    --hw-cart-surface: #{$hw-dark-surface};
+    --hw-cart-surface-soft: #{$hw-dark-surface-soft};
+    --hw-cart-ink: #{$hw-dark-text};
+    --hw-cart-muted: #{$hw-dark-muted};
+    --hw-cart-rule: #{$hw-dark-line};
+    // Checkout button and links of the cart: brown on dark brown without this.
+    --hw-cart-accent: #{$hw-dark-navigation};
+    --hw-cart-accent-hover: #{$hw-dark-accent};
+    --hw-cart-accent-ink: #{$hw-dark-on-accent};
+    --hw-cart-focus: #{$hw-dark-navigation};
+}
+
+// Round 2 (05.12 defects on the stand, v3-dark): Shopware and HollywoolPerf paint these with
+// light-theme literals (white blocks, #222 outlines, grey icons, white "#fff" labels on the
+// accent). Only colours change here, only under the dark root; Perf's rules stay as they are.
+:root[data-hw-color-scheme="dark"] {
+    // Notices: Shopware compiles pale alert fills; a dark surface with the status colour on the
+    // border and icon keeps the kind readable (DESIGN.md dark *-text roles).
+    @each $kind, $ink in (success: $hw-dark-success-text, info: $hw-dark-info-text,
+                          warning: $hw-dark-warning-text, danger: $hw-dark-danger-text) {
+        .alert-#{$kind} {
+            --bs-alert-bg: #{$hw-dark-surface};
+            --bs-alert-color: #{$hw-dark-text};
+            --bs-alert-border-color: #{$ink};
+            background-color: $hw-dark-surface;
+            border-color: $ink;
+            color: $hw-dark-text;
+
+            .icon {
+                color: $ink;
+            }
+        }
+    }
+
+    // Outline buttons compiled from the light brand (#4A322B) and secondary (#222222).
+    .btn-outline-primary,
+    .btn-outline-secondary {
+        --bs-btn-color: #{$hw-dark-navigation};
+        --bs-btn-border-color: #{$hw-dark-line-strong};
+        --bs-btn-hover-color: #{$hw-dark-on-accent};
+        --bs-btn-hover-bg: #{$hw-dark-navigation};
+        --bs-btn-hover-border-color: #{$hw-dark-navigation};
+        --bs-btn-active-color: #{$hw-dark-on-accent};
+        --bs-btn-active-bg: #{$hw-dark-navigation};
+        --bs-btn-active-border-color: #{$hw-dark-navigation};
+        --bs-btn-disabled-color: #{$hw-dark-muted};
+        --bs-btn-disabled-border-color: #{$hw-dark-line};
+    }
+
+    // Product page: Perf's stock block is a white card (#f8faf8, #102c1a, #4b5563).
+    .hollywool-stock-status {
+        background: $hw-dark-surface;
+        border-color: $hw-dark-line;
+    }
+
+    .hollywool-stock-status__line {
+        color: $hw-dark-success-text;
+    }
+
+    .hollywool-stock-status__line--restock {
+        color: $hw-dark-warning-text;
+    }
+
+    .hollywool-stock-status__line--soldout {
+        color: $hw-dark-danger-text;
+    }
+
+    .hollywool-stock-status__meta {
+        color: $hw-dark-muted;
+    }
+
+    // Selected variant value: Perf uses the light accent (#4A322B).
+    .hw-pdp-selected-colour__name {
+        color: $hw-dark-navigation;
+    }
+
+    // Variant buttons: graphite text on the dark page when not chosen, white fill when chosen
+    // or sold out (Perf: background #fff).
+    .product-detail-configurator-option-label {
+        background-color: transparent;
+        border-color: $hw-dark-line-strong;
+        color: $hw-dark-text;
+    }
+
+    .btn-check:checked + .product-detail-configurator-option-label {
+        background-color: $hw-dark-surface;
+        border-color: $hw-dark-navigation;
+        color: $hw-dark-text;
+    }
+
+    .product-detail-configurator-option-label.is-hw-stock-sold-out,
+    .product-detail-configurator-option-label.is-hw-stock-sold-out:hover {
+        background-color: transparent;
+        border-color: $hw-dark-line;
+        color: $hw-dark-muted;
+    }
+
+    // Listing cards: "View options" is a white button, the tax note is #75695f.
+    .product-box .btn-detail {
+        background: transparent;
+        border-color: $hw-dark-line-strong;
+        color: $hw-dark-navigation;
+
+        &:hover {
+            background: $hw-dark-navigation;
+            border-color: $hw-dark-navigation;
+            color: $hw-dark-on-accent;
+        }
+    }
+
+    .product-box:has(.hw-product-card-stock--out-of-stock) .btn-detail {
+        background: transparent;
+        border-color: $hw-dark-line-strong;
+        color: $hw-dark-danger-text;
+    }
+
+    .product-box .product-price-tax-link {
+        color: $hw-dark-muted;
+    }
+
+    // Cart and checkout: Perf's aside button is the light accent with a literal white label.
+    body.is-ctl-checkout .checkout-aside-action .btn-primary,
+    body.is-ctl-checkout .checkout-aside-action .begin-checkout-btn,
+    body.is-ctl-checkout .checkout-aside-action .checkout-confirm-tos-checkbox + label + .btn,
+    body.is-ctl-checkout .checkout-aside-action button[type="submit"].btn-primary {
+        background: $hw-dark-navigation;
+        box-shadow: none;
+        color: $hw-dark-on-accent;
+
+        &:hover {
+            background: $hw-dark-accent;
+            color: $hw-dark-on-accent;
+        }
+    }
+
+    // Cart count badge (mobile header): Bootstrap's bg-primary is the light terracotta accent
+    // here, its white figure measured 2.14:1 (v4 check, 390).
+    .badge.bg-primary {
+        color: $hw-dark-on-accent;
+    }
+
+    // Mobile menu: the logo is a background image on the offcanvas header (Perf), not an <img>.
+    .navigation-offcanvas .offcanvas-header::after {
+        filter: invert(1) hue-rotate(180deg);
+    }
+
+    .navigation-offcanvas .navigation-offcanvas-link.is-current-category {
+        background: $hw-dark-surface;
+        color: $hw-dark-navigation;
+    }
+
+    .navigation-offcanvas .header-search-input {
+        background: $hw-dark-bg;
+        border-color: $hw-dark-line-strong;
+        color: $hw-dark-text;
+    }
+}
+
+// Round 3 (review P1, stand v5): the checkout in dark. Perf paints the payment and shipping
+// boxes #fffdf9 under light text (1.14:1) and draws its focus ring (checkout, skip link, header)
+// in the light brown (#4A322B on #201A17, 1.46:1). Shopware compiles the minimal header white,
+// the minimal footer and the register summary $light, the address legend graphite.
+:root[data-hw-color-scheme="dark"] {
+    --hw-focus-ring-color: #{$hw-dark-navigation};
+    --hw-focus-ring: 0 0 0 3px #{rgba($hw-dark-navigation, 0.55)};
+
+    body.is-ctl-checkout .payment-method-radio,
+    body.is-ctl-checkout .shipping-method-radio {
+        background: $hw-dark-bg;
+        border-color: $hw-dark-line-strong;
+    }
+
+    .header-minimal {
+        background-color: $hw-dark-surface-soft;
+        border-color: $hw-dark-line;
+    }
+
+    // Shopware: .header-minimal-back-to-shop-button { color: $sw-text-color } (graphite).
+    // This rule outranks Bootstrap's .btn:hover/:focus-visible/:active (0,2,0), so it names
+    // every state itself: the fill turns navigation there and the label must follow it.
+    .header-minimal-back-to-shop-button {
+        color: var(--bs-btn-color);
+    }
+
+    .header-minimal-back-to-shop-button:hover,
+    .header-minimal-back-to-shop-button:focus-visible {
+        color: var(--bs-btn-hover-color);
+    }
+
+    .header-minimal-back-to-shop-button:active,
+    .header-minimal-back-to-shop-button.active {
+        color: var(--bs-btn-active-color);
+    }
+
+    .footer-minimal .footer-bottom {
+        background-color: $hw-dark-surface-soft;
+    }
+
+    .checkout-aside-summary {
+        background-color: $hw-dark-surface;
+        color: $hw-dark-text;
+    }
+
+    .card-title {
+        color: $hw-dark-text;
+    }
+
+    .form-required-label {
+        color: $hw-dark-danger-text;
+    }
+}
+
+// Shopware's icon grey (#4A545B) is unreadable on dark; icons follow their text instead. Kept at
+// .icon specificity (0,1,0) so every coloured icon rule (search button, alerts) still wins.
+:where(:root[data-hw-color-scheme="dark"]) .icon {
+    color: inherit;
+}

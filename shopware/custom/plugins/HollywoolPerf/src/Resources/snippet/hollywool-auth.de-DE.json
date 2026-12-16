@@ -1,0 +1,28 @@
+{
+  "hollywool": {
+    "auth": {
+      "checkoutAccountTitle": "Konto beim Bestellen erstellen",
+      "checkoutAccountBody": "Sie können zuerst einkaufen und Ihr Konto beim Bestellen erstellen. Das Bestellformular bleibt auf die Angaben beschränkt, die für Lieferung, Bestellhistorie, schnelleres Bezahlen und Treuepunkte nötig sind.",
+      "checkoutAccountButton": "Einkauf starten",
+      "standaloneRegisterTitle": "Separat registrieren",
+      "standaloneRegisterBody": "Möchten Sie Ihr Konto vor dem Einkauf einrichten? Nutzen Sie das separate Registrierungsformular.",
+      "standaloneRegisterButton": "Registrierungsformular öffnen",
+      "standaloneRegisterFormTitle": "Login erstellen",
+      "quickRegisterIntro": "Erstellen Sie jetzt Ihren Login. Lieferdetails fragen wir erst ab, wenn Sie eine Bestellung aufgeben.",
+      "quickRegisterNameLabel": "Ihr Name",
+      "quickRegisterNameHelp": "Schreiben Sie den Namen ganz normal. Wir teilen ihn automatisch in Vor- und Nachname auf.",
+      "quickRegisterNamePlaceholder": "z. B. Ada Lovelace",
+      "quickRegisterEmailPlaceholder": "name@example.com",
+      "quickRegisterEmailConfirmationPlaceholder": "E-Mail-Adresse wiederholen",
+      "quickRegisterPasswordPlaceholder": "Mindestens %minLength% Zeichen",
+      "quickRegisterPasswordConfirmationPlaceholder": "Passwort wiederholen",
+      "quickRegisterAddressDeferredNotice": "Adressdaten können später vor dem Bestellen ergänzt werden.",
+      "quickRegisterButton": "Konto erstellen",
+      "completeAddressBeforeCheckout": "Bitte ergänzen Sie Ihre Lieferadresse vor dem Bestellen. Ihr Login ist bereits erstellt.",
+      "googlePrivacyNotice": "Die Google-Anmeldung verwendet Ihre E-Mail, Ihren Namen und Ihre Google-Konto-ID nur zur Authentifizierung und Kontoverknüpfung. Wenn Sie noch kein Konto haben, wird automatisch eines erstellt — indem Sie fortfahren, akzeptieren Sie unsere Datenschutzerklärung."
+    }
+  },
+  "checkout": {
+    "registerCustomermodeLabel": "Kundenkonto für Bestellhistorie, schnelleres Bezahlen und Treuepunkte erstellen."
+  }
+}

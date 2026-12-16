@@ -1,0 +1,41 @@
+import './component';
+import './config';
+import './preview';
+
+Shopware.Service('cmsService').registerCmsElement({
+    name: 'hollywool-content-panel',
+    label: 'Hollywool content panel',
+    hidden: true,
+    component: 'sw-cms-el-hollywool-content-panel',
+    configComponent: 'sw-cms-el-config-hollywool-content-panel',
+    previewComponent: 'sw-cms-el-preview-hollywool-content-panel',
+    defaultConfig: {
+        visible: { source: 'static', value: true },
+        eyebrow: { source: 'static', value: '' },
+        heading: { source: 'static', value: '' },
+        body: { source: 'static', value: '' },
+        ctaLabel: { source: 'static', value: '' },
+        ctaUrl: { source: 'static', value: '' },
+        desktopMedia: { source: 'static', value: null },
+        mobileMedia: { source: 'static', value: null },
+        productStream: { source: 'static', value: null },
+        productStreamLimit: { source: 'static', value: 6 },
+        productStreamSorting: { source: 'static', value: 'name' },
+        scheduleSeason: { source: 'static', value: '' },
+        scheduleLocales: { source: 'static', value: '' },
+        scheduleSalesChannelIds: { source: 'static', value: '' },
+        validFrom: { source: 'static', value: '' },
+        validUntil: { source: 'static', value: '' },
+        fallbackEnabled: { source: 'static', value: false },
+        fallbackEyebrow: { source: 'static', value: '' },
+        fallbackHeading: { source: 'static', value: '' },
+        fallbackBody: { source: 'static', value: '' },
+        fallbackCtaLabel: { source: 'static', value: '' },
+        fallbackCtaUrl: { source: 'static', value: '' },
+        fallbackDesktopMedia: { source: 'static', value: null },
+        fallbackMobileMedia: { source: 'static', value: null },
+        fallbackProductStream: { source: 'static', value: null },
+        fallbackProductStreamLimit: { source: 'static', value: 6 },
+        fallbackProductStreamSorting: { source: 'static', value: 'name' },
+    },
+});

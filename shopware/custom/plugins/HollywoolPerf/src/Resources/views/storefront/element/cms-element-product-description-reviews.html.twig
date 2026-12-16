@@ -1,0 +1,207 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-product-description-reviews.html.twig' %}
+
+{% block element_product_description_reviews_tabs_navigation %}
+{% endblock %}
+
+{% block element_product_description_reviews_tabs_navigation_container %}
+{% endblock %}
+
+{% block element_product_description_reviews_tabs_content %}
+    {% set config = element.fieldConfig.elements %}
+    {% set product = element.data.product %}
+    {% set hwGpsrFields = product.translated.customFields ?? product.customFields ?? {} %}
+    {% set hwHasGpsr = hwGpsrFields.plus_h_gpsr_manufacturer_name or hwGpsrFields.plus_h_gpsr_responsible_name %}
+    {% set hwHasDescription = product.translated.description|length > 0 %}
+    {% set hwHasProperties = product.sortedProperties|length > 0 or product.properties|length > 0 %}
+    {% set hwShowReviews = config('core.listing.showReview') %}
+    {% set hwDeliveryKey = (product.type ?? '') == constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL') ? 'hollywool.detail.digitalDeliveryReturnsBody' : 'hollywool.detail.deliveryReturnsBody' %}
+    {% set hwDeliveryBody = hwDeliveryKey|trans() %}
+
+    <div class="hw-product-detail-sections" data-hollywool-product-detail-sections>
+        {% if hwHasDescription %}
+            <details class="hw-product-detail-section hw-product-detail-section--description" open>
+                <summary class="hw-product-detail-section__summary">
+                    <span class="hw-product-detail-section__title">{{ 'hollywool.detail.sectionDescription'|trans()|sw_sanitize }}</span>
+                </summary>
+                <div class="hw-product-detail-section__body">
+                    {% sw_include '@Storefront/storefront/component/product/description.html.twig' with {
+                        product: product
+                    } %}
+                </div>
+            </details>
+        {% endif %}
+
+        {% if hwHasProperties %}
+            <details class="hw-product-detail-section hw-product-detail-section--properties" open>
+                <summary class="hw-product-detail-section__summary">
+                    <span class="hw-product-detail-section__title">{{ 'hollywool.detail.sectionProperties'|trans()|sw_sanitize }}</span>
+                </summary>
+                <div class="hw-product-detail-section__body">
+                    {% sw_include '@Storefront/storefront/component/product/properties.html.twig' with {
+                        product: product
+                    } %}
+                </div>
+            </details>
+        {% endif %}
+
+        {% if hwShowReviews %}
+            <details class="hw-product-detail-section hw-product-detail-section--reviews" id="review" data-hw-pdp-reviews-section>
+                <summary class="hw-product-detail-section__summary">
+                    <span class="hw-product-detail-section__title">{{ 'hollywool.detail.sectionReviews'|trans()|sw_sanitize }}</span>
+                </summary>
+                <div class="hw-product-detail-section__body">
+                    {% sw_include '@Storefront/storefront/component/review/review.html.twig' with {
+                        reviews: element.data.reviews,
+                        product: product
+                    } %}
+                </div>
+            </details>
+        {% endif %}
+
+        {% if hwHasGpsr %}
+            <details class="hw-product-detail-section hw-product-detail-section--safety" data-hollywool-product-gpsr>
+                <summary class="hw-product-detail-section__summary">
+                    <span class="hw-product-detail-section__title">{{ 'hollywool.detail.sectionSafety'|trans()|sw_sanitize }}</span>
+                </summary>
+                <div class="hw-product-detail-section__body hw-product-gpsr hw-product-gpsr--section">
+                    {% sw_include '@HollywoolPerf/storefront/component/product/_product-gpsr-rows.html.twig' with {
+                        product: product
+                    } only %}
+                </div>
+            </details>
+        {% endif %}
+
+        {% if hwDeliveryBody and hwDeliveryBody != hwDeliveryKey %}
+            <details class="hw-product-detail-section hw-product-detail-section--delivery">
+                <summary class="hw-product-detail-section__summary">
+                    <span class="hw-product-detail-section__title">{{ 'hollywool.detail.sectionDeliveryReturns'|trans()|sw_sanitize }}</span>
+                </summary>
+                <div class="hw-product-detail-section__body hw-product-detail-section__prose">
+                    {{ hwDeliveryBody|sw_sanitize }}
+                </div>
+            </details>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block element_product_description_reviews %}{% set hwUspLocale = context.languageInfo.localeCode|split('-')|first|lower %}{%- if hwUspLocale == 'de' and (element.data.product.type ?? '') != constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL') -%}<p class="hw-usp-line">{{ 'hollywool.usp.shippingDelivery'|trans|sw_sanitize }}</p>
+    {%- endif %}
+    {% set config = element.fieldConfig.elements %}
+    {% set product = element.data.product %}
+
+    {% if product %}
+        <div class="product-detail-tabs product-detail-description-reviews cms-element-{{ element.type }}">
+            {% if config.alignment.value %}
+                <div class="cms-element-alignment{% if config.alignment.value == "center" %} align-self-center{% elseif config.alignment.value == "flex-end" %} align-self-end{% else %} align-self-start{% endif %}">
+            {% endif %}
+
+            <div class="card card-tabs">
+                {{ block('element_product_description_reviews_tabs_content') }}
+            </div>
+
+            {% if config.alignment.value %}
+                </div>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {% set yarnSubstitutes = page.extensions.yarnSubstitutes %}
+    {% if yarnSubstitutes is not null and yarnSubstitutes.get('elements') is not empty %}
+        {% set substituteProducts = yarnSubstitutes.get('elements') %}
+
+        {% set productSliderOptions = {
+            productboxMinWidth: '180px',
+            slider: {
+                controls: false,
+                nav: false,
+                mouseDrag: true,
+                touch: true,
+                autoplay: false,
+                autoplayButtonOutput: false,
+                speed: 400,
+                gutter: 14,
+                loop: false,
+                rewind: false
+            }
+        } %}
+
+        <div class="yarn-subs-carousel-wrapper mt-5 pt-3 border-top">
+            <div class="yarn-subs-carousel-head d-flex align-items-center justify-content-between mb-3">
+                {% set subTitle = 'hollywool.yarnSubstitutes.compactTitle'|trans %}
+                <h3 class="yarn-subs-carousel-title mb-0">
+                    {{ subTitle == 'hollywool.yarnSubstitutes.compactTitle' ? 'Similar yarns in stock' : subTitle }}
+                </h3>
+
+                {% set guideText = 'hollywool.yarnSubstitutes.guideLink'|trans %}
+                {% set guideSlug = yarnSubstitutes is not null ? yarnSubstitutes.get('guideSlug') : null %}
+                {% if guideSlug %}
+                <a href="{{ url('frontend.guide.yarn_substitutes', {'yarnSlug': guideSlug}) }}"
+                   class="btn btn-sm yarn-subs-guide-btn">
+                    <span>{{ guideText == 'hollywool.yarnSubstitutes.guideLink' ? 'Compare all' : guideText }}</span>
+                </a>
+                {% endif %}
+            </div>
+
+            <div
+                class="base-slider product-slider yarn-subs-carousel"
+                data-product-slider="true"
+                data-product-slider-options="{{ productSliderOptions|json_encode }}"
+                role="region"
+                aria-label="{{ 'hollywool.yarnSubstitutes.compactTitle'|trans|default('Similar yarns in stock') }}"
+                tabindex="0"
+            >
+                <div class="product-slider-container" data-product-slider-container="true">
+                    {% for subProduct in substituteProducts %}
+                        {% set subCf = subProduct.customFields ?? subProduct.translated.customFields ?? {} %}
+                        {% set gMin = subCf.hollywool_yarn_specs_gauge_stitches_min_per_10cm ?? null %}
+                        {% set gMax = subCf.hollywool_yarn_specs_gauge_stitches_max_per_10cm ?? null %}
+                        {% set nMin = subCf.hollywool_yarn_specs_needle_size_min ?? null %}
+                        {% set nMax = subCf.hollywool_yarn_specs_needle_size_max ?? null %}
+                        {% set yMeters = subCf.hollywool_yarn_specs_yardage_meters ?? null %}
+                        {% set yGrams = subCf.hollywool_yarn_specs_skein_weight_grams ?? subCf.hollywool_yarn_specs_weight_grams ?? subCf.hollywool_yarn_specs_ball_weight_grams ?? null %}
+                        {% set comp = subCf.hollywool_yarn_specs_composition ?? null %}
+
+                        <div class="product-slider-item yarn-subs-item">
+                            <a href="{{ seoUrl('frontend.detail.page', {'productId': subProduct.id}) }}"
+                               class="yarn-subs-card text-decoration-none d-block p-2 border rounded shadow-sm bg-white">
+                                {% if subProduct.cover and subProduct.cover.media %}
+                                    <div class="yarn-subs-card-img text-center mb-2 bg-light rounded" style="height: 120px;">
+                                        <img src="{{ subProduct.cover.media.url }}"
+                                             alt="{{ subProduct.translated.name }}"
+                                             loading="lazy"
+                                             class="img-fluid h-100" style="object-fit: contain;">
+                                    </div>
+                                {% endif %}
+                                <div class="yarn-subs-card-body">
+                                    <strong class="yarn-subs-card-name d-block text-truncate text-dark small">{{ subProduct.translated.name }}</strong>
+                                    {% if subProduct.manufacturer %}
+                                        <span class="yarn-subs-card-brand d-block text-truncate text-muted" style="font-size: 0.72rem;">{{ subProduct.manufacturer.translated.name }}</span>
+                                    {% endif %}
+                                    {% if gMin or comp or yMeters %}
+                                        <div class="yarn-subs-card-specs mt-1 pt-1 border-top">
+                                            {% if gMin %}
+                                                <span class="badge bg-light text-dark border px-1 py-0 mr-1" style="font-size: 0.68rem;">
+                                                    {{ gMin }}{{ gMax and gMax != gMin ? '–' ~ gMax : '' }} sts
+                                                </span>
+                                            {% endif %}
+                                            {% if yMeters %}
+                                                <span class="badge bg-light text-dark border px-1 py-0 mr-1" style="font-size: 0.68rem;">
+                                                    {{ yMeters }}m{{ yGrams ? '/' ~ yGrams ~ 'g' : '' }}
+                                                </span>
+                                            {% endif %}
+                                            {% if comp %}
+                                                <span class="d-block text-truncate text-muted" style="font-size: 0.68rem;" title="{{ comp }}">
+                                                    {{ comp }}
+                                                </span>
+                                            {% endif %}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </a>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

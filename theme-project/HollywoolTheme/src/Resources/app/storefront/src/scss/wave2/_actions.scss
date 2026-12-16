@@ -1,0 +1,55 @@
+// Main actions take the buy colours (owner 06.12; the stand's a.hw-btn--primary): "Continue" on
+// register, "Submit order" on confirm (#confirmFormSubmit, outside .checkout-aside-action), the
+// sticky mobile "Add to cart" of the product page (Perf sticky-atc.html.twig:20), and the home
+// CTA. Perf paints them with its brand accent (now brown). One element or class more than
+// Perf's selectors. The wave 2 shell has no counterpart of the stand's olive "Catalog" button.
+// "Proceed to checkout" (.begin-checkout-btn, also .btn-primary) is not a buy action: the
+// mockup's cart button is .btn.fill, the primary fill (V109 lane C, 07.12); see the rule below.
+html body.is-ctl-checkout .checkout-aside-action :is(
+    .btn-primary:not(.begin-checkout-btn),
+    .checkout-confirm-tos-checkbox + label + .btn
+),
+html body .register-form .register-submit .btn-primary,
+html body #confirmFormSubmit.btn-primary,
+html body .sticky-atc .sticky-atc__btn.btn-primary,
+html body.is-act-home.is-act-home.is-act-home .cms-section .hw-home-v03-btn {
+    border-color: var(--hwt-buy);
+    background: var(--hwt-buy);
+    color: var(--hwt-on-buy);
+    box-shadow: none;
+
+    &:hover {
+        border-color: var(--hwt-buy-hover);
+        background: var(--hwt-buy-hover);
+        color: var(--hwt-on-buy);
+    }
+
+    // Bootstrap drops the outline on .btn:focus-visible and box-shadow is cleared above, so
+    // the keyboard ring is restored here (review sol-pi 06.12, round 3).
+    &:focus-visible {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: $hw-focus-ring-offset;
+    }
+}
+
+// "Proceed to checkout" on the cart page and in the offcanvas cart: the primary fill
+// (mockup .btn.fill = --action). Perf paints both with its accent, so the rule stays explicit;
+// the :is() above carries the weight of its heaviest argument, hence the :not() there.
+html body.is-ctl-checkout .checkout-aside-action .begin-checkout-btn,
+html body .hw-cart-frame .begin-checkout-btn {
+    border-color: var(--hwt-primary);
+    background: var(--hwt-primary);
+    color: var(--hwt-on-primary);
+    box-shadow: none;
+
+    &:hover {
+        border-color: var(--hwt-primary-hover);
+        background: var(--hwt-primary-hover);
+        color: var(--hwt-on-primary);
+    }
+
+    &:focus-visible {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: $hw-focus-ring-offset;
+    }
+}

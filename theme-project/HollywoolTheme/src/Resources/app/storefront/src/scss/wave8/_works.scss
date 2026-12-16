@@ -1,0 +1,401 @@
+// Public works: gallery, card, work page, comments. Plain vertical flow on a phone; only the
+// photos may swipe, and they have buttons. Photo frames keep the real aspect ratio (width and
+// height attributes), so nothing jumps while photos load.
+.hw-works,
+.hw-work {
+    padding-top: 24px;
+    padding-bottom: 48px;
+    color: var(--hwt-text);
+
+    .btn-primary {
+        border-color: var(--hwt-buy);
+        background: var(--hwt-buy);
+        color: var(--hwt-on-buy);
+
+        &:hover {
+            border-color: var(--hwt-buy-hover);
+            background: var(--hwt-buy-hover);
+            color: var(--hwt-on-buy);
+        }
+    }
+
+    .btn {
+        min-height: var(--hwt-touch);
+    }
+}
+
+.hw-link {
+    color: var(--hwt-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.hw-link-button {
+    min-height: var(--hwt-touch);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--hwt-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.hw-works {
+    &__head {
+        margin-bottom: 16px;
+    }
+
+    &__title {
+        margin: 0 0 8px;
+    }
+
+    &__lead {
+        max-width: 60ch;
+        margin: 0;
+        color: var(--hwt-text-muted);
+    }
+
+    &__toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 16px;
+        margin-bottom: 16px;
+    }
+
+    &__filters,
+    &__sort,
+    &__pager {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    &__count {
+        margin: 0;
+        color: var(--hwt-text-muted);
+    }
+
+    &__sort {
+        margin-left: auto;
+    }
+
+    &__sort-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--hwt-touch);
+        padding: 0 4px;
+        color: var(--hwt-accent-text);
+
+        &.is-active {
+            font-weight: 700;
+            text-decoration: underline;
+        }
+    }
+
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px;
+    }
+
+    &__grid--compact {
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    }
+
+    &__empty {
+        padding: 32px 0;
+    }
+
+    &__pager {
+        justify-content: center;
+        margin-top: 24px;
+    }
+
+    &__own {
+        margin-top: 24px;
+    }
+}
+
+.hw-chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--hwt-touch);
+    padding: 0 16px;
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-pill);
+    background: var(--hwt-surface-raised);
+    color: var(--hwt-text);
+    text-decoration: none;
+
+    &.is-active {
+        background: var(--hwt-text-nav);
+        color: var(--hwt-surface-raised);
+    }
+}
+
+.hw-work-card {
+    display: flex;
+    min-width: 0;
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-sm);
+    background: var(--hwt-surface-raised);
+    overflow: hidden;
+
+    &__link {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        color: inherit;
+        text-decoration: none;
+
+        // The card clips its children (overflow: hidden), so the global ring outside the link
+        // would be cut away: draw it inside the link instead.
+        &:focus-visible {
+            outline-offset: -2px;
+        }
+    }
+
+    // Equal photo zone for every card of a row; the picture is contained, never cropped.
+    &__photo {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 1 / 1;
+        background: var(--hwt-photo-well);
+
+        img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    }
+
+    &__body {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        gap: 4px;
+        padding: 12px;
+    }
+
+    &__title {
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    &__meta {
+        color: var(--hwt-text-muted);
+        font-size: 0.875rem;
+        overflow-wrap: anywhere;
+    }
+
+    &__pattern {
+        display: block;
+    }
+}
+
+.hw-work-state,
+.hw-stage-badge,
+.hw-review-badge {
+    display: inline-block;
+    align-self: flex-start;
+    padding: 2px 10px;
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-pill);
+    background: var(--hwt-surface-page);
+    color: var(--hwt-text);
+    font-size: 0.8125rem;
+    font-weight: 700;
+}
+
+.hw-work {
+    &__preview {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        margin-bottom: 16px;
+        padding: 12px 16px;
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-page);
+    }
+
+    &__layout {
+        display: grid;
+        gap: 24px;
+
+        @media (min-width: 992px) {
+            grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+            align-items: start;
+        }
+    }
+
+    &__stage {
+        min-width: 0;
+    }
+
+    &__slides {
+        display: flex;
+        margin: 0;
+        padding: 0;
+        overflow-x: auto;
+        list-style: none;
+        scroll-snap-type: x mandatory;
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-photo-well);
+    }
+
+    &__slide {
+        display: flex;
+        flex: 0 0 100%;
+        align-items: center;
+        justify-content: center;
+        scroll-snap-align: center;
+
+        img {
+            width: 100%;
+            height: auto;
+            max-height: 80vh;
+            object-fit: contain;
+        }
+    }
+
+    &__slide-nav {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    &__title {
+        margin: 8px 0;
+        overflow-wrap: anywhere;
+    }
+
+    &__author,
+    &__lang-note,
+    &__muted {
+        color: var(--hwt-text-muted);
+    }
+
+    &__label {
+        display: block;
+        color: var(--hwt-text-muted);
+        font-size: 0.875rem;
+    }
+
+    &__h {
+        margin: 24px 0 8px;
+        font-size: 1.125rem;
+    }
+
+    &__material-list {
+        margin: 0;
+        padding-left: 1.25rem;
+    }
+
+    &__qty {
+        margin-left: 8px;
+        color: var(--hwt-text-muted);
+    }
+
+    &__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 16px;
+
+        .btn {
+            width: 100%;
+
+            @media (min-width: 576px) {
+                width: auto;
+            }
+        }
+    }
+
+    &__support {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+    &__note-list,
+    .hw-comments,
+    .hw-comment__replies {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__note {
+        padding: 12px 0;
+        border-top: 1px solid var(--hwt-line);
+    }
+
+    &__note-head,
+    .hw-comment__head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        color: var(--hwt-text-muted);
+    }
+
+    .hw-comment {
+        padding: 12px 0;
+        border-top: 1px solid var(--hwt-line);
+    }
+
+    .hw-comment__replies {
+        margin-left: 16px;
+        padding-left: 12px;
+        border-left: 2px solid var(--hwt-line);
+    }
+
+    .hw-comment-form,
+    &__report,
+    .hw-comment__reply form,
+    .hw-comment__report form {
+        display: grid;
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    details > summary {
+        min-height: var(--hwt-touch);
+        display: flex;
+        align-items: center;
+        color: var(--hwt-accent-text);
+        cursor: pointer;
+    }
+
+    &__not-ready {
+        color: var(--hwt-text);
+        font-weight: 700;
+    }
+}
+
+.hw-product-works {
+    padding-top: 24px;
+    padding-bottom: 24px;
+
+    &__head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px 16px;
+        margin-bottom: 12px;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 1.25rem;
+    }
+}

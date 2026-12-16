@@ -1,0 +1,25 @@
+{% sw_extends '@Storefront/storefront/page/content/product-detail.html.twig' %}
+
+{# V109 (lane pdpcat): «Home / category path / product» crumbs as in the mockup. With the 6.8
+   breadcrumb rework switched on, or without a category, the native crumbs stay. #}
+{% block cms_breadcrumb %}
+    {% set hwCategory = page.product.seoCategory %}
+    {% if hwCategory and not (feature('v6.8.0.0') or feature('BREADCRUMB_REWORK')) %}
+        {% set hwCrumbs = [] %}
+        {% for crumb in sw_breadcrumb_full(hwCategory, context) %}
+            {% set hwCrumbs = hwCrumbs|merge([{ name: crumb.translated.name, url: crumb.seoUrl, folder: crumb.type == 'folder' }]) %}
+        {% endfor %}
+        {# The last crumb is the family name as in the H1: a leading «<brand> » is dropped. #}
+        {% set hwCrumbLast = page.product.translated.name|striptags|trim %}
+        {% set hwCrumbBrand = page.product.manufacturer ? page.product.manufacturer.translated.name|striptags|trim : '' %}
+        {% if hwCrumbBrand and hwCrumbLast starts with hwCrumbBrand ~ ' ' and hwCrumbLast|length > hwCrumbBrand|length + 1 %}
+            {% set hwCrumbLast = hwCrumbLast|slice(hwCrumbBrand|length + 1) %}
+        {% endif %}
+        {% sw_include '@HollywoolTheme/storefront/component/breadcrumb-v109.html.twig' with {
+            hwCrumbs: hwCrumbs,
+            hwCrumbLast: hwCrumbLast
+        } only %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

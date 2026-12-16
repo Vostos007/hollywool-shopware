@@ -1,0 +1,63 @@
+{% sw_extends '@Storefront/storefront/component/buy-widget/buy-widget-form.html.twig' %}
+
+{% block buy_widget_buy_quantity_input_group %}
+    {% set availableStock = product.availableStock ?? product.stock %}
+    {% set maxPurchase = product.calculatedMaxPurchase %}
+    {% set isDigitalProduct = product.type == constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL') %}
+    {% if not isDigitalProduct and availableStock > 0 and availableStock < maxPurchase %}
+        {% set maxPurchase = availableStock %}
+    {% endif %}
+    <legend class="form-label visually-hidden">
+        {{ 'component.product.quantitySelect.legend'|trans|striptags }}
+    </legend>
+
+    <div id="product-detail-quantity-group-{{ product.id }}" class="input-group product-detail-quantity-group quantity-selector-group" data-quantity-selector="true">
+        <button type="button" class="btn btn-outline-light btn-minus js-btn-minus" aria-label="{{ 'component.product.quantitySelect.decrease'|trans|striptags }}">
+            {% sw_icon 'minus' style {size: 'xs'} %}
+        </button>
+        <input
+            type="number"
+            name="lineItems[{{ product.id }}][quantity]"
+            class="form-control js-quantity-selector quantity-selector-group-input"
+            min="{{ product.minPurchase }}"
+            max="{{ maxPurchase }}"
+            step="{{ product.purchaseSteps }}"
+            value="{{ product.minPurchase }}"
+            aria-label="{{ 'component.product.quantitySelect.label'|trans|striptags }}"
+        />
+        <button type="button" class="btn btn-outline-light btn-plus js-btn-plus" aria-label="{{ 'component.product.quantitySelect.increase'|trans|striptags }}">
+            {% sw_icon 'plus' style {size: 'xs'} %}
+        </button>
+        {% if not isDigitalProduct and product.translated.packUnit %}
+            <span class="input-group-text">
+                {% if product.minPurchase > 1 and product.translated.packUnitPlural %}
+                    {{ product.translated.packUnitPlural }}
+                {% elseif product.translated.packUnit %}
+                    {{ product.translated.packUnit }}
+                {% endif %}
+            </span>
+        {% endif %}
+    </div>
+
+    {% block buy_widget_buy_quantity_live_area %}
+        <div
+            class="quantity-area-live visually-hidden"
+            aria-live="polite"
+            aria-atomic="true"
+            data-aria-live-text="{{ 'component.product.quantitySelect.areaLiveText'|trans|striptags }}"
+            data-aria-live-product-name="{{ product.translated.name }}">
+        </div>
+    {% endblock %}
+{% endblock %}
+
+{% block buy_widget_buy_container %}
+    {{ parent() }}
+
+    {% set availableStock = product.availableStock ?? product.stock %}
+    {% if availableStock == 1 and not (product.type == constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL')) %}
+        {% set quantityUnit = product.translated.packUnit ?: ('hollywool.productCard.quantityUnit'|trans) %}
+        <div class="alert alert-warning mt-2" role="alert" data-quantity-reduced-alert>
+            {{ 'hollywool.productCard.quantityReduced'|trans({'%quantity%': availableStock, '%unit%': quantityUnit})|sw_sanitize }}
+        </div>
+    {% endif %}
+{% endblock %}

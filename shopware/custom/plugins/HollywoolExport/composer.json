@@ -1,0 +1,24 @@
+{
+    "name": "hollywool/export",
+    "description": "Hollywool streaming product-export file handler: constant-memory append/finalize at 512M",
+    "type": "shopware-platform-plugin",
+    "license": "proprietary",
+    "version": "0.1.0",
+    "require": {
+        "shopware/core": "~6.7.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Hollywool\\Export\\": "src/"
+        }
+    },
+    "extra": {
+        "shopware-plugin-class": "Hollywool\\Export\\HollywoolExport",
+        "label": {
+            "en-GB": "Hollywool streaming product export"
+        },
+        "description": {
+            "en-GB": "Decorates the core ProductExportFileHandler so append and finalize stream via readStream/writeStream and php://temp instead of loading the whole export file into memory."
+        }
+    }
+}

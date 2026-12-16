@@ -1,0 +1,247 @@
+// Wave 5, checkout steps and loyalty (V75-V77, V90-V93, ACCOUNT-SELF-SERVICE-AND-LOYALTY).
+// Skin only. The forms, validation, payment and shipping handlers, service points and the
+// loyalty controls are Shopware, HollywoolPerf and HollywoolLoyalty and are not touched.
+// Selectors carry one element more than Perf's body.is-ctl-checkout ones.
+@import "cart";
+
+html body.is-ctl-checkout {
+    // Headings: the page title and the card titles follow the theme text (V92: headings and
+    // spacing instead of inner borders).
+    .checkout-main h1,
+    .cart-main-header,
+    .confirm-main-header,
+    .card-title,
+    .checkout-aside-summary-header {
+        color: var(--hwt-text);
+    }
+
+    .cart-main-header-item-counter,
+    .confirm-main-header-item-counter {
+        color: var(--hwt-text-muted) !important;
+    }
+
+    // Fields: one high-contrast edge per field, 44 px high (V92). :not(.is-invalid) keeps
+    // Bootstrap's red edge on a refused field (review round 2).
+    .form-control,
+    .form-select {
+        min-height: var(--hwt-touch);
+        border-radius: var(--hwt-radius-sm);
+        background-color: var(--hwt-surface-raised);
+        color: var(--hwt-text);
+
+        &:not(.is-invalid) {
+            border: 1px solid var(--hwt-line-strong);
+        }
+    }
+
+    .form-label,
+    .form-check-label {
+        color: var(--hwt-text);
+    }
+
+    // Delivery and payment choices: a radio card with a visible state (V92: "payment and
+    // delivery radio affordances"). The whole card is the target, so it is at least 44 px.
+    .payment-method-radio,
+    .shipping-method-radio {
+        min-height: var(--hwt-touch);
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-raised);
+        color: var(--hwt-text);
+    }
+
+    .payment-method-input:checked ~ .payment-method-label,
+    .shipping-method-input:checked ~ .shipping-method-label {
+        font-weight: 700;
+    }
+
+    .payment-method-radio:has(.payment-method-input:checked),
+    .shipping-method-radio:has(.shipping-method-input:checked) {
+        border-color: var(--hwt-accent-text);
+        background: var(--hwt-surface-page);
+        // Not a colour change alone (WCAG 1.4.1): the selected card gets a thicker edge.
+        box-shadow: inset 0 0 0 1px var(--hwt-accent-text);
+    }
+
+    .payment-method-radio:has(.payment-method-input:focus-visible),
+    .shipping-method-radio:has(.shipping-method-input:focus-visible) {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: $hw-focus-ring-offset;
+    }
+
+    // Price and a free-rate label keep separate tracks (V75): the price never wraps under
+    // the name and never overlaps it.
+    .shipping-method-label,
+    .payment-method-label {
+        align-items: baseline;
+        overflow-wrap: anywhere;
+    }
+
+    .shipping-method-price,
+    .payment-method-price {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .shipping-method-description,
+    .payment-method-description {
+        color: var(--hwt-text-muted);
+    }
+
+    // Alerts keep the Shopware colours; only their frame follows the theme.
+    .alert {
+        border-radius: var(--hwt-radius-sm);
+    }
+
+    // Terms and the final action: the checkbox is a 44 px row; there is one primary action
+    // (wave2 _actions.scss paints it terracotta).
+    // The terms card is a native card without the padding Perf gives the address cards.
+    .confirm-tos .card-body {
+        padding: $hw-space-16 $hw-space-24;
+    }
+
+    .confirm-tos .form-check {
+        display: flex;
+        align-items: flex-start;
+        gap: $hw-space-8;
+        min-height: var(--hwt-touch);
+        padding-left: 0;
+    }
+
+    // :not(.is-invalid) keeps Bootstrap's red edge on a refused terms checkbox (review round 1).
+    .confirm-tos .form-check-input {
+        flex: 0 0 auto;
+        width: 1.5rem;
+        height: 1.5rem;
+        min-height: 0;
+        margin: 0;
+
+        &:not(.is-invalid) {
+            border: 1px solid var(--hwt-line-strong);
+        }
+    }
+
+    #confirmFormSubmit,
+    .begin-checkout-btn {
+        min-height: var(--hwt-touch);
+        border-radius: var(--hwt-radius-sm);
+        font-weight: 700;
+    }
+
+    // Links in running text.
+    .checkout-main a:not(.btn),
+    .checkout-aside a:not(.btn) {
+        color: var(--hwt-accent-text);
+        text-decoration: underline;
+    }
+}
+
+// Loyalty and promo block (Q35: showing and redeeming points in the cart and checkout; the
+// accrual and the journal are not touched). Rows may wrap, so a long translation or a big
+// number never pushes the row out of the card (V93: 320 px, RU, nine words).
+html body.is-ctl-checkout {
+    .hollywool-loyalty {
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-page);
+        text-align: left;
+    }
+
+    .hollywool-loyalty-head {
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+
+    .hollywool-loyalty-title {
+        color: var(--hwt-text);
+    }
+
+    .hollywool-loyalty-pill {
+        padding: 2px $hw-space-8;
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-pill);
+        background: var(--hwt-surface-raised);
+        color: var(--hwt-text);
+        white-space: normal;
+    }
+
+    .hollywool-loyalty-balance,
+    .hollywool-loyalty-facts {
+        color: var(--hwt-text-muted);
+    }
+
+    .hollywool-loyalty-facts span + span {
+        border-left-color: var(--hwt-line);
+    }
+
+    .hollywool-loyalty-summary {
+        color: var(--hwt-text-muted);
+    }
+
+    .hollywool-loyalty-summary__row {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        row-gap: 2px;
+    }
+
+    .hollywool-loyalty-summary__row strong {
+        color: var(--hwt-text);
+    }
+
+    .hollywool-loyalty .form-control {
+        text-align: left;
+        background: var(--hwt-surface-raised);
+    }
+
+    // The apply button is a secondary action: the one terracotta button of the page is
+    // the checkout/submit button, so "Apply" is an outlined brown button.
+    // `.input-group .btn.btn-primary` is one class more than wave2's terracotta rule for the confirm page
+    // (`.checkout-aside-action :is(...)`), so the secondary look wins there (review round 1).
+    .hollywool-loyalty .input-group .btn.btn-primary {
+        border: 0;
+        border-left: 1px solid var(--hwt-line-strong);
+        background: var(--hwt-surface-raised);
+        color: var(--hwt-text);
+        font-weight: 700;
+
+        &:hover {
+            background: var(--hwt-surface-shell);
+            color: var(--hwt-text);
+        }
+    }
+
+    // Applied points: a discount row; the label, the value and "remove" stay inside the card.
+    .hollywool-loyalty-applied {
+        border-top: 1px solid var(--hwt-line);
+    }
+
+    .hollywool-loyalty-applied__row {
+        flex-wrap: wrap;
+        color: var(--hwt-text);
+    }
+
+    .hollywool-loyalty-applied__row--muted {
+        color: var(--hwt-text-muted);
+    }
+
+    // "Remove" is a text button with a 44 px target (WCAG 2.5.8).
+    .hollywool-loyalty-applied .hollywool-loyalty-remove,
+    .hollywool-loyalty-remove {
+        min-height: var(--hwt-touch);
+        padding: 0 $hw-space-8;
+        color: var(--hwt-text);
+        text-decoration: underline;
+    }
+}
+
+@media (max-width: 575.98px) {
+    html body.is-ctl-checkout {
+        // A card never runs into the screen edge on a phone: Perf's 12 px side gutter stays,
+        // the long RU/FR labels in the summary break instead of widening the page.
+        .checkout-aside-summary-list dt,
+        .hollywool-loyalty-title,
+        .hollywool-loyalty-summary__row span {
+            overflow-wrap: anywhere;
+        }
+    }
+}

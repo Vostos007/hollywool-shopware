@@ -1,0 +1,23 @@
+{% sw_extends '@Storefront/storefront/layout/navigation/offcanvas/item-link.html.twig' %}
+
+{# Owner 05.10: menu icons come from the category custom field `hw_menu_icon`
+   (custom field set "Hollywool menu", native media picker in the admin).
+   Decorative image right of the row name; a row without the field renders
+   exactly as before. category.media is deliberately NOT used here: it feeds
+   the desktop flyout teaser and the daily hw-category-media-rotate cron. #}
+{% block layout_navigation_offcanvas_navigation_categories_list_category_item_link_text %}
+    {{ parent() }}
+
+    {% set hwMenuIconId = item.category.customFields.hw_menu_icon ?? null %}
+    {% if hwMenuIconId and hwMenuIconMedia %}
+        {% set hwMenuIcon = hwMenuIconMedia.get(hwMenuIconId) %}
+        {% if hwMenuIcon %}
+            <img class="hw-menu-icon"
+                 src="{{ hwMenuIcon.url }}"
+                 alt=""
+                 loading="lazy"
+                 width="64"
+                 height="24" />
+        {% endif %}
+    {% endif %}
+{% endblock %}

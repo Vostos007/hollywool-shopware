@@ -1,0 +1,109 @@
+{# Wave 4 (HW-13, HW-14): "Close analogues" carousel of a yarn page.
+   Data: the list that YarnSubstitutesSubscriber already attaches (products + their merged custom
+   fields). Selection and ranking are not made here: the automatic matching and its thresholds
+   belong to wave 8, this template only shows what is already linked. A card names the main
+   similarity (gauge, yardage, composition) and says that the swap is not an identity; no
+   fact - no line. Arrows (native product slider controls) exist whenever there is more than one
+   card: a phone shows one card at a time, so 2-3 cards need them too. They are never hidden by
+   the window width (the card count follows the width of the carousel, not of the window); when
+   there is nowhere to scroll the slider itself sets them disabled. No autoplay, no nested
+   vertical scroll. #}
+{% set hwAnalogCount = products|length %}
+{% set hwAnalogControls = hwAnalogCount > 1 %}
+{% set hwAnalogSliderOptions = {
+    productboxMinWidth: '210px',
+    slider: {
+        controls: hwAnalogControls,
+        nav: false,
+        mouseDrag: true,
+        touch: true,
+        autoplay: false,
+        autoplayButtonOutput: false,
+        speed: 400,
+        gutter: 16,
+        loop: false,
+        rewind: false,
+        ariaLive: true
+    }
+} %}
+{% set hwAnalogsTitle = 'hollywool.yarnSubstitutes.compactTitle'|trans|sw_sanitize %}
+
+<section class="hw-analogs" data-hw-analogs-carousel aria-labelledby="hw-analogs-carousel-title">
+    <div class="hw-analogs__head">
+        <h2 class="hw-analogs__title" id="hw-analogs-carousel-title">{{ hwAnalogsTitle }}</h2>
+        {% if guideSlug %}
+            <a class="hw-analogs__guide" href="{{ url('frontend.guide.yarn_substitutes', {'yarnSlug': guideSlug}) }}">
+                {{ 'hollywool.yarnSubstitutes.guideLink'|trans|sw_sanitize }}
+            </a>
+        {% endif %}
+    </div>
+    <p class="hw-analogs__note">{{ 'hollywoolTheme.pdp.analogs.note'|trans|sw_sanitize }}</p>
+
+    <div class="base-slider product-slider hw-analogs__slider{% if hwAnalogControls %} has-nav has-nav-outside{% endif %}"
+         data-product-slider="true"
+         data-product-slider-options="{{ hwAnalogSliderOptions|json_encode }}"
+         role="region"
+         aria-label="{{ hwAnalogsTitle }}"
+         tabindex="0">
+        <div class="product-slider-container" data-product-slider-container="true">
+            {% for item in products %}
+                {% set cf = item.customFields ?? item.translated.customFields ?? {} %}
+                {% set gaugeMin = cf.hollywool_yarn_specs_gauge_stitches_min_per_10cm ?? null %}
+                {% set gaugeMax = cf.hollywool_yarn_specs_gauge_stitches_max_per_10cm ?? null %}
+                {% set meters = cf.hollywool_yarn_specs_yardage_meters ?? null %}
+                {% set grams = cf.hollywool_yarn_specs_skein_weight_grams ?? cf.hollywool_yarn_specs_weight_grams ?? cf.hollywool_yarn_specs_ball_weight_grams ?? null %}
+                {% set composition = cf.hollywool_yarn_specs_composition ?? null %}
+                <div class="product-slider-item hw-analogs__item">
+                    <a class="hw-analogs__card" href="{{ seoUrl('frontend.detail.page', {'productId': item.id}) }}">
+                        <span class="hw-analogs__photo">
+                            {% if item.cover and item.cover.media %}
+                                {% sw_thumbnails 'hw-analog-thumbnails' with {
+                                    media: item.cover.media,
+                                    sizes: { default: '220px' },
+                                    attributes: {
+                                        class: 'hw-analogs__img',
+                                        alt: item.translated.name,
+                                        loading: 'lazy',
+                                        decoding: 'async'
+                                    }
+                                } %}
+                            {% endif %}
+                        </span>
+                        <span class="hw-analogs__body">
+                            <strong class="hw-analogs__name">{{ item.translated.name }}</strong>
+                            {% if item.manufacturer %}
+                                <span class="hw-analogs__brand">{{ item.manufacturer.translated.name }}</span>
+                            {% endif %}
+                            {% if gaugeMin or meters or composition %}
+                                <span class="hw-analogs__facts">
+                                    {% if gaugeMin %}
+                                        <span class="hw-analogs__fact">{{ 'hollywoolTheme.pdp.analogs.gauge'|trans({'%gauge%': gaugeMax and gaugeMax != gaugeMin ? gaugeMin ~ '–' ~ gaugeMax : gaugeMin})|sw_sanitize }}</span>
+                                    {% endif %}
+                                    {% if meters %}
+                                        <span class="hw-analogs__fact">{% if grams %}{{ 'hollywoolTheme.pdp.analogs.yardage'|trans({'%meters%': meters, '%grams%': grams})|sw_sanitize }}{% else %}{{ 'hollywoolTheme.pdp.analogs.yardageOnly'|trans({'%meters%': meters})|sw_sanitize }}{% endif %}</span>
+                                    {% endif %}
+                                    {% if composition %}
+                                        <span class="hw-analogs__fact hw-analogs__fact--composition">{{ composition }}</span>
+                                    {% endif %}
+                                </span>
+                            {% endif %}
+                        </span>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if hwAnalogControls %}
+            <div class="product-slider-controls-container">
+                <div class="base-slider-controls" data-product-slider-controls="true" role="navigation">
+                    <button class="base-slider-controls-prev product-slider-controls-prev is-nav-prev-outside" type="button" aria-label="{{ 'general.previous'|trans|striptags }}">
+                        {% sw_icon 'arrow-head-left' %}
+                    </button>
+                    <button class="base-slider-controls-next product-slider-controls-next is-nav-next-outside" type="button" aria-label="{{ 'general.next'|trans|striptags }}">
+                        {% sw_icon 'arrow-head-right' %}
+                    </button>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+</section>

@@ -1,0 +1,80 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-text.html.twig' %}
+
+{% block element_text_inner %}
+    {# Hollywool perf: LCP card has class="hw-lcp-img" (survives sanitizer) → eager+high priority.
+       All other imgs get lazy. Thumbnail URL rewrite applied to all.
+       Home FAQ: the sanitizer drops <details>/<summary>, so the slot stores class markers
+       (patch home v05 slots FAQ_TWIG_SWAPS) that become a closed accordion here. #}
+    <!-- hw-perf-marker-iter5b -->
+    {# seo-1105 C4: the home page had no <h1> at all (the hero slides carry h2.hw-home-v03-title).
+       Only the hero copy block (class hw-home-v04-hero-copy) is touched: its FIRST slide title
+       becomes <h1> with the same class, so the look is unchanged (base.scss sizes h1 and h2 the
+       same inside .hw-home-v04-slide-copy). Later slides stay h2. A copy that already holds an
+       <h1> is left alone; one without any slide title gets a visually-hidden <h1> with the page
+       meta title instead. Every other text element renders exactly as before. #}
+    {% set hwContent = element.data.content %}
+    {% if 'hw-home-v04-hero-copy' in (block.cssClass ?? '') and '<h1' not in hwContent %}
+        {% set hwTitleOpen = '<h2 class="hw-home-v03-title">' %}
+        {% if hwTitleOpen in hwContent %}
+            {% set hwBeforeTitle = hwContent|split(hwTitleOpen, 2) %}
+            {% set hwAfterTitle = hwBeforeTitle[1]|split('</h2>', 2) %}
+            {% set hwContent = hwBeforeTitle[0] ~ '<h1 class="hw-home-v03-title">' ~ hwAfterTitle[0] ~ '</h1>' ~ (hwAfterTitle[1] ?? '') %}
+        {% elseif (page.metaInformation.metaTitle ?? '') != '' %}
+            {% set hwContent = '<h1 class="visually-hidden">' ~ (page.metaInformation.metaTitle|striptags|e('html')) ~ '</h1>' ~ hwContent %}
+        {% endif %}
+    {% endif %}{% set hwMoreOpen = '<div class="hw-category-more">' -%}
+    {% set hwMoreParts = hwContent|split(hwMoreOpen) -%}
+    {% if hwMoreParts|length == 2 and hwMoreParts[0]|split('<div')|length == hwMoreParts[0]|split('</div>')|length -%}
+        {% set hwMoreTail = hwMoreParts[1]|trim -%}
+        {% if hwMoreTail ends with '</div>' -%}
+            {% set hwMoreBody = hwMoreTail|slice(0, -6) -%}
+            {# Equal totals alone also accept More</div><div>Always visible.
+               No prefix may close the marker before the final closing tag. #}
+            {% set hwMoreDepth = 0 -%}
+            {% set hwMoreBalanced = true -%}
+            {% for hwMoreFragment in hwMoreBody|split('</div>') -%}
+                {% set hwMoreDepth = hwMoreDepth + hwMoreFragment|split('<div')|length - 1 -%}
+                {% if not loop.last -%}
+                    {% set hwMoreDepth = hwMoreDepth - 1 -%}
+                    {% if hwMoreDepth < 0 -%}
+                        {% set hwMoreBalanced = false -%}
+                    {% endif -%}
+                {% endif -%}
+            {% endfor -%}
+            {% if hwMoreBalanced and hwMoreDepth == 0 -%}
+                {% set hwContent = hwMoreParts[0] ~ (hwMoreBody|trim ? '<details class="hw-category-more"><summary>' ~ ('hollywool.category.readMore'|trans|e('html')) ~ '</summary>' ~ hwMoreBody ~ '</details>' : '') -%}
+            {% endif -%}
+        {% endif -%}
+    {% endif %}
+    {% set hwContent = hwContent
+       |replace({'<img ': '<img loading="lazy" decoding="async" '})
+       |replace({'<img loading="lazy" decoding="async" class="hw-lcp-img" ': '<img loading="eager" fetchpriority="high" decoding="sync" '})
+       |replace({'_main.jpg?': '_main_400x400.jpg?', '_main.jpg"': '_main_400x400.jpg"'})
+       |replace({'/media/': '/thumbnail/'})
+       |replace({'<div class="hw-home-v05-faq-item"><h3 class="hw-home-v05-faq-q">': '<details class="hw-home-v05-faq-item"><summary class="hw-home-v05-faq-q">', '</h3><div class="hw-home-v05-faq-a">': '</summary><div class="hw-home-v05-faq-a">', '</div><span class="hw-home-v05-faq-end"></span></div>': '</div></details>'})
+    %}
+
+    {# Reserve the collapsed height before the deferred storefront bundle or a listing refresh. #}
+    {% set hwListing = null %}
+    {% if block.type|default('') == 'image-text'
+        and section.blocks is defined
+        and app.request.attributes.get('_route') == 'frontend.navigation.page'
+        and (hwContent|striptags|replace({'&nbsp;': ' '})|trim|length) >= 280 %}
+        {% set hwListing = section.blocks|filter(candidate => candidate.type == 'product-listing'
+            and (section.type != 'sidebar' or candidate.sectionPosition == block.sectionPosition))|first %}
+    {% endif %}
+    {% if hwListing and block.position < hwListing.position %}
+        {% set hwIntroId = 'hw-mobile-category-intro-' ~ element.id %}
+        <div class="hw-mobile-category-intro">
+            <details>
+                <summary class="hw-mobile-category-intro__toggle" aria-controls="{{ hwIntroId }}">
+                    <span>{{ 'hollywool.categoryIntro.showMore'|trans|sw_sanitize }}</span>
+                    <span>{{ 'hollywool.categoryIntro.showLess'|trans|sw_sanitize }}</span>
+                </summary>
+            </details>
+            <div class="hw-mobile-category-intro__content" id="{{ hwIntroId }}">{{ hwContent|raw }}</div>
+        </div>
+    {% else %}
+        {{ hwContent|raw }}
+    {% endif %}
+{% endblock %}

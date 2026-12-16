@@ -1,0 +1,45 @@
+// Theme switch (V84): one group of three buttons, system / light / dark, 44x44 targets.
+.hw-color-scheme {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: $hw-space-8;
+}
+
+.hw-color-scheme__label {
+    color: var(--hwt-text-muted);
+    font-size: 0.875rem;
+}
+
+.hw-color-scheme__group {
+    background: var(--hwt-surface-page);
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-pill);
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+}
+
+.hw-color-scheme__btn {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--hwt-radius-pill);
+    color: var(--hwt-text-nav);
+    cursor: pointer;
+    display: inline-flex;
+    height: var(--hwt-touch);
+    justify-content: center;
+    padding: 0;
+    width: var(--hwt-touch);
+
+    svg {
+        height: 20px;
+        width: 20px;
+    }
+
+    &[aria-pressed="true"] {
+        background: var(--hwt-text-nav);
+        color: var(--hwt-surface-page);
+    }
+}

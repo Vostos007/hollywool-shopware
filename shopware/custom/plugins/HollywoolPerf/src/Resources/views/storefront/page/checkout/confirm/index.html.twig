@@ -1,0 +1,41 @@
+{% sw_extends '@Storefront/storefront/page/checkout/confirm/index.html.twig' %}
+
+{# V109 confirm step. The mockup has no separate confirm screen (its checkout places the order
+   directly), so this page takes the checkout's parts: crumbs and purchase steps at step 3 and
+   the "Ваш заказ" order panel. Layout only: terms, payment, shipping, promotion, points and the
+   order submit stay core's and HollywoolLoyalty's blocks. #}
+{% block page_checkout_container %}
+    {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-purchase-header.html.twig' with { step: 3 } %}
+    {{ parent() }}
+{% endblock %}
+
+{% block page_checkout_summary_header %}
+    <h2 class="checkout-aside-summary-header">{{ 'hwFlow.orderTitle'|trans|sw_sanitize }}</h2>
+{% endblock %}
+
+
+{% block page_checkout_confirm_revocation_notice %}
+    {% if config('core.cart.showTosCheckbox') %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block page_checkout_confirm_tos_control %}
+    {% if config('core.cart.showTosCheckbox') %}
+        {{ parent() }}
+    {% else %}
+        {% set tosModalTagOpen = '<button type="button" class="btn btn-link-inline" aria-haspopup="dialog" data-ajax-modal="true" data-url="' ~ path('frontend.cms.page', { id: config('core.basicInformation.tosPage') }) ~ '">' %}
+        {% set tosModalTagClose = '</button>' %}
+        {% set revocationModalTagOpen = '<button type="button" class="btn btn-link-inline" aria-haspopup="dialog" data-ajax-modal="true" data-url="' ~ path('frontend.cms.page', { id: config('core.basicInformation.revocationPage') }) ~ '">' %}
+        {% set revocationModalTagClose = '</button>' %}
+
+        <div class="checkout-confirm-tos-information my-3 fs-6">
+            {{ 'checkout.autoConfirmTermsText'|trans({
+                '%tosModalTagOpen%': tosModalTagOpen,
+                '%tosModalTagClose%': tosModalTagClose,
+                '%revocationModalTagOpen%': revocationModalTagOpen,
+                '%revocationModalTagClose%': revocationModalTagClose,
+            })|raw }}
+        </div>
+    {% endif %}
+{% endblock %}

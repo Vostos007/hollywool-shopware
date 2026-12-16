@@ -1,0 +1,29 @@
+{% sw_extends '@Storefront/storefront/page/account/register/index.html.twig' %}
+
+{% block page_account_register_inner %}
+    <div class="row">
+        {% block page_account_register_login_container %}
+            <div class="col-lg-4">
+                {% sw_include '@Storefront/storefront/component/account/login.html.twig' with {
+                    cardTitle: 'account.loginHeader'|trans|sw_sanitize
+                } %}
+
+                {% set hwOauthClients = tinect_oauth_clients(context.context) %}
+                {% if hwOauthClients|length > 0 %}
+                    {% set hwGooglePrivacyNotice = 'hollywool.auth.googlePrivacyNotice'|trans %}
+                    <p class="small text-muted mt-3 mb-0">
+                        {{ hwGooglePrivacyNotice|sw_sanitize }}
+                    </p>
+                {% endif %}
+            </div>
+        {% endblock %}
+
+        {% block page_account_register_container %}
+            <div class="col-lg-8">
+                {% sw_include '@Storefront/storefront/component/account/register.html.twig' with {
+                    cardTitle: 'account.registerPersonalHeader'|trans|sw_sanitize
+                } %}
+            </div>
+        {% endblock %}
+    </div>
+{% endblock %}

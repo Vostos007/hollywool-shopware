@@ -1,0 +1,49 @@
+{% sw_extends '@HollywoolKnittingKits/storefront/page/kit/index.html.twig' %}
+
+{# "Works on this pattern" under the kit (V109 #kit). The same approved works as the pattern
+   page; no block at all while the gallery is off or the pattern has no work. #}
+{% block hw_kit_project_slot %}
+    {{ parent() }}
+    {% set hwKitWorks = hw_works_for_pattern(context, kit.patternProductId, 1) %}
+    {% if hwKitWorks %}
+        <section class="hw-kit-works" aria-labelledby="hw-kit-works-title" data-hw-kit-works>
+            <div class="hw-kit-works__head">
+                <h2 id="hw-kit-works-title">{{ 'hollywool.projects.kit.title'|trans|sw_sanitize }}</h2>
+                <a class="hw-kit-works__all" href="{{ path('frontend.hollywool.works.gallery', { pattern: hwKitWorks.productId }) }}">{{ 'hollywool.projects.product.all'|trans({ '%count%': hwKitWorks.total })|sw_sanitize }}</a>
+            </div>
+            <div class="hw-kit-works__row">
+                {% for work in hwKitWorks.items %}
+                    {% set snap = work.snapshot %}
+                    {% set cover = snap.photos|first %}
+                    {% set note = (snap.updates|first).body|default('') %}
+                    <article class="hw-kit-work">
+                        <a class="hw-kit-work__photo" href="{{ path('frontend.hollywool.works.detail', { slug: work.slug }) }}" tabindex="-1" aria-hidden="true">
+                            {% if cover %}
+                                <img src="{{ path('frontend.hollywool.works.photo', { photoId: cover.id }) }}" alt=""
+                                     {% if cover.width and cover.height %}width="{{ cover.width }}" height="{{ cover.height }}"{% endif %}
+                                     loading="lazy" decoding="async">
+                            {% endif %}
+                        </a>
+                        <div class="hw-kit-work__body">
+                            <div class="hw-kit-work__meta">
+                                <span>{{ snap.pseudonym }}</span>
+                                <span class="hw-kit-work__tag">{{ ('hollywool.projects.state.' ~ snap.state)|trans|sw_sanitize }}</span>
+                            </div>
+                            <h3>{{ snap.title }}</h3>
+                            {% set note = note|striptags|trim %}
+                            {% if note %}<p>{{ note|length > 120 ? note|slice(0, 119) ~ '…' : note }}</p>{% endif %}
+                            <a class="hw-kit-work__link" href="{{ path('frontend.hollywool.works.detail', { slug: work.slug }) }}">{{ 'hollywool.projects.kit.view'|trans|sw_sanitize }}</a>
+                        </div>
+                    </article>
+                {% endfor %}
+                {% if hwKitWorks.canWrite %}
+                    <aside class="hw-kit-works__panel">
+                        <h3>{{ 'hollywool.projects.kit.panelTitle'|trans|sw_sanitize }}</h3>
+                        <p>{{ 'hollywool.projects.kit.panelText'|trans|sw_sanitize }}</p>
+                        <a class="btn hw-kit-works__start" href="{{ path('frontend.hollywool.projects.list', { pattern: hwKitWorks.productId }) }}">{{ 'hollywool.projects.kit.start'|trans|sw_sanitize }}</a>
+                    </aside>
+                {% endif %}
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

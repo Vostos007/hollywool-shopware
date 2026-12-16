@@ -1,0 +1,30 @@
+{% sw_extends '@Storefront/storefront/page/robots/robots.txt.twig' %}
+
+{# Manifest-driven: only locales whose surface policy allows a sitemap are
+   advertised to crawlers. See LocaleSurfacePolicy / i18n_sync_surface_policy. #}
+{% block robots_txt_content_sitemap %}
+    {% if hollywool_sitemap_allowed(sitemap) %}
+        Sitemap: {{ sitemap }}
+    {% endif %}
+{% endblock %}
+
+{# Allow category pagination while keeping all other GET parameters disallowed.
+   Googlebot treats the more specific Allow rule as winning over Disallow: /*? . #}
+{% block robots_txt_content_default_rules %}
+    {% set disableDefaults = config('core.basicInformation.robotsDisableDefaults') %}
+    {% if not disableDefaults %}
+        Allow: /
+
+        {# Disallow requests with GET parameters to be indexed #}
+        Disallow: /*?
+
+        {# Allow category pagination so crawlers can discover deep products. #}
+        Allow: /*?p=
+
+        {# Allow all theme files to be indexed, including the GET requests with the cache buster #}
+        Allow: /*theme/
+
+        {# Allow all media files to be indexed, including the GET requests with the cache buster #}
+        Allow: /media/*?ts=
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% block element_hollywool_category_signal %}
+    {% set signal = element.data %}
+
+    {% if signal and signal.visible %}
+
+        <section class="hw-category-signal hw-category-signal--{{ signal.variant|default('default')|escape('html_attr') }}"
+                 data-hw-category-signal-source="{{ signal.source|default('seo_fallback')|escape('html_attr') }}"
+                 aria-label="{{ 'hollywool.categorySignal.ariaLabel'|trans()|sw_sanitize }}">
+            <div class="hw-category-signal__inner">
+                <div class="hw-category-signal__copy">
+                    {% if signal.eyebrow %}
+                        <div class="hw-category-signal__eyebrow">{{ signal.eyebrow|sw_sanitize }}</div>
+                    {% endif %}
+
+                    {% if signal.headline %}
+                        <h2 class="hw-category-signal__headline">{{ signal.headline|sw_sanitize }}</h2>
+                    {% endif %}
+
+                    {% if signal.body %}
+                        <p class="hw-category-signal__body">{{ signal.body|sw_sanitize }}</p>
+                    {% endif %}
+                </div>
+
+                {% if signal.code or (signal.ctaUrl and signal.ctaLabel) %}
+                    <div class="hw-category-signal__actions">
+                        {% if signal.code %}
+                            <span class="hw-category-signal__code">
+                                {{ 'hollywool.categorySignal.codePrefix'|trans()|sw_sanitize }} <strong>{{ signal.code|sw_sanitize }}</strong>
+                            </span>
+                        {% endif %}
+
+                        {% if signal.ctaUrl and signal.ctaLabel %}
+                            <a class="hw-category-signal__cta" href="{{ signal.ctaUrl|escape('html_attr') }}">
+                                {{ signal.ctaLabel|sw_sanitize }}
+                            </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

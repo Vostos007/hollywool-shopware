@@ -1,0 +1,46 @@
+{% sw_extends '@Storefront/storefront/layout/navigation/offcanvas/navigation.html.twig' %}
+
+{% block utilities_offcanvas_header %}
+    <div class="offcanvas-header hw-mobile-catalog-header">
+        <h2 class="hw-mobile-catalog-title" data-id="off-canvas-headline">
+            {{ 'hollywoolTheme.redesign.header.catalog'|trans|sw_sanitize }}
+        </h2>
+        <button type="button" class="btn offcanvas-close js-offcanvas-close"
+                aria-label="{{ 'general.offcanvasCloseMenu'|trans|striptags }}">
+            {% sw_icon 'x' style { size: 'sm' } %}
+        </button>
+    </div>
+{% endblock %}
+
+{% block utilities_offcanvas_content %}
+    {{ block('layout_navigation_offcanvas_navigation_placeholder') }}
+
+    <nav class="hw-mobile-catalog-directory" aria-label="{{ 'header.navigationAriaLabel'|trans|striptags }}">
+        <a class="js-offcanvas-close" href="{{ path('frontend.home.page') }}#hw-home-catalogue">{{ 'hollywoolTheme.redesign.header.allSections'|trans|sw_sanitize }}</a>
+        <a href="{{ seoUrl('frontend.navigation.page', { navigationId: '019dd3687b387727a4a950093e69920b' }) }}">{{ 'hollywoolTheme.redesign.header.allBrands'|trans|sw_sanitize }}</a>
+        {% set guidesId = config('HollywoolPerf.config.guidesCategory') ?? hollywool_config_default('guidesCategory') %}
+        {% if guidesId %}
+            <a href="{{ seoUrl('frontend.navigation.page', { navigationId: guidesId }) }}" data-hw-guides-nav>
+                {{ 'hollywool.navigation.guides'|trans|sw_sanitize }}
+            </a>
+        {% endif %}
+    </nav>
+
+    <nav class="hw-mobile-catalog-services" aria-label="{{ 'hollywoolTheme.redesign.footer.linksLabel'|trans|striptags }}">
+        <a href="{{ path('frontend.account.home.page') }}">{{ 'account.myAccount'|trans|sw_sanitize }}</a>
+        {% if config('core.cart.wishlistEnabled') %}
+            <a href="{{ path('frontend.wishlist.page') }}">{{ 'header.wishlist'|trans|sw_sanitize }}</a>
+        {% endif %}
+        <a href="{{ path('frontend.account.order.page', { view: 'files' }) }}">{{ 'hollywoolTheme.account.tabs.files'|trans|sw_sanitize }}</a>
+        {% set shippingPage = config('core.basicInformation.shippingPaymentInfoPage') %}
+        {% if shippingPage %}
+            <a href="{{ path('frontend.cms.page.full', { id: shippingPage }) }}">{{ 'hwFlow.delivery'|trans|sw_sanitize }}</a>
+        {% endif %}
+        {% set contactPage = config('core.basicInformation.contactPage') %}
+        {% if contactPage %}
+            <a href="{{ path('frontend.cms.page.full', { id: contactPage }) }}">{{ 'hollywoolTheme.returns.crumbHelp'|trans|sw_sanitize }}</a>
+        {% endif %}
+    </nav>
+
+    {{ block('layout_navigation_offcanvas_navigation_actions') }}
+{% endblock %}

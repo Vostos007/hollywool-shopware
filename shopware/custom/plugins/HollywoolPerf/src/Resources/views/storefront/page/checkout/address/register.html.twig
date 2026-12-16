@@ -1,0 +1,41 @@
+{% sw_extends '@Storefront/storefront/page/checkout/address/register.html.twig' %}
+
+{% block page_checkout_register_personal_guest_label %}
+    <label class="custom-control-label"
+           for="personalGuest">
+        {{ 'hollywool.auth.quickRegisterButton'|trans|sw_sanitize }}
+    </label>
+{% endblock %}
+
+{# V109 buyer section header (mockup .co-access): title, "no account needed" and the login toggle. #}
+{% block component_account_register_header %}
+    {% if cardTitle %}
+        <h2 class="card-title" id="hw-co-buyer">{{ cardTitle }}</h2>
+    {% endif %}
+    <div class="hw-co-access">
+        <p>{{ 'hwFlow.guestNote'|trans|sw_sanitize }}</p>
+        <a href="#loginCollapse"
+           class="btn btn-outline-primary hw-login-toggle-button"
+           data-bs-toggle="collapse"
+           aria-expanded="false">
+            {% sw_icon 'avatar' %}
+            {{ 'checkout.hwLoginButton'|trans|sw_sanitize }}
+        </a>
+    </div>
+{% endblock %}
+
+{# The aside button of the order panel submits this form through its id. The form itself, its
+   fields and its action stay core's. #}
+{% block component_account_register_form %}
+    {{ parent()|replace({'<form action=': '<form id="hwRegisterForm" action='})|raw }}
+{% endblock %}
+
+{# The submit lives in the order panel of the aside (address/index.html.twig, form="hwRegisterForm"),
+   as in the mockup; the form keeps one submit button. #}
+{% block component_account_register_submit %}{% endblock %}
+
+{# Anchor for the "to the delivery address" quick link. #}
+{% block component_account_register_address %}
+    <span id="hw-co-address" class="hw-co-anchor"></span>
+    {{ parent() }}
+{% endblock %}

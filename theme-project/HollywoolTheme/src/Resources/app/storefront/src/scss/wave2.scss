@@ -1,0 +1,18 @@
+// Wave 2 of the storefront redesign (OWNER-DECISIONS-20261203 Q13 p.2): tokens, light theme,
+// header, footer, menu, language, logo. No dark theme for customers (owner 06.12): the dark
+// drafts live in deferred-wave-2/wave2-dark/, outside the release payload. Loaded after @Storefront and the
+// plugins, so equal-specificity rules here win. Restyles the native DOM: HollywoolPerf's
+// JS hooks (.hw-header-language, .header-cart*, .main-navigation-menu, search widget,
+// [data-hw-guides-nav]) keep their markup. Guard: test wave2 shell.
+@import "abstract/tokens";
+@import "wave2/fonts";
+@import "wave2/root";
+@import "wave2/header";
+@import "wave2/navigation";
+@import "wave2/language";
+@import "wave2/footer";
+@import "wave2/actions";
+@import "wave2/contrast";
+@import "wave3";
+@import "wave5/checkout";
+@import "wave5/finish";

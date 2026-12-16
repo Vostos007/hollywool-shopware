@@ -1,0 +1,7 @@
+{% sw_extends '@Storefront/storefront/theme/ft-footer-newsletter.html.twig' %}
+
+{% block ft_footer_newsletter %}
+    {% if config('core.basicInformation.newsletterPage') %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

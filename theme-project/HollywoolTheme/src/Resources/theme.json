@@ -1,0 +1,146 @@
+{
+  "name": "HollywoolTheme",
+  "author": "Hollywool SASU",
+  "configInheritance": ["@Storefront"],
+  "views": ["@Storefront", "@Plugins", "@HollywoolTheme"],
+  "style": ["app/storefront/src/scss/overrides.scss", "@Storefront", "app/storefront/src/scss/theme-label.scss", "app/storefront/src/scss/wave2.scss", "app/storefront/src/scss/wave7.scss", "app/storefront/src/scss/wave4.scss", "app/storefront/src/scss/wave8.scss", "app/storefront/src/scss/wave6.scss", "app/storefront/src/scss/redesign.scss"],
+  "script": ["@Storefront"],
+  "asset": ["@Storefront", "app/storefront/src/assets"],
+  "config": {
+    "fields": {
+      "sw-color-brand-primary": {
+        "label": {"en-GB": "Primary colour", "de-DE": "Primärfarbe"},
+        "type": "color",
+        "value": "#4A322B",
+        "editable": true,
+        "scss": true
+      },
+      "sw-color-brand-secondary": {
+        "label": {"en-GB": "Secondary colour", "de-DE": "Sekundärfarbe"},
+        "type": "color",
+        "value": "#222222",
+        "editable": true,
+        "scss": true
+      },
+      "sw-border-color": {
+        "label": {"en-GB": "Border colour", "de-DE": "Randfarbe"},
+        "type": "color",
+        "value": "#4A322B",
+        "editable": true,
+        "scss": true
+      },
+      "sw-background-color": {
+        "label": {"en-GB": "Background colour", "de-DE": "Hintergrundfarbe"},
+        "type": "color",
+        "value": "#F8F8F6",
+        "editable": true,
+        "scss": true
+      },
+      "sw-color-success": {
+        "label": {"en-GB": "Success", "de-DE": "Erfolg"},
+        "type": "color",
+        "value": "#00663f",
+        "editable": true,
+        "scss": true
+      },
+      "sw-color-info": {
+        "label": {"en-GB": "Info", "de-DE": "Info"},
+        "type": "color",
+        "value": "#005b99",
+        "editable": true,
+        "scss": true
+      },
+      "sw-color-warning": {
+        "label": {"en-GB": "Warning", "de-DE": "Warnung"},
+        "type": "color",
+        "value": "#924000",
+        "editable": true,
+        "scss": true
+      },
+      "sw-color-danger": {
+        "label": {"en-GB": "Danger", "de-DE": "Gefahr"},
+        "type": "color",
+        "value": "#b40015",
+        "editable": true,
+        "scss": true
+      },
+      "sw-font-family-base": {
+        "label": {"en-GB": "Body font", "de-DE": "Textschrift"},
+        "type": "fontFamily",
+        "value": "'Manrope', system-ui, sans-serif",
+        "editable": true,
+        "scss": true
+      },
+      "sw-text-color": {
+        "label": {"en-GB": "Text colour", "de-DE": "Textfarbe"},
+        "type": "color",
+        "value": "#1E1613",
+        "editable": true,
+        "scss": true
+      },
+      "sw-font-family-headline": {
+        "label": {"en-GB": "Headline font", "de-DE": "Überschriftschrift"},
+        "type": "fontFamily",
+        "value": "'Manrope', system-ui, sans-serif",
+        "editable": true,
+        "scss": true
+      },
+      "sw-headline-color": {
+        "label": {"en-GB": "Headline colour", "de-DE": "Überschriftenfarbe"},
+        "type": "color",
+        "value": "#1E1613",
+        "editable": true,
+        "scss": true
+      },
+      "sw-color-price": {
+        "label": {"en-GB": "Price colour", "de-DE": "Preisfarbe"},
+        "type": "color",
+        "value": "#1E1613",
+        "editable": true,
+        "scss": true
+      },
+      "sw-color-buy-button": {
+        "label": {"en-GB": "Buy button", "de-DE": "Kaufen-Button"},
+        "type": "color",
+        "value": "#4E5340",
+        "editable": true,
+        "scss": true
+      },
+      "sw-color-buy-button-text": {
+        "label": {"en-GB": "Buy button text", "de-DE": "Kaufen-Button Text"},
+        "type": "color",
+        "value": "#FFFFFF",
+        "editable": true,
+        "scss": true
+      },
+      "sw-logo-desktop": {
+        "label": {"en-GB": "Desktop logo", "de-DE": "Desktop-Logo", "fr-FR": "Logo ordinateur"},
+        "type": "media",
+        "value": "019ded1409a6714bbd4996b3e72ac79c",
+        "editable": true,
+        "scss": false
+      },
+      "sw-logo-tablet": {
+        "label": {"en-GB": "Tablet logo", "de-DE": "Tablet-Logo", "fr-FR": "Logo tablette"},
+        "type": "media",
+        "value": "019ded1409a6714bbd4996b3e72ac79c",
+        "editable": true,
+        "scss": false
+      },
+      "sw-logo-mobile": {
+        "label": {"en-GB": "Mobile logo", "de-DE": "Mobil-Logo", "fr-FR": "Logo mobile"},
+        "type": "media",
+        "value": "019ded1409a6714bbd4996b3e72ac79c",
+        "editable": true,
+        "scss": false
+      },
+      "sw-logo-share": {
+        "label": {"en-GB": "Share logo", "de-DE": "Teilen-Logo", "fr-FR": "Logo de partage"},
+        "type": "media",
+        "value": "019ded1409a6714bbd4996b3e72ac79c",
+        "editable": true,
+        "scss": false
+      }
+    }
+  }
+}

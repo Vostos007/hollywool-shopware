@@ -1,0 +1,9 @@
+{% sw_extends '@Storefront/storefront/page/account/guest-auth.html.twig' %}
+
+{# Wave 6 (PDF-GUEST-EMAIL-RECOVERY-ACCEPTANCE): the native guest order page asks for the e-mail
+   and the postcode of the order. A guest who has lost access to that mailbox gets one plain way
+   into support, with no data about any order shown before the ownership check passes. #}
+{% block page_account_guest_auth_info %}
+    {{ parent() }}
+    {% sw_include '@HollywoolTheme/storefront/component/hw-support-link.html.twig' with { hwSupportClass: 'hw-support-link--inline' } %}
+{% endblock %}

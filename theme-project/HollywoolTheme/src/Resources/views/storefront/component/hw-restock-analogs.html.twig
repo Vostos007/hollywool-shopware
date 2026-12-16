@@ -1,0 +1,41 @@
+{# Sold-out card of a product: the dialog texts and script for the notify form, and the analogues.
+   Everything is decided by the HollywoolProjects subscriber (extension hwRestock): it knows the
+   product is active and out of stock, and its analogues are already limited to products of this
+   sales channel that are in stock. Without the extension nothing is rendered. #}
+{% set hwRestock = page.extensions.hwRestock %}
+{% if hwRestock is not null %}
+    {# Texts for the dialog the theme JS builds around the notify form. #}
+    <div hidden data-hw-restock-i18n
+         data-title="{{ 'hollywoolTheme.restock.dialogTitle'|trans|striptags }}"
+         data-lead="{{ 'hollywoolTheme.restock.dialogLead'|trans|striptags }}"
+         data-close="{{ 'hollywoolTheme.restock.close'|trans|striptags }}"></div>
+    <script src="{{ asset('bundles/hollywooltheme/wave8-restock.js') }}" defer></script>
+{% endif %}
+{% if hwRestock is not null and hwRestock.get('elements') is not empty %}
+    <section class="hw-analogs" data-hw-analogs aria-labelledby="hw-analogs-title">
+        <h2 id="hw-analogs-title" class="hw-analogs__title">{{ 'hollywoolTheme.restock.analogsTitle'|trans|sw_sanitize }}</h2>
+        <p class="hw-analogs__lead">{{ 'hollywoolTheme.restock.analogsLead'|trans|sw_sanitize }}</p>
+        <ul class="hw-analogs__list">
+            {% for analog in hwRestock.get('elements') %}
+                <li class="hw-analogs__item">
+                    <a class="hw-analogs__link" href="{{ seoUrl('frontend.detail.page', { productId: analog.id }) }}">
+                        <span class="hw-analogs__photo">
+                            {% if analog.cover and analog.cover.media %}
+                                <img src="{{ analog.cover.media.url }}" alt="" loading="lazy" decoding="async" width="64" height="64">
+                            {% endif %}
+                        </span>
+                        <span class="hw-analogs__name">{{ analog.translated.name }}</span>
+                        {# The price as the listing box shows it: with graduated prices the last calculatedPrices row, marked "from". #}
+                        {% set hwPrice = analog.calculatedPrice %}
+                        {% if analog.calculatedPrices.count > 0 %}{% set hwPrice = analog.calculatedPrices.last %}{% endif %}
+                        {% if hwPrice %}
+                            <span class="hw-analogs__price">
+                                {% if analog.calculatedPrices.count > 1 %}{{ 'listing.listingTextFrom'|trans|sw_sanitize }} {% endif %}{{ hwPrice.unitPrice|currency }}
+                            </span>
+                        {% endif %}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

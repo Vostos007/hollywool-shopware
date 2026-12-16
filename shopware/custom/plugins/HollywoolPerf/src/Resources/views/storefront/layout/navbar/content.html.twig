@@ -1,0 +1,33 @@
+{% sw_extends '@Storefront/storefront/layout/navbar/content.html.twig' %}
+
+{# Core titles the teaser image with the media record title, which for
+   supplier imports is a file name («186_1004142_010004_main»). Same markup as
+   core, only the image title is the category name the link already carries.
+   When the daily cover rotation names the photo's product, the photo opens that
+   product and is titled by the media alt; without one it opens the category.
+   translated.customFields: the plain property holds only the current language,
+   and a language without its own translation row inherits the system value. #}
+{% block layout_navbar_content_row_content_teaser_image %}
+    {% set hwTeaserProductId = category.translated.customFields.hollywool_teaser_product_id ?? null %}
+    {% set hwTeaserTitle = hwTeaserProductId and category.media.translated.alt ? category.media.translated.alt : name %}
+    <a class="navigation-flyout-teaser-image-container"
+       href="{{ hwTeaserProductId ? seoUrl('frontend.detail.page', {productId: hwTeaserProductId}) : category.seoUrl }}"
+       {% if not hwTeaserProductId and category.shouldOpenInNewTab %}target="_blank"
+       {% if category.linkType == 'external' %}rel="noopener noreferrer"{% endif %}
+        {% endif %}
+       title="{{ hwTeaserTitle }}">
+        {% sw_thumbnails 'navigation-flyout-teaser-image-thumbnails' with {
+            media: category.media,
+            sizes: {
+                default: '310px'
+            },
+            attributes: {
+                class: 'navigation-flyout-teaser-image img-fluid',
+                alt: (category.media.translated.alt ?: ''),
+                title: hwTeaserTitle,
+                'data-object-fit': 'cover',
+                loading: 'lazy'
+            }
+        } %}
+    </a>
+{% endblock %}

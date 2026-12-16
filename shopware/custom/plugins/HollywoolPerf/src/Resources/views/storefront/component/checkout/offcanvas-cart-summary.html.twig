@@ -1,0 +1,28 @@
+{% sw_extends '@Storefront/storefront/component/checkout/offcanvas-cart-summary.html.twig' %}
+
+{% block component_offcanvas_summary_content_info %}
+    <div class="row offcanvas-shipping-info">
+        <span class="shipping-label shipping-cost">
+            <strong>
+                {{ 'checkout.summaryShipping'|trans|sw_sanitize }}
+                {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-cart-shipping-country.html.twig' with {
+                    delivery: activeShipping
+                } only %}
+            </strong>
+            {% if loop.first %}
+                {% if page.shippingMethods|length %}
+                    <button class="btn btn-sm btn-link js-toggle-shipping-selection">
+                        ({{ activeShipping.shippingMethod.translated.name }})
+                    </button>
+                {% else %}
+                    <small>({{ activeShipping.shippingMethod.translated.name }})</small>
+                {% endif %}
+            {% endif %}
+        </span>
+
+        <span class="pb-2 shipping-value shipping-cost">
+            {% set shippingTotalPrice = activeShipping.shippingCosts.totalPrice ?? 0 %}
+            <strong>{{ shippingTotalPrice < 0 ? '&minus;' : '+' }} {{ shippingTotalPrice|abs|currency }}</strong>
+        </span>
+    </div>
+{% endblock %}

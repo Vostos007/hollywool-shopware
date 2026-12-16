@@ -1,0 +1,25 @@
+// Grey captions of HollywoolPerf that sit on the beige page (review sol-pi 06.12, round 4): each
+// is below 4.5:1 on #E5E4D9 (4.35 down to 3.89). They take the theme's secondary text, brown
+// #4A322B: 9.22:1 on beige, 12.6:1 on white. Perf stays untouched; two elements more than its
+// selectors. Not here: captions inside white product cards, the white search panel, disabled
+// controls and icons (see the wave 2 report).
+html body {
+    .hw-product-specs__label,
+    .hw-product-gpsr__title,
+    .hw-colour-configurator__count,
+    .hollywool-listing-autoload__status,
+    .hw-home-v032-head p,
+    .hw-home-v032-card p,
+    .hw-home-v033-product-head p,
+    .hw-home-v033-colour-count,
+    .hw-home-v03-trust-item span,
+    .hw-home-v03-card span,
+    .hw-home-v03-helper span,
+    .hw-home-v031-contact-card span,
+    .hw-home-v03-section-head p,
+    .hw-home-v03-finder-box p,
+    .hw-home-v031-sub-card span,
+    .hw-home-v031-faq-item p {
+        color: var(--hwt-text-muted);
+    }
+}

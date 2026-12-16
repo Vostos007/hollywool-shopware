@@ -1,0 +1,16 @@
+{% sw_extends '@Storefront/storefront/component/line-item/element/remove.html.twig' %}
+
+{# V109 cart: "Убрать" as text (mockup button.cart-remove). The offcanvas keeps the icon. The
+   form, route and aria-label stay core's. #}
+{% block component_line_item_remove_button %}
+    {% if displayMode == 'offcanvas' %}
+        {{ parent() }}
+    {% else %}
+        <button type="submit"
+                aria-label="{{ 'checkout.removeLineItem'|trans({ '%lineItemLabel%': label })|striptags }}"
+                data-product-id="{{ lineItem.id }}"
+                class="btn btn-link line-item-remove-button hw-remove-text">
+            {{ 'hwFlow.remove'|trans|sw_sanitize }}
+        </button>
+    {% endif %}
+{% endblock %}

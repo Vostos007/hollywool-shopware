@@ -1,0 +1,133 @@
+{
+  "hollywool": {
+    "chatwoot": {
+      "invitation": {
+        "bg": {
+          "message": "Нуждаете се от помощ при избора? Пишете ни — ще ви помогнем.",
+          "close": "Затвори",
+          "cta": "Задайте въпрос"
+        },
+        "hr": {
+          "message": "Trebate pomoć pri odabiru? Pišite nam — rado ćemo vas savjetovati.",
+          "close": "Zatvori",
+          "cta": "Postavite pitanje"
+        },
+        "cs": {
+          "message": "Potřebujete poradit s výběrem? Napište nám — rádi poradíme.",
+          "close": "Zavřít",
+          "cta": "Zeptat se"
+        },
+        "da": {
+          "message": "Har du brug for hjælp til at vælge? Skriv til os — vi hjælper gerne.",
+          "close": "Luk",
+          "cta": "Stil et spørgsmål"
+        },
+        "nl": {
+          "message": "Hulp nodig bij het kiezen? Stuur ons een bericht — we helpen je graag.",
+          "close": "Sluiten",
+          "cta": "Stel een vraag"
+        },
+        "en": {
+          "message": "Need help choosing? Send us a message — we’ll help you decide.",
+          "close": "Close",
+          "cta": "Ask a question"
+        },
+        "et": {
+          "message": "Vajate valimisel abi? Kirjutage meile — aitame hea meelega.",
+          "close": "Sulge",
+          "cta": "Esita küsimus"
+        },
+        "fi": {
+          "message": "Tarvitsetko apua valintaan? Kirjoita meille — autamme mielellämme.",
+          "close": "Sulje",
+          "cta": "Kysy meiltä"
+        },
+        "fr": {
+          "message": "Besoin d’aide pour choisir ? Écrivez-nous — nous vous conseillerons.",
+          "close": "Fermer",
+          "cta": "Poser une question"
+        },
+        "de": {
+          "message": "Brauchen Sie Hilfe bei der Auswahl? Schreiben Sie uns — wir beraten Sie gerne.",
+          "close": "Schließen",
+          "cta": "Frage stellen"
+        },
+        "el": {
+          "message": "Χρειάζεστε βοήθεια με την επιλογή σας; Γράψτε μας — θα σας βοηθήσουμε.",
+          "close": "Κλείσιμο",
+          "cta": "Κάντε μια ερώτηση"
+        },
+        "hu": {
+          "message": "Segítségre van szüksége a választáshoz? Írjon nekünk — szívesen segítünk.",
+          "close": "Bezárás",
+          "cta": "Kérdezzen tőlünk"
+        },
+        "ga": {
+          "message": "An bhfuil cabhair uait le roghnú? Scríobh chugainn — tabharfaimid comhairle duit.",
+          "close": "Dún",
+          "cta": "Cuir ceist"
+        },
+        "it": {
+          "message": "Ti serve una mano a scegliere? Scrivici — ti consiglieremo volentieri.",
+          "close": "Chiudi",
+          "cta": "Fai una domanda"
+        },
+        "lv": {
+          "message": "Vajadzīga palīdzība izvēlē? Rakstiet mums — palīdzēsim ar padomu.",
+          "close": "Aizvērt",
+          "cta": "Uzdot jautājumu"
+        },
+        "lt": {
+          "message": "Reikia pagalbos renkantis? Parašykite mums — patarsime.",
+          "close": "Uždaryti",
+          "cta": "Užduoti klausimą"
+        },
+        "mt": {
+          "message": "Għandek bżonn għajnuna biex tagħżel? Iktbilna — nagħtuk parir.",
+          "close": "Agħlaq",
+          "cta": "Staqsi mistoqsija"
+        },
+        "pl": {
+          "message": "Potrzebujesz pomocy w wyborze? Napisz do nas — chętnie doradzimy.",
+          "close": "Zamknij",
+          "cta": "Zadaj pytanie"
+        },
+        "pt": {
+          "message": "Precisa de ajuda para escolher? Escreva-nos — teremos todo o gosto em ajudar.",
+          "close": "Fechar",
+          "cta": "Fazer uma pergunta"
+        },
+        "ro": {
+          "message": "Aveți nevoie de ajutor pentru a alege? Scrieți-ne — vă vom sfătui cu drag.",
+          "close": "Închide",
+          "cta": "Puneți o întrebare"
+        },
+        "sk": {
+          "message": "Potrebujete poradiť s výberom? Napíšte nám — radi poradíme.",
+          "close": "Zavrieť",
+          "cta": "Položiť otázku"
+        },
+        "sl": {
+          "message": "Potrebujete pomoč pri izbiri? Pišite nam — z veseljem vam svetujemo.",
+          "close": "Zapri",
+          "cta": "Zastavite vprašanje"
+        },
+        "es": {
+          "message": "¿Necesitas ayuda para elegir? Escríbenos — te asesoraremos.",
+          "close": "Cerrar",
+          "cta": "Hacer una pregunta"
+        },
+        "sv": {
+          "message": "Behöver du hjälp att välja? Skriv till oss — vi hjälper dig gärna.",
+          "close": "Stäng",
+          "cta": "Ställ en fråga"
+        },
+        "ru": {
+          "message": "Нужна помощь с выбором? Напишите нам — подскажем.",
+          "close": "Закрыть",
+          "cta": "Задать вопрос"
+        }
+      }
+    }
+  }
+}

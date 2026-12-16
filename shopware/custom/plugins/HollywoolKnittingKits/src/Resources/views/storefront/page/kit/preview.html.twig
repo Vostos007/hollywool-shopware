@@ -1,0 +1,36 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{# Use the native head and script blocks on private previews to exclude public widget hooks. #}
+{% block base_head %}
+    {{ block('base_head', '@Storefront/storefront/base.html.twig') }}
+{% endblock %}
+
+{% block base_body_script %}
+    {{ block('base_body_script', '@Storefront/storefront/base.html.twig') }}
+{% endblock %}
+
+{% block base_content %}
+    <section class="hwk">
+        <h1>{{ 'hwKit.preview.title'|trans|sw_sanitize }}</h1>
+        <p>{{ 'hwKit.preview.note'|trans|sw_sanitize }}</p>
+        {% if schematic is defined %}
+            <p><a href="{{ path('frontend.hollywool.kit.preview_index') }}">{{ 'hwKit.preview.back'|trans|sw_sanitize }}</a></p>
+            <figure class="hwk__schematic">
+                {{ schematic.svg|raw }}
+            </figure>
+        {% else %}
+            <h2>{{ 'hwKit.preview.kits'|trans|sw_sanitize }}</h2>
+            <ul>
+                {% for key in patterns %}
+                    <li><a href="{{ path('frontend.hollywool.kit.preview', { patternKey: key }) }}">{{ key|replace({'-': ' '})|title }}</a></li>
+                {% endfor %}
+            </ul>
+            <h2>{{ 'hwKit.preview.schematics'|trans|sw_sanitize }}</h2>
+            <ul>
+                {% for key in schematicKeys %}
+                    <li><a href="{{ path('frontend.hollywool.kit.preview_schematic', { patternKey: key }) }}">{{ key|replace({'-': ' '})|title }}</a></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -1,0 +1,97 @@
+// Order card: white on the beige page like the product cards, status row from the native
+// markup, then the action row (hw-order-actions.html.twig) and one tracking line per parcel.
+.account-content-main {
+    .account-orders .order-wrapper {
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-raised);
+        box-shadow: none;
+    }
+
+    .order-table-header-order-table-body > [class*="col"] {
+        border-color: var(--hwt-line);
+        background: var(--hwt-surface-page);
+    }
+
+    .order-table-header-label {
+        color: var(--hwt-text-muted);
+    }
+
+    .order-table-body-value,
+    .order-table-header-heading {
+        color: var(--hwt-text);
+    }
+}
+
+.hw-order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $hw-space-8 $hw-space-16;
+    margin-top: $hw-space-16;
+    padding-top: $hw-space-16;
+    border-top: 1px solid var(--hwt-line);
+
+    .hw-order-action {
+        min-height: var(--hwt-touch);
+    }
+
+    .hw-order-action--quiet {
+        border: 0;
+        background: transparent;
+        color: var(--hwt-text-nav);
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    .hw-order-note {
+        flex: 1 1 100%;
+        margin: 0;
+        color: var(--hwt-text-muted);
+        font-size: 0.875rem;
+    }
+}
+
+.hw-order-parcels {
+    display: grid;
+    gap: $hw-space-8;
+    margin: $hw-space-16 0 0;
+    padding: 0;
+}
+
+.hw-order-parcel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $hw-space-4 $hw-space-16;
+    padding: $hw-space-8 $hw-space-16;
+    border-radius: var(--hwt-radius-sm);
+    background: var(--hwt-surface-page);
+    color: var(--hwt-text);
+
+    &__label {
+        font-weight: 700;
+    }
+
+    &__state,
+    &__code {
+        color: var(--hwt-text-muted);
+    }
+
+    &__link {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--hwt-touch);
+        color: var(--hwt-text-nav);
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .hw-order-actions .hw-order-action:not(.hw-order-action--quiet) {
+        flex: 1 1 100%;
+    }
+}

@@ -1,0 +1,20 @@
+{% set hwProductSpecs = hollywool_product_specs(product) %}
+{# V109 (owner 06.12): the line under the H1 reads «100% шерсть · DK · 175 м / 50 г · 3,5–4 мм»,
+   the yarn weight class sits right after the composition, and the facts table no longer repeats
+   it (properties.html.twig). Parts follow hwFactSlots order. #}
+{% set hwFactSlots = ['composition', 'yarnWeight', 'yardage', 'salesUnit', 'needleSize', 'hookSize'] %}
+{% set hwFactParts = [] %}
+
+{% for slot in hwFactSlots %}
+    {% for spec in hwProductSpecs %}
+        {% if spec.slot == slot %}
+            {% set hwFactParts = hwFactParts|merge([spec.values|join(' · ')]) %}
+        {% endif %}
+    {% endfor %}
+{% endfor %}
+
+{% if hwFactParts|length > 0 %}
+    <p class="hw-product-key-facts-line" data-hollywool-product-key-facts>
+        {{ hwFactParts|join(' · ') }}
+    </p>
+{% endif %}

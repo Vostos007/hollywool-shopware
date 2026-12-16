@@ -1,0 +1,53 @@
+// The main action of the wave's pages: the buy role (terracotta, white label 4.54:1; hover
+// buy-hover 7.07:1), pill like the stand's a.hw-btn--primary. One class, used by the order card,
+// the PDF list and the empty states; the returns portal maps Perf's .btn-primary onto it below.
+.hw-btn-primary,
+.hollywool-returns .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: var(--hwt-touch);
+    padding: 0.5rem 1.5rem;
+    border: 1px solid var(--hwt-buy);
+    border-radius: var(--hwt-radius-pill);
+    background: var(--hwt-buy);
+    color: var(--hwt-on-buy);
+    font-weight: 700;
+    line-height: 1.3;
+    text-align: center;
+    text-decoration: none;
+    box-shadow: none;
+
+    &:hover {
+        border-color: var(--hwt-buy-hover);
+        background: var(--hwt-buy-hover);
+        color: var(--hwt-on-buy);
+    }
+
+    &:focus-visible {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: $hw-focus-ring-offset;
+    }
+}
+
+.hw-empty-state {
+    display: grid;
+    justify-items: start;
+    gap: $hw-space-16;
+    padding: $hw-space-24;
+    border-radius: var(--hwt-radius-sm);
+    background: var(--hwt-surface-page);
+    color: var(--hwt-text);
+
+    p {
+        margin: 0;
+    }
+}
+
+.hw-anchor {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    scroll-margin-top: 6rem;
+}

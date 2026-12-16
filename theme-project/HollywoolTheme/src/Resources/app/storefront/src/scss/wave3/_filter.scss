@@ -1,0 +1,62 @@
+// Filters (V62, V63): one panel for catalog, search and arrivals. Desktop: the panel stays in
+// view while the grid scrolls and every choice applies at once (native behaviour). Phone: the
+// native Storefront already opens the panel from one "Filter products" button as an off-canvas
+// sheet with a close button, so only its controls are retoned here. The native filter plugin
+// applies each choice immediately; a draft with "Show N" would need JS, which the theme
+// cannot carry (see wave3.scss), so it is reported as not done.
+.filter-panel {
+    --hw-filter-gap: #{$hw-space-8};
+}
+
+.filter-panel-wrapper-toggle {
+    background: var(--hwt-surface-page);
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-sm);
+    color: var(--hwt-text-nav);
+    font-weight: 600;
+    min-height: var(--hwt-touch);
+}
+
+.filter-panel-item-toggle {
+    background: var(--hwt-surface-page);
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-sm);
+    color: var(--hwt-text-nav);
+    font-weight: 600;
+    min-height: var(--hwt-touch);
+}
+
+.filter-panel-item-dropdown {
+    background: var(--hwt-surface-page);
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-sm);
+    box-shadow: $hw-shadow-card;
+    color: var(--hwt-text);
+}
+
+.filter-multi-select-list-item,
+.filter-boolean {
+    min-height: var(--hwt-touch);
+
+    // The tap target is the label, not the row: stretch it to the full 44px (review r2).
+    .form-check-label {
+        align-items: center;
+        display: flex;
+        min-height: var(--hwt-touch);
+    }
+}
+
+.filter-active {
+    background: var(--hwt-surface-raised);
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-pill);
+    color: var(--hwt-text);
+}
+
+.filter-reset-all {
+    background: transparent;
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-sm);
+    color: var(--hwt-text-nav);
+    min-height: var(--hwt-touch);
+}

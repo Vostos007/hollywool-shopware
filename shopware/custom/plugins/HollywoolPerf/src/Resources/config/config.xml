@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/platform/master/src/Core/System/SystemConfig/Schema/config.xsd">
+    <card>
+        <title>Hollywool Storefront</title>
+        <title lang="de-DE">Hollywool Storefront</title>
+        <input-field type="textarea">
+            <name>shippingEstimateSnapshot</name>
+            <label>Shipping estimate snapshot (JSON)</label>
+            <label lang="de-DE">Versandkostenschätzung Snapshot (JSON)</label>
+            <helpText>Auto-generated from live shipping rules. Used by PDP shipping estimate display.</helpText>
+        </input-field>
+        <input-field type="bool">
+            <name>visitorShippingCountryEnabled</name>
+            <label>Delivery country from the visitor's connection (V109)</label>
+            <label lang="de-DE">Lieferland aus der Verbindung des Besuchers (V109)</label>
+            <helpText>On by default (owner 06.12/07.12: V109 functions ship enabled). Emergency switch. Once per guest session the cart's delivery country is set from GeoIP when it is a country of this sales channel; the address country stays the buyer's choice.</helpText>
+            <defaultValue>true</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>cartShippingScaleEnabled</name>
+            <label>Cart: free-delivery scale and carrier choice (V109)</label>
+            <label lang="de-DE">Warenkorb: Skala bis zum kostenlosen Versand und Versandart (V109)</label>
+            <helpText>On by default (owner 06.12/07.12: V109 functions ship enabled). Emergency switch of the V109 cart delivery block: the steps come from the live shipping matrix.</helpText>
+            <defaultValue>true</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>cartCrossSellEnabled</name>
+            <label>Cart: "may come in handy" from product cross-selling (V109)</label>
+            <label lang="de-DE">Warenkorb: Empfehlungen aus dem Cross-Selling (V109)</label>
+            <helpText>On by default (owner 06.12/07.12: V109 functions ship enabled). Emergency switch: shows the first cross-selling product of a cart item, read-only.</helpText>
+            <defaultValue>true</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>checkoutRegisterMethodsEnabled</name>
+            <label>Guest checkout: carrier and payment choice on the address step (V109)</label>
+            <label lang="de-DE">Gastbestellung: Versand- und Zahlungsart im Adressschritt (V109)</label>
+            <helpText>On by default (owner 06.12/07.12: V109 functions ship enabled). Emergency switch: the choice posts to the native checkout configure route; the order is still placed on the confirm page.</helpText>
+            <defaultValue>true</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>russianPublicReleaseEnabled</name>
+            <label>Publish Russian storefront</label>
+            <label lang="de-DE">Russischen Storefront veröffentlichen</label>
+            <helpText>Shows Russian in the language switcher and hreflang. Keep disabled until the Russian release gate passes.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+        <input-field type="bool">
+            <name>localeSuggestionEnabled</name>
+            <label>Offer the visitor their language version</label>
+            <label lang="de-DE">Sprachversion vorschlagen</label>
+            <helpText>Kill switch. A dismissible popup suggests the storefront language matching the visitor's country or browser. Never redirects on its own.</helpText>
+            <defaultValue>false</defaultValue>
+        </input-field>
+    </card>
+    <card>
+        <title>Catalog listing (V109)</title>
+        <title lang="de-DE">Kategorieliste (V109)</title>
+        <input-field type="bool">
+            <name>catalogListingToolsEnabled</name>
+            <label>Catalog tools: density switch and quick filter state</label>
+            <label lang="de-DE">Katalog-Werkzeuge: Ansichtsumschalter und Schnellfilter-Status</label>
+            <helpText>On by default (owner 06.12: mockup functions ship enabled). Off is the emergency switch: the listing stays the native card grid.</helpText>
+            <defaultValue>true</defaultValue>
+        </input-field>
+    </card>
+    <card>
+        <title>Storefront navigation and structured data</title>
+        <component name="sw-entity-single-select" cache-relevant="true">
+            <name>guidesCategory</name>
+            <label>Guides category</label>
+            <entity>category</entity>
+            <defaultValue>d8b700b513d5405acdde0701e11d787c</defaultValue>
+        </component>
+        <component name="sw-entity-single-select" cache-relevant="true">
+            <name>guidesFooterParentCategory</name>
+            <label>Footer category followed by the Guides link</label>
+            <entity>category</entity>
+            <defaultValue>d3f27da3ca745e1b47f040176b55ab2c</defaultValue>
+        </component>
+        <component name="sw-entity-single-select" cache-relevant="true">
+            <name>contactCmsPage</name>
+            <label>Contact page with custom SEO snippets</label>
+            <entity>cms_page</entity>
+            <defaultValue>019d8c8dbec37090819dd1100d5bf7b8</defaultValue>
+        </component>
+        <component name="sw-entity-single-select" cache-relevant="true">
+            <name>shortContactCmsSlot</name>
+            <label>CMS slot for the short contact form</label>
+            <entity>cms_slot</entity>
+            <label-property>slot</label-property>
+            <defaultValue>019d8c8dbec67048a1bb671eea0fe235</defaultValue>
+        </component>
+        <input-field type="int" cache-relevant="true">
+            <name>merchantReturnDays</name>
+            <label>Published merchant return window in days</label>
+            <helpText>Keep this value in sync with the published returns page.</helpText>
+            <defaultValue>14</defaultValue>
+        </input-field>
+        <input-field type="text" cache-relevant="true">
+            <name>organizationLegalName</name>
+            <label>Organization legal name</label>
+            <defaultValue>Hollywool SAS</defaultValue>
+        </input-field>
+        <input-field type="text" cache-relevant="true">
+            <name>organizationFacebookUrl</name>
+            <label>Organization Facebook URL</label>
+            <defaultValue>https://www.facebook.com/profile.php?id=61551912714721</defaultValue>
+        </input-field>
+        <input-field type="text" cache-relevant="true">
+            <name>organizationInstagramUrl</name>
+            <label>Organization Instagram URL</label>
+            <defaultValue>https://www.instagram.com/hollywool.eu/</defaultValue>
+        </input-field>
+        <input-field type="text" cache-relevant="true">
+            <name>organizationPinterestUrl</name>
+            <label>Organization Pinterest URL</label>
+            <defaultValue>https://pin.it/315WIZ3HY</defaultValue>
+        </input-field>
+    </card>
+</config>

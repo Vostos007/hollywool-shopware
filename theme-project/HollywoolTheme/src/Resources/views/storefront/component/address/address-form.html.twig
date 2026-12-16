@@ -1,0 +1,45 @@
+{% sw_extends '@Storefront/storefront/component/address/address-form.html.twig' %}
+
+{#
+    hwCountryFirst (V109 checkout register only): the country row comes first, as in the mockup
+    and as Shopware 6.8 orders it; street, zip and city follow. The rows and blocks are core's
+    6.7 ones in a different order, so Tab follows the screen. Without the flag, or with 6.8,
+    core renders as is.
+#}
+{% block component_address_form_address_fields %}
+    {% if not hwCountryFirst|default(false) or feature('v6.8.0.0') %}
+        {{ parent() }}
+    {% else %}
+        {% set options = {
+            scopeElementSelector,
+            prefix,
+        } %}
+        {% set arrangement = config('core.loginRegistration.addressInputFieldArrangement') %}
+        {% set isOldArrangement = arrangement === 'city-zip-state' or arrangement === 'zip-city-state' %}
+
+        <div
+            class="row g-2 country-and-state-form-elements"
+            data-country-state-select="true"
+            data-country-state-select-options="{{ options|json_encode }}"
+        >
+            {{ block('component_address_form_country') }}
+        </div>
+
+        <div class="row g-2">
+            {{ block('component_address_form_street') }}
+            {{ block('component_address_form_zipcode_city') }}
+            {{ block('component_address_form_additional_field1') }}
+            {{ block('component_address_form_additional_field2') }}
+        </div>
+
+        {% if not isOldArrangement %}
+            <div class="row g-2">
+                {{ block('component_address_form_city_state_zipcode') }}
+            </div>
+        {% endif %}
+
+        <div class="row g-2">
+            {{ block('component_address_form_phone_number') }}
+        </div>
+    {% endif %}
+{% endblock %}

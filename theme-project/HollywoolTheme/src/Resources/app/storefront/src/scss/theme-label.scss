@@ -1,0 +1,8 @@
+// Theme label: do not remove or rename. The sf-07 retest reads it from the
+// compiled stylesheet to prove HollywoolTheme (not a recompiled old theme) is
+// served. This file stays alone in theme.json "style" next to @Storefront: it
+// imports nothing, so wave 0 loads no redesign SCSS (base.scss stays out).
+// Guards: test sf 07 retest, test sf 05 theme as is.
+:root {
+    --hollywool-theme: "HollywoolTheme";
+}

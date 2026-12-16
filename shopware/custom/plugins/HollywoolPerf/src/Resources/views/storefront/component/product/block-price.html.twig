@@ -1,0 +1,28 @@
+{% sw_extends '@Storefront/storefront/component/product/block-price.html.twig' %}
+
+{% block component_product_detail_block_list_price_wrapper %}
+    {# @deprecated tag:v6.8.0 - mirrors core: snippets listing.beforeListPrice/afterListPrice are being removed. #}
+    <span class="product-detail-advanced-list-price-wrapper{% if beforeListPriceSnippetExists or afterListPriceSnippetExists %} product-detail-advanced-list-price-wrapper-no-line-through{% endif %}">
+        {% block component_product_detail_block_list_price_before %}
+            {% sw_include '@Storefront/storefront/component/product/list-price-affix.html.twig' with {
+                position: 'before'
+            } %}
+        {% endblock %}
+
+        {% if beforeListPriceSnippetExists %}{{ 'listing.beforeListPrice'|trans }}{% endif %}
+
+        <span class="list-price-price">{{ price.listprice.price|currency }}</span>
+
+        {% block component_product_detail_block_list_price_after %}
+            {% sw_include '@Storefront/storefront/component/product/list-price-affix.html.twig' with {
+                position: 'after'
+            } %}
+        {% endblock %}
+
+        {% if afterListPriceSnippetExists %}{{ 'listing.afterListPrice'|trans }}{% endif %}
+
+        {% if price.listPrice.percentage|round(0, 'common') > 0 %}
+            <span class="list-price-percentage">{{ 'detail.listPricePercentage'|trans({'%price%': price.listPrice.percentage|round(0, 'common') })|sw_sanitize }}</span>
+        {% endif %}
+    </span>
+{% endblock %}

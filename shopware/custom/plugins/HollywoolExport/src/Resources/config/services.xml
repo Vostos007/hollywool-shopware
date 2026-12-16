@@ -1,0 +1,29 @@
+<?xml version="1.0" ?>
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services
+                               http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <services>
+        <!--
+          Decorates the CONCRETE core service (Shopware 6.7.12.1
+          vendor/shopware/core/Content/DependencyInjection/product_export.xml):
+          id "Shopware\Core\Content\ProductExport\Service\ProductExportFileHandler"
+          with arguments Service(shopware.filesystem.private), "export", Service(clock).
+          After Symfony DecoratorPass this id resolves to the decorator, so all four
+          core consumers (ProductExporter, ProductExportPartialGenerationHandler,
+          ProductExportEventListener, SalesChannel ExportController) get it.
+          The explicit interface alias keeps any interface-based injection
+          pointing at the decorated id as well.
+        -->
+        <service id="Hollywool\Export\Service\StreamingProductExportFileHandler"
+                 decorates="Shopware\Core\Content\ProductExport\Service\ProductExportFileHandler"
+                 decoration-priority="-1"
+                 public="false">
+            <argument type="service" id="Hollywool\Export\Service\StreamingProductExportFileHandler.inner"/>
+            <argument type="service" id="shopware.filesystem.private"/>
+        </service>
+
+        <service id="Shopware\Core\Content\ProductExport\Service\ProductExportFileHandlerInterface"
+                 alias="Shopware\Core\Content\ProductExport\Service\ProductExportFileHandler"/>
+    </services>
+</container>

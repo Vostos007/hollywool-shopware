@@ -1,0 +1,373 @@
+// Kit constructor page. One column on a phone, photo and form side by side from 992px. Every
+// control keeps a 44px tap target and a visible focus ring; the selected shade shows by border
+// weight and a check mark, not by colour alone.
+.hwk {
+    --hwk-gap: #{$hw-space-16};
+    max-width: $hw-container;
+    margin: 0 auto;
+    padding: $hw-space-16 $hw-space-16 $hw-space-48;
+    color: var(--hwt-text);
+    font-family: $hw-font-family;
+}
+
+.hwk__title {
+    margin: 0 0 $hw-space-8;
+    font-size: 1.75rem;
+    line-height: 1.2;
+    color: var(--hwt-text);
+}
+
+.hwk__back {
+    margin: 0 0 $hw-space-24;
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        min-height: $hw-touch-target-min;
+        color: var(--hwt-accent-text);
+        text-decoration: underline;
+    }
+}
+
+.hwk__layout {
+    display: grid;
+    gap: $hw-space-24;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 992px) {
+    .hwk__layout {
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+        align-items: start;
+        gap: $hw-space-32;
+    }
+
+    .hwk__media {
+        position: sticky;
+        top: $hw-space-16;
+    }
+}
+
+.hwk__media {
+    border-radius: $hw-radius-lg;
+    background: var(--hwt-photo-well);
+    padding: $hw-space-8;
+}
+
+.hwk__photo,
+.hwk__schematic {
+    display: block;
+    width: 100%;
+    max-height: 70vh;
+    // The whole photo, never cropped.
+    object-fit: contain;
+}
+
+.hwk__form {
+    display: grid;
+    gap: $hw-space-24;
+}
+
+.hwk__label {
+    margin: 0 0 $hw-space-8;
+    padding: 0;
+    float: none;
+    width: auto;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--hwt-text);
+}
+
+.hwk__qty,
+.hwk__optional {
+    margin-left: $hw-space-8;
+    font-weight: 500;
+    color: var(--hwt-text-muted);
+}
+
+.hwk__hint {
+    margin: $hw-space-4 0 $hw-space-8;
+    font-size: 0.875rem;
+    color: var(--hwt-text-muted);
+
+    &--warn {
+        color: var(--hwt-text);
+        font-weight: 600;
+    }
+}
+
+.hwk__sizes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $hw-space-8;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hwk__size {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: $hw-touch-target-min;
+    min-height: $hw-touch-target-min;
+    padding: 0 $hw-space-16;
+    border: 1px solid var(--hwt-line-strong);
+    border-radius: $hw-radius-md;
+    background: var(--hwt-surface-raised);
+    color: var(--hwt-text);
+    text-decoration: none;
+
+    &.is-current {
+        border-width: 2px;
+        background: var(--hwt-surface-page);
+        font-weight: 700;
+    }
+
+    &:focus-visible {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: $hw-focus-ring-offset;
+    }
+}
+
+.hwk__notice {
+    padding: $hw-space-16;
+    border: 2px solid var(--hwt-line-strong);
+    border-radius: $hw-radius-md;
+    background: var(--hwt-surface-raised);
+    color: var(--hwt-text);
+}
+
+.hwk__role {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.hwk__options {
+    display: grid;
+    gap: $hw-space-8;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+}
+
+.hwk__option {
+    position: relative;
+    display: block;
+    margin: 0;
+}
+
+// The radio stays in the page and reachable by keyboard; the card is its visible face.
+.hwk__input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+
+    &:disabled {
+        cursor: not-allowed;
+    }
+}
+
+.hwk__card {
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    grid-template-areas: "thumb name" "thumb price" "thumb stock";
+    gap: 0 $hw-space-8;
+    align-items: center;
+    min-height: $hw-touch-target-min;
+    padding: $hw-space-8;
+    border: 1px solid var(--hwt-line-strong);
+    border-radius: $hw-radius-md;
+    background: var(--hwt-surface-raised);
+    color: var(--hwt-text);
+}
+
+.hwk__option--none .hwk__card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "name";
+    align-content: center;
+}
+
+.hwk__thumb {
+    grid-area: thumb;
+    width: 64px;
+    height: 64px;
+    border-radius: $hw-radius-sm;
+    background: var(--hwt-photo-well);
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+}
+
+.hwk__name {
+    grid-area: name;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.hwk__variant {
+    display: block;
+    font-weight: 400;
+    font-size: 0.875rem;
+    color: var(--hwt-text-muted);
+}
+
+.hwk__price {
+    grid-area: price;
+    font-size: 0.875rem;
+    color: var(--hwt-text);
+}
+
+.hwk__stock {
+    grid-area: stock;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--hwt-text);
+}
+
+.hwk__input:checked + .hwk__card {
+    border-width: 3px;
+    padding: #{$hw-space-8 - 2px};
+    background: var(--hwt-surface-page);
+}
+
+.hwk__input:focus-visible + .hwk__card {
+    outline: $hw-focus-ring-width solid var(--hwt-focus);
+    outline-offset: $hw-focus-ring-offset;
+}
+
+.hwk__option.is-unavailable .hwk__card {
+    border-style: dashed;
+    background: transparent;
+}
+
+.hwk__check {
+    display: flex;
+    align-items: center;
+    gap: $hw-space-8;
+    min-height: $hw-touch-target-min;
+    margin: 0;
+
+    input {
+        width: 24px;
+        height: 24px;
+        flex: 0 0 auto;
+        margin: 0;
+    }
+}
+
+.hwk__summary {
+    padding-top: $hw-space-16;
+    border-top: 1px solid var(--hwt-line);
+}
+
+.hwk__total {
+    display: flex;
+    justify-content: space-between;
+    gap: $hw-space-16;
+    font-size: 1.125rem;
+}
+
+.hwk__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $hw-space-8;
+
+    .btn {
+        min-height: $hw-control-height;
+        padding: 0 $hw-space-24;
+        border-radius: $hw-radius-md;
+    }
+}
+
+.hwk__add {
+    flex: 1 1 240px;
+    border-color: var(--hwt-buy);
+    background: var(--hwt-buy);
+    color: var(--hwt-on-buy);
+
+    &:hover:not(:disabled) {
+        border-color: var(--hwt-buy-hover);
+        background: var(--hwt-buy-hover);
+        color: var(--hwt-on-buy);
+    }
+
+    &:focus-visible {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: $hw-focus-ring-offset;
+    }
+
+    // A kit that cannot be bought whole: an outlined, plainly disabled button, not a washed-out
+    // terracotta that still looks pressable.
+    &:disabled {
+        border-color: var(--hwt-line-strong);
+        background: transparent;
+        color: var(--hwt-text);
+        cursor: not-allowed;
+        opacity: 1;
+        text-decoration: line-through;
+    }
+}
+
+.hwk__match,
+.hwk__recalc {
+    flex: 0 1 auto;
+    border-color: var(--hwt-line-strong);
+    color: var(--hwt-text);
+
+    &:focus-visible {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: $hw-focus-ring-offset;
+    }
+}
+
+// Compact kit card on a pattern page.
+.hwk-card {
+    margin: $hw-space-16 0;
+    padding: $hw-space-16;
+    border: 1px solid var(--hwt-line-strong);
+    border-radius: $hw-radius-lg;
+    background: var(--hwt-surface-raised);
+    color: var(--hwt-text);
+    font-family: $hw-font-family;
+}
+
+.hwk-card__title {
+    margin: 0 0 $hw-space-4;
+    font-size: 1.125rem;
+}
+
+.hwk-card__text {
+    margin: 0 0 $hw-space-16;
+    font-size: 0.875rem;
+    color: var(--hwt-text-muted);
+}
+
+.hwk-card__link {
+    min-height: $hw-touch-target-min;
+    display: inline-flex;
+    align-items: center;
+    border-color: var(--hwt-line-strong);
+    color: var(--hwt-text);
+
+    &:focus-visible {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: $hw-focus-ring-offset;
+    }
+}
+
+// No photo and no schematic: the form takes the full width instead of leaving an empty column.
+@media (min-width: 992px) {
+    .hwk__layout:not(:has(.hwk__media)) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

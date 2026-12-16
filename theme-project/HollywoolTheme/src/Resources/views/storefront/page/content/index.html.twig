@@ -1,0 +1,18 @@
+{% sw_extends '@Storefront/storefront/page/content/index.html.twig' %}
+
+{# V109 (lane pdpcat): «Home / category path» crumbs for category pages, as in the mockup. #}
+{% block cms_breadcrumb %}
+    {% set hwNavigationId = shopware.navigation.id %}
+    {% if hwNavigationId and not (feature('v6.8.0.0') or feature('BREADCRUMB_REWORK')) %}
+        {% set hwCrumbs = [] %}
+        {% for crumb in sw_breadcrumb_full_by_id(hwNavigationId, context) %}
+            {% set hwCrumbs = hwCrumbs|merge([{ name: crumb.translated.name, url: crumb.seoUrl, folder: crumb.type == 'folder' }]) %}
+        {% endfor %}
+        {% sw_include '@HollywoolTheme/storefront/component/breadcrumb-v109.html.twig' with {
+            hwCrumbs: hwCrumbs,
+            hwCrumbLast: ''
+        } only %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% sw_extends '@Storefront/storefront/block/cms-block-gallery-buybox.html.twig' %}
+
+{% block block_gallery_buybox_column_left_inner %}
+    {% if element.data is defined
+        and element.data.sliderItems is defined
+        and page.product is defined %}
+        {% set _ = element.data.setSliderItems(hollywool_pdp_gallery_items(page.product, context, element.data.sliderItems)) %}
+    {% endif %}
+
+    {{ parent() }}
+{% endblock %}

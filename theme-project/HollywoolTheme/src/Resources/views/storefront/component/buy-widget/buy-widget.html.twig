@@ -1,0 +1,12 @@
+{% sw_extends '@Storefront/storefront/component/buy-widget/buy-widget.html.twig' %}
+
+{# Wave 8: the sold-out state. The notify form itself (HollywoolPerf, POST
+   frontend.hollywool.product_subscription.subscribe) is untouched; the theme JS turns it into a
+   dialog behind one primary button, and this include adds up to three in-stock analogues from the
+   existing YarnSubstitutesSubscriber extension. Nothing is rendered when there are none. #}
+{% block buy_widget_buy_form %}
+    {{ parent() }}
+    {% if product.type != constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL') %}
+        {% sw_include '@HollywoolTheme/storefront/component/hw-restock-analogs.html.twig' %}
+    {% endif %}
+{% endblock %}

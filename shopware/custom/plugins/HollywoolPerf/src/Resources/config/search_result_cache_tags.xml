@@ -1,0 +1,18 @@
+<?xml version="1.0" ?>
+
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+
+    <services>
+        <defaults autowire="true" autoconfigure="true" />
+
+        <!-- Defect 77c71839: product tags on cached /search responses, so a product edit
+             flushes the search page through core's own invalidateProduct(). Own file per
+             the lane rule in services.xml imports. -->
+        <service id="Hollywool\Perf\Storefront\Subscriber\SearchResultProductCacheTagSubscriber">
+            <argument type="service" id="Shopware\Core\Framework\Adapter\Cache\CacheTagCollector" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+    </services>
+</container>

@@ -1,0 +1,2839 @@
+{
+ "_doc": "S3 attribute-search dictionary: yarn thickness / weight class. Data only — consumed by the S0 synonym mechanism, never executed. canonical = CYC weight classes (word terms per locale; ids are live property_group_option ids, hex). intents = cross-class phrases (thick/thin). numeric_axes = needle sizes in mm, exact meterage in m, meterage bands per 50 g; queries = the verification list this lane probes live. Regenerate via the lane builder only (.agent/artifacts/search-audit-20260822/s3_3_build_dict.py) after a fresh census; active_products is the measured snapshot at build time.",
+ "_schema": "1",
+ "type": "weight",
+ "locales": [
+  "en-GB",
+  "de-DE",
+  "fr-FR",
+  "ru-RU"
+ ],
+ "canonical": [
+  {
+   "id": "65fa4a1dd78656ce902beb8c2b67b83d",
+   "group": "Yarn weight (CYC)",
+   "live_name": "Aran",
+   "terms": {
+    "en-GB": [
+     "aran",
+     "aran weight"
+    ],
+    "de-DE": [
+     "aran"
+    ],
+    "fr-FR": [
+     "aran"
+    ],
+    "ru-RU": [
+     "аран",
+     "арановая пряжа"
+    ]
+   }
+  },
+  {
+   "id": "019e852d5a9672fe8b7340e6361993d0",
+   "group": "Yarn weight (CYC)",
+   "live_name": "Bulky",
+   "terms": {
+    "en-GB": [
+     "bulky",
+     "bulky weight"
+    ],
+    "de-DE": [
+     "bulky"
+    ],
+    "fr-FR": [
+     "bulky"
+    ],
+    "ru-RU": [
+     "bulky"
+    ]
+   }
+  },
+  {
+   "id": "04fb43bdb91e5eecae94f00f043d5e0a",
+   "group": "Yarn weight (CYC)",
+   "live_name": "Chunky",
+   "terms": {
+    "en-GB": [
+     "chunky",
+     "chunky weight"
+    ],
+    "de-DE": [
+     "chunky"
+    ],
+    "fr-FR": [
+     "chunky"
+    ],
+    "ru-RU": [
+     "чанки"
+    ]
+   }
+  },
+  {
+   "id": "5fb15fcaaa51543a9a8cebdefdc4ef05",
+   "group": "Yarn weight (CYC)",
+   "live_name": "DK",
+   "terms": {
+    "en-GB": [
+     "dk",
+     "double knit",
+     "double knitting"
+    ],
+    "de-DE": [
+     "dk"
+    ],
+    "fr-FR": [
+     "dk"
+    ],
+    "ru-RU": [
+     "dk",
+     "дк"
+    ]
+   }
+  },
+  {
+   "id": "416f6e46ce635158a35075659cfe98a1",
+   "group": "Yarn weight (CYC)",
+   "live_name": "Fingering",
+   "terms": {
+    "en-GB": [
+     "4-ply",
+     "fingering",
+     "fingering weight"
+    ],
+    "de-DE": [
+     "4-ply",
+     "fingering",
+     "sockenwolle"
+    ],
+    "fr-FR": [
+     "fingering"
+    ],
+    "ru-RU": [
+     "фингер",
+     "фингеринг"
+    ]
+   }
+  },
+  {
+   "id": "5f8649fded3f541aa057bb5925b38728",
+   "group": "Yarn weight (CYC)",
+   "live_name": "Lace",
+   "terms": {
+    "en-GB": [
+     "lace",
+     "lace weight"
+    ],
+    "de-DE": [
+     "lace",
+     "spitze",
+     "spitzengarn"
+    ],
+    "fr-FR": [
+     "dentelle",
+     "fil dentelle",
+     "lace"
+    ],
+    "ru-RU": [
+     "кружевная пряжа",
+     "лейс"
+    ]
+   }
+  },
+  {
+   "id": "019e852d275570b0b6aa60f9e9025b32",
+   "group": "Yarn weight (CYC)",
+   "live_name": "Light Fingering",
+   "terms": {
+    "en-GB": [
+     "light fingering"
+    ],
+    "de-DE": [
+     "light fingering"
+    ],
+    "fr-FR": [
+     "light fingering"
+    ],
+    "ru-RU": [
+     "light fingering"
+    ]
+   }
+  },
+  {
+   "id": "cb4f6c30155756eebfbd5670fb5134e7",
+   "group": "Yarn weight (CYC)",
+   "live_name": "Sport",
+   "terms": {
+    "en-GB": [
+     "sport",
+     "sport weight"
+    ],
+    "de-DE": [
+     "sport"
+    ],
+    "fr-FR": [
+     "sport"
+    ],
+    "ru-RU": [
+     "спорт"
+    ]
+   }
+  },
+  {
+   "id": "019e852dac5c7120b66a84a7211146cd",
+   "group": "Yarn weight (CYC)",
+   "live_name": "Super Bulky",
+   "terms": {
+    "en-GB": [
+     "super bulky"
+    ],
+    "de-DE": [
+     "super bulky"
+    ],
+    "fr-FR": [
+     "super bulky"
+    ],
+    "ru-RU": [
+     "super bulky"
+    ]
+   }
+  },
+  {
+   "id": "32bb605cfd88478d8913dc03b8aa0dd9",
+   "group": "Yarn weight (CYC)",
+   "live_name": "Super Chunky",
+   "terms": {
+    "en-GB": [
+     "super chunky"
+    ],
+    "de-DE": [
+     "super chunky"
+    ],
+    "fr-FR": [
+     "super chunky"
+    ],
+    "ru-RU": [
+     "super chunky"
+    ]
+   }
+  },
+  {
+   "id": "5d547bbd66d75311a8cdbac613499fcc",
+   "group": "Yarn weight (CYC)",
+   "live_name": "Worsted",
+   "terms": {
+    "en-GB": [
+     "worsted",
+     "worsted weight"
+    ],
+    "de-DE": [
+     "worsted"
+    ],
+    "fr-FR": [
+     "worsted"
+    ],
+    "ru-RU": [
+     "worsted",
+     "ворстед"
+    ]
+   }
+  }
+ ],
+ "intents": {
+  "thick": {
+   "option_ids": [
+    "019e852d5a9672fe8b7340e6361993d0",
+    "019e852dac5c7120b66a84a7211146cd",
+    "04fb43bdb91e5eecae94f00f043d5e0a",
+    "32bb605cfd88478d8913dc03b8aa0dd9"
+   ],
+   "terms": {
+    "en-GB": [
+     "heavy yarn",
+     "thick wool",
+     "thick yarn"
+    ],
+    "de-DE": [
+     "dicke wolle",
+     "dickes garn"
+    ],
+    "fr-FR": [
+     "gros fil",
+     "grosse laine",
+     "laine épaisse"
+    ],
+    "ru-RU": [
+     "объемная",
+     "объемная пряжа",
+     "объёмная",
+     "объёмная пряжа",
+     "толстая",
+     "толстая пряжа"
+    ]
+   }
+  },
+  "thin": {
+   "option_ids": [
+    "019e852d275570b0b6aa60f9e9025b32",
+    "416f6e46ce635158a35075659cfe98a1",
+    "5f8649fded3f541aa057bb5925b38728"
+   ],
+   "terms": {
+    "en-GB": [
+     "fine yarn",
+     "thin wool",
+     "thin yarn"
+    ],
+    "de-DE": [
+     "dünne wolle",
+     "dünnes garn",
+     "feines garn"
+    ],
+    "fr-FR": [
+     "fil fin",
+     "laine fine"
+    ],
+    "ru-RU": [
+     "тонкая",
+     "тонкая пряжа"
+    ]
+   }
+  }
+ },
+ "numeric_axes": {
+  "needle_size_mm": {
+   "group": "Needle size",
+   "unit_terms": {
+    "en-GB": [
+     "mm",
+     "needles",
+     "knitting needles"
+    ],
+    "de-DE": [
+     "mm",
+     "nadelstärke",
+     "nadelstarke",
+     "stricknadeln"
+    ],
+    "fr-FR": [
+     "mm",
+     "aiguilles"
+    ],
+    "ru-RU": [
+     "мм",
+     "спицы",
+     "спиц"
+    ]
+   },
+   "options": [
+    {
+     "id": "9d606259eb195493bf75e61d1ecca707",
+     "live_name": "0.46 mm",
+     "mm": [
+      0.46,
+      0.46
+     ],
+     "active_products": 10
+    },
+    {
+     "id": "302b83e96cc15bc08b5e7dd3d7f33472",
+     "live_name": "0.46-1.02 mm",
+     "mm": [
+      0.46,
+      1.02
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "82eabcbc5dc35e968743387b86b257fa",
+     "live_name": "0.5 mm",
+     "mm": [
+      0.5,
+      0.5
+     ],
+     "active_products": 10
+    },
+    {
+     "id": "e7e8c7a0120057988909a571f920dff9",
+     "live_name": "0.51 mm",
+     "mm": [
+      0.51,
+      0.51
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "a05f26d752fe527dad32cc13b5bcde28",
+     "live_name": "0.51-0.53 mm",
+     "mm": [
+      0.51,
+      0.53
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "cbe9239eed4d5d9e91ca806e8467faa7",
+     "live_name": "0.55 mm",
+     "mm": [
+      0.55,
+      0.55
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "f04b45f63a4b5b70b65ed09a0fae5333",
+     "live_name": "0.56 mm",
+     "mm": [
+      0.56,
+      0.56
+     ],
+     "active_products": 10
+    },
+    {
+     "id": "d637a9c74763594ebbff68bb91a476ba",
+     "live_name": "0.6 mm",
+     "mm": [
+      0.6,
+      0.6
+     ],
+     "active_products": 16
+    },
+    {
+     "id": "f05b5617551352fe8e8b0a564854dba4",
+     "live_name": "0.6-1.75 mm",
+     "mm": [
+      0.6,
+      1.75
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "4b1b3e5b5bb9564fa59faef0812547c2",
+     "live_name": "0.61 mm",
+     "mm": [
+      0.61,
+      0.61
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "fe032c2993535314a277998d65d09c5e",
+     "live_name": "0.7 mm",
+     "mm": [
+      0.7,
+      0.7
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "f42f62e026bb5695bc7444bcff0b0fc4",
+     "live_name": "0.75 mm",
+     "mm": [
+      0.75,
+      0.75
+     ],
+     "active_products": 8
+    },
+    {
+     "id": "6fabe041408254ad9b672da98a8ba274",
+     "live_name": "0.89 mm",
+     "mm": [
+      0.89,
+      0.89
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "b498a2d5adf85b25a830972e44beaa1c",
+     "live_name": "0.9 mm",
+     "mm": [
+      0.9,
+      0.9
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "483080e857995f148ad36894f6541984",
+     "live_name": "1 mm",
+     "mm": [
+      1.0,
+      1.0
+     ],
+     "active_products": 15
+    },
+    {
+     "id": "a1887677532f5b84ae91f5eb161f92f9",
+     "live_name": "1.07 mm",
+     "mm": [
+      1.07,
+      1.07
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "8807def181e959778292fbc53e3749d0",
+     "live_name": "1.14 mm",
+     "mm": [
+      1.14,
+      1.14
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "2906e272192a528f94216b702ac7998e",
+     "live_name": "1.24 mm",
+     "mm": [
+      1.24,
+      1.24
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "6f6bb13f60e359f899940e7976b5c38b",
+     "live_name": "1.25 mm",
+     "mm": [
+      1.25,
+      1.25
+     ],
+     "active_products": 17
+    },
+    {
+     "id": "84a2d9fff314594a990670fce2a1dc35",
+     "live_name": "1.3 mm",
+     "mm": [
+      1.3,
+      1.3
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "383826218aef5e948307df6367af461a",
+     "live_name": "1.5 mm",
+     "mm": [
+      1.5,
+      1.5
+     ],
+     "active_products": 47
+    },
+    {
+     "id": "b6b8cbe6eae35efba1717ca85ee70ec8",
+     "live_name": "1.5-2.5 mm",
+     "mm": [
+      1.5,
+      2.5
+     ],
+     "active_products": 3
+    },
+    {
+     "id": "545f6d2840285678af78ff54c9bffbf6",
+     "live_name": "1.75 mm",
+     "mm": [
+      1.75,
+      1.75
+     ],
+     "active_products": 43
+    },
+    {
+     "id": "566fdb6669cc5cae968ffd25bd6799b9",
+     "live_name": "1.8 mm",
+     "mm": [
+      1.8,
+      1.8
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "1a012d5887d8510685978dcbc4282c90",
+     "live_name": "2 mm",
+     "mm": [
+      2.0,
+      2.0
+     ],
+     "active_products": 441
+    },
+    {
+     "id": "4195be1039bd56c18837bcbed3aa1ed0",
+     "live_name": "2.0 mm",
+     "mm": [
+      2.0,
+      2.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "019e852d9843719e8e37cf7d6e0bf903",
+     "live_name": "2 mm - 3 mm",
+     "mm": [
+      2.0,
+      3.0
+     ],
+     "active_products": 85
+    },
+    {
+     "id": "529d89e008865aa6a7563ca78c2b9a72",
+     "live_name": "2.0 mm - 3.0 mm",
+     "mm": [
+      2.0,
+      3.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "c4393025e7b652bc99d0106770ad5e55",
+     "live_name": "2-3 mm",
+     "mm": [
+      2.0,
+      3.0
+     ],
+     "active_products": 279
+    },
+    {
+     "id": "cd1c34592aca51c7911cce8fc12b6838",
+     "live_name": "2-3.25 mm",
+     "mm": [
+      2.0,
+      3.25
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "61bc47b446e05c2599590993f92afaed",
+     "live_name": "2-3.75 mm",
+     "mm": [
+      2.0,
+      3.75
+     ],
+     "active_products": 7
+    },
+    {
+     "id": "b38f91839f655699a9b331ab0f3d7308",
+     "live_name": "2-4 mm",
+     "mm": [
+      2.0,
+      4.0
+     ],
+     "active_products": 26
+    },
+    {
+     "id": "ac0bf59c8bbb5a9fbcbcf04055eab5df",
+     "live_name": "2-4.5 mm",
+     "mm": [
+      2.0,
+      4.5
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "5222626623e357c3b461545dad7089a2",
+     "live_name": "2.0 mm - 5.0 mm",
+     "mm": [
+      2.0,
+      5.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "b20635d4fa3e5e72b3dc2cd2199fc628",
+     "live_name": "2-5.5 mm",
+     "mm": [
+      2.0,
+      5.5
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "6bdae4d53a9a586b839103e3f7dd49a9",
+     "live_name": "2 mm-6 mm",
+     "mm": [
+      2.0,
+      6.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "8bd8f9b57c52503bba58cc197da6568f",
+     "live_name": "2-6 mm",
+     "mm": [
+      2.0,
+      6.0
+     ],
+     "active_products": 20
+    },
+    {
+     "id": "8a4e24c37fbe5b128fa2fe984c62a7e6",
+     "live_name": "2-6.5 mm",
+     "mm": [
+      2.0,
+      6.5
+     ],
+     "active_products": 5
+    },
+    {
+     "id": "f586ffeb0caf538f8e7efd647e3845c7",
+     "live_name": "2-8 mm",
+     "mm": [
+      2.0,
+      8.0
+     ],
+     "active_products": 11
+    },
+    {
+     "id": "c723365aad8f52f8b64734d2d44ad802",
+     "live_name": "2.2 mm",
+     "mm": [
+      2.2,
+      2.2
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "17e3a677f8dc59c0ba38d001b32883de",
+     "live_name": "2.25 mm",
+     "mm": [
+      2.25,
+      2.25
+     ],
+     "active_products": 430
+    },
+    {
+     "id": "9c788815006c5a25a14964e4761820d7",
+     "live_name": "2.25-3.25 mm",
+     "mm": [
+      2.25,
+      3.25
+     ],
+     "active_products": 9
+    },
+    {
+     "id": "9e5fadf4cedd502499b5ea0772e61a31",
+     "live_name": "2.25-5 mm",
+     "mm": [
+      2.25,
+      5.0
+     ],
+     "active_products": 13
+    },
+    {
+     "id": "ba102b3bb5195e5496cb92b626a5a240",
+     "live_name": "2.25-6 mm",
+     "mm": [
+      2.25,
+      6.0
+     ],
+     "active_products": 7
+    },
+    {
+     "id": "a2a2dea39dd85c1c98e9f654ff85879e",
+     "live_name": "2.5 mm",
+     "mm": [
+      2.5,
+      2.5
+     ],
+     "active_products": 614
+    },
+    {
+     "id": "019e852d28ea7111863f1a2c688702ee",
+     "live_name": "2.5 mm - 3 mm",
+     "mm": [
+      2.5,
+      3.0
+     ],
+     "active_products": 79
+    },
+    {
+     "id": "d1889a0bd513524f93fcc6eba8153d2d",
+     "live_name": "2.5-3 mm",
+     "mm": [
+      2.5,
+      3.0
+     ],
+     "active_products": 474
+    },
+    {
+     "id": "019e852d05537393b9d4203bd80c2b0a",
+     "live_name": "2.5 mm - 3.5 mm",
+     "mm": [
+      2.5,
+      3.5
+     ],
+     "active_products": 50
+    },
+    {
+     "id": "8752206d2b4f5ea5a192ec224361451f",
+     "live_name": "2.5-3.5 mm",
+     "mm": [
+      2.5,
+      3.5
+     ],
+     "active_products": 304
+    },
+    {
+     "id": "c5fadb9f56f35a66b20b2c9b3e800a61",
+     "live_name": "2.5 & 3.75 mm",
+     "mm": [
+      2.5,
+      3.75
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "019e852d73bc730dbf765672339f03fa",
+     "live_name": "2.5 mm - 4 mm",
+     "mm": [
+      2.5,
+      4.0
+     ],
+     "active_products": 74
+    },
+    {
+     "id": "7c55190652ca5b94b80ad473e995bdf8",
+     "live_name": "2.5-4 mm",
+     "mm": [
+      2.5,
+      4.0
+     ],
+     "active_products": 6
+    },
+    {
+     "id": "e57848db48ba5a1db8b6e9f71eb82354",
+     "live_name": "2.5 mm-4.5 mm",
+     "mm": [
+      2.5,
+      4.5
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "2f2b069338885f46868c12b4e44a4582",
+     "live_name": "2.5-5 mm",
+     "mm": [
+      2.5,
+      5.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "4b37029408845167b7194c8e5a2e29fd",
+     "live_name": "2.5-6.5 mm",
+     "mm": [
+      2.5,
+      6.5
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "3fee9b92911858fd9beb7aa5912f3af3",
+     "live_name": "2.5-8 mm",
+     "mm": [
+      2.5,
+      8.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "9d131f77fe515cbdbbed65920950a1a7",
+     "live_name": "2.5-10 mm",
+     "mm": [
+      2.5,
+      10.0
+     ],
+     "active_products": 11
+    },
+    {
+     "id": "267bd792b30f5756a63c6fc7da211dab",
+     "live_name": "2.75 mm",
+     "mm": [
+      2.75,
+      2.75
+     ],
+     "active_products": 416
+    },
+    {
+     "id": "019e20c2312772949211362af24948e5",
+     "live_name": "2.75-3.25 mm",
+     "mm": [
+      2.75,
+      3.25
+     ],
+     "active_products": 21
+    },
+    {
+     "id": "dada8fccca1e509e8264cd942e7f5825",
+     "live_name": "2.75-4.5 mm",
+     "mm": [
+      2.75,
+      4.5
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "99f722a78bad594ea9afa5ddb8b49fda",
+     "live_name": "2.75-9 mm",
+     "mm": [
+      2.75,
+      9.0
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "fd315c771c445e9987bdf5f2c224a07b",
+     "live_name": "2.75-10 mm",
+     "mm": [
+      2.75,
+      10.0
+     ],
+     "active_products": 8
+    },
+    {
+     "id": "8e61f9fbe92d55b0b1e4c663d5f0710b",
+     "live_name": "2.8 mm - 4.0 mm",
+     "mm": [
+      2.8,
+      4.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "6c53eb27fed35f54ad346ed8efb76fe1",
+     "live_name": "3 mm",
+     "mm": [
+      3.0,
+      3.0
+     ],
+     "active_products": 1211
+    },
+    {
+     "id": "803b5e2231a25b239206e3cee998bbab",
+     "live_name": "3.0 mm",
+     "mm": [
+      3.0,
+      3.0
+     ],
+     "active_products": 7
+    },
+    {
+     "id": "019e84864dfc71f28c4e9f0b8ff89f74",
+     "live_name": "3 mm - 3.5 mm",
+     "mm": [
+      3.0,
+      3.5
+     ],
+     "active_products": 125
+    },
+    {
+     "id": "7197a2b071b9547588e88736f52ef198",
+     "live_name": "3-3.5 mm",
+     "mm": [
+      3.0,
+      3.5
+     ],
+     "active_products": 413
+    },
+    {
+     "id": "019e8532142573b8b5c96659eab8753a",
+     "live_name": "3 mm - 4 mm",
+     "mm": [
+      3.0,
+      4.0
+     ],
+     "active_products": 36
+    },
+    {
+     "id": "93e462b57087513c84481e020a542f8c",
+     "live_name": "3-4 mm",
+     "mm": [
+      3.0,
+      4.0
+     ],
+     "active_products": 743
+    },
+    {
+     "id": "ae7cdcc29ca65254865192e63cd453f7",
+     "live_name": "3-4.5 mm",
+     "mm": [
+      3.0,
+      4.5
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "a25a35edbb3d5712bc6a449542f82876",
+     "live_name": "3-5 mm",
+     "mm": [
+      3.0,
+      5.0
+     ],
+     "active_products": 34
+    },
+    {
+     "id": "8df53b10c56d50b79cd898071d1daca7",
+     "live_name": "3-6 mm",
+     "mm": [
+      3.0,
+      6.0
+     ],
+     "active_products": 28
+    },
+    {
+     "id": "a91b95ba1e15590e9e78fcc5207515dc",
+     "live_name": "3-8 mm",
+     "mm": [
+      3.0,
+      8.0
+     ],
+     "active_products": 35
+    },
+    {
+     "id": "d293633499925ea6a0ae4e0314e2e24e",
+     "live_name": "3 mm-8 mm",
+     "mm": [
+      3.0,
+      8.0
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "ee0d1c75768453adaf380ab90bef6511",
+     "live_name": "3-10 mm",
+     "mm": [
+      3.0,
+      10.0
+     ],
+     "active_products": 6
+    },
+    {
+     "id": "7f6db4ffae215f3fbf2081c7483bba22",
+     "live_name": "3-12 mm",
+     "mm": [
+      3.0,
+      12.0
+     ],
+     "active_products": 8
+    },
+    {
+     "id": "ce0ac81bc96e591698f8a12aeaf1359e",
+     "live_name": "3 mm-12 mm",
+     "mm": [
+      3.0,
+      12.0
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "48d4403c8537581cab85fe8dda7eb1b7",
+     "live_name": "3.2 mm",
+     "mm": [
+      3.2,
+      3.2
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "019e857157ff70dd9df21f7564cf33be",
+     "live_name": "3.2 mm - 4 mm",
+     "mm": [
+      3.2,
+      4.0
+     ],
+     "active_products": 7
+    },
+    {
+     "id": "4cdd4fa8eb95529c8acf4b24fcc03ca2",
+     "live_name": "3.2 mm - 5.0 mm",
+     "mm": [
+      3.2,
+      5.0
+     ],
+     "active_products": 0
+    },
+    {
+     "id": "f2a50bd2057a563db31cfe02654dd2ac",
+     "live_name": "3.25 mm",
+     "mm": [
+      3.25,
+      3.25
+     ],
+     "active_products": 697
+    },
+    {
+     "id": "019e20c2041d725a948851c42b9973d1",
+     "live_name": "3.25-3.5 mm",
+     "mm": [
+      3.25,
+      3.5
+     ],
+     "active_products": 13
+    },
+    {
+     "id": "019e20c221ca73e9bab869adecc3e2d8",
+     "live_name": "3.25-4 mm",
+     "mm": [
+      3.25,
+      4.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "77473423ddc55ead95df3ff0335bc920",
+     "live_name": "3.25-5 mm",
+     "mm": [
+      3.25,
+      5.0
+     ],
+     "active_products": 7
+    },
+    {
+     "id": "e3c77083e1855559b797e9df1a63eb10",
+     "live_name": "3.25-6 mm",
+     "mm": [
+      3.25,
+      6.0
+     ],
+     "active_products": 12
+    },
+    {
+     "id": "c00c42f413c554b09b57bad739c43e6e",
+     "live_name": "3.25-6.5 mm",
+     "mm": [
+      3.25,
+      6.5
+     ],
+     "active_products": 12
+    },
+    {
+     "id": "eeaf184cd8225c37b9d0df724c755f6d",
+     "live_name": "3.25 mm-6.5 mm",
+     "mm": [
+      3.25,
+      6.5
+     ],
+     "active_products": 20
+    },
+    {
+     "id": "80e96d976b4d58e293cda07971e785e7",
+     "live_name": "3.25 mm-10 mm",
+     "mm": [
+      3.25,
+      10.0
+     ],
+     "active_products": 3
+    },
+    {
+     "id": "e26d06ce029756d99980d96406de22ca",
+     "live_name": "3.25-10 mm",
+     "mm": [
+      3.25,
+      10.0
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "a5c232b65d4e596da7a4373416d5f196",
+     "live_name": "3.25-12 mm",
+     "mm": [
+      3.25,
+      12.0
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "a48bc77f6bdf5c3090fa5237a3d08050",
+     "live_name": "3.5 mm",
+     "mm": [
+      3.5,
+      3.5
+     ],
+     "active_products": 1034
+    },
+    {
+     "id": "019e20c226b27332bb69932032a26ea5",
+     "live_name": "3.5-3.75 mm",
+     "mm": [
+      3.5,
+      3.75
+     ],
+     "active_products": 14
+    },
+    {
+     "id": "019e853bf3a2706faac236cf8e8fdf3d",
+     "live_name": "3.8 mm - 3.5 mm",
+     "mm": [
+      3.5,
+      3.8
+     ],
+     "active_products": 10
+    },
+    {
+     "id": "e0e40bf0849a5fce9418450b7235fd91",
+     "live_name": "3.5 mm - 3.8 mm",
+     "mm": [
+      3.5,
+      3.8
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "3063088fa2395118b0ca90784c750bc1",
+     "live_name": "3.5 mm - 4.0 mm",
+     "mm": [
+      3.5,
+      4.0
+     ],
+     "active_products": 8
+    },
+    {
+     "id": "fb774312eddc5043a2a1405d98734f88",
+     "live_name": "3.5-4 mm",
+     "mm": [
+      3.5,
+      4.0
+     ],
+     "active_products": 464
+    },
+    {
+     "id": "6affda5dd3375ea98739c7915236acca",
+     "live_name": "3.5-4.5 mm",
+     "mm": [
+      3.5,
+      4.5
+     ],
+     "active_products": 173
+    },
+    {
+     "id": "f897bdd8b1f355dca380614d2d40986d",
+     "live_name": "3.5 mm - 4.5 mm",
+     "mm": [
+      3.5,
+      4.5
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "019e8531508a70fe984cf4c55ec0e23a",
+     "live_name": "3.5 mm - 5 mm",
+     "mm": [
+      3.5,
+      5.0
+     ],
+     "active_products": 47
+    },
+    {
+     "id": "019e20c20bd07002b7f509b36364b996",
+     "live_name": "3.5-5.5 mm",
+     "mm": [
+      3.5,
+      5.5
+     ],
+     "active_products": 10
+    },
+    {
+     "id": "bb85db0fb61158fbafc8765932a5d641",
+     "live_name": "3.5-6.5 mm",
+     "mm": [
+      3.5,
+      6.5
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "d55df276dc1158e0a36364c93b3dd4f6",
+     "live_name": "3.5-8 mm",
+     "mm": [
+      3.5,
+      8.0
+     ],
+     "active_products": 54
+    },
+    {
+     "id": "d7c6a793468a5446987f07597de890a0",
+     "live_name": "3.5 mm-8 mm",
+     "mm": [
+      3.5,
+      8.0
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "4026802421785105b66ecf39ccf57cb8",
+     "live_name": "3.5-9 mm",
+     "mm": [
+      3.5,
+      9.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "fef2fce9a80f5ea997e6bcd91a91c5d3",
+     "live_name": "3.5-10 mm",
+     "mm": [
+      3.5,
+      10.0
+     ],
+     "active_products": 14
+    },
+    {
+     "id": "ab567db9adcf5ef190d81d6dc764e239",
+     "live_name": "3.5 mm-11.5 mm",
+     "mm": [
+      3.5,
+      11.5
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "0986c2f7bea35030a1469d4e305bb700",
+     "live_name": "3.5-12 mm",
+     "mm": [
+      3.5,
+      12.0
+     ],
+     "active_products": 15
+    },
+    {
+     "id": "d80777d8a50c5d2c9f477fe1b209a0dc",
+     "live_name": "3.75 mm",
+     "mm": [
+      3.75,
+      3.75
+     ],
+     "active_products": 714
+    },
+    {
+     "id": "88849bb4c7f053b786f8be9ef71b87e4",
+     "live_name": "3.75-8 mm",
+     "mm": [
+      3.75,
+      8.0
+     ],
+     "active_products": 9
+    },
+    {
+     "id": "019e853c033872989a65715921367dfb",
+     "live_name": "3.8 mm - 4 mm",
+     "mm": [
+      3.8,
+      4.0
+     ],
+     "active_products": 7
+    },
+    {
+     "id": "019ea2ae1254732697a097f3803748f3",
+     "live_name": "4 mm",
+     "mm": [
+      4.0,
+      4.0
+     ],
+     "active_products": 21
+    },
+    {
+     "id": "754d97c455f25a949353b24d6eb0638f",
+     "live_name": "4.0 mm",
+     "mm": [
+      4.0,
+      4.0
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "dfe8a2f4352b5c1db48bd35865d147b0",
+     "live_name": "4 mm",
+     "mm": [
+      4.0,
+      4.0
+     ],
+     "active_products": 1643
+    },
+    {
+     "id": "c5dece8534d15e40be401fd89b904c07",
+     "live_name": "4-4.5 mm",
+     "mm": [
+      4.0,
+      4.5
+     ],
+     "active_products": 71
+    },
+    {
+     "id": "019e852d839a703eb29162eb133295cb",
+     "live_name": "4 mm - 5 mm",
+     "mm": [
+      4.0,
+      5.0
+     ],
+     "active_products": 34
+    },
+    {
+     "id": "c40837dcd50d5c7392d08561322a0d2c",
+     "live_name": "4-5 mm",
+     "mm": [
+      4.0,
+      5.0
+     ],
+     "active_products": 420
+    },
+    {
+     "id": "019e20c20d427002a6552d7075d411b0",
+     "live_name": "4-5.5 mm",
+     "mm": [
+      4.0,
+      5.5
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "da5efdc884815861b1907e349ed7258c",
+     "live_name": "4-6 mm",
+     "mm": [
+      4.0,
+      6.0
+     ],
+     "active_products": 10
+    },
+    {
+     "id": "cc6e21877efb5a9eb67e920182d8b50d",
+     "live_name": "4-6.5 mm",
+     "mm": [
+      4.0,
+      6.5
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "4627bb9fafe658538aa7288f0aded9fd",
+     "live_name": "4-7 mm",
+     "mm": [
+      4.0,
+      7.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "ea585005e96a589abd2b001947f3719b",
+     "live_name": "4-8 mm",
+     "mm": [
+      4.0,
+      8.0
+     ],
+     "active_products": 14
+    },
+    {
+     "id": "fde0f4b171745a209b82e23df830c200",
+     "live_name": "4-9 mm",
+     "mm": [
+      4.0,
+      9.0
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "66582b43b83c55c6b8077f663427ca17",
+     "live_name": "4; 4.5, 5, 6, 7, 8, 9, 10 mm",
+     "mm": [
+      4.0,
+      10.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "9023b65905a05240b12da1c84f679092",
+     "live_name": "4.25 mm",
+     "mm": [
+      4.25,
+      4.25
+     ],
+     "active_products": 14
+    },
+    {
+     "id": "0901834faa0555f18e94c3d8142111d6",
+     "live_name": "4.5 mm",
+     "mm": [
+      4.5,
+      4.5
+     ],
+     "active_products": 781
+    },
+    {
+     "id": "8e463a867b895be3b7a402b0e39a84d1",
+     "live_name": "4.5-5 mm",
+     "mm": [
+      4.5,
+      5.0
+     ],
+     "active_products": 148
+    },
+    {
+     "id": "019e852d4948729685cff69078054876",
+     "live_name": "4.5 mm - 5.5 mm",
+     "mm": [
+      4.5,
+      5.5
+     ],
+     "active_products": 30
+    },
+    {
+     "id": "47c2762106e657f4aa34aeabfb2256be",
+     "live_name": "4.5-5.5 mm",
+     "mm": [
+      4.5,
+      5.5
+     ],
+     "active_products": 63
+    },
+    {
+     "id": "be4ed0fe4ad85465b334067d9eca4b0d",
+     "live_name": "4.5-8 mm",
+     "mm": [
+      4.5,
+      8.0
+     ],
+     "active_products": 4
+    },
+    {
+     "id": "8a04a6ddcc4a54c8935472103dd0a13d",
+     "live_name": "4.5 mm-12 mm",
+     "mm": [
+      4.5,
+      12.0
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "b6f122e1e8785442a43b75a148b1bd57",
+     "live_name": "4.5-12 mm",
+     "mm": [
+      4.5,
+      12.0
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "5422dfb257135f34b8725af02f31b647",
+     "live_name": "5 mm",
+     "mm": [
+      5.0,
+      5.0
+     ],
+     "active_products": 1111
+    },
+    {
+     "id": "aa7ccd3f08ba50babd5b51698b25585f",
+     "live_name": "5-5.5 mm",
+     "mm": [
+      5.0,
+      5.5
+     ],
+     "active_products": 26
+    },
+    {
+     "id": "019e8531289e7055be743875b28d3761",
+     "live_name": "5 mm - 6 mm",
+     "mm": [
+      5.0,
+      6.0
+     ],
+     "active_products": 36
+    },
+    {
+     "id": "c413bb8cb72c51e393792cc634da4c5a",
+     "live_name": "5-6 mm",
+     "mm": [
+      5.0,
+      6.0
+     ],
+     "active_products": 174
+    },
+    {
+     "id": "019e20c224eb70e59327b3086d41a576",
+     "live_name": "5-7 mm",
+     "mm": [
+      5.0,
+      7.0
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "019e852d5bb3702c9a8f6edef18bef17",
+     "live_name": "5 mm - 7 mm",
+     "mm": [
+      5.0,
+      7.0
+     ],
+     "active_products": 30
+    },
+    {
+     "id": "32146c69f3795272b952e625e04d7d50",
+     "live_name": "5.0 mm - 7.0 mm",
+     "mm": [
+      5.0,
+      7.0
+     ],
+     "active_products": 5
+    },
+    {
+     "id": "5436ff5cf6a75b48a8ca7b6f9cebf224",
+     "live_name": "5.5 mm",
+     "mm": [
+      5.5,
+      5.5
+     ],
+     "active_products": 729
+    },
+    {
+     "id": "3d97bd6b898e53aa81017b39b03f31b9",
+     "live_name": "5.5-6 mm",
+     "mm": [
+      5.5,
+      6.0
+     ],
+     "active_products": 13
+    },
+    {
+     "id": "019e20c21f3d7162a739cdb1156fdc66",
+     "live_name": "5.5-7 mm",
+     "mm": [
+      5.5,
+      7.0
+     ],
+     "active_products": 20
+    },
+    {
+     "id": "9653dea1ca5c594babff5b3a7c1be040",
+     "live_name": "6 mm",
+     "mm": [
+      6.0,
+      6.0
+     ],
+     "active_products": 804
+    },
+    {
+     "id": "3605d3011b665e24ae2e659961b8d114",
+     "live_name": "6-7 mm",
+     "mm": [
+      6.0,
+      7.0
+     ],
+     "active_products": 196
+    },
+    {
+     "id": "019e20c21c707069a8fb34b18e0b62cf",
+     "live_name": "6-8 mm",
+     "mm": [
+      6.0,
+      8.0
+     ],
+     "active_products": 25
+    },
+    {
+     "id": "019e852dae2071cca16f1b94a4c2f310",
+     "live_name": "6 mm - 8 mm",
+     "mm": [
+      6.0,
+      8.0
+     ],
+     "active_products": 21
+    },
+    {
+     "id": "6da84370541a51358b9b3c3a8c5fdbbb",
+     "live_name": "6.5 mm",
+     "mm": [
+      6.5,
+      6.5
+     ],
+     "active_products": 584
+    },
+    {
+     "id": "983fb5b1230b51eb8c893dae93b9dcb2",
+     "live_name": "6.5 mm - 7.5 mm",
+     "mm": [
+      6.5,
+      7.5
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "f8fecc7716535d6ab790a143ac0a6171",
+     "live_name": "6.5 mm - 10.0 mm",
+     "mm": [
+      6.5,
+      10.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "e3325d528be954bf81f50d3bc80b34ec",
+     "live_name": "7 mm",
+     "mm": [
+      7.0,
+      7.0
+     ],
+     "active_products": 698
+    },
+    {
+     "id": "08c876419913542a93519600c6a37207",
+     "live_name": "7-8 mm",
+     "mm": [
+      7.0,
+      8.0
+     ],
+     "active_products": 94
+    },
+    {
+     "id": "9308823907c45106975c28cacba631ad",
+     "live_name": "7-12 mm",
+     "mm": [
+      7.0,
+      12.0
+     ],
+     "active_products": 6
+    },
+    {
+     "id": "9c286937c82b5cd6b501193c8fa45525",
+     "live_name": "7.5 mm",
+     "mm": [
+      7.5,
+      7.5
+     ],
+     "active_products": 65
+    },
+    {
+     "id": "78530b1eb5285a36bf92ef5038725c9a",
+     "live_name": "8 mm",
+     "mm": [
+      8.0,
+      8.0
+     ],
+     "active_products": 610
+    },
+    {
+     "id": "d4e7ae422fdb51e4aa64fec44de2c854",
+     "live_name": "8-9 mm",
+     "mm": [
+      8.0,
+      9.0
+     ],
+     "active_products": 48
+    },
+    {
+     "id": "b886e69d3bbd56aa8940de6b0d8e30ab",
+     "live_name": "8-15 mm",
+     "mm": [
+      8.0,
+      15.0
+     ],
+     "active_products": 3
+    },
+    {
+     "id": "c8011016212e5026bdef62cb07532414",
+     "live_name": "9 mm",
+     "mm": [
+      9.0,
+      9.0
+     ],
+     "active_products": 393
+    },
+    {
+     "id": "0f4ecf8da14553ec9d48ca021d6dfa6d",
+     "live_name": "9-10 mm",
+     "mm": [
+      9.0,
+      10.0
+     ],
+     "active_products": 43
+    },
+    {
+     "id": "4438627fcded52a4ad0cd03e814794b3",
+     "live_name": "10 mm",
+     "mm": [
+      10.0,
+      10.0
+     ],
+     "active_products": 420
+    },
+    {
+     "id": "ce0b5e9edd47551798a92b6326bb373b",
+     "live_name": "11.5 mm",
+     "mm": [
+      11.5,
+      11.5
+     ],
+     "active_products": 6
+    },
+    {
+     "id": "b21ea2801974573c856a674a6181bd79",
+     "live_name": "12 mm",
+     "mm": [
+      12.0,
+      12.0
+     ],
+     "active_products": 288
+    },
+    {
+     "id": "a726d243c0185fa4b626ab560f541f66",
+     "live_name": "12.75 mm",
+     "mm": [
+      12.75,
+      12.75
+     ],
+     "active_products": 14
+    },
+    {
+     "id": "a6f74e817b855b04944810d5e0308102",
+     "live_name": "14 mm",
+     "mm": [
+      14.0,
+      14.0
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "32cb69061c765d4ba34d917d543ed2c4",
+     "live_name": "14 mm, 15 mm, 16 mm",
+     "mm": [
+      14.0,
+      16.0
+     ],
+     "active_products": 1
+    },
+    {
+     "id": "e75b1bf832415028bcb53d9614d7ff62",
+     "live_name": "15 mm",
+     "mm": [
+      15.0,
+      15.0
+     ],
+     "active_products": 107
+    },
+    {
+     "id": "2eec452af8f15727982b28180b4dd52b",
+     "live_name": "15.75 mm",
+     "mm": [
+      15.75,
+      15.75
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "f7a4f80ca0c15fb5b4e4c378b48ea12d",
+     "live_name": "17 mm",
+     "mm": [
+      17.0,
+      17.0
+     ],
+     "active_products": 2
+    },
+    {
+     "id": "876ae33b5ae65ec7b2f3d493e0dad495",
+     "live_name": "19 mm",
+     "mm": [
+      19.0,
+      19.0
+     ],
+     "active_products": 10
+    },
+    {
+     "id": "c7ed290f7e60585c8bfda7d3e26690c3",
+     "live_name": "20 mm",
+     "mm": [
+      20.0,
+      20.0
+     ],
+     "active_products": 24
+    },
+    {
+     "id": "fd0c64fd075155feb7cda2bc2dbad4ba",
+     "live_name": "25 mm",
+     "mm": [
+      25.0,
+      25.0
+     ],
+     "active_products": 25
+    },
+    {
+     "id": "d505d21324cd54bbb6a5ce18acd52729",
+     "live_name": "30 mm",
+     "mm": [
+      30.0,
+      30.0
+     ],
+     "active_products": 13
+    },
+    {
+     "id": "1c5de765094a58b4b52e96a8a6bbe9af",
+     "live_name": "35 mm",
+     "mm": [
+      35.0,
+      35.0
+     ],
+     "active_products": 11
+    }
+   ]
+  },
+  "meterage_m": {
+   "group": "Yarn meterage",
+   "unit_terms": {
+    "en-GB": [
+     "m",
+     "meters",
+     "meterage",
+     "metrage"
+    ],
+    "de-DE": [
+     "m",
+     "lauflänge",
+     "laufloenge",
+     "laufmasse"
+    ],
+    "fr-FR": [
+     "m",
+     "métrage",
+     "metrage"
+    ],
+    "ru-RU": [
+     "м",
+     "метров",
+     "метраж"
+    ]
+   },
+   "options": [
+    {
+     "id": "019ea2aea3da7101a2d4d5914345037c",
+     "live_name": "40 m",
+     "meters": 40,
+     "active_products": 37
+    },
+    {
+     "id": "019ea2aea53371f5a9a184b78c8ad5ec",
+     "live_name": "41 m",
+     "meters": 41,
+     "active_products": 21
+    },
+    {
+     "id": "019ea2aeb05572f1b8b22b0c1f68d76d",
+     "live_name": "50 m",
+     "meters": 50,
+     "active_products": 59
+    },
+    {
+     "id": "019ea2aeb1b272daaa1dd16b0c850c53",
+     "live_name": "55 m",
+     "meters": 55,
+     "active_products": 60
+    },
+    {
+     "id": "019ea2aeb30473509b61d8c29246c867",
+     "live_name": "57 m",
+     "meters": 57,
+     "active_products": 16
+    },
+    {
+     "id": "019ea2aeb3b2704c96dd79ed792b6c4e",
+     "live_name": "60 m",
+     "meters": 60,
+     "active_products": 20
+    },
+    {
+     "id": "019ea2aeb45472ea98ae5938ee548599",
+     "live_name": "65 m",
+     "meters": 65,
+     "active_products": 53
+    },
+    {
+     "id": "019ea2aeb4f17367a69336b82527e528",
+     "live_name": "70 m",
+     "meters": 70,
+     "active_products": 79
+    },
+    {
+     "id": "019ea2aeb63073cc92b8d128d92ecc79",
+     "live_name": "74 m",
+     "meters": 74,
+     "active_products": 3
+    },
+    {
+     "id": "019ea2aeb6d573e3ab3915e1ebaf65a5",
+     "live_name": "75 m",
+     "meters": 75,
+     "active_products": 55
+    },
+    {
+     "id": "019ea2aeb8147286bb9a0a50a40f9861",
+     "live_name": "80 m",
+     "meters": 80,
+     "active_products": 75
+    },
+    {
+     "id": "019ea2aeba00705e9b65ac2438daf970",
+     "live_name": "82 m",
+     "meters": 82,
+     "active_products": 33
+    },
+    {
+     "id": "019ea2aeba9b73da84d2945f265dd277",
+     "live_name": "85 m",
+     "meters": 85,
+     "active_products": 126
+    },
+    {
+     "id": "019ea2aed06972c5952c52c5bf1362fb",
+     "live_name": "87 m",
+     "meters": 87,
+     "active_products": 8
+    },
+    {
+     "id": "019ea2aed11b725598be6a5ce4bf6f1d",
+     "live_name": "90 m",
+     "meters": 90,
+     "active_products": 112
+    },
+    {
+     "id": "019ea2aed1d4728d9c3e37d62506276f",
+     "live_name": "91 m",
+     "meters": 91,
+     "active_products": 77
+    },
+    {
+     "id": "019ea2aed27b71f48e95c1476a3f3c8d",
+     "live_name": "95 m",
+     "meters": 95,
+     "active_products": 73
+    },
+    {
+     "id": "019ea2ae1d9b725ab6714e4fc51c462e",
+     "live_name": "100 m",
+     "meters": 100,
+     "active_products": 461
+    },
+    {
+     "id": "019ea2ae1edf70e2872217b37a46b372",
+     "live_name": "105 m",
+     "meters": 105,
+     "active_products": 64
+    },
+    {
+     "id": "019ea2ae1f7d71aa960dd2c3121d284d",
+     "live_name": "106 m",
+     "meters": 106,
+     "active_products": 79
+    },
+    {
+     "id": "019ea2ae201973d092323d8b6a8c9c89",
+     "live_name": "108 m",
+     "meters": 108,
+     "active_products": 84
+    },
+    {
+     "id": "019ea2ae20c473eaa92b021650942d94",
+     "live_name": "110 m",
+     "meters": 110,
+     "active_products": 206
+    },
+    {
+     "id": "019ea2ae217f721b86ec478a57367235",
+     "live_name": "112 m",
+     "meters": 112,
+     "active_products": 144
+    },
+    {
+     "id": "019ea2ae222d7329af0cd8fc5da9b8f8",
+     "live_name": "115 m",
+     "meters": 115,
+     "active_products": 101
+    },
+    {
+     "id": "019ea2ae22d27321935509227e21a3fc",
+     "live_name": "116 m",
+     "meters": 116,
+     "active_products": 12
+    },
+    {
+     "id": "019ea2ae23aa70aa8c70cfa9b53b15b5",
+     "live_name": "120 m",
+     "meters": 120,
+     "active_products": 306
+    },
+    {
+     "id": "019ea2ae2451720ca8630f413ab3070c",
+     "live_name": "125 m",
+     "meters": 125,
+     "active_products": 498
+    },
+    {
+     "id": "019ea2ae24f5704e982a8b5caeccba7e",
+     "live_name": "130 m",
+     "meters": 130,
+     "active_products": 117
+    },
+    {
+     "id": "019ea2ae259c70408894940a071f23e3",
+     "live_name": "133 m",
+     "meters": 133,
+     "active_products": 110
+    },
+    {
+     "id": "019ea2ae264172378bbddc6f58d47933",
+     "live_name": "135 m",
+     "meters": 135,
+     "active_products": 115
+    },
+    {
+     "id": "019ea2ae26e970f5a4bb7a469331b005",
+     "live_name": "137 m",
+     "meters": 137,
+     "active_products": 3
+    },
+    {
+     "id": "019ea2ae2788712fa7f5ba9c11982e05",
+     "live_name": "140 m",
+     "meters": 140,
+     "active_products": 262
+    },
+    {
+     "id": "019ea2ae284f720db801bd837af74365",
+     "live_name": "145 m",
+     "meters": 145,
+     "active_products": 17
+    },
+    {
+     "id": "019ea2ae28ea722192d40cdc3c1898ac",
+     "live_name": "148 m",
+     "meters": 148,
+     "active_products": 6
+    },
+    {
+     "id": "019ea2ae2992704ba0814c0928193bca",
+     "live_name": "150 m",
+     "meters": 150,
+     "active_products": 205
+    },
+    {
+     "id": "019ea2ae2a3d72c6b252c3076e8f9072",
+     "live_name": "155 m",
+     "meters": 155,
+     "active_products": 58
+    },
+    {
+     "id": "019ea2ae2ae772cb925ab95e4380dfb3",
+     "live_name": "156 m",
+     "meters": 156,
+     "active_products": 16
+    },
+    {
+     "id": "019ea2ae2b8672bba6ad34ec0730d9ac",
+     "live_name": "160 m",
+     "meters": 160,
+     "active_products": 28
+    },
+    {
+     "id": "019ea2ae2c267052b092ff5d56d2f4fb",
+     "live_name": "162 m",
+     "meters": 162,
+     "active_products": 13
+    },
+    {
+     "id": "019ea2ae2cc87049a033f91867af1834",
+     "live_name": "165 m",
+     "meters": 165,
+     "active_products": 121
+    },
+    {
+     "id": "019ea2ae2d7a73b0ae372efaa754b835",
+     "live_name": "166 m",
+     "meters": 166,
+     "active_products": 65
+    },
+    {
+     "id": "019ea2ae2e1b7096a92a3af35aaac09d",
+     "live_name": "170 m",
+     "meters": 170,
+     "active_products": 159
+    },
+    {
+     "id": "019ea2ae2ebd7204aa02e02323302b1c",
+     "live_name": "175 m",
+     "meters": 175,
+     "active_products": 316
+    },
+    {
+     "id": "019ea2ae2f6073859ac765a32bf84fa5",
+     "live_name": "180 m",
+     "meters": 180,
+     "active_products": 42
+    },
+    {
+     "id": "019ea2ae300073b2b2e6e9d3ca651964",
+     "live_name": "182 m",
+     "meters": 182,
+     "active_products": 22
+    },
+    {
+     "id": "019ea2ae805f734797977ba7d9dbdbde",
+     "live_name": "184 m",
+     "meters": 184,
+     "active_products": 36
+    },
+    {
+     "id": "019ea2ae810b729b8e7d93df056ad5aa",
+     "live_name": "185 m",
+     "meters": 185,
+     "active_products": 66
+    },
+    {
+     "id": "019ea2ae81b173ba8057371d9108cffa",
+     "live_name": "190 m",
+     "meters": 190,
+     "active_products": 26
+    },
+    {
+     "id": "019ea2ae824f72e482f1fa0db599d20e",
+     "live_name": "195 m",
+     "meters": 195,
+     "active_products": 77
+    },
+    {
+     "id": "019ea2ae82ed70b3b66f710c75f99e69",
+     "live_name": "200 m",
+     "meters": 200,
+     "active_products": 298
+    },
+    {
+     "id": "019ea2ae83927021ae6c8a906a42a65c",
+     "live_name": "205 m",
+     "meters": 205,
+     "active_products": 54
+    },
+    {
+     "id": "019ea2ae8442736f9e03c91065e5de77",
+     "live_name": "210 m",
+     "meters": 210,
+     "active_products": 263
+    },
+    {
+     "id": "019ea2ae84ec708fac8740d7e0bba04f",
+     "live_name": "212 m",
+     "meters": 212,
+     "active_products": 87
+    },
+    {
+     "id": "019ea2ae85a273a5a86db031dc520e59",
+     "live_name": "215 m",
+     "meters": 215,
+     "active_products": 48
+    },
+    {
+     "id": "019ea2ae86527094a7ed59458bf700f3",
+     "live_name": "220 m",
+     "meters": 220,
+     "active_products": 155
+    },
+    {
+     "id": "019ea2ae870d7373a3249729b9c75ea4",
+     "live_name": "225 m",
+     "meters": 225,
+     "active_products": 202
+    },
+    {
+     "id": "019ea2ae87c3725d9ec36618e37d5953",
+     "live_name": "230 m",
+     "meters": 230,
+     "active_products": 36
+    },
+    {
+     "id": "019ea2ae891870e8be8ec54841f62947",
+     "live_name": "235 m",
+     "meters": 235,
+     "active_products": 109
+    },
+    {
+     "id": "019ea2ae89b673fb8efb5bc2bd6531b3",
+     "live_name": "250 m",
+     "meters": 250,
+     "active_products": 175
+    },
+    {
+     "id": "019ea2ae8a5c721c9209ba8089d3d5b1",
+     "live_name": "260 m",
+     "meters": 260,
+     "active_products": 38
+    },
+    {
+     "id": "019ea2ae914d70e58c5ea8460f934622",
+     "live_name": "274 m",
+     "meters": 274,
+     "active_products": 6
+    },
+    {
+     "id": "019ea2ae92017215a576b2f321484f36",
+     "live_name": "275 m",
+     "meters": 275,
+     "active_products": 21
+    },
+    {
+     "id": "019ea2ae92a27013b12dd0884340d0ae",
+     "live_name": "280 m",
+     "meters": 280,
+     "active_products": 90
+    },
+    {
+     "id": "019ea2ae934671cdbf4866270ac2374e",
+     "live_name": "285 m",
+     "meters": 285,
+     "active_products": 15
+    },
+    {
+     "id": "019ea2ae9e0271f6a374330e456b1be5",
+     "live_name": "300 m",
+     "meters": 300,
+     "active_products": 131
+    },
+    {
+     "id": "019ea2ae9ea77009b276b515c20b796f",
+     "live_name": "304 m",
+     "meters": 304,
+     "active_products": 23
+    },
+    {
+     "id": "019ea2ae9f5171afbf43001e45257bec",
+     "live_name": "310 m",
+     "meters": 310,
+     "active_products": 15
+    },
+    {
+     "id": "019ea2ae9ff771fab0e8fc61805341d7",
+     "live_name": "315 m",
+     "meters": 315,
+     "active_products": 24
+    },
+    {
+     "id": "019ea2aea09c70dd99edc8afd504df3f",
+     "live_name": "337 m",
+     "meters": 337,
+     "active_products": 2
+    },
+    {
+     "id": "019ea2aea14071269421b57f1c246912",
+     "live_name": "350 m",
+     "meters": 350,
+     "active_products": 42
+    },
+    {
+     "id": "019ea2aea1df7372a4742e8a5347e77d",
+     "live_name": "366 m",
+     "meters": 366,
+     "active_products": 13
+    },
+    {
+     "id": "019ea2aea28670039c3768bb561fa148",
+     "live_name": "375 m",
+     "meters": 375,
+     "active_products": 35
+    },
+    {
+     "id": "9eb2f982554dc4dc9a86d19140370ad2",
+     "live_name": "387 m",
+     "meters": 387,
+     "active_products": 16
+    },
+    {
+     "id": "019ea2aea32a70e8823708d5ab806a4e",
+     "live_name": "390 m",
+     "meters": 390,
+     "active_products": 33
+    },
+    {
+     "id": "019ea2aea49471d3a6a11b6880a24c8e",
+     "live_name": "400 m",
+     "meters": 400,
+     "active_products": 463
+    },
+    {
+     "id": "019ea2aea5d5712697364598c7156553",
+     "live_name": "410 m",
+     "meters": 410,
+     "active_products": 7
+    },
+    {
+     "id": "019ea2aeae60706ba80f0f36c1959d51",
+     "live_name": "420 m",
+     "meters": 420,
+     "active_products": 340
+    },
+    {
+     "id": "019ea2aeaf10700dab363daa1a7176f7",
+     "live_name": "440 m",
+     "meters": 440,
+     "active_products": 0
+    },
+    {
+     "id": "019ea2aeafb571aa8a060f591ca3352a",
+     "live_name": "450 m",
+     "meters": 450,
+     "active_products": 2
+    },
+    {
+     "id": "019ea2aeb10672dea19271e0c4563a87",
+     "live_name": "525 m",
+     "meters": 525,
+     "active_products": 16
+    },
+    {
+     "id": "2c87f8190f5fba6ec4d1edaae7dc0618",
+     "live_name": "550 m",
+     "meters": 550,
+     "active_products": 9
+    },
+    {
+     "id": "019ea2aeb593736288a1e9be95229ff1",
+     "live_name": "700 m",
+     "meters": 700,
+     "active_products": 42
+    },
+    {
+     "id": "7172ee64d2d6f6c5d53e5b9fdf2ede7a",
+     "live_name": "757 m",
+     "meters": 757,
+     "active_products": 6
+    },
+    {
+     "id": "019ea2aeb771731f8bb4469c331b900c",
+     "live_name": "780 m",
+     "meters": 780,
+     "active_products": 23
+    },
+    {
+     "id": "019ea2aeb8b970f9a31b4daf5eb0bb74",
+     "live_name": "800 m",
+     "meters": 800,
+     "active_products": 31
+    },
+    {
+     "id": "019ea2aeb95a71799250ebbca590f341",
+     "live_name": "810 m",
+     "meters": 810,
+     "active_products": 11
+    },
+    {
+     "id": "019ea2aebb3e734eb50640a7c37fea81",
+     "live_name": "860 m",
+     "meters": 860,
+     "active_products": 31
+    },
+    {
+     "id": "019ea2ae1e3b7145844b985a4045187e",
+     "live_name": "1000 m",
+     "meters": 1000,
+     "active_products": 13
+    }
+   ]
+  },
+  "meterage_band_m_per_50g": {
+   "group": "Yarn density",
+   "unit_terms": {
+    "en-GB": [
+     "m / 50 g",
+     "meterage band",
+     "density"
+    ],
+    "de-DE": [
+     "m / 50 g"
+    ],
+    "fr-FR": [
+     "m / 50 g"
+    ],
+    "ru-RU": [
+     "м / 50 г",
+     "метраж на 50 г"
+    ]
+   },
+   "options": [
+    {
+     "id": "019ea31c7431718da181ab4f8a260fb6",
+     "live_name": "0-49 m / 50 g",
+     "m_per_50g": [
+      0,
+      49
+     ],
+     "active_products": 300
+    },
+    {
+     "id": "019ea31c79397162b23dd6fe51c64bac",
+     "live_name": "50-99 m / 50 g",
+     "m_per_50g": [
+      50,
+      99
+     ],
+     "active_products": 1330
+    },
+    {
+     "id": "019ea31c74d0736789b2303f2e6772cc",
+     "live_name": "100-149 m / 50 g",
+     "m_per_50g": [
+      100,
+      149
+     ],
+     "active_products": 3030
+    },
+    {
+     "id": "019ea31c756872678c72e6991b994877",
+     "live_name": "150-199 m / 50 g",
+     "m_per_50g": [
+      150,
+      199
+     ],
+     "active_products": 1234
+    },
+    {
+     "id": "019ea31c75f371f99e36add193b40f61",
+     "live_name": "200-249 m / 50 g",
+     "m_per_50g": [
+      200,
+      249
+     ],
+     "active_products": 1161
+    },
+    {
+     "id": "019ea31c767f73d0a363e7ecedca2688",
+     "live_name": "250-299 m / 50 g",
+     "m_per_50g": [
+      250,
+      299
+     ],
+     "active_products": 72
+    },
+    {
+     "id": "019ea31c7712716f9b2afadc478b15e0",
+     "live_name": "300-349 m / 50 g",
+     "m_per_50g": [
+      300,
+      349
+     ],
+     "active_products": 27
+    },
+    {
+     "id": "019ea31c77a6732a88f101b5e12d0043",
+     "live_name": "350-399 m / 50 g",
+     "m_per_50g": [
+      350,
+      399
+     ],
+     "active_products": 93
+    },
+    {
+     "id": "019ea31c783272d6ac96dd1765410d00",
+     "live_name": "400-449 m / 50 g",
+     "m_per_50g": [
+      400,
+      449
+     ],
+     "active_products": 310
+    },
+    {
+     "id": "019ea31c78b7704c94e01ab56ca69e63",
+     "live_name": "450-499 m / 50 g",
+     "m_per_50g": [
+      450,
+      499
+     ],
+     "active_products": 99
+    }
+   ]
+  }
+ },
+ "queries": {
+  "en-GB": [
+   {
+    "q": "chunky yarn",
+    "expect": {
+     "class": "Chunky"
+    }
+   },
+   {
+    "q": "thick yarn",
+    "expect": {
+     "intent": "thick"
+    }
+   },
+   {
+    "q": "thin yarn",
+    "expect": {
+     "intent": "thin"
+    }
+   },
+   {
+    "q": "lace yarn",
+    "expect": {
+     "class": "Lace"
+    }
+   },
+   {
+    "q": "fingering yarn",
+    "expect": {
+     "class": "Fingering"
+    }
+   },
+   {
+    "q": "dk yarn",
+    "expect": {
+     "class": "DK"
+    }
+   },
+   {
+    "q": "sport yarn",
+    "expect": {
+     "class": "Sport"
+    }
+   },
+   {
+    "q": "worsted yarn",
+    "expect": {
+     "class": "Worsted"
+    }
+   },
+   {
+    "q": "aran yarn",
+    "expect": {
+     "class": "Aran"
+    }
+   },
+   {
+    "q": "bulky yarn",
+    "expect": {
+     "class": "Bulky"
+    }
+   },
+   {
+    "q": "4mm needles",
+    "expect": {
+     "needle_mm": 4.0
+    }
+   },
+   {
+    "q": "yarn 150 m",
+    "expect": {
+     "meters": 150
+    }
+   }
+  ],
+  "de-DE": [
+   {
+    "q": "chunky garn",
+    "expect": {
+     "class": "Chunky"
+    }
+   },
+   {
+    "q": "dickes garn",
+    "expect": {
+     "intent": "thick"
+    }
+   },
+   {
+    "q": "dünnes garn",
+    "expect": {
+     "intent": "thin"
+    }
+   },
+   {
+    "q": "spitzengarn",
+    "expect": {
+     "class": "Lace"
+    }
+   },
+   {
+    "q": "sockenwolle",
+    "expect": {
+     "class": "Fingering"
+    }
+   },
+   {
+    "q": "dk garn",
+    "expect": {
+     "class": "DK"
+    }
+   },
+   {
+    "q": "sport garn",
+    "expect": {
+     "class": "Sport"
+    }
+   },
+   {
+    "q": "worsted garn",
+    "expect": {
+     "class": "Worsted"
+    }
+   },
+   {
+    "q": "aran garn",
+    "expect": {
+     "class": "Aran"
+    }
+   },
+   {
+    "q": "bulky garn",
+    "expect": {
+     "class": "Bulky"
+    }
+   },
+   {
+    "q": "stricknadeln 4 mm",
+    "expect": {
+     "needle_mm": 4.0
+    }
+   },
+   {
+    "q": "garn 150 m",
+    "expect": {
+     "meters": 150
+    }
+   }
+  ],
+  "fr-FR": [
+   {
+    "q": "laine chunky",
+    "expect": {
+     "class": "Chunky"
+    }
+   },
+   {
+    "q": "laine épaisse",
+    "expect": {
+     "intent": "thick"
+    }
+   },
+   {
+    "q": "laine fine",
+    "expect": {
+     "intent": "thin"
+    }
+   },
+   {
+    "q": "laine dentelle",
+    "expect": {
+     "class": "Lace"
+    }
+   },
+   {
+    "q": "laine fingering",
+    "expect": {
+     "class": "Fingering"
+    }
+   },
+   {
+    "q": "laine dk",
+    "expect": {
+     "class": "DK"
+    }
+   },
+   {
+    "q": "laine sport",
+    "expect": {
+     "class": "Sport"
+    }
+   },
+   {
+    "q": "laine worsted",
+    "expect": {
+     "class": "Worsted"
+    }
+   },
+   {
+    "q": "laine aran",
+    "expect": {
+     "class": "Aran"
+    }
+   },
+   {
+    "q": "laine bulky",
+    "expect": {
+     "class": "Bulky"
+    }
+   },
+   {
+    "q": "aiguilles 4 mm",
+    "expect": {
+     "needle_mm": 4.0
+    }
+   },
+   {
+    "q": "laine 150 m",
+    "expect": {
+     "meters": 150
+    }
+   }
+  ],
+  "ru-RU": [
+   {
+    "q": "пряжа чанки",
+    "expect": {
+     "class": "Chunky"
+    }
+   },
+   {
+    "q": "толстая пряжа",
+    "expect": {
+     "intent": "thick"
+    }
+   },
+   {
+    "q": "объемная пряжа",
+    "expect": {
+     "intent": "thick"
+    }
+   },
+   {
+    "q": "тонкая пряжа",
+    "expect": {
+     "intent": "thin"
+    }
+   },
+   {
+    "q": "пряжа лейс",
+    "expect": {
+     "class": "Lace"
+    }
+   },
+   {
+    "q": "пряжа фингеринг",
+    "expect": {
+     "class": "Fingering"
+    }
+   },
+   {
+    "q": "пряжа dk",
+    "expect": {
+     "class": "DK"
+    }
+   },
+   {
+    "q": "пряжа спорт",
+    "expect": {
+     "class": "Sport"
+    }
+   },
+   {
+    "q": "пряжа ворстед",
+    "expect": {
+     "class": "Worsted"
+    }
+   },
+   {
+    "q": "пряжа аран",
+    "expect": {
+     "class": "Aran"
+    }
+   },
+   {
+    "q": "спицы 4 мм",
+    "expect": {
+     "needle_mm": 4.0
+    }
+   },
+   {
+    "q": "пряжа 150 м",
+    "expect": {
+     "meters": 150
+    }
+   }
+  ]
+ }
+}

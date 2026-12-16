@@ -1,0 +1,17 @@
+{
+  "hollywool": {
+    "tracking": {
+      "pageTitle": "Sendung verfolgen",
+      "metaDescription": "Verfolge dein Hollywool-Paket auf dem Weg zu dir. Die Sendungsverfolgung wird von unserem Versandpartner Sendcloud bereitgestellt und lädt erst, wenn du es möchtest.",
+      "intro": "Halte die Sendungsnummer aus der Versandbestätigung und die Postleitzahl der Lieferadresse bereit. Öffne Sendcloud in einem neuen Tab und gib beides dort ein; Hollywool sieht oder speichert diese Angaben nicht.",
+      "consentNotice": "Die Sendungsverfolgung kommt von Sendcloud, dem Dienst, der unsere Versandlabels erstellt. Vor dem Klick auf den Button geht nichts an Sendcloud, du entscheidest also, wann die Verbindung aufgebaut wird.",
+      "consentButton": "Sendungsverfolgung laden",
+      "hideButton": "Sendungsverfolgung ausblenden",
+      "iframeTitle": "Sendcloud Sendungsverfolgung",
+      "loadingLabel": "Sendungsverfolgung wird geladen, einen Moment.",
+      "loadingFailure": "Die Sendungsverfolgung wurde nicht geladen. Vielleicht blockiert eine Browser-Einstellung oder eine Erweiterung sie.",
+      "fallbackLinkLabel": "Tracking-Portal in einem neuen Tab öffnen",
+      "languageNotice": "Die Sendungsverfolgung selbst wird auf Deutsch angezeigt."
+    }
+  }
+}

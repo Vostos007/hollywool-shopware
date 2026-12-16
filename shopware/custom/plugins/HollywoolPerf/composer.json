@@ -1,0 +1,25 @@
+{
+    "name": "hollywool/perf",
+    "description": "Hollywool storefront runtime tweaks: Core Web Vitals, buy-box stability, AJAX swatch sync",
+    "type": "shopware-platform-plugin",
+    "license": "proprietary",
+    "version": "0.1.2",
+    "require": {
+        "shopware/core": "~6.7.0",
+        "shopware/storefront": "~6.7.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Hollywool\\Perf\\": "src/"
+        }
+    },
+    "extra": {
+        "shopware-plugin-class": "Hollywool\\Perf\\HollywoolPerf",
+        "label": {
+            "en-GB": "Hollywool storefront tweaks"
+        },
+        "description": {
+            "en-GB": "Applies targeted storefront perf and UX runtime fixes: LCP/CLS tuning, stable buy-box rendering, and AJAX swatch sync without full reload."
+        }
+    }
+}

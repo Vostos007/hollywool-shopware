@@ -1,0 +1,14 @@
+{% sw_extends '@Storefront/storefront/page/account/_page.html.twig' %}
+
+{# Wave 6 (account): one navigation for every width. HollywoolPerf renders the sidebar twice
+   (a <details> accordion below lg, the list from lg); the three tabs of the redesign (orders,
+   PDF files, bonuses) must be visible without opening anything, so the same nav is rendered
+   once and the SCSS lays it out as a column from lg and as a scrolling strip below.
+   Guest sessions still get no menu (the Perf rule). #}
+{% block page_account_sidebar %}
+    <div class="account-content-aside hollywool-account-sidebar hw-account-nav">
+        {% if context.customer and not context.customer.guest %}
+            {% sw_include '@Storefront/storefront/page/account/sidebar.html.twig' %}
+        {% endif %}
+    </div>
+{% endblock %}

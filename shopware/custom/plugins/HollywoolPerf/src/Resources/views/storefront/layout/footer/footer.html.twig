@@ -1,0 +1,167 @@
+{% sw_extends '@Storefront/storefront/layout/footer/footer.html.twig' %}
+
+{# The newsletter used to be emitted inside `layout_footer_navigation_columns`, which
+   renders inside `<div id="footerColumns" role="list">`. It is not a list item, and it
+   is a band rather than a column: sharing a grid track with the link columns is what
+   squeezed the email field down to 104px of usable width in Russian. Emitted here it
+   sits before the list, so the column grid holds only real columns and can size its
+   tracks to however many the navigation renders. #}
+{% block layout_footer_navigation %}
+    <section class="hw-footer-newsletter" aria-labelledby="hwFooterNewsletterTitle">
+        <h2 class="hw-footer-newsletter__title" id="hwFooterNewsletterTitle">
+            {{ 'hollywool.footer.newsletterTitle'|trans|sw_sanitize }}
+        </h2>
+
+        <div class="hw-footer-newsletter__content cms-block cms-element-form">
+            <p class="hw-footer-newsletter__copy">
+                {{ 'hollywool.footer.newsletterBody'|trans|sw_sanitize }}
+            </p>
+
+            <form action="{{ path('frontend.form.newsletter.register.handle') }}"
+                  method="post"
+                  data-form-handler="true"
+                  data-form-submit-loader="true"
+                  id="hw-footer-newsletter-form"
+                  aria-label="{{ 'hollywool.footer.newsletterTitle'|trans|striptags }}">
+                <input type="hidden"
+                       name="option"
+                       value="{{ constant('Shopware\\Storefront\\Controller\\FormController::SUBSCRIBE') }}">
+                <input type="hidden" name="hwFooterNewsletter" value="1">
+
+                <label class="form-label" for="hw-footer-newsletter-email">
+                    {{ 'newsletter.labelMail'|trans|sw_sanitize }}
+                </label>
+
+                <div class="hw-footer-newsletter__fields">
+                    <input class="form-control"
+                           id="hw-footer-newsletter-email"
+                           name="email"
+                           type="email"
+                           autocomplete="email"
+                           placeholder="{{ 'newsletter.placeholderMail'|trans|striptags }}"
+                           required
+                           aria-required="true">
+
+                    <button class="btn hw-footer-newsletter__submit" type="submit">
+                        {{ 'newsletter.formSubmit'|trans|sw_sanitize }}
+                    </button>
+                </div>
+
+                {% sw_include '@Storefront/storefront/component/captcha/honeypot.html.twig' %}
+                {% sw_include '@Storefront/storefront/component/privacy-notice.html.twig' %}
+
+                <div class="form-hidden-fields">
+                    <input type="submit" class="submit--hidden d-none" tabindex="-1" aria-hidden="true">
+                </div>
+            </form>
+        </div>
+    </section>
+
+    {{ parent() }}
+{% endblock %}
+
+{# Stock emits both column headlines as <div>, so the whole footer carried exactly one
+   real heading (our newsletter <h2>) and a screen reader got no structure to jump
+   between. These two overrides change only the element name — classes, ids and the
+   collapse toggle stay Shopware's, the toggle markup is still rendered by the stock
+   inner block rather than copied here. #}
+{% block layout_footer_navigation_hotline_headline %}
+    <h2 class="footer-column-headline footer-headline js-footer-column-headline"
+        id="collapseFooterHotlineTitle">
+        {{ 'footer.serviceHotlineHeadline'|trans|sw_sanitize }}
+
+        {{ block('layout_footer_navigation_hotline_icons') }}
+    </h2>
+{% endblock %}
+
+{% block layout_footer_navigation_information_headline %}
+    <h2 class="footer-column-headline footer-headline js-footer-column-headline"
+        id="collapseFooterTitle{{ loop.index }}">
+
+        {% if root.category.type == 'folder' %}
+            {{ root.category.translated.name }}
+        {% else %}
+            <a href="{{ root.category.seoUrl }}"
+               {% if root.category.shouldOpenInNewTab %}target="_blank"{% endif %}
+               title="{{ root.category.translated.name }}">
+                {{ root.category.translated.name }}
+            </a>
+        {% endif %}
+
+        {{ block('layout_footer_navigation_information_icons') }}
+    </h2>
+{% endblock %}
+
+{% block layout_footer_navigation_information_link %}
+    {% if category.id == (config('HollywoolPerf.config.guidesFooterParentCategory') ?? hollywool_config_default('guidesFooterParentCategory')) %}
+        {% set guidesLabel = 'hollywool.navigation.guides'|trans %}
+        <a class="footer-link"
+           href="{{ seoUrl('frontend.navigation.page', { navigationId: (config('HollywoolPerf.config.guidesCategory') ?? hollywool_config_default('guidesCategory')) }) }}"
+           {% if category.shouldOpenInNewTab %}target="_blank"{% endif %}
+           title="{{ guidesLabel|striptags }}">
+            {{ guidesLabel|sw_sanitize }}
+        </a>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{# Returns and withdrawal links. The footer is part of cached pages, so only the global flag decides here
+   (no customer e-mail): the preview list is reached through the account links, never through this cached block. #}
+{% block layout_footer_service_menu_content %}
+    {{ parent() }}
+    {% if hw_returns_available() %}
+        <ul class="footer-service-menu-list list-unstyled d-flex flex-wrap justify-content-center">
+            <li class="footer-service-menu-item">
+                <a class="footer-service-menu-link" href="{{ path('frontend.hollywool.returns.guest') }}">{{ 'hollywool.returns.footer.returnsLink'|trans|sw_sanitize }}</a>
+            </li>
+            <li class="footer-service-menu-item">
+                <a class="footer-service-menu-link" href="{{ path('frontend.hollywool.returns.guest.withdrawal') }}">{{ 'hollywool.returns.footer.withdrawLink'|trans|sw_sanitize }}</a>
+            </li>
+        </ul>
+    {% endif %}
+{% endblock %}
+
+{# seo-1105 C3: the payment and shipping logos sit at the bottom of every page, yet the
+   core renders them eager (ups-logo.png 170 KB, dhl-logo.png 46 KB), so they compete with
+   the first screen. Only loading and decoding change; media, sizes, alt and title stay core.
+   The files themselves are admin data (media library), not touched here. #}
+{% block layout_footer_payment_logo %}
+    {% if paymentMethod.media %}
+        <div class="footer-logo is-payment">
+            {% sw_thumbnails 'footer-payment-image-thumbnails' with {
+                media: paymentMethod.media,
+                sizes: {
+                    default: '100px'
+                },
+                attributes: {
+                    class: 'img-fluid footer-logo-image',
+                    alt: (paymentMethod.media.translated.alt ?: paymentMethod.translated.name),
+                    title: (paymentMethod.media.translated.title ?: paymentMethod.translated.name),
+                    loading: 'lazy',
+                    decoding: 'async'
+                }
+            } %}
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block layout_footer_shipping_logo %}
+    {% if shippingMethod.media %}
+        <div class="footer-logo is-shipping">
+            {% sw_thumbnails 'footer-shipping-image-thumbnails' with {
+                media: shippingMethod.media,
+                sizes: {
+                    default: '100px'
+                },
+                attributes: {
+                    class: 'img-fluid footer-logo-image',
+                    alt: (shippingMethod.media.translated.alt ?: shippingMethod.translated.name),
+                    title: (shippingMethod.media.translated.title ?: shippingMethod.translated.name),
+                    loading: 'lazy',
+                    decoding: 'async'
+                }
+            } %}
+        </div>
+    {% endif %}
+{% endblock %}

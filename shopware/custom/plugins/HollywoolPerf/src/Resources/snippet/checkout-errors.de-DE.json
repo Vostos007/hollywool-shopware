@@ -1,0 +1,6 @@
+{
+  "checkout": {
+    "product-variant-required": "Bitte wählen Sie eine Variante von „%name%“, bevor Sie den Artikel in den Warenkorb legen.",
+    "placeholder-address": "Bitte geben Sie Ihre Rechnungs- und Lieferadresse ein, bevor Sie die Bestellung absenden."
+  }
+}

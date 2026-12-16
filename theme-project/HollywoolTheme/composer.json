@@ -1,0 +1,23 @@
+{
+  "name": "hollywool/theme",
+  "description": "Shopware-native storefront theme for Hollywool",
+  "type": "shopware-platform-plugin",
+  "license": "proprietary",
+  "require": {
+    "shopware/core": "~6.7.0",
+    "shopware/storefront": "~6.7.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "HollywoolTheme\\": "src/"
+    }
+  },
+  "extra": {
+    "shopware-plugin-class": "HollywoolTheme\\HollywoolTheme",
+    "label": {
+      "en-GB": "Hollywool Theme",
+      "de-DE": "Hollywool Theme",
+      "fr-FR": "Hollywool Theme"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "hollywool": {
+    "tracking": {
+      "pageTitle": "Track your order",
+      "metaDescription": "Follow your Hollywool parcel on its way to you. The tracking view is hosted by our shipping partner Sendcloud and loads only when you ask for it.",
+      "intro": "Have your tracking number from the shipping confirmation email and the delivery postal code ready. Open Sendcloud in a new tab and enter both there; Hollywool does not see or store those details.",
+      "consentNotice": "The tracking view comes from Sendcloud, the company that handles our shipping labels. Nothing is sent to Sendcloud until you press the button, so the connection is yours to open.",
+      "consentButton": "Load the tracking view",
+      "hideButton": "Hide the tracking view",
+      "iframeTitle": "Sendcloud parcel tracking",
+      "loadingLabel": "Loading the tracking view, one moment.",
+      "loadingFailure": "The tracking view did not load. A browser setting or an extension may be blocking it.",
+      "fallbackLinkLabel": "Open the tracking portal in a new tab",
+      "languageNotice": "The tracking view itself is shown in English."
+    }
+  }
+}

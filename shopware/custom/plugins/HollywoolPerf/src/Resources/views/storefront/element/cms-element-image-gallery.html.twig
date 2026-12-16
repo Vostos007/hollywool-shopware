@@ -1,0 +1,151 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-image-gallery.html.twig' %}
+
+{% block element_image_gallery_inner %}
+    {% if page.product is defined %}
+        {% set gallerySliderOptions = gallerySliderOptions|replace_recursive({
+            slider: {
+                lazyload: true,
+                lazyloadSelector: '.js-hw-active-gallery-image'
+            }
+        }) %}
+    {% endif %}
+    {{ parent() }}
+{% endblock %}
+
+{% block element_image_gallery_inner_item_image %}
+    {% set productGallery = page.product is defined %}
+    {# Shopware converts its one-based startIndex before initializing tiny-slider. #}
+    {% set initialGalleryIndex = productGallery ? max(0, (gallerySliderOptions.slider.startIndex|default(1)) - 1) : 0 %}
+    {% set isPriorityGalleryImage = loop.index0 == initialGalleryIndex %}
+    {% set deferredImageClass = productGallery ? ' js-hw-active-gallery-image' : ' js-hw-deferred-gallery-image' %}
+    {% set attributes = attributes|merge({
+        class: attributes.class ~ ' magnifier-image js-magnifier-image' ~ (isPriorityGalleryImage ? '' : deferredImageClass),
+        alt: (image.translated.alt ?: fallbackImageTitle),
+        'data-full-image': image.url,
+        tabindex: '0',
+        width: '800',
+        height: '800'
+    }) %}
+
+    {% if displayMode == 'cover' or displayMode == 'contain' %}
+        {% set attributes = attributes|merge({ 'data-object-fit': displayMode }) %}
+    {% endif %}
+
+    {% if isProduct %}
+        {% if loop.first %}
+            {% set attributes = attributes|merge({
+                itemprop: 'image primaryImageOfPage'
+            }) %}
+        {% else %}
+            {% set attributes = attributes|merge({
+                itemprop: 'image'
+            }) %}
+        {% endif %}
+
+        {% if isPriorityGalleryImage %}
+            {% set attributes = attributes|merge({
+                fetchpriority: 'high',
+                loading: 'eager',
+                decoding: 'sync'
+            }) %}
+        {% else %}
+            {% set attributes = attributes|merge({
+                fetchpriority: 'low',
+                loading: 'lazy',
+                decoding: 'async'
+            }) %}
+        {% endif %}
+    {% endif %}
+
+    {% sw_thumbnails 'gallery-slider-image-thumbnails' with {
+        media: image,
+        load: isPriorityGalleryImage,
+        attributes: attributes,
+        sizes: {
+            xs: '305px',
+            sm: 'calc(100vw - 48px)',
+            md: 'calc(100vw - 64px)',
+            lg: '58vw',
+            xl: '50vw',
+            xxl: '672px'
+        }
+    } %}
+{% endblock %}
+
+{% block element_image_gallery_inner_single_image %}
+    {% set attributes = attributes|merge({
+        class: attributes.class ~ ' magnifier-image js-magnifier-image',
+        alt: (mediaItems|first.translated.alt ?: fallbackImageTitle),
+        'data-full-image': mediaItems|first.url,
+        tabindex: '0',
+        width: '800',
+        height: '800',
+        fetchpriority: 'high',
+        loading: 'eager',
+        decoding: 'sync'
+    }) %}
+
+    {% if displayMode == 'cover' or displayMode == 'contain' %}
+        {% set attributes = attributes|merge({ 'data-object-fit': displayMode }) %}
+    {% endif %}
+
+    {% if isProduct %}
+        {% set attributes = attributes|merge({ itemprop: 'image primaryImageOfPage' }) %}
+    {% endif %}
+
+    {% sw_thumbnails 'gallery-slider-image-thumbnails' with {
+        media: mediaItems|first,
+        attributes: attributes,
+        sizes: {
+            xs: '305px',
+            sm: 'calc(100vw - 48px)',
+            md: 'calc(100vw - 64px)',
+            lg: '58vw',
+            xl: '50vw',
+            xxl: '672px'
+        }
+    } %}
+{% endblock %}
+
+{# Core leaves alt out when the media has none, and the product gallery mostly has none:
+   456 product pages failed the audit on these two thumbnail strips (05.11). #}
+{% block element_image_gallery_inner_thumbnails_item_inner_image %}
+    {% set productGallery = page.product is defined %}
+    {% set thumbnailLabel = image.translated.alt ?: fallbackImageTitle %}
+    {% if productGallery and image.thumbnails|length == 0 %}
+        {# Keep an image target for the swatch preview without fetching the original. #}
+        <img class="{{ attributes.class }}"
+             alt="{{ thumbnailLabel|striptags }}"
+             width="64" height="64"
+             src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ecebe6' d='M0 0h64v64H0z'/%3E%3Cpath fill='%23d2cfc1' d='m7 52 16-20 8 10 11-16 15 26z'/%3E%3Ccircle fill='%23d2cfc1' cx='22' cy='21' r='5'/%3E%3C/svg%3E">
+    {% else %}
+        {% set attributes = attributes|merge({
+            alt: thumbnailLabel,
+            loading: 'lazy'
+        }) %}
+
+        {% sw_thumbnails 'gallery-slider-thumbnails-image-thumbnails' with {
+            media: image,
+            sizes: {
+                default: productGallery ? '64px' : '200px'
+            },
+            attributes: attributes
+        } %}
+    {% endif %}
+{% endblock %}
+
+{% block element_image_gallery_inner_zoom_modal_thumbnails_item_inner_image %}
+    {% set attributes = attributes|merge({
+        class: attributes.class ~ ' js-load-img',
+        alt: (image.translated.alt ?: fallbackImageTitle)
+    }) %}
+
+    {% sw_thumbnails 'gallery-slider-thumbnails-image-thumbnails' with {
+        media: image,
+        sizes: {
+            default: '200px'
+        },
+        attributes: attributes,
+        load: false
+    } %}
+{% endblock %}

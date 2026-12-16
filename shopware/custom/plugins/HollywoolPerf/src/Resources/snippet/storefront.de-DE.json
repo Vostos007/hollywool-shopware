@@ -1,0 +1,467 @@
+{
+  "error": {
+    "FRAMEWORK__INVALID_CAPTCHA_VALUE": "Ihre Nachricht ist nicht angekommen. Das Formular braucht JavaScript, und in Ihrem Browser scheint es ausgeschaltet zu sein — schalten Sie es ein und senden Sie noch einmal, oder schreiben Sie einfach an info@hollywool.eu. Wir lesen alles, was dort ankommt.",
+    "VIOLATION::STREET_HOUSE_NUMBER_MISSING": "Bitte geben Sie die Hausnummer in der Straßenadresse an."
+  },
+  "cookie": {
+    "acceptAll": "Alle akzeptieren",
+    "configure": "Einstellungen",
+    "deny": "Nur notwendige",
+    "groupStatisticalDescription": "Hilft uns zu verstehen, welche Seiten und Produkte nützlich sind. Erfasst anonyme Seitenaufrufe, Klicks, Suchanfragen auf dieser Website sowie Schritte im Warenkorb und Checkout nur für diesen Besuch: keine Namen, keine Adressen, kein Tracking über mehrere Websites hinweg. Verwendet unseren eigenen Zähler und Google Analytics."
+  },
+  "general": {
+    "grossTaxInformation": "Preise inkl. MwSt. Endbetrag wird beim Bestellen berechnet.",
+    "netTaxInformation": "Preise exkl. MwSt. Endbetrag wird beim Bestellen berechnet.",
+    "privacyNoticeText": "Mit dem Absenden dieses Formulars bestätigen Sie, dass Sie unsere <a data-ajax-modal=\"true\" data-url=\"%privacyUrl%\" href=\"%privacyUrl%\" title=\"Datenschutzbestimmungen\">Datenschutzbestimmungen</a> zur Kenntnis genommen und unsere <a data-ajax-modal=\"true\" data-url=\"%tosUrl%\" href=\"%tosUrl%\" title=\"allgemeinen Geschäftsbedingungen\">allgemeinen Geschäftsbedingungen</a> akzeptiert haben.",
+    "privacyNoticeTextModal": "Mit dem Absenden dieses Formulars bestätigen Sie, dass Sie unsere %privacyModalTagOpen%Datenschutzbestimmungen%privacyModalTagClose% zur Kenntnis genommen und unsere %tosModalTagOpen%allgemeinen Geschäftsbedingungen%tosModalTagClose% akzeptiert haben.",
+    "privacyNoticeTextPage": "Mit dem Absenden dieses Formulars bestätigen Sie, dass Sie unsere <a href=\"%privacyUrl%\">Datenschutzbestimmungen</a> zur Kenntnis genommen und unsere <a href=\"%tosUrl%\">allgemeinen Geschäftsbedingungen</a> akzeptiert haben."
+  },
+  "hollywool": {
+    "category": {
+      "readMore": "Mehr lesen"
+    },
+    "returns": {
+      "title": "Rückgabe, Umtausch und Widerruf",
+      "intro": "Rücksendung, Umtausch oder Widerruf Ihres Vertrags. Wir antworten per E-Mail mit der Rücksendeadresse.",
+      "steps": "Schritt 1: Bestellung finden. Schritt 2: Artikel wählen. Schritt 3: Angaben prüfen und absenden.",
+      "find": {
+        "title": "Bestellung finden",
+        "orderNumber": "Bestellnummer",
+        "email": "E-Mail-Adresse der Bestellung",
+        "submit": "Weiter"
+      },
+      "type": {
+        "label": "Was möchten Sie tun?",
+        "return": "Ware zurückgeben",
+        "exchange": "Ware umtauschen"
+      },
+      "reason": {
+        "label": "Grund",
+        "return_unwanted": "Gefällt nicht oder nicht benötigt",
+        "defect": "Mangel oder Defekt",
+        "transport_damage": "Transportschaden",
+        "wrong_item": "Falscher Artikel geliefert",
+        "other": "Anderer Grund"
+      },
+      "note": {
+        "label": "Ihre Nachricht an uns",
+        "hint": "Höchstens 500 Zeichen. Bitte keine Kartendaten oder Passwörter angeben."
+      },
+      "name": {
+        "label": "Ihr Name"
+      },
+      "quantity": {
+        "label": "Menge",
+        "none": "Nicht dabei"
+      },
+      "lines": {
+        "title": "Artikel der Bestellung",
+        "ordered": "In der Bestellung: %count% Stk.",
+        "claimed": "Bereits in Anträgen: %count% Stk.",
+        "fullyClaimed": "Bereits vollständig in Anträgen."
+      },
+      "digitalNote": "Digitale Artikel wie Strickanleitungen sind von Rücksendung und Umtausch ausgenommen.",
+      "electronicNote": "Dies ist ein elektronischer Artikel. Es gibt nichts zurückzusenden, daher wird keine Rücksendeadresse benötigt.",
+      "unknownWarehouse": "Für diesen Artikel konnten wir das Lager nicht bestimmen. Wir klären die Rücksendeadresse dann von Hand.",
+      "shipping": {
+        "costNote": "Die Kosten der Rücksendung tragen Sie, außer bei einem Mangel oder einer falschen Lieferung."
+      },
+      "photoHint": "Bei Mangel oder Transportschaden schicken Sie uns bitte Fotos als Antwort auf unsere E-Mail.",
+      "addressHint": "Die Rücksendeadresse erhalten Sie per E-Mail. Bitte schicken Sie nichts zurück, bevor Sie die Adresse haben.",
+      "form": {
+        "submit": "Angaben prüfen"
+      },
+      "confirm": {
+        "title": "Bitte prüfen und absenden",
+        "intro": "Das ist der Text, der mit Ihrer Anfrage gespeichert und uns zugeschickt wird.",
+        "submit": "Verbindlich absenden",
+        "back": "Zurück und ändern"
+      },
+      "done": {
+        "title": "Danke, Ihre Anfrage ist bei uns",
+        "intro": "Wir haben Ihre Anfrage gespeichert und schicken Ihnen eine Bestätigung per E-Mail.",
+        "reference": "Ihre Vorgangsnummer"
+      },
+      "status": {
+        "title": "Stand Ihrer Anfrage",
+        "submitted": "Eingegangen",
+        "address_sent": "Rücksendeadresse geschickt",
+        "received": "Ware bei uns angekommen",
+        "closed": "Abgeschlossen",
+        "rejected": "Abgelehnt",
+        "legend": "Eingegangen heißt: Ihre Anfrage liegt bei uns. Rücksendeadresse geschickt heißt: Sie können die Ware senden. Ware angekommen heißt: wir prüfen sie. Abgeschlossen heißt: der Vorgang ist erledigt."
+      },
+      "mail": {
+        "sent": "Die Bestätigung ist per E-Mail unterwegs.",
+        "notSentYet": "Die Bestätigung wird gleich verschickt. Ihre Anfrage ist bereits gespeichert.",
+        "inFlight": "Die Bestätigung wird gerade verschickt.",
+        "exhausted": "Die Bestätigung konnte nicht zugestellt werden. Ihre Anfrage ist gespeichert, wir melden uns bei Ihnen."
+      },
+      "account": {
+        "link": "Rückgabe oder Umtausch",
+        "withdrawLink": "Vertrag widerrufen",
+        "statusTitle": "Rückgabe und Widerruf"
+      },
+      "footer": {
+        "returnsLink": "Rückgabe und Umtausch",
+        "withdrawLink": "Vertrag widerrufen"
+      },
+      "withdraw": {
+        "title": "Vertrag widerrufen",
+        "intro": "Mit diesem Formular widerrufen Sie Ihren Vertrag in Textform. Wählen Sie die Artikel, auf die sich der Widerruf bezieht.",
+        "button": "Vertrag widerrufen",
+        "statement": "Hiermit widerrufe ich den von mir abgeschlossenen Vertrag über den Kauf der folgenden Waren.",
+        "confirmIntro": "Mit dem nächsten Schritt widerrufen Sie verbindlich. Prüfen Sie die Angaben noch einmal.",
+        "digitalNote": "Dieser Artikel ist digital, zum Beispiel eine Strickanleitung. Den Widerruf nehmen wir an. Ob er für digitale Artikel gilt, prüfen wir von Hand und schreiben Ihnen dazu."
+      },
+      "resend": {
+        "button": "Bestätigung noch einmal senden"
+      },
+      "error": {
+        "rateLimited": "Zu viele Versuche. Bitte warten Sie einige Minuten und versuchen Sie es dann noch einmal.",
+        "session": "Ihre Sitzung ist abgelaufen. Bitte beginnen Sie noch einmal von vorn.",
+        "generic": "Das hat leider nicht geklappt. Bitte versuchen Sie es später noch einmal oder schreiben Sie an info@hollywool.eu.",
+        "notFound": "Zu dieser Angabe haben wir keine Bestellung gefunden. Bitte prüfen Sie Bestellnummer und E-Mail-Adresse.",
+        "invalid": "Bitte prüfen Sie Ihre Angaben.",
+        "lines": "Die gewählten Artikel oder Mengen passen nicht zur Bestellung.",
+        "rejected_cancelled": "Diese Bestellung wurde storniert.",
+        "rejected_snapshot": "Die Bestellung hat sich inzwischen geändert. Bitte beginnen Sie noch einmal.",
+        "rejected_lines": "Die gewählten Artikel oder Mengen passen nicht zur Bestellung.",
+        "rejected_limit20": "Zu dieser Bestellung gibt es schon die höchste Zahl an Anfragen. Bitte schreiben Sie an info@hollywool.eu.",
+        "rejected_action_type": "Das hat leider nicht geklappt. Bitte versuchen Sie es später noch einmal oder schreiben Sie an info@hollywool.eu.",
+        "rejected_withdrawal_daily": "Zu dieser Bestellung gibt es in den letzten 24 Stunden schon mehrere Widerrufe. Bitte schreiben Sie an info@hollywool.eu.",
+        "rejected_unpaid": "Diese Bestellung ist nicht bezahlt, daher können wir dafür keine Rückgabe und keinen Umtausch annehmen. Wenn Sie einen Fehler vermuten, schreiben Sie bitte an info@hollywool.eu.",
+        "rejected_not_shipped": "Diese Bestellung wurde noch nicht versandt. Wenn Sie davon zurücktreten möchten, nutzen Sie bitte den Widerruf des Vertrags."
+      }
+    },
+    "seo": {
+      "metaDescriptionFallback": "Kaufen Sie hochwertige Wolle, Stricknadeln und Zubehör bei Hollywool. Schneller Versand in der EU und weltweit.",
+      "contactTitle": "Kontakt | Hollywool",
+      "contactDescription": "Fragen zu Garnen, einer Bestellung oder dem Versand? Schreiben Sie dem Hollywool-Team."
+    },
+    "guide": {
+      "hubSubtitleFallback": "Finde ähnliche Garne nach Maschenprobe, Lauflänge und Faserzusammensetzung.",
+      "hubTitleFallback": "Ratgeber zu Garnalternativen",
+      "hubEmptyFallback": "Derzeit sind keine Ratgeber verfügbar. Schau später wieder vorbei.",
+      "differsByLabelFallback": "Abweichungen:",
+      "browseCatalogFallback": "Alle Garne ansehen",
+      "yarnBreadcrumb": "Garn",
+      "hubBreadcrumb": "Ratgeber zu Garnalternativen",
+      "externalTitle": "Garne, die wir nicht führen",
+      "externalDescription": "führen wir nicht. Im Ratgeber vergleichen wir es mit einem ähnlich dicken Garn aus unserem Sortiment.",
+      "hubPages": "Seiten",
+      "hubPagination": "Seite %page% von %pages% · Leitfäden insgesamt: %total%",
+      "previousPage": "Zurück",
+      "nextPage": "Weiter",
+      "externalBreadcrumb": "Ratgeber zu Garnalternativen",
+      "externalByline": "Aktualisiert vom Hollywool-Team.",
+      "externalReference": "Referenz",
+      "projectTitle": "Was kann ich mit %yarn% stricken?",
+      "projectSubtitle": "Hier findest du passende Projektideen für %yarn%.",
+      "guidesBreadcrumb": "Ratgeber",
+      "specsTitle": "Garndaten",
+      "gaugeFallback": "Maschenprobe",
+      "needleSizeFallback": "Nadelstärke",
+      "yardage": "Lauflänge",
+      "compositionFallback": "Zusammensetzung",
+      "exactTitle": "Die ähnlichsten Garne",
+      "exactSubtitle": "Diese vorrätigen Garne kommen bei Maschenprobe, Lauflänge pro 100 g und Faserzusammensetzung am nächsten.",
+      "yardageLabel": "Lauflänge:",
+      "compositionLabel": "Zusammensetzung:",
+      "inStock": "Auf Lager",
+      "viewYarn": "Garn ansehen",
+      "closeTitle": "Ähnliche Alternativen auf Lager",
+      "closeSubtitle": "Diese Garne unterscheiden sich etwas bei Zusammensetzung, Lauflänge oder Maschenprobe. Prüfe die Angaben in deiner Anleitung.",
+      "compositionDifference": "Zusammensetzung: ",
+      "yardageDifference": "Lauflänge: ",
+      "yardageUnknown": "Lauflänge unbekannt",
+      "faqSubstituteQuestion": "Welches Garn kann ich statt %yarn% verwenden?",
+      "faqMeterageQuestion": "Wie viele Meter Garn brauche ich für einen Pullover?",
+      "faqMeterageAnswer": "Das hängt von Größe, Anleitung und Maschenprobe ab. Richte dich nach den Meterangaben in der Anleitung und stricke vor dem Kauf eine Maschenprobe.",
+      "substituteFaqTitle": "Häufig gestellte Fragen",
+      "hubTitle": "Alle Garn-Ersatz-Leitfäden",
+      "hubSubtitle": "Finden Sie Garne mit ähnlichen Eigenschaften, nach Maschenprobe, Lauflänge und Faserzusammensetzung.",
+      "hubEmpty": "Aktuell keine aktiven Leitfäden. Schauen Sie bald wieder vorbei.",
+      "ravelryPatterns": "Ravelry Projektideen der Community",
+      "substitutesTitle": "Garne auf Lager mit ähnlichen Eigenschaften wie %yarn%",
+      "substitutesMetaTitle": "%yarn% Alternative: ähnliche Garne | Hollywool",
+      "substitutesMetaTitleShort": "%yarn% Alternative | Hollywool",
+      "authorByline": "Aktualisiert vom Hollywool-Team.",
+      "substitutesEmptyTitle": "Leitfaden zum Garnersatz für %yarn%",
+      "noVerifiedSubstitutes": "Kein Garn auf Lager ist %yarn% nach Maschenprobe, Lauflänge und Faserzusammensetzung ähnlich genug. Durchsuchen Sie den Garnkatalog und vergleichen Sie mit Ihrer Anleitung.",
+      "substitutesSubtitle": "Kandidaten mit ähnlicher Maschenprobe, Lauflänge pro 100 g und Faserzusammensetzung. Garnkonstruktion und Pflege werden nicht verglichen. Stricken Sie eine Maschenprobe, bevor Sie für ein ganzes Projekt einkaufen.",
+      "leadPeerGynt": "Smart und Peer Gynt by PetiteKnit kommen Peer Gynt nach Eigenschaften am nächsten. Peer Gynt by PetiteKnit ist dieselbe Wolle unter dem PetiteKnit-Namen. Perfect ist ähnlich, mit Unterschieden.",
+      "leadSunday": "Diese Empfehlungen gelten für Sandnes Garn Sunday mit 28 Maschen pro 10 cm. Sunday by PetiteKnit ist ein separates Garn mit 32 Maschen pro 10 cm. Diese Empfehlungen gelten dafür nicht automatisch; prüfen Sie Maschenprobe und Faserzusammensetzung eigenständig. Mayflower York kommt dem normalen Sunday nach Eigenschaften am nächsten. Double Sunday ist eine andere Stärke und gehört nicht auf diese Seite.",
+      "leadKos": "Sisu ist ein anderes Garn und kein Kos-Ersatz. Unten finden Sie Garne mit ähnlichen Eigenschaften wie Kos.",
+      "leadAtlas": "Atlas by PetiteKnit hat laut unseren Daten dieselben Werte wie Atlas: 18 Maschen auf 10 cm, Nadelstärke 4 mm, 108 m auf 50 g, 70 % Wolle und 30 % Merino. Prüfen Sie die Farbauswahl beider Garne einzeln.",
+      "leadAtlasPk": "Dieser Leitfaden gilt für Atlas by PetiteKnit. Atlas ohne PetiteKnit hat laut unseren Daten dieselben Werte: 18 Maschen auf 10 cm, Nadelstärke 4 mm, 108 m auf 50 g, 70 % Wolle und 30 % Merino. Nennt Ihre Anleitung nur Atlas, ist der Leitfaden zu Atlas der passende.",
+      "whatToKnitTitle": "Was kann man aus %yarn% stricken?",
+      "whatToKnitSubtitle": "Entdecken Sie beliebte Projektideen, empfohlene Nadelstärken und Projektvorschläge für %yarn% basierend auf Daten der Ravelry-Community.",
+      "specsOverview": "Garn-Spezifikationen im Überblick",
+      "recommendedSubstitutes": "Ähnliche Garne auf Lager",
+      "exactMatchesTitle": "Nach Eigenschaften am nächsten",
+      "exactMatchesSubtitle": "Maschenprobe, Lauflänge pro 100 g und Faserzusammensetzung sind unter den Garnen auf Lager am ähnlichsten.",
+      "closeMatchesTitle": "Ähnlich, mit Unterschieden",
+      "closeMatchesSubtitle": "Faserzusammensetzung, Lauflänge oder Maschenprobe weichen etwas stärker ab. Vergleichen Sie mit Ihrer Anleitung.",
+      "differsByLabel": "Abweichungen:",
+      "emptyNoGaugeSubtitle": "Für %yarn% haben wir noch keine Angaben zur Maschenprobe und können daher keine ähnlichen Garne vorschlagen.",
+      "emptyNoGaugeNotice": "Für %yarn% ist bisher keine Maschenprobe hinterlegt.",
+      "emptyNoGaugeAction": "Sie können den Gesamtkatalog durchsuchen und die Angaben Ihrer Anleitung manuell vergleichen.",
+      "emptyOutOfStockSubtitle": "Aktuell haben wir kein Garn auf Lager, das die Maschenprobe und Zusammensetzung von %yarn% erfüllt.",
+      "emptyOutOfStockNotice": "Derzeit ist kein passendes Ersatzgarn für %yarn% auf Lager.",
+      "emptyOutOfStockAction": "Schauen Sie bei neuen Lieferungen wieder vorbei oder stöbern Sie im Gesamtkatalog.",
+      "emptySubstitutes": "Entdecken Sie unseren vollständigen Katalog erstklassiger Garne.",
+      "browseCatalog": "Gesamtkatalog durchsuchen",
+      "faqTitle": "Häufig gestellte Fragen",
+      "faqGaugeQuestion": "Welches Garn kann ich statt %yarn% verwenden?",
+      "faqGaugeAnswer": "Wir zeigen Garne auf Lager, deren Maschenprobe (%gauge%) und Faserzusammensetzung (%composition%) denen von %yarn% ähnlich sind. Garnkonstruktion und Pflege werden nicht verglichen. Stricken Sie zuerst eine Maschenprobe.",
+      "faqGaugeAnswerBoth": "Wir zeigen Garne auf Lager, deren Maschenprobe (%gauge%) und Faserzusammensetzung (%composition%) denen von %yarn% ähnlich sind. Garnkonstruktion und Pflege werden nicht verglichen. Stricken Sie zuerst eine Maschenprobe.",
+      "faqGaugeAnswerGauge": "Wir zeigen Garne auf Lager, deren Maschenprobe (%gauge%) der von %yarn% ähnlich ist. Garnkonstruktion und Pflege werden nicht verglichen. Stricken Sie zuerst eine Maschenprobe.",
+      "faqGaugeAnswerComp": "Wir zeigen Garne auf Lager, deren Faserzusammensetzung (%composition%) der von %yarn% ähnlich ist. Garnkonstruktion und Pflege werden nicht verglichen. Stricken Sie zuerst eine Maschenprobe.",
+      "faqGaugeAnswerGeneric": "Wir zeigen Garne auf Lager, deren Eigenschaften denen von %yarn% ähnlich sind. Garnkonstruktion und Pflege werden nicht verglichen. Stricken Sie zuerst eine Maschenprobe.",
+      "faqSweaterQuestion": "Wie viel Meter Garn benötige ich für einen Pullover?",
+      "faqSweaterAnswer": "Der Garnverbrauch hängt von Größe, Modell und Maschenprobe ab. Orientieren Sie sich an der Mengenangabe der Anleitung und stricken Sie vor dem Kauf eine Maschenprobe."
+    },
+    "footer": {
+      "newsletterTitle": "Ein wenig Inspiration im Postfach",
+      "newsletterBody": "Neue Garne, durchdachte Werkzeuge und Projektideen — gelegentlich, nie aufdringlich.",
+      "yarnGuidesLink": "Garnersatz-Leitfäden"
+    },
+    "seasonal": {
+      "carouselLabel": "Saisonale Garnauswahl",
+      "previousItem": "Vorheriger saisonaler Artikel",
+      "nextItem": "Nächster saisonaler Artikel"
+    },
+    "tax": {
+      "inclVat": "inkl. MwSt.",
+      "exclVat": "exkl. MwSt.",
+      "plusShipping": "+ Versandkosten"
+    },
+    "auth": {
+      "checkoutAccountTitle": "Konto beim Bestellen erstellen",
+      "checkoutAccountBody": "Sie können zuerst einkaufen und Ihr Konto beim Bestellen erstellen. Das Bestellformular bleibt auf die Angaben beschränkt, die für Lieferung, Bestellhistorie, schnelleres Bezahlen und Treuepunkte nötig sind.",
+      "checkoutAccountButton": "Einkauf starten",
+      "standaloneRegisterTitle": "Separat registrieren",
+      "standaloneRegisterBody": "Möchten Sie Ihr Konto vor dem Einkauf einrichten? Nutzen Sie das separate Registrierungsformular.",
+      "standaloneRegisterButton": "Registrierungsformular öffnen",
+      "standaloneRegisterFormTitle": "Login erstellen",
+      "quickRegisterIntro": "Erstellen Sie jetzt Ihren Login. Lieferdetails fragen wir erst ab, wenn Sie eine Bestellung aufgeben.",
+      "quickRegisterNameLabel": "Ihr Name",
+      "quickRegisterNameHelp": "Schreiben Sie den Namen ganz normal. Wir teilen ihn automatisch in Vor- und Nachname auf.",
+      "quickRegisterNamePlaceholder": "z. B. Ada Lovelace",
+      "quickRegisterEmailPlaceholder": "name@example.com",
+      "quickRegisterEmailConfirmationPlaceholder": "E-Mail-Adresse wiederholen",
+      "quickRegisterPasswordPlaceholder": "Mindestens %minLength% Zeichen",
+      "quickRegisterPasswordConfirmationPlaceholder": "Passwort wiederholen",
+      "quickRegisterAddressDeferredNotice": "Adressdaten können später vor dem Bestellen ergänzt werden.",
+      "quickRegisterButton": "Konto erstellen",
+      "completeAddressBeforeCheckout": "Bitte ergänzen Sie Ihre Lieferadresse vor dem Bestellen. Ihr Login ist bereits erstellt.",
+      "googlePrivacyNotice": "Die Google-Anmeldung verwendet Ihre E-Mail, Ihren Namen und Ihre Google-Konto-ID nur zur Authentifizierung und Kontoverknüpfung. Wenn Sie noch kein Konto haben, wird automatisch eines erstellt — indem Sie fortfahren, akzeptieren Sie unsere Datenschutzerklärung."
+    },
+    "cart": {
+      "stepHint": "Noch %remaining% und der Versand kostet %price%.",
+      "stepHintFree": "Noch %remaining% und der Versand ist kostenlos."
+    },
+    "delivery": {
+      "available": "Lieferbar",
+      "restockExpected": "Nachschub erwartet",
+      "estimateLine": "Lieferung nach %country%: %price% %currency%, ca. %range%",
+      "estimateFinalAtCheckout": "Die endgültigen Versandkosten hängen von Warenkorb und Lieferadresse ab.",
+      "estimateFinalAtCheckoutDesktop": "Schätzung für dieses Produkt. Die endgültigen Versandkosten werden aus Warenkorb und Lieferadresse berechnet.",
+      "changeCountry": "Lieferland ändern",
+      "updateEstimate": "Versandkosten berechnen",
+      "estimateCalculatedAtCheckout": "Versand wird beim Bestellen berechnet.",
+      "businessDays": "Werktage"
+    },
+    "detail": {
+      "tabsProperties": "Eigenschaften",
+      "sectionDescription": "Beschreibung",
+      "sectionProperties": "Eigenschaften",
+      "sectionSafety": "Produktsicherheit",
+      "sectionDeliveryReturns": "Lieferung und Rückgabe",
+      "sectionReviews": "Bewertungen",
+      "deliveryReturnsBody": "Lieferzeit und Versandkosten hängen von Adresse und Warenkorb ab. Die vollständigen Regeln zu Versand und Rückgabe stehen auf den Seiten Versand und Rückgabe im Footer.",
+      "digitalDeliveryReturnsBody": "Dies ist ein digitaler Download. Dieser Artikel wird nicht versendet. Die geltenden Bedingungen finden Sie auf der Seite „Rücksendungen“ in der Fußzeile.",
+      "digitalNotShipped": "Datei, wird nicht per Post verschickt",
+      "perDownload": "pro Download",
+      "semipreciousFileLanguages": "PDF · Englisch und Russisch",
+      "reviewsFirstInvite": "Schreiben Sie die erste Bewertung"
+    },
+    "filter": {
+      "brand": "Marke",
+      "yarnWeight": "Garnstärke",
+      "fiber": "Faser",
+      "colorFamily": "Farbfamilie",
+      "needleSize": "Nadelstärke",
+      "lengthPerBall": "Lauflänge pro Knäuel",
+      "lengthPerBallAriaLabel": "Nach Lauflänge pro Knäuel filtern"
+    },
+    "stock": {
+      "unavailable": "Nicht verfügbar",
+      "inStock": "Auf Lager",
+      "availableCount": "%count% verfügbar",
+      "availableForColor": "%count% verfügbar",
+      "restockExpected": "Nachschub erwartet",
+      "restockDay": "Voraussichtlicher Lieferantennachschub in 1 Tag",
+      "restockDays": "Voraussichtlicher Lieferantennachschub in %days% Tagen",
+      "restockRange": "Nachschub in %min%–%max% Tagen erwartet",
+      "restockSoon": "Nachschub wird täglich erwartet",
+      "soldOut": "Ausverkauft",
+      "subscribeToProduct": "Produkt abonnieren",
+      "subscribeEmailPlaceholder": "E-Mail-Adresse",
+      "subscribeSuccess": "Benachrichtigung gespeichert. Wir schreiben Ihnen, sobald dieses Produkt wieder verfügbar ist.",
+      "subscribeInvalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+      "subscribeConsentRequired": "Bitte stimmen Sie dem Erhalt der Verfügbarkeitsbenachrichtigung zu.",
+      "notificationConsent": "Ich stimme zu, eine einmalige E-Mail zu erhalten, sobald dieses Produkt wieder verfügbar ist.",
+      "marketingConsent": "Ich möchte Neuigkeiten, Angebote und Projektideen von Hollywool per E-Mail erhalten. Abmeldung jederzeit möglich.",
+      "saving": "Speichern...",
+      "subscribeSaved": "Benachrichtigung gespeichert.",
+      "subscribeSaveFailed": "Benachrichtigung konnte nicht gespeichert werden."
+    },
+    "search": {
+      "fastResults": "Schnelle Suchergebnisse",
+      "viewAll": "Alle Ergebnisse anzeigen",
+      "resultCount": "%count% schnelle Treffer",
+      "products": "Produkte",
+      "suggestions": "Vorschläge",
+      "filters": "Nützliche Filter"
+    },
+    "configurator": {
+      "availableColours": "Verfügbare Farben",
+      "availableOptions": "Verfügbare Optionen",
+      "notifyColours": "Benachrichtigen",
+      "showAllColours": "Alle Farben anzeigen",
+      "showAllOptions": "Alle Optionen anzeigen",
+      "showFewerColours": "Weniger Farben anzeigen",
+      "showFewerOptions": "Weniger Optionen anzeigen"
+    },
+    "categorySignal": {
+      "ariaLabel": "Kategorie-Hinweis",
+      "codePrefix": "Art.-Nr.:",
+      "autoDiscount": {
+        "eyebrow": "Aktuelles Angebot",
+        "headline": "Bis zu %percent%% sparen auf ausgewählte %category%",
+        "body": "Reduzierte Produkte werden aus den aktuellen Storefront-Preisen dieser Kategorie ermittelt.",
+        "cta": "Ausgewählte Angebote ansehen"
+      }
+    },
+    "categoryIntro": {
+      "showMore": "Mehr anzeigen",
+      "showLess": "Weniger anzeigen"
+    },
+    "productCard": {
+      "colourOptions": "Farboptionen",
+      "variantOptions": "Optionen",
+      "colourOne": "%count% Farbe",
+      "colourMany": "%count% Farben",
+      "optionOne": "%count% Option",
+      "optionMany": "%count% Optionen",
+      "previewHint": "Farben ansehen",
+      "hideColours": "Farben ausblenden",
+      "previewColour": "Farbe vorschauen",
+      "showMoreColours": "+%count%",
+      "showMoreOptions": "+%count% Optionen",
+      "loadingColours": "Farben werden geladen...",
+      "loadingOptions": "Optionen werden geladen...",
+      "pickColour": "Farbe wählen",
+      "addToCart": "In den Warenkorb",
+      "inCart": "Im Warenkorb",
+      "selectedColour": "Farbe %colour%",
+      "selectedOption": "Farbe %option%",
+      "stockInColour": "%count% auf Lager",
+      "itemNumber": "Art.-Nr. %number%",
+      "chooseOptions": "Optionen ansehen",
+      "notifyMe": "Benachrichtigen",
+      "genericProduct": "Produkt",
+      "showColours": "Farben anzeigen",
+      "subscriptionTitle": "E-Mail erhalten, wenn diese Farbe wieder auf Lager ist.",
+      "saleSave": "%amount% sparen",
+      "discountBadge": "−%percent% %",
+      "unavailableMinPriceHint": "Mindestpreis bezieht sich auf eine derzeit nicht verfügbare Variante",
+      "quantityUnit": "Artikel",
+      "quantityReduced": "Nur %quantity% %unit% ist verfügbar. Die Menge ist auf den verfügbaren Bestand begrenzt."
+    },
+    "productSpecs": {
+      "label": {
+        "gauge": "Maschenprobe",
+        "needleSize": "Nadelstärke",
+        "yardage": "Lauflänge",
+        "composition": "Zusammensetzung",
+        "yarnWeight": "Garnstärke",
+        "salesUnit": "Knäuelgewicht",
+        "salesUnitNeutral": "Verkaufseinheit",
+        "hookSize": "Häkelnadel",
+        "care": "Pflege",
+        "certification": "Zertifiziert",
+        "origin": "Hergestellt in",
+        "needleLength": "Länge",
+        "needleMaterial": "Material",
+        "needleType": "Typ",
+        "hookLength": "Länge",
+        "hookMaterial": "Material",
+        "hookType": "Typ",
+        "material": "Material",
+        "size": "Größe",
+        "unit": "Verkaufseinheit",
+        "craft": "Handarbeitsart",
+        "format": "Format",
+        "language": "Sprache"
+      },
+      "title": "Produktdaten"
+    },
+    "gpsr": {
+      "title": "Produktsicherheit",
+      "manufacturer": "Hersteller",
+      "responsiblePerson": "Verantwortliche Person",
+      "countryFinland": "Finnland"
+    },
+    "a11y": {
+      "open": "Öffnen",
+      "openProduct": "Produkt öffnen"
+    },
+    "listing": {
+      "showMore": "Mehr anzeigen",
+      "loadingProducts": "Produkte werden geladen...",
+      "allProductsLoaded": "Alle Produkte geladen.",
+      "loadMoreFailed": "Weitere Produkte konnten nicht geladen werden. Bitte Paginierung verwenden."
+    },
+    "yarnSubstitutes": {
+      "compactTitle": "Ähnliche Garne auf Lager",
+      "title": "Garne, die Sie statt %name% verwenden können",
+      "guideLink": "Alle vergleichen",
+      "buyWidgetLink": "Ähnliche Garne ansehen"
+    },
+    "account": {
+      "welcomeTitle": "Hallo, %name%",
+      "welcomeIntro": "Alles zu deinen Bestellungen, Punkten und Adressen — auf einen Blick.",
+      "lastOrderTitle": "Deine letzte Bestellung",
+      "lastOrderNumber": "Bestellung %number%",
+      "lastOrderPayment": "Zahlung: %state%",
+      "lastOrderDetails": "Bestelldetails",
+      "lastOrderEmpty": "Noch keine Bestellungen — deine erste Bestellung erscheint hier.",
+      "lastOrderShop": "Jetzt einkaufen",
+      "navToggle": "Mein-Konto-Menü"
+    },
+    "contactFab": {
+      "ariaLabel": "Kontakt aufnehmen",
+      "label": "Schreiben Sie uns — Kontaktformular"
+    }
+  },
+  "checkout": {
+    "registerCustomermodeLabel": "Kundenkonto für Bestellhistorie, schnelleres Bezahlen und Treuepunkte erstellen.",
+    "addressSingleHeader": "Adresse",
+    "addressSingleChange": "Adresse ändern",
+    "hwChangeSelection": "Ändern",
+    "hwLoginButton": "Anmelden",
+    "hwPvzLoading": "Abholstationen werden geladen…",
+    "hwPvzResults": "{count} Abholstationen gefunden.",
+    "hwPvzNoResults": "Für diese Adresse wurden keine Abholstationen gefunden.",
+    "hwPvzSearchError": "Die Abholstationen konnten nicht geladen werden. Verwenden Sie unten die Standardauswahl.",
+    "hwPvzSaveError": "Die Abholstation konnte nicht gespeichert werden. Verwenden Sie unten die Standardauswahl.",
+    "hwPvzListLabel": "Verfügbare Abholstationen"
+  },
+  "address": {
+    "phoneNumberHint": "Ihre Telefonnummer hilft dem Kurier bei der Zustellung.",
+    "countryPlaceholder": "Land auswählen ..."
+  }
+}

@@ -1,0 +1,224 @@
+{# Keep the Shopware controls, registry, and history entry. Only the mobile drawer stages changes. #}
+<script data-hw-mobile-filter-draft-script>
+(function () {
+    if (document.documentElement.hasAttribute('data-hw-mobile-filter-draft-ready')) return;
+    document.documentElement.setAttribute('data-hw-mobile-filter-draft-ready', '');
+
+    const desktop = window.matchMedia('(min-width: 992px)');
+    let draft;
+    let pendingFocus;
+
+    function announce(state, count, label) {
+        const {apply, status} = state;
+        const known = Number.isSafeInteger(count);
+        const plural = known && state.plurals.select(count);
+        const format = (element) => (element.dataset[plural + 'CountLabel']
+            || element.dataset.countLabel).replace('%count%', state.numbers.format(count));
+        apply.textContent = known ? format(apply) : state.applyLabel;
+        apply.disabled = !known || count === 0;
+        status.textContent = known ? (count ? format(status) : status.dataset.emptyLabel) : label;
+        status.classList.toggle('visually-hidden', known && count > 0);
+    }
+
+    function cancelPreview(state) {
+        clearTimeout(state.timer);
+        state.preview?.abort();
+        state.preview = null;
+    }
+
+    function hasInvalidRange(drawer) {
+        return drawer.querySelector('[data-filter-range] input.is-invalid, [data-filter-range] input[aria-invalid=true]');
+    }
+
+    function preview(state, overrides) {
+        if (state.closing) return;
+        const {listing, drawer, status} = state;
+        const values = listing._mapFilters(listing._fetchValuesOfRegisteredFilters());
+        const params = new URLSearchParams({...values, ...listing.options.params, ...overrides, p: 1, limit: 1});
+        params.sort();
+        const key = params.toString();
+        if (hasInvalidRange(drawer)) {
+            cancelPreview(state);
+            state.key = null;
+            announce(state, null, '');
+            return;
+        }
+        if (key === state.key) return;
+        cancelPreview(state);
+        state.key = key;
+        if (state.counts.has(key)) {
+            announce(state, state.counts.get(key));
+            return;
+        }
+        announce(state, null, status.dataset.loadingLabel);
+        const controller = new AbortController();
+        state.preview = controller;
+        state.timer = setTimeout(async () => {
+            try {
+                const url = listing._buildUrl(listing.options.dataUrl, params);
+                const response = await window.fetch(url, {
+                    signal: controller.signal,
+                    headers: {'X-Requested-With': 'XMLHttpRequest'}
+                });
+                if (!response.ok) throw new Error('Listing preview unavailable');
+                const html = document.createElement('template');
+                html.innerHTML = await response.text();
+                const value = html.content.querySelector('[data-hw-listing-total]')?.dataset.hwListingTotal;
+                const count = Number(value);
+                if (!value || !Number.isSafeInteger(count) || count < 0) throw new Error('Listing total unavailable');
+                if (controller.signal.aborted) return;
+                state.counts.set(key, count);
+                announce(state, count);
+            } catch (error) {
+                if (controller.signal.aborted) return;
+                state.key = null;
+                announce(state, null, status.dataset.errorLabel);
+            }
+        }, 120);
+    }
+
+    function stopEditing(state) {
+        state.closing = true;
+        cancelPreview(state);
+        for (const filter of state.listing._registry) {
+            if (state.drawer.contains(filter.el) && filter._timeout != null) clearTimeout(filter._timeout);
+        }
+    }
+
+    function finish(state, apply) {
+        if (state.closing) return;
+        if (apply) {
+            // Read the drawer before popstate can rehydrate ranges from the old URL.
+            state.commit = state.listing._fetchValuesOfRegisteredFilters();
+        }
+        stopEditing(state);
+        if (history.state === 'offcanvas-open') history.back();
+    }
+
+    function restoreAppliedFocus(state) {
+        if (!state.closed || !state.rendered) return;
+        pendingFocus.abort();
+        if (state.opener.isConnected || state.focusMoved || document.activeElement !== document.body
+            || location.href !== state.appliedUrl) return;
+        state.listing.el.querySelector('.hw-listing-filter-open')?.focus({preventScroll: true});
+    }
+
+    // The drawer's history entry is gone before Shopware writes the applied URL.
+    window.addEventListener('popstate', function () {
+        const state = draft;
+        // The previous entry can carry the same marker from the native catalog drawer.
+        if (!state) return;
+        stopEditing(state);
+        if (state.commit && location.href === state.url) {
+            const {listing, commit} = state;
+            state.commit = null;
+            state.applied = commit;
+            pendingFocus = new AbortController();
+            listing.el.addEventListener('Listing/afterRenderResponse', () => {
+                state.rendered = true;
+                restoreAppliedFocus(state);
+            }, {once: true, signal: pendingFocus.signal});
+            const readValues = listing._fetchValuesOfRegisteredFilters;
+            listing._fetchValuesOfRegisteredFilters = () => commit;
+            try {
+                state.build.call(listing, true, {p: 1});
+                state.appliedUrl = location.href;
+            } finally {
+                listing._fetchValuesOfRegisteredFilters = readValues;
+            }
+        }
+    }, true);
+
+    document.addEventListener('onCloseOffcanvas', function (event) {
+        const state = draft;
+        if (!state || event.detail?.offCanvasContent?.[0] !== state.drawer) return;
+        stopEditing(state);
+        state.listing._buildRequest = state.build;
+        // Shopware copies the drawer HTML back into the original filter and rehydrates from the URL.
+        state.drawer.innerHTML = state.original;
+        state.drawer.querySelector(state.listing.options.activeFilterContainerSelector || '.filter-panel-active-container')?.replaceChildren();
+        if (state.applied) {
+            // Exact ranges also store their value as an HTML attribute for native offcanvas copies.
+            state.drawer.querySelectorAll('[data-filter-range]').forEach((range) => {
+                const exact = range.querySelectorAll('input[type="number"][name]');
+                range.querySelectorAll('.min-input, .max-input').forEach((input, index) => {
+                    const name = input.name || exact[index]?.name;
+                    if (!Object.hasOwn(state.applied, name)) return;
+                    input.defaultValue = state.applied[name];
+                    if (exact[index] && exact[index] !== input) exact[index].defaultValue = state.applied[name];
+                });
+            });
+        }
+        draft = null;
+        if (state.applied) {
+            state.closed = true;
+            // A slow response can replace the opener after native focus restoration.
+            if (!state.rendered && document.activeElement === state.opener) {
+                state.opener.addEventListener('blur', () => {
+                    // A blur from removal fires before the opener is disconnected.
+                    queueMicrotask(() => { state.focusMoved = state.opener.isConnected; });
+                }, {once: true, signal: pendingFocus.signal});
+            }
+            restoreAppliedFocus(state);
+        }
+    }, true);
+
+    document.addEventListener('click', function (event) {
+        const opener = event.target.closest?.('[data-off-canvas-filter="true"]');
+        if (!opener || desktop.matches || draft) return;
+        const template = document.getElementById('hw-mobile-filter-draft');
+        const source = document.querySelector('[data-off-canvas-filter-content="true"]');
+        const listing = window.PluginManager?.getPluginInstances('Listing')[0];
+        if (!template || !source || !listing) return;
+        pendingFocus?.abort();
+        const original = source.innerHTML;
+        const total = Number(listing.el.querySelector('[data-hw-listing-total]')?.dataset.hwListingTotal);
+        const url = location.href;
+
+        // Native opening copies the controls synchronously, then initializes their plugin instances.
+        setTimeout(function () {
+            const drawer = document.querySelector('.offcanvas-filter');
+            if (!drawer || draft) return;
+            drawer.append(template.content.cloneNode(true));
+            const apply = drawer.querySelector('[data-hw-filter-apply]');
+            const status = drawer.querySelector('[data-hw-filter-status]');
+            const lang = document.documentElement.lang || undefined;
+            const state = draft = {
+                drawer, listing, original, url, apply, status, opener, applyLabel: apply.textContent.trim(),
+                build: listing._buildRequest, counts: new Map(),
+                plurals: new Intl.PluralRules(lang), numbers: new Intl.NumberFormat(lang)
+            };
+            announce(state, total);
+            listing._buildRequest = function (_pushHistory, overrides) {
+                preview(state, overrides);
+            };
+
+            drawer.addEventListener('input', (input) => {
+                if (!state.closing && input.target.matches('[data-filter-range] .min-input, [data-filter-range] .max-input')) {
+                    cancelPreview(state);
+                    state.key = null;
+                    announce(state, null, status.dataset.loadingLabel);
+                }
+            });
+            drawer.addEventListener('click', (click) => {
+                if (click.target.closest('.js-offcanvas-close, [data-hw-filter-cancel], [data-hw-filter-apply]')) {
+                    click.preventDefault();
+                    click.stopPropagation();
+                    if (apply.contains(click.target)) {
+                        if (!apply.disabled && !hasInvalidRange(drawer)) finish(state, true);
+                    } else {
+                        finish(state, false);
+                    }
+                } else if (click.target.closest('[data-hw-filter-reset]')) {
+                    listing.resetAllFilter();
+                    // The exact-range presentation refreshes after the native reset click.
+                    requestAnimationFrame(() => requestAnimationFrame(() => preview(state)));
+                }
+            }, true);
+            drawer.addEventListener('hide.bs.offcanvas', () => {
+                if (!state.closing) finish(state, false);
+            });
+        });
+    }, true);
+}());
+</script>

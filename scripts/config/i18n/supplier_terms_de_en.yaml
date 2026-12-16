@@ -1,0 +1,167 @@
+# Supplier DE→EN term dictionary — translates plus H "Bezeichnung" words into
+# storefront English at import time (scripts/import_brand_lib/supplier_terms.py).
+#
+# Contract:
+# - keys are lowercase German tokens; values are English replacements.
+# - tokens not found here, not in `allow`, and not numeric/units are reported
+#   as untranslated → auto-onboard holds the brand with reason
+#   `name_needs_translation` and lists the tokens. Add them here, next nightly
+#   run publishes. Curated config, versioned in git — no LLM calls in nightly.
+version: 1
+
+terms:
+  # -- needles & knitting accessories (Novita/KnitPro/Prym vocabulary) --
+  maschenhalter: "stitch holder"
+  maschenmarkierer: "stitch markers"
+  maschenstopper: "point protectors"
+  zopfmusternadel: "cable needle"
+  sockenlineal: "sock ruler"
+  stopfnadel: "darning needles"
+  stopfnadeln: "darning needles"
+  sticknadel: "embroidery needle"
+  sticknadeln: "embroidery needles"
+  strickfingerhut: "knitting thimble"
+  nadelmaß: "needle gauge"
+  nadelspiel: "double-pointed needles"
+  rundstricknadel: "circular needle"
+  häkelnadel: "crochet hook"
+  häkelnadeln: "crochet hooks"
+  wollnadel: "wool needle"
+  wollnadeln: "wool needles"
+  reihenzähler: "row counter"
+  knäuelhalter: "yarn ball holder"
+  wickler: "winder"
+  wollwickler: "yarn winder"
+  strickliesl: "knitting dolly"
+  strickring: "knitting loom"
+  pomponset: "pompom set"
+  verschließbar: "lockable"
+
+  # -- efco / craft supplies --
+  bienenwachs: "beeswax"
+  bienenwachswaben: "beeswax honeycombs"
+  filzplatte: "felt sheet"
+  filzwolle: "felting wool"
+  füllwatte: "stuffing wool"
+  kerzenwachs: "candle wax"
+  kerzendocht: "candle wick"
+  kunststoffball: "plastic ball"
+  kunststoffei: "plastic egg"
+  sicherheitsnasen: "safety noses"
+  sicherheitsaugen: "safety eyes"
+  styroporei: "styrofoam egg"
+  styroporform: "styrofoam form"
+  styroporkugel: "styrofoam ball"
+  wackelaugen: "googly eyes"
+  wattekugel: "cotton ball"
+  wattekugeln: "cotton balls"
+  heißklebepistole: "hot glue gun"
+  heißklebesticks: "hot glue sticks"
+  klebesticks: "glue sticks"
+
+  # -- haberdashery --
+  fingerhut: "thimble"
+  nähnadel: "sewing needle"
+  nähnadeln: "sewing needles"
+  sicherheitsnadeln: "safety pins"
+  stecknadeln: "pins"
+  druckknöpfe: "snap fasteners"
+  reißverschluss: "zipper"
+  schrägband: "bias tape"
+  gummiband: "elastic band"
+  knopf: "button"
+  knöpfe: "buttons"
+  schere: "scissors"
+  maßband: "measuring tape"
+
+  # -- cases / storage / books / fabric (haberdashery & craft) --
+  tasche: "case"
+  taschen: "cases"
+  nadeltasche: "needle case"
+  nadelkissen: "pincushion"
+  strickbuch: "knitting book"
+  kartenset: "card set"
+  papierschnittmuster: "paper pattern"
+  kunstleder: "faux leather"
+  stoff: "fabric"
+  faden: "thread"
+  fadenführung: "thread guide"
+  elasticfaden: "elastic thread"
+  schabracken-einlage: "saddle-pad interfacing"
+
+  # -- generic descriptors --
+  schwarz: "black"
+  weiß: "white"
+  # German keeps rosa, pink and rosé apart, and so does the feed: 148 / 347 / 13
+  # articles. Translating rosa to "pink" merged the first two, so four Prym parents
+  # showed one "pink" choice resolving to two different products. Prym's own English
+  # catalogue uses "dusky pink" for altrosa and "rose" for rosé, so plain rosa takes
+  # "light pink" and all three stay distinct.
+  rosa: "light pink"
+  rot: "red"
+  blau: "blue"
+  hellblau: "light blue"
+  dunkelblau: "dark blue"
+  pastellblau: "pastel blue"
+  mittelblau: "medium blue"
+  grün: "green"
+  hellgrün: "light green"
+  dunkelgrün: "dark green"
+  oliv: "olive"
+  hellbraun: "light brown"
+  dunkelbraun: "dark brown"
+  gelb: "yellow"
+  sonnengelb: "sunny yellow"
+  hellorange: "light orange"
+  hellbeige: "light beige"
+  grau: "grey"
+  braun: "brown"
+  natur: "natural"
+  naturweiß: "natural white"
+  ungefärbt: "undyed"
+  alpaka: "alpaca"
+  # bunt is one item in many colours, sortiert is a pack of several single-colour
+  # items — "assorted" for both hid that difference from the buyer.
+  bunt: "multicoloured"
+  sortiert: "assorted"
+  groß: "large"
+  klein: "small"
+  mit: "with"
+  ohne: "without"
+  und: "and"
+  für: "for"
+  aus: "made of"
+  zu: "to"
+  spitze: "point"
+  spitze: "point"
+  lang: "long"
+  kurz: "short"
+
+# Units and already-English/brand tokens that pass through untouched.
+# Lowercase; matching is case-insensitive.
+allow:
+  - mm
+  - cm
+  - m
+  - g
+  - kg
+  - ml
+  - st          # replaced by unit_map below, listed for completeness
+  - stk
+  - set
+  - display
+  - col
+  - ca
+  - uni
+  - color
+  - mix
+  - single
+  - pattern
+  - design
+  - option
+
+# Unit tokens rewritten (not held, not passed through).
+unit_map:
+  st: "pcs"
+  stk: "pcs"
+  st.: "pcs"

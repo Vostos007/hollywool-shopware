@@ -1,0 +1,24 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-product-name.html.twig' %}
+
+{% block element_product_name_inner %}
+    {% set hwRouteParams = app.request.attributes.get('_route_params')|default({}) %}
+    {% set hwRouteProductId = hwRouteParams.productId ?? null %}
+
+    {% if page.product.parentId and hwRouteProductId == page.product.parentId %}
+        {% set hwParentName -%}{% sw_include '@HollywoolPerf/storefront/page/product-detail/_parent-name.html.twig' with { product: page.product, familyVariants: page.extensions.hollywoolProductGroupVariants|default(null) } only %}{%- endset %}
+
+        {% if hwParentName %}
+            <h1 class="product-detail-name" itemprop="name" data-hw-parent-h1="1" data-hw-parent-h1-family-prefix="1">
+                {{ hwParentName }}
+            </h1>
+        {% else %}
+            {{ parent() }}
+        {% endif %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+
+    {% sw_include '@HollywoolPerf/storefront/component/buy-widget/product-key-facts-line.html.twig' with {
+        product: page.product
+    } %}
+{% endblock %}

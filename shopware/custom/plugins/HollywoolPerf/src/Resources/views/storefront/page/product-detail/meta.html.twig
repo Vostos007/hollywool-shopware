@@ -1,0 +1,132 @@
+{% sw_extends '@Storefront/storefront/page/product-detail/meta.html.twig' %}
+
+{% block layout_head_meta_tags_opengraph %}
+    {% set hwTargetLiveness = page.product.extensions.hollywoolParentLiveness ?? null %}
+    {% set hwCanonicalProductId = page.product.id %}
+    {% if page.product.parentId and hwTargetLiveness is not empty and hwTargetLiveness.get('parentActive') is same as(true) %}
+        {% set hwCanonicalProductId = page.product.parentId %}
+    {% elseif page.product.canonicalProductId and hwTargetLiveness is not empty and hwTargetLiveness.get('canonicalProductActive') is same as(true) %}
+        {% set hwCanonicalProductId = page.product.canonicalProductId %}
+    {% endif %}
+
+    <meta property="og:type"
+          content="product">
+    <meta property="og:site_name"
+          content="{{ config('core.basicInformation.shopName') }}">
+    <meta property="og:url"
+          content="{{ seoUrl('frontend.detail.page', { productId: hwCanonicalProductId }) }}">
+    <meta property="og:title"
+          content="{{ metaTitle|hw_meta_title(page.product.translated.name|default(''), page.product.productNumber|default(''), app.request.pathInfo|default('')) }}">
+
+    <meta property="og:description"
+          content="{{ metaDescription }}">
+    <meta property="og:{{ page.product.cover.media.getMediaType().getName() === 'VIDEO' ? 'video' : 'image' }}"
+          content="{{ page.product.cover.media.url }}">
+
+    {% if page.product.manufacturer %}
+        <meta property="product:brand"
+              content="{{ page.product.manufacturer.translated.name }}">
+    {% endif %}
+
+    {% set metaPrice = page.product.calculatedPrice %}
+    {% if page.product.calculatedPrices.count > 0 %}
+        {% set metaPrice = page.product.calculatedPrices.last %}
+    {% endif %}
+    <meta property="product:price:amount"
+          content="{{ metaPrice.unitPrice|round(context.currency.itemRounding.decimals) }}">
+    <meta property="product:price:currency"
+          content="{{ context.currency.isoCode }}">
+    <meta property="product:product_link"
+          content="{{ seoUrl('frontend.detail.page', { productId: hwCanonicalProductId }) }}">
+
+    <meta name="twitter:card"
+          content="product">
+    <meta name="twitter:site"
+          content="{{ config('core.basicInformation.shopName') }}">
+    <meta name="twitter:title"
+          content="{{ metaTitle|hw_meta_title(page.product.translated.name|default(''), page.product.productNumber|default(''), app.request.pathInfo|default('')) }}">
+    <meta name="twitter:description"
+          content="{{ metaDescription }}">
+    <meta name="twitter:image"
+          content="{{ page.product.cover.media.url }}">
+{% endblock %}
+
+{% block layout_head_canonical %}
+    {% set hwRouteParams = app.request.attributes.get('_route_params') ?? {} %}
+    {% set hwRouteProductId = hwRouteParams.productId ?? null %}
+    {% set hwTargetLiveness = page.product.extensions.hollywoolParentLiveness ?? null %}
+    {% set canonicalUrl = page.product.id %}
+
+    {# a3ea2ce7 (draft): a PDP may consolidate only onto a target whose
+       liveness probe says active. ParentLivenessSubscriber keeps the native
+       parent association untouched and exposes these booleans as an extension,
+       so a deleted/inactive parent or canonicalProductId self-canonicalizes. #}
+    {% if page.product.parentId and hwTargetLiveness is not empty and hwTargetLiveness.get('parentActive') is same as(true) %}
+        {% set canonicalUrl = page.product.parentId %}
+    {% elseif page.product.canonicalProductId and hwTargetLiveness is not empty and hwTargetLiveness.get('canonicalProductActive') is same as(true) %}
+        {% set canonicalUrl = page.product.canonicalProductId %}
+    {% endif %}
+
+    {% if hwRouteProductId and page.product.parentId == hwRouteProductId %}
+        {% set canonicalUrl = hwRouteProductId %}
+    {% endif %}
+
+    <link rel="canonical" href="{{ seoUrl('frontend.detail.page', { productId: canonicalUrl }) }}">
+{% endblock %}
+
+{% block layout_head_title_inner %}
+    {#- Every branch is normalized: the core block prints page.metaInformation.metaTitle
+        directly, so its stored entities were escaped a second time. The raw text goes
+        through the filter and Twig escapes the plain result once. -#}
+    {%- set hwRouteParams = app.request.attributes.get('_route_params')|default({}) -%}
+    {%- set hwRouteProductId = hwRouteParams.productId ?? null -%}
+    {%- set hwRawTitle = '' -%}
+
+    {%- if page.product.parentId and hwRouteProductId == page.product.parentId -%}
+        {%- set hwParentName -%}{% sw_include '@HollywoolPerf/storefront/page/product-detail/_parent-name.html.twig' with { product: page.product, familyVariants: page.extensions.hollywoolProductGroupVariants|default(null), hwRawOutput: true } only %}{%- endset -%}
+
+        {%- if hwParentName -%}
+            {%- set hwParentMetaTitle = page.product.translated.metaTitle|default('', true)|striptags|trim -%}
+            {%- set hwRawTitle = hwParentMetaTitle|default(hwParentName, true)|striptags|trim -%}
+        {%- endif -%}
+    {%- endif -%}
+
+    {%- if not hwRawTitle -%}
+        {%- if page.metaInformation.metaTitle -%}
+            {%- set hwRawTitle = page.metaInformation.metaTitle -%}
+        {%- else -%}
+            {%- set hwRawTitle = page.product.translated.name -%}
+            {%- if page.product.variation -%}
+                {%- set hwVariations = [] -%}
+                {%- for variation in page.product.variation -%}
+                    {%- set hwVariations = hwVariations|merge([variation.group ~ ': ' ~ variation.option]) -%}
+                {%- endfor -%}
+                {%- set hwRawTitle = hwRawTitle ~ ' - ' ~ hwVariations|join(' | ') -%}
+            {%- endif -%}
+        {%- endif -%}
+    {%- endif -%}
+
+    {{- hwRawTitle|hw_meta_title(page.product.translated.name|default(''), page.product.productNumber|default(''), app.request.pathInfo|default('')) -}}
+{% endblock %}
+
+{# P2 (SEO audit 12.11): the Shopware core places layout_head_json_ld in
+   <head> BEFORE layout_head_canonical and layout_head_title, so a ~1 MB
+   ProductGroup script pushed <title> past the ~1 MB prefix external scanners
+   read (live Anchor PDP: title at offset 1,242,656, reported missing-title on
+   16 big-family products). The emitted markup is unchanged; it moves to the
+   first core block AFTER canonical and title, so robots / canonical / title
+   always lead the head. Category and other pages keep the native early
+   layout_head_json_ld block: their JSON-LD is small and untouched. #}
+{% block layout_head_json_ld %}{% endblock %}
+
+{% block layout_head_theme_css_vars %}
+    {{ parent() }}
+    {% if feature('JSON_LD_DATA') %}
+        {% set jsonLdWebPageType = 'ItemPage' %}
+        {% sw_include '@Storefront/storefront/layout/structured-data/json-ld-webpage.html.twig' %}
+        {% sw_include '@Storefront/storefront/layout/structured-data/json-ld-breadcrumb.html.twig' with {
+            category: page.product.seoCategory
+        } only %}
+        {% include '@HollywoolPerf/storefront/layout/structured-data/json-ld-product.html.twig' %}
+    {% endif %}
+{% endblock %}

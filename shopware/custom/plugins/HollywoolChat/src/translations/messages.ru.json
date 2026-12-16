@@ -1,0 +1,10 @@
+{
+    "hollywool.chatwoot.cookie.name": "Чат с Hollywool",
+    "hollywool.chatwoot.cookie.description": "Загружает чат поддержки Hollywool и сохраняет переписку в этом браузере.",
+    "hollywool.chatwoot.cookie.user.name": "Узнавание в чате",
+    "hollywool.chatwoot.cookie.user.description": "Узнаёт вас в чате поддержки Hollywool, чтобы прежние сообщения не потерялись.",
+    "hollywool.chatwoot.welcome.title": "Чем мы можем помочь?",
+    "hollywool.chatwoot.welcome.description": "Напишите нам — мы ответим в ближайшее время.",
+    "hollywool.chatwoot.availability.available": "Мы онлайн и готовы помочь.",
+    "hollywool.chatwoot.availability.unavailable": "Сейчас мы не в сети. Оставьте сообщение — мы ответим, как только сможем."
+}

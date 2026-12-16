@@ -1,0 +1,33 @@
+{% sw_extends '@Storefront/storefront/page/checkout/address/index.html.twig' %}
+
+{# V109 checkout layout. HollywoolPerf renders the native forms and order review. #}
+{#
+    One wrapper from the quick links to the end of the carrier and payment form (circle 6). The
+    mockup's form#demo-checkout holds quick links, buyer and address, delivery and payment; here
+    they are two forms (core registration and the Perf methods form), and their only common
+    parent, .checkout-main, also holds the h1 and has no box below 1280px (display: contents).
+    No logic: the blocks inside render exactly as before, in the same order.
+#}
+{% block page_checkout_address %}
+    {{ block('page_checkout_address_header') }}
+    <div class="hw-co-flow">
+        {{ block('page_checkout_address_login_toggle') }}
+        {{ block('page_checkout_address_login') }}
+        {{ block('page_checkout_address_register') }}
+    </div>
+{% endblock %}
+
+{#
+    Privacy notice and the required-fields line under the order panel, right after its submit
+    button (the mockup's note under the order button sits there). Only when they are text: with
+    the shop's data-protection checkbox on they stay inside the form (register.html.twig).
+#}
+{% block page_checkout_aside_container %}
+    {{ parent() }}
+    {% if config('core.loginRegistration.requireDataProtectionCheckbox') != 1 %}
+        <div class="hw-co-legal">
+            {% sw_include '@Storefront/storefront/component/privacy-notice.html.twig' %}
+            <p class="register-required-info">{{ 'general.requiredFields'|trans|sw_sanitize }}</p>
+        </div>
+    {% endif %}
+{% endblock %}

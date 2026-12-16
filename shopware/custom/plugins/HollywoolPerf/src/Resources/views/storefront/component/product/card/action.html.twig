@@ -1,0 +1,235 @@
+{% sw_extends '@Storefront/storefront/component/product/card/action.html.twig' %}
+
+{% block component_product_box_action_inner %}
+    {% set hwActiveProperties = (app.request is defined and app.request and app.request.query is defined) ? app.request.query.get('properties') : null %}
+    {% set hwCard = hollywool_product_card(product, hwActiveProperties) %}
+    {% set hwOptionCount = hwCard.optionCount ?: hwCard.colourCount %}
+    {% set hwHasImageOptions = hwCard.swatches|length > 0 %}
+    {% set hwInitialOptionCount = hwHasImageOptions ? hwCard.swatches|length : hwCard.optionLabels|length %}
+    {% set hwMoreCount = hwOptionCount > hwInitialOptionCount ? hwOptionCount - hwInitialOptionCount : 0 %}
+    {# D6: tray wording follows the REAL property-group classification. A colour
+       label is earned by a colour group name (Color/Farbe/…), so needle sizes or
+       generic visual option groups label as options, never as "Colour". #}
+    {% set hwIsColourGroup = hwCard.optionGroupName is defined and hwCard.optionGroupName is not empty and hwCard.isColourGroup %}
+    {% set hwOptionLabelText = hwIsColourGroup ? ('hollywool.productCard.colourOptions'|trans()|striptags) : ('hollywool.productCard.variantOptions'|trans()|striptags) %}
+    {% set hwActionButtonLabelText = hwIsColourGroup ? ('hollywool.productCard.pickColour'|trans()|striptags) : ('hollywool.productCard.chooseOptions'|trans()|striptags) %}
+    {% set hwLoadingLabelText = hwIsColourGroup ? ('hollywool.productCard.loadingColours'|trans()|striptags) : ('hollywool.productCard.chooseOptions'|trans()|striptags) %}
+    {% set hwSelectedLabelText = hwIsColourGroup ? ('hollywool.productCard.selectedColour'|trans({'%colour%': '__colour__'})|striptags) : (('hollywool.productCard.variantOptions'|trans()|striptags) ~ ' __colour__') %}
+    {% set hwDirectBuy = hwCard.directVariant is not empty and hwCard.isOrderable %}
+    {% set hwCanRenderActionOptions = (hwOptionCount > 0 or hwDirectBuy) and hwCard.isOrderable %}
+
+    {# Owner 02.10: a product with variants gets no card tray (no swatches, no
+       selected-colour box, no quantity). The CTA opens the product page where
+       the buyer picks the variant. Single-choice products keep direct buy. #}
+    {# The CTA targets the preferred orderable child, so an unavailable default
+       never wins; title/image links follow it in main.js. #}
+    {# Shopware 6.7's partial listing projection exposes states even when type is omitted. #}
+    {% set hwIsDigital = product.type == constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL')
+        or product.states|default([]) == ['is-download'] %}
+    {% if hwIsDigital %}
+        <div class="product-action hw-product-card-detail-action">
+            <a href="{{ seoUrl('frontend.detail.page', { productId: product.parentId ?: product.id }) }}"
+               class="btn btn-light btn-detail hw-product-card-detail-link d-flex align-items-center justify-content-center w-100"
+               title="{{ product.translated.name }}">
+                {{ 'listing.boxProductDetails'|trans|sw_sanitize }}
+            </a>
+        </div>
+    {% elseif hwOptionCount > 0 and not hwDirectBuy and hwCard.isOrderable %}
+        <div class="product-action hw-product-card-detail-action">
+            <a href="{{ seoUrl('frontend.detail.page', { productId: hwCard.preferredProductId ?: (product.parentId ?: product.id) }) }}"
+               class="btn btn-light btn-detail hw-product-card-detail-link d-flex align-items-center justify-content-center gap-1 w-100"
+               title="{{ product.translated.name }}">
+                <span>{{ hwActionButtonLabelText }}</span>
+                <span class="hw-product-card-detail-link__icon" aria-hidden="true">{% sw_icon 'arrow-head-right' style { 'size': 'xs' } %}</span>
+            </a>
+        </div>
+    {% elseif hwCanRenderActionOptions %}
+        <div class="product-action hw-product-card-action{% if hwDirectBuy %} hw-product-card-action--direct{% endif %}">
+            <div class="hw-product-card-options hw-product-card-options--image hw-product-card-options--action{% if hwDirectBuy %} hw-product-card-options--direct{% endif %}"
+                 aria-label="{{ hwOptionLabelText }}"
+                 data-hw-card-options
+                 data-product-id="{{ product.id }}"
+                 data-total-options="{{ hwOptionCount }}"
+                 data-loaded-options="{{ hwInitialOptionCount }}"
+                 data-is-yarn="{{ hwCard.isYarn ? '1' : '0' }}"
+                 data-is-colour-options="{{ hwCard.isColourOptions ? '1' : '0' }}"
+                 data-option-display="{{ hwHasImageOptions ? 'image' : 'text' }}"
+                 data-options-endpoint="{{ path('frontend.hollywool.product_card_options', { productId: product.id }) }}">
+                <div class="hw-product-card-options__tray" data-hw-card-options-tray>
+                {% if not hwDirectBuy %}
+                <div class="hw-product-card-options__preview" data-hw-card-options-preview hidden>
+                    <img data-hw-card-options-preview-image alt="" width="320" height="128" decoding="async">
+                </div>
+                {% endif %}
+                {# D20: the mobile sheet gets an explicit labelled back control on the
+                   dismiss button, mirroring the PDP picker's __mobile-back pattern. #}
+                <button type="button"
+                        class="hw-product-card-options__dismiss"
+                        data-hw-card-options-dismiss
+                        aria-label="{{ 'hollywool.productCard.hideColours'|trans()|striptags }}">
+                    <span class="hw-product-card-options__dismiss-arrow" aria-hidden="true">&larr;</span>
+                    <span class="hw-product-card-options__dismiss-label" data-hw-card-options-back>{{ 'hollywool.productCard.hideColours'|trans()|striptags }}</span>
+                </button>
+                <div class="hw-product-card-buy-panel"
+                     data-hw-card-buy-panel
+                     data-label-pick="{{ hwActionButtonLabelText }}"
+                     data-label-add="{{ 'hollywool.productCard.addToCart'|trans()|striptags }}"
+                     data-label-in-cart="{{ 'hollywool.productCard.inCart'|trans()|striptags }}"
+                     data-label-loading="{{ hwLoadingLabelText }}"
+                     data-label-sold-out="{{ 'hollywool.stock.soldOut'|trans()|striptags }}"
+                     data-colour-template="{{ hwSelectedLabelText }}">
+                    {% set hwDirectId = hwDirectBuy ? hwCard.directVariant.productId : '' %}
+                    <form action="{{ path('frontend.checkout.line-item.add') }}"
+                          method="post"
+                          class="hw-product-card-buy-form"
+                          data-base-product-name="{{ product.translated.name }}"
+                          {% if hwDirectBuy %}data-selected-product-id="{{ hwDirectId }}"{% endif %}
+                          data-hw-card-silent-add
+                          data-hw-card-buy-form>
+                        <input type="hidden" name="redirectTo" value="frontend.cart.offcanvas">
+                        <input type="hidden" name="redirectParameters" data-redirect-parameters="true" value="{}">
+                        <input type="hidden" data-hw-line-field="id"{% if hwDirectBuy %} name="lineItems[{{ hwDirectId }}][id]" value="{{ hwDirectId }}"{% endif %}>
+                        <input type="hidden" data-hw-line-field="type"{% if hwDirectBuy %} name="lineItems[{{ hwDirectId }}][type]"{% endif %} value="product">
+                        <input type="hidden" data-hw-line-field="referencedId"{% if hwDirectBuy %} name="lineItems[{{ hwDirectId }}][referencedId]" value="{{ hwDirectId }}"{% endif %}>
+                        <input type="hidden" data-hw-line-field="stackable"{% if hwDirectBuy %} name="lineItems[{{ hwDirectId }}][stackable]"{% endif %} value="1">
+                        <input type="hidden" data-hw-line-field="removable"{% if hwDirectBuy %} name="lineItems[{{ hwDirectId }}][removable]"{% endif %} value="1">
+                        <input type="hidden" data-hw-product-name name="product-name" value="{{ product.translated.name }}">
+                        <input type="hidden" name="brand-name" value="{{ hwCard.brand }}">
+
+                        <div class="hw-product-card-buy-form__row">
+                            <div class="hw-product-card-qty" data-hw-card-qty>
+                                <button type="button"
+                                        class="hw-product-card-qty__button"
+                                        data-hw-card-qty-minus
+                                        {% if not hwDirectBuy %}disabled{% endif %}
+                                        aria-label="{{ 'component.product.quantitySelect.decrease'|trans|striptags }}">&minus;</button>
+                                <input type="number"
+                                       class="hw-product-card-qty__input"
+                                       data-hw-card-qty-input
+                                       {% if hwDirectBuy %}name="lineItems[{{ hwDirectId }}][quantity]"{% endif %}
+                                       min="{{ hwDirectBuy ? hwCard.directVariant.minPurchase : 1 }}"
+                                       max="{{ hwDirectBuy ? hwCard.directVariant.maxPurchase : 1 }}"
+                                       step="{{ hwDirectBuy ? hwCard.directVariant.purchaseSteps : 1 }}"
+                                       value="{{ hwDirectBuy ? hwCard.directVariant.minPurchase : 1 }}"
+                                       {% if not hwDirectBuy %}disabled{% endif %}
+                                       aria-label="{{ 'component.product.quantitySelect.label'|trans|striptags }}">
+                                <button type="button"
+                                        class="hw-product-card-qty__button"
+                                        data-hw-card-qty-plus
+                                        {% if not hwDirectBuy %}disabled{% endif %}
+                                        aria-label="{{ 'component.product.quantitySelect.increase'|trans|striptags }}">+</button>
+                            </div>
+
+                            <button type="submit"
+                                    class="hw-product-card-add"
+                                    data-hw-card-add-button>
+                                {{ 'hollywool.productCard.addToCart'|trans()|sw_sanitize }}
+                            </button>
+                        </div>
+                    </form>
+
+                    {% sw_include '@Storefront/storefront/component/checkout/add-to-cart-alert-template.html.twig' %}
+
+                </div>
+
+                    {% if not hwDirectBuy %}
+                    {# D27: no stock strip inside the popover — the card keeps the
+                       stock line; the freed tray row belongs to the palette. #}
+                    <div class="hw-product-card-selected" data-hw-card-selected hidden>
+                        <span class="hw-product-card-selected__label" data-hw-card-selected-label></span>
+                        <span class="hw-product-card-selected__price" data-hw-card-selected-price></span>
+                    </div>
+                    {% endif %}
+
+                    <div class="hw-product-card-options__palette" data-hw-card-options-palette>
+                    {% if hwDirectBuy %}
+                    {% elseif hwHasImageOptions %}
+                        {% for swatch in hwCard.swatches %}
+                            {% set swatchLabel = swatch.label ?: 'hollywool.productCard.previewColour'|trans() %}
+                            <button type="button"
+                                    class="hw-product-card-swatch"
+                                    data-hw-swatch
+                                    data-image="{{ swatch.image }}"
+                                    {% if swatch.optionId is defined and swatch.optionId %}
+                                        data-option-id="{{ swatch.optionId }}"
+                                    {% endif %}
+                                    {% if swatch.productId is defined and swatch.productId %}
+                                        data-product-id="{{ swatch.productId }}"
+                                        data-product-number="{{ swatch.productNumber }}"
+                                        data-stock="{{ swatch.stock }}"
+                                        data-available-stock="{{ swatch.availableStock }}"
+                                        data-min-purchase="{{ swatch.minPurchase }}"
+                                        data-max-purchase="{{ swatch.maxPurchase }}"
+                                        data-purchase-steps="{{ swatch.purchaseSteps }}"
+                                        data-orderable="{{ swatch.orderable ? '1' : '0' }}"
+                                        {% if swatch.restockBadge is defined and swatch.restockBadge is not empty %}
+                                            data-restock-window-start="{{ swatch.restockBadge.windowStart }}"
+                                            data-restock-window-end="{{ swatch.restockBadge.windowEnd }}"
+                                        {% endif %}
+                                        {% if swatch.unitPrice is defined %}
+                                            data-unit-price="{{ swatch.unitPrice }}"
+                                        {% endif %}
+                                    {% endif %}
+                                    aria-label="{{ swatchLabel|striptags }}">
+                                <img src="{{ swatch.image }}"{% if swatch.swatchSrcset|default %} srcset="{{ swatch.swatchSrcset }}" sizes="44px"{% endif %} alt="{{ swatchLabel|striptags }}" width="44" height="44" loading="lazy" decoding="async">
+                            </button>
+                        {% endfor %}
+                    {% else %}
+                        {% for optionLabel in hwCard.optionLabels %}
+                            {% set optionParts = optionLabel|split(' / ') %}
+                            <button type="button"
+                                    class="hw-product-card-swatch hw-product-card-swatch--text{% if optionParts|length > 1 %} hw-product-card-swatch--split{% endif %}"
+                                    data-hw-swatch
+                                    aria-label="{{ optionLabel|striptags }}">
+                                <span class="hw-product-card-swatch__primary">{{ optionParts|first }}</span>
+                                {% if optionParts|length > 1 %}
+                                    <span class="hw-product-card-swatch__secondary">{{ optionParts|slice(1)|join(' / ') }}</span>
+                                {% endif %}
+                            </button>
+                        {% endfor %}
+                    {% endif %}
+
+                    {% if not hwDirectBuy and (hwMoreCount > 0 or hwInitialOptionCount == 0) %}
+                        <button type="button"
+                                class="hw-product-card-options__more"
+                                data-hw-card-options-more
+                                data-label-more="{% if hwIsColourGroup %}+{{ hwInitialOptionCount == 0 ? hwOptionCount : hwMoreCount }}{% else %}+{{ 'hollywool.productCard.optionMany'|trans({'%count%': hwInitialOptionCount == 0 ? hwOptionCount : hwMoreCount})|striptags }}{% endif %}"
+                                data-label-loading="{{ hwLoadingLabelText }}">
+                            {% if hwInitialOptionCount > 0 %}
+                                {% if hwIsColourGroup %}
+                                    +{{ hwMoreCount }}
+                                {% else %}
+                                    +{{ 'hollywool.productCard.optionMany'|trans({'%count%': hwMoreCount})|sw_sanitize }}
+                                {% endif %}
+                            {% else %}
+                                {{ hwLoadingLabelText }}
+                            {% endif %}
+                        </button>
+                    {% endif %}
+                    </div>
+                </div>
+
+                <span class="hw-product-card-options__live" data-hw-card-options-live aria-live="polite">
+                </span>
+            </div>
+        </div>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block component_product_box_action_detail_label %}
+    {% set hwCard = hollywool_product_card(product) %}
+
+    {% set hwOptionCount = hwCard.optionCount ?: hwCard.colourCount %}
+
+    {% if hwOptionCount > 0 and hwCard.isColourOptions and hwCard.isOrderable %}
+        {{ 'hollywool.productCard.pickColour'|trans()|sw_sanitize }}
+    {% elseif hwOptionCount > 0 and hwCard.isOrderable %}
+        {{ 'hollywool.productCard.chooseOptions'|trans()|sw_sanitize }}
+    {% elseif hwCard.stockState == 'out-of-stock' %}
+        {{ 'hollywool.productCard.notifyMe'|trans()|sw_sanitize }}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,84 @@
+{% sw_extends '@Storefront/storefront/page/content/index.html.twig' %}
+
+{% set copy = externalGuide.localized.copy ?? {} %}
+{% set isFr = context.languageInfo.localeCode starts with 'fr' %}
+{% set source = isFr ? externalGuide.source_fr|default({'label': externalGuide.source.label|default('')}) : externalGuide.source|default({}) %}
+{% set primary = externalGuide.alternatives.primary ?? {} %}
+{% set secondary = externalGuide.alternatives.secondary ?? {} %}
+{% set metaCopy = externalGuide.localized ?? {} %}
+{% set pageTitle = metaCopy.title|default(source.label|default('DROPS Karisma'), true) %}
+{% set pageLead = copy.intro|default('') %}
+
+{% block layout_head_meta_tags_description %}
+    <meta name="description" content="{{ metaCopy.description|default(pageLead)|e('html_attr') }}">
+{% endblock %}
+
+{% block page_content %}
+<div class="cms-page">
+    <div class="container my-5">
+        <div class="row">
+            <div class="col-12 col-lg-10">
+                <nav aria-label="breadcrumb" class="mb-4">
+                    <ol class="breadcrumb" style="background: transparent; padding: 0;">
+                        <li class="breadcrumb-item"><a href="{{ path('frontend.home.page') }}">{{ 'general.homeLink'|trans|default('Home') }}</a></li>
+                        <li class="breadcrumb-item"><a href="{{ url('frontend.guide.yarn_substitutes_hub') }}">{{ 'hollywool.guide.externalBreadcrumb'|trans }}</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">{{ source.label|default('DROPS Karisma') }}</li>
+                    </ol>
+                </nav>
+
+                <h1 class="mb-3 font-weight-bold">{{ pageTitle }}</h1>
+                <p class="lead text-muted mb-2">{{ pageLead }}</p>
+                <p class="small text-muted mb-4">{{ 'hollywool.guide.externalByline'|trans }}</p>
+
+                <div class="card mb-4 p-4 border-0 shadow-sm" style="background: var(--hw-surface-soft, var(--hw-guide-soft-fallback)); border-radius: var(--hw-radius-lg, 12px);">
+                    <h2 class="h5 font-weight-bold mb-3">{{ source.label|default('DROPS Karisma') }} ({{ 'hollywool.guide.externalReference'|trans }})</h2>
+                    <ul class="mb-2 pl-3">
+                        {% if source.weight is defined and source.weight %}
+                            <li>{{ source.weight }}</li>
+                        {% endif %}
+                        {% if source.skein is defined and source.skein %}
+                            <li>{{ source.skein }}</li>
+                        {% endif %}
+                        {% if source.gauge is defined and source.gauge %}
+                            <li>{{ source.gauge }}</li>
+                        {% endif %}
+                        {% if source.composition is defined and source.composition %}
+                            <li>{{ source.composition }}</li>
+                        {% endif %}
+                        {% if source.care_ravelry is defined and source.care_ravelry %}
+                            <li>{{ source.care_ravelry }}</li>
+                        {% endif %}
+                    </ul>
+                    {% if copy.source_note is defined and copy.source_note %}
+                        <p class="small text-muted mb-0">{{ copy.source_note }}</p>
+                    {% endif %}
+                </div>
+
+                <section class="mb-4">
+                    <h2 class="h5 font-weight-bold">{{ copy.primary_heading|default('') }}</h2>
+                    {% if primary.url is defined and primary.url %}
+                        <p class="mb-2">
+                            <a href="{{ primary.url }}" class="font-weight-bold">{{ primary.name|default('Sandnes Garn Double Sunday') }}</a>
+                        </p>
+                    {% endif %}
+                    {% if copy.primary_body is defined and copy.primary_body %}
+                        <p class="text-muted" style="white-space: pre-line;">{{ copy.primary_body|trim }}</p>
+                    {% endif %}
+                </section>
+
+                <section class="mb-5">
+                    <h2 class="h5 font-weight-bold">{{ copy.secondary_heading|default('') }}</h2>
+                    {% if secondary.url is defined and secondary.url %}
+                        <p class="mb-2">
+                            <a href="{{ secondary.url }}" class="font-weight-bold">{{ secondary.name|default('Sandnes Garn Peer Gynt') }}</a>
+                        </p>
+                    {% endif %}
+                    {% if copy.secondary_body is defined and copy.secondary_body %}
+                        <p class="text-muted" style="white-space: pre-line;">{{ copy.secondary_body|trim }}</p>
+                    {% endif %}
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

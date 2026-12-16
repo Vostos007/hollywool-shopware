@@ -1,0 +1,31 @@
+{
+  "status": "historical",
+  "canonicalSource": "DESIGN.md",
+  "version": 1,
+  "color": {
+    "brand": {
+      "accent": {
+        "value": "#A34F22",
+        "description": "Single interactive brand colour for links, controls, navigation, focus and primary actions."
+      },
+      "on-accent": {
+        "value": "#FFFFFF",
+        "description": "Text and icon colour rendered on the accent."
+      },
+      "accent-light": {
+        "value": "#E8BDA7",
+        "description": "Light companion used by the active FreeTheme configuration."
+      },
+      "accent-dark": {
+        "value": "#7E3817",
+        "description": "Dark companion used by the active FreeTheme configuration."
+      }
+    },
+    "semantic": {
+      "success": { "value": "#3CC261" },
+      "info": { "value": "#1976D2" },
+      "warning": { "value": "#FFA500" },
+      "danger": { "value": "#DE294C" }
+    }
+  }
+}

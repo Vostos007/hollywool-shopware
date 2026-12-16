@@ -1,0 +1,20 @@
+{#
+  Wave 6: the guest order search, a side card and not a tab (ACCOUNT-SELF-SERVICE: "Поиск
+  гостевого заказа - контекстное действие"). No new lookup is built here: a guest order is
+  reached through what the shop already has (the link in the order e-mail, the tracking page, the
+  returns portal with order number and e-mail). The card only names those ways in one place and
+  gives the recovery entry for a lost mailbox. Needs: hwGuestVariant ('account' | 'login').
+#}
+{% set hwReturnsOn = hw_returns_available(null) %}
+<aside class="hw-guest-lookup hw-guest-lookup--{{ hwGuestVariant|default('account') }}" aria-labelledby="hw-guest-lookup-title-{{ hwGuestVariant|default('account') }}">
+    <h2 class="hw-guest-lookup__title" id="hw-guest-lookup-title-{{ hwGuestVariant|default('account') }}">{{ 'hollywoolTheme.account.guest.title'|trans|sw_sanitize }}</h2>
+    <p class="hw-guest-lookup__text">{{ 'hollywoolTheme.account.guest.text'|trans|sw_sanitize }}</p>
+    <ul class="hw-guest-lookup__links list-unstyled">
+        <li><a href="{{ path('frontend.hollywool.tracking.page') }}">{{ 'hollywoolTheme.account.guest.track'|trans|sw_sanitize }}</a></li>
+        {% if hwReturnsOn %}
+            <li><a href="{{ path('frontend.hollywool.returns.guest') }}">{{ 'hollywoolTheme.account.guest.returns'|trans|sw_sanitize }}</a></li>
+            <li><a href="{{ path('frontend.hollywool.returns.guest.withdrawal') }}">{{ 'hollywoolTheme.account.guest.withdraw'|trans|sw_sanitize }}</a></li>
+        {% endif %}
+    </ul>
+    {% sw_include '@HollywoolTheme/storefront/component/hw-support-link.html.twig' %}
+</aside>

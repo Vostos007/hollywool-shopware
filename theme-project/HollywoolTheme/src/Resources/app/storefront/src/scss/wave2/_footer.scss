@@ -1,0 +1,59 @@
+// Footer (HW-01): beige band, graphite text; service links, settings, no catalogue copy.
+.footer-main {
+    background: var(--hwt-surface-shell);
+    border-top: 0;
+    color: var(--hwt-text);
+
+    .footer-column-headline,
+    .hw-footer-newsletter__title {
+        color: var(--hwt-text);
+    }
+
+    .footer-link,
+    .footer-service-menu-link,
+    .footer-contact-hotline a {
+        color: var(--hwt-text);
+        text-decoration: underline;
+        text-decoration-color: transparent;
+        text-underline-offset: 3px;
+
+        &:hover,
+        &:focus-visible {
+            text-decoration-color: currentColor;
+        }
+    }
+
+    .footer-bottom {
+        background: transparent;
+        border-top: 1px solid var(--hwt-line);
+        color: var(--hwt-text-muted);
+    }
+
+    .hw-footer-newsletter__submit {
+        background: var(--hwt-accent-fill);
+        border-color: var(--hwt-accent-fill);
+        color: var(--hwt-on-accent);
+    }
+}
+
+// HollywoolPerf's footer (scss/footer.scss) paints through its --hw-foot-* variables:
+// point them at the shell roles instead of white.
+.footer-main {
+    --hw-foot-paper: var(--hwt-surface-shell);
+    --hw-foot-raised: var(--hwt-surface-page);
+    --hw-foot-ink: var(--hwt-text);
+    --hw-foot-muted: var(--hwt-text-muted);
+    --hw-foot-rule: var(--hwt-line);
+    --hw-foot-accent: var(--hwt-accent-fill);
+    // Perf paints every home .cms-block with --hw-home-surface !important; the footer
+    // newsletter is a cms-block, so on the home page it turned white inside the beige band.
+    --hw-home-surface: transparent;
+
+    .footer-logos,
+    .footer-bottom,
+    .hw-footer-newsletter,
+    .hw-footer-newsletter__content,
+    .footer-column-content {
+        background: transparent;
+    }
+}

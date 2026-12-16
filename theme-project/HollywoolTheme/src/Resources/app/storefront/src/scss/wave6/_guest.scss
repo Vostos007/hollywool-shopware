@@ -1,0 +1,66 @@
+// Guest order search card (next to the order list and below the sign-in card) and the
+// one-line support entry for a lost mailbox.
+.hw-guest-lookup {
+    display: grid;
+    gap: $hw-space-8;
+    margin-top: $hw-space-24;
+    padding: $hw-space-24;
+    border-radius: var(--hwt-radius-sm);
+    background: var(--hwt-surface-page);
+    color: var(--hwt-text);
+
+    &__title {
+        margin: 0;
+        font-size: 1.125rem;
+        font-weight: 700;
+    }
+
+    &__text {
+        margin: 0;
+        color: var(--hwt-text-muted);
+    }
+
+    &__links {
+        display: grid;
+        gap: 0;
+        margin: 0;
+        padding: 0;
+
+        a {
+            display: inline-flex;
+            align-items: center;
+            min-height: var(--hwt-touch);
+            color: var(--hwt-text-nav);
+            font-weight: 600;
+            text-decoration: underline;
+            text-underline-offset: 0.2em;
+        }
+    }
+}
+
+.hw-support-link {
+    display: grid;
+    gap: $hw-space-4;
+    margin: $hw-space-8 0 0;
+    padding-top: $hw-space-16;
+    border-top: 1px solid var(--hwt-line);
+    color: var(--hwt-text);
+
+    span {
+        color: var(--hwt-text-muted);
+    }
+
+    a {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--hwt-touch);
+        color: var(--hwt-text-nav);
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+
+    &--inline {
+        margin-top: $hw-space-16;
+    }
+}

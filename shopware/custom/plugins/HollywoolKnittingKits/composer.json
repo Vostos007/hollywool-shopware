@@ -1,0 +1,24 @@
+{
+    "name": "hollywool/knitting-kits",
+    "description": "Knitting kit recipes and atomic kit-to-cart for Hollywool storefront wave 7.",
+    "type": "shopware-platform-plugin",
+    "license": "proprietary",
+    "require": {
+        "shopware/core": "~6.7.0",
+        "shopware/storefront": "~6.7.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Hollywool\\KnittingKits\\": "src/"
+        }
+    },
+    "extra": {
+        "shopware-plugin-class": "Hollywool\\KnittingKits\\HollywoolKnittingKits",
+        "label": {
+            "en-GB": "Hollywool knitting kits"
+        },
+        "description": {
+            "en-GB": "Kit recipes, validation, and atomic add-to-cart (hidden until storefront wave 7)."
+        }
+    }
+}

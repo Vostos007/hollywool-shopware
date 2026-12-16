@@ -1,0 +1,97 @@
+// Account navigation: three tabs (orders, PDF files, bonuses), then the quiet settings group.
+// Column from lg, a scrolling strip below it. Perf styles .hollywool-account-sidebar
+// .account-aside-item with three classes and !important borders; four classes win here.
+.hw-account-nav.hollywool-account-sidebar {
+    .account-menu-inner {
+        border: 0;
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-page);
+    }
+
+    .account-aside-header {
+        color: var(--hwt-text-muted);
+    }
+
+    .account-aside-list-group {
+        gap: $hw-space-4;
+    }
+
+    .account-aside-item {
+        color: var(--hwt-text);
+        font-weight: 700;
+        border: 1px solid transparent !important;
+        border-radius: var(--hwt-radius-sm) !important;
+
+        &:hover {
+            background: var(--hwt-surface-raised);
+            color: var(--hwt-text-nav);
+        }
+
+        &.is-active,
+        &[aria-current="page"] {
+            border-color: var(--hwt-text-nav) !important;
+            background: var(--hwt-text-nav);
+            color: var(--hwt-surface-page);
+        }
+
+        &:focus-visible {
+            outline: $hw-focus-ring-width solid var(--hwt-focus);
+            outline-offset: $hw-focus-ring-offset;
+        }
+    }
+
+    .hw-account-settings {
+        min-height: var(--hwt-touch);
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--hwt-text-muted);
+    }
+
+    .hw-account-nav-divider {
+        display: block;
+        height: 1px;
+        margin: $hw-space-8 $hw-space-16;
+        background: var(--hwt-line);
+        opacity: 0.25;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .hw-account-nav.hollywool-account-sidebar {
+        margin-bottom: $hw-space-16;
+
+        .account-aside-header {
+            display: none;
+        }
+
+        // Three equal columns, text wraps inside a cell: no strip to scroll, so no tab can be cut off
+        // in the longest locale (review round 3, P2; rounds 1 and 2 tried a scrolling strip).
+        // The three settings links fall into the second row of the same grid.
+        .account-aside-list-group {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            align-items: stretch;
+            padding: $hw-space-8;
+            gap: $hw-space-4;
+        }
+
+        .account-aside-item {
+            width: auto;
+            min-width: 0;
+            justify-content: center;
+            padding-right: $hw-space-4;
+            padding-left: $hw-space-4;
+            font-size: 0.8125rem;
+            text-align: center;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            hyphens: auto;
+        }
+
+        .hw-account-nav-divider {
+            grid-column: 1 / -1;
+            width: auto;
+            margin: $hw-space-4 0;
+        }
+    }
+}

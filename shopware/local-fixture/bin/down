@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Tear down one sf-01 run by label (containers, networks, volumes).
+set -euo pipefail
+
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+FIXTURE_ROOT=$(cd "${SCRIPT_DIR}/.." && pwd)
+REPO_ROOT=$(cd "${FIXTURE_ROOT}/../.." && pwd)
+LABEL_KEY="com.hollywool.sf01.run-id"
+UUID_RE='^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+
+RUN_ID="${1:-}"
+if [[ -z "${RUN_ID}" ]]; then
+  ENV_FILE="${REPO_ROOT}/.agent/artifacts/sf-01/current/run.env"
+  if [[ -f "${ENV_FILE}" ]]; then
+    # shellcheck disable=SC1090
+    source "${ENV_FILE}"
+    RUN_ID="${SF01_RUN_ID}"
+  fi
+fi
+
+if [[ -z "${RUN_ID}" ]]; then
+  echo "usage: $0 <run-uuid> (or keep .agent/artifacts/sf-01/current/run.env)" >&2
+  exit 1
+fi
+
+if [[ ! "${RUN_ID}" =~ ${UUID_RE} ]]; then
+  echo "run id must be a UUID: ${RUN_ID}" >&2
+  exit 1
+fi
+
+python3 "${REPO_ROOT}/tests/shopware/sf01_teardown.py" "${RUN_ID}"
+
+SF01_WEB_IMAGE="${SF01_WEB_IMAGE:-ghcr.io/shopware/docker-dev:php8.3-node22-caddy}"
+remove_run_dir() {
+  local run_dir="${REPO_ROOT}/.agent/artifacts/sf-01/${RUN_ID}"
+  # bin/reap passes the run directory of a stand raised from another tree; only the exact
+  # sf-01 shape for this run id is accepted.
+  if [[ -n "${SF01_RUN_DIR:-}" ]]; then
+    if [[ "${SF01_RUN_DIR}" != /* || "${SF01_RUN_DIR}" == *..* || "${SF01_RUN_DIR}" != */.agent/artifacts/sf-01/"${RUN_ID}" ]]; then
+      echo "[sf-01] refusing SF01_RUN_DIR=${SF01_RUN_DIR}: not .../.agent/artifacts/sf-01/${RUN_ID}" >&2
+      exit 1
+    fi
+    run_dir="${SF01_RUN_DIR}"
+  fi
+  if [[ -L "${run_dir}" ]]; then
+    echo "[sf-01] refusing to clean ${run_dir}: it is a symlink" >&2
+    exit 1
+  fi
+  [[ -d "${run_dir}" ]] || return 0
+  docker run --rm --user 0 --label "${LABEL_KEY}=${RUN_ID}" \
+    -v "${run_dir}:/run-dir" --entrypoint sh "${SF01_WEB_IMAGE}" \
+    -c 'rm -rf /run-dir/* /run-dir/.[!.]* 2>/dev/null; true'
+  rmdir "${run_dir}"
+}
+remove_run_dir
+
+CURRENT="${REPO_ROOT}/.agent/artifacts/sf-01/current"
+if [[ -f "${CURRENT}/run.env" ]]; then
+  # shellcheck disable=SC1090
+  source "${CURRENT}/run.env"
+  if [[ "${SF01_RUN_ID:-}" == "${RUN_ID}" ]]; then
+    rm -f "${CURRENT}/run.env" "${CURRENT}/fixture-manifest.json"
+  fi
+fi
+
+echo "[sf-01] removed run ${RUN_ID}"

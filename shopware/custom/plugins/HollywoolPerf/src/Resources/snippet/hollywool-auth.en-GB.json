@@ -1,0 +1,28 @@
+{
+  "hollywool": {
+    "auth": {
+      "checkoutAccountTitle": "Create your account during checkout",
+      "checkoutAccountBody": "You can shop first and create an account when placing your order. We will keep the checkout form focused on the details needed for delivery, order history, faster checkout, and loyalty points.",
+      "checkoutAccountButton": "Start shopping",
+      "standaloneRegisterTitle": "Register separately",
+      "standaloneRegisterBody": "Prefer to set up your account before shopping? Use the separate registration form.",
+      "standaloneRegisterButton": "Open registration form",
+      "standaloneRegisterFormTitle": "Create your login",
+      "quickRegisterIntro": "Create your login now. We will ask for delivery details only when you place an order.",
+      "quickRegisterNameLabel": "Your name",
+      "quickRegisterNameHelp": "Write it naturally. We will split it into first and last name automatically.",
+      "quickRegisterNamePlaceholder": "e.g. Ada Lovelace",
+      "quickRegisterEmailPlaceholder": "you@example.com",
+      "quickRegisterEmailConfirmationPlaceholder": "Repeat your email address",
+      "quickRegisterPasswordPlaceholder": "At least %minLength% characters",
+      "quickRegisterPasswordConfirmationPlaceholder": "Repeat your password",
+      "quickRegisterAddressDeferredNotice": "Address details can be added later before checkout.",
+      "quickRegisterButton": "Create account",
+      "completeAddressBeforeCheckout": "Please add your delivery address before checkout. Your login is already created.",
+      "googlePrivacyNotice": "Google sign-in uses your email, name, and Google account ID only for authentication and account linking. If you don't have an account yet, one will be created automatically — by continuing you accept our privacy policy."
+    }
+  },
+  "checkout": {
+    "registerCustomermodeLabel": "Create a customer account for order history, faster checkout, and loyalty points."
+  }
+}

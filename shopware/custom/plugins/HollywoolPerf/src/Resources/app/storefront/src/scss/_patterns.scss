@@ -1,0 +1,25 @@
+/* All pattern descriptions use the existing structured wrapper. Ordinary
+   product descriptions exclude it and keep their editorial layout. Bootstrap
+   still owns pattern rows, tables, FAQ controls and button states. */
+.hw-product-detail-sections .product-detail-description-text > .hw-pattern {
+  width: 100%;
+  min-width: 0;
+  font-size: var(--hw-text-ui);
+  line-height: 1.65;
+  font-weight: 400;
+  color: var(--hw-text);
+  margin: 0;
+
+  a:not(.btn) {
+    color: var(--hw-color-accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+
+  img { max-width: 100%; height: auto; }
+
+  @container hwdesc (max-width: 600px) {
+    font-size: var(--hw-text-sm);
+  }
+}

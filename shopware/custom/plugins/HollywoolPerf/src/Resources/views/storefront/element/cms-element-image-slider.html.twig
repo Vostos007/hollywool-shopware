@@ -1,0 +1,161 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-image-slider.html.twig' %}
+
+{# audit-perf-1003 (EU-PERF-01, EU-AUTO-A11Y-01).
+
+Only `element_image_slider_inner` is overridden; every wrapper the core template
+renders (cms-element div, element_image_slider_alignment, the .base-slider
+element with data-base-slider-options / role="region" / tabindex="0", and
+element_image_slider_target_after_slider) stays core, so slider options,
+autoplay and keyboard access are exactly what the core ships.
+
+The performance delta is scoped to the homepage hero block only
+(`hw-home-v04-hero-slider`, written by build home hero slider):
+1. The hero's first visible slide keeps eager loading and gains
+   fetchpriority="high": it is the page's single LCP candidate.
+2. Every other hero slide switches to loading="lazy" so its bytes do not
+   compete with the LCP image before the first frame.
+Every other CMS image slider keeps the core behavior exactly, including the
+native `useFetchPriorityOnFirstItem` config flag (managed per slot by
+prepare cms image priority).
+
+The accessibility delta is global but narrow: slide images that render an
+empty alt (config decorative, or media without alt metadata) no longer carry
+tabindex — an implicit presentation image that is focusable is exactly
+axe-core's presentation-role-conflict finding from the 03.10 audit. The live
+hero slot does not set isDecorative and its media carries no alt, so the
+rendered alt — not the config flag alone — is what decides: images that
+announce nothing are not focusable. Non-decorative images with a real alt
+keep the core focus behavior verbatim (tabindex="-1" when the slide has a
+url, "0" when it does not), so keyboard users still reach content images
+that are not links.
+
+fetchpriority is written unconditionally on the hero's loop.first instead of
+the core `useFetchPriorityOnFirstItem` config flag: the flag needs a cms_slot
+config write to activate, and this override must stay provable from the
+template alone. The generator remains the single writer of the hero slot.
+
+mobile-speed-1009 (09.10 Lighthouse): the hero's auto-generated `sizes` maps
+small viewports to a 575px slot, so a 412px phone at DPR 1.75 requests a
+1006px slot and pulls the 1920x640 hero webp (158 KB) while the rendered
+box is 412 CSS px — the same oversize hit the three lazy hero slides
+(853x1280 JPEGs, 109–178 KB each), which on /de/ started fetching at
+~0.6 s and starved the LCP image inside the throttled load (LCP 6.7 s vs
+2.9 s on /ru/, same markup). The hero therefore gets an explicit `sizes`
+that keeps every breakpoint ≥576px byte-identical to the generated map and
+replaces only the <576px arm with `100vw`: at 412px/DPR 1.75 the browser
+now picks the 800x267 webp and the 533x800 JPEGs. Desktop slots are
+untouched (1360px at ≥1400px), proven by the 1440 snapshots.
+
+
+seo-1105 C2: the slot sizes above were the full container width, but the hero
+image box measures 358px at a 390px screen, 641px at 1100 and 746px at 1440
+(92vw / about 58% / about 52%). The map is now 760px from 1400px, 60vw from
+992px and 92vw below, so a phone no longer picks a slot twice as wide as the
+box. loading and fetchpriority are unchanged.
+
+#}
+
+{% set isHomeHero = ('hw-home-v04-hero-slider' in (block.cssClass ?? '')) %}
+
+{% block element_image_slider_inner %}
+    {% block element_image_slider_skip_slider %}
+        {% sw_include '@Storefront/storefront/component/skip-target.html.twig' with {
+            targetId: blockId,
+            snippet: 'component.cms.imageGallery.skipImageGallery',
+        } %}
+    {% endblock %}
+
+    <div class="image-slider-container{{ containerClass }}"
+         data-base-slider-container="true">
+        {% for image in element.data.sliderItems %}
+
+            {% set imageElement %}
+                <div class="image-slider-item{% if loop.first != true %} is-not-first{% endif %} is-{{ displayMode }}"{% if minHeight and displayMode == "cover" %} style="min-height: {{ minHeight }}"{% endif %}>
+                    {% set imageAlt = element.config.isDecorative.value ? '' : (image.media.translated.alt ?: '') %}
+                    {% set attributes = {
+                        'class': 'img-fluid image-slider-image',
+                        'alt': imageAlt,
+                        'title': element.config.isDecorative.value ? '' : (image.media.translated.title ?: ''),
+                    } %}
+
+                    {% if imageAlt is not empty %}
+                        {% set attributes = attributes|merge({ tabindex: (image.url ? '-1' : '0') }) %}
+                    {% endif %}
+
+                    {% if element.config.displayMode.value == 'cover' or element.config.displayMode.value == 'contain' %}
+                        {% set attributes = attributes|merge({ 'data-object-fit': element.config.displayMode.value }) %}
+                    {% endif %}
+
+                    {% if isHomeHero and loop.first %}
+                        {% set attributes = attributes|merge({ fetchpriority: 'high' }) %}
+                    {% elseif isHomeHero %}
+                        {% set attributes = attributes|merge({ loading: 'lazy' }) %}
+                    {% elseif loop.first and sliderConfig.useFetchPriorityOnFirstItem.value is true %}
+                        {% set attributes = attributes|merge({ fetchpriority: 'high' }) %}
+                    {% endif %}
+
+                    {% if isHomeHero %}
+                        {% sw_thumbnails 'cms-image-slider-thumbnails' with {
+                            media: image.media,
+                            attributes: attributes,
+                            sizes: {
+                                default: '(min-width: 1400px) 760px, (min-width: 992px) 60vw, 92vw',
+                            },
+                        } %}
+                    {% else %}
+                        {% sw_thumbnails 'cms-image-slider-thumbnails' with {
+                            media: image.media,
+                            attributes: attributes,
+                        } %}
+                    {% endif %}
+                </div>
+            {% endset %}
+
+            {% block element_image_slider_inner_item %}
+                <div class="image-slider-item-container">
+                    {% if image.url %}
+                        <a href="{{ image.url }}"
+                           {% if image.ariaLabel %}aria-label="{{ image.ariaLabel }}"{% endif %}
+                           class="image-slider-link"
+                           {% if image.newTab %}target="_blank" rel="noopener"{% endif %}
+                        >
+                            {{ imageElement }}
+                        </a>
+                    {% else %}
+                        {{ imageElement }}
+                    {% endif %}
+                </div>
+            {% endblock %}
+        {% endfor %}
+    </div>
+
+    {% block element_image_slider_controls %}
+        {% if navigationArrows !== 'none' %}
+            <div class="image-slider-controls-container">
+                <div class="base-slider-controls"
+                    data-base-slider-controls="true">
+                    {% block element_image_slider_controls_items %}
+                        {% block element_image_slider_controls_items_arrows %}
+                            <button
+                                class="base-slider-controls-prev image-slider-controls-prev{{ prevClass }}"
+                                aria-label="{{ 'general.previous'|trans|striptags }}"
+                            >
+                                {% block element_image_slider_controls_items_prev_icon %}
+                                    {% sw_icon 'arrow-head-left' %}
+                                {% endblock %}
+                            </button>
+                            <button
+                                class="base-slider-controls-next image-slider-controls-next{{ nextClass }}"
+                                aria-label="{{ 'general.next'|trans|striptags }}"
+                            >
+                                {% block element_image_slider_controls_items_next_icon %}
+                                    {% sw_icon 'arrow-head-right' %}
+                                {% endblock %}
+                            </button>
+                        {% endblock %}
+                    {% endblock %}
+                </div>
+            </div>
+        {% endif %}
+    {% endblock %}
+{% endblock %}

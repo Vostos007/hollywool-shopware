@@ -1,0 +1,232 @@
+{% sw_extends '@Storefront/storefront/layout/meta.html.twig' %}
+
+{# Hollywool Core Web Vitals — L005 (font preload + critical CSS) + L007 (AJAX swatch) #}
+
+{#- Hollywool SEO-01 (audit 03.10): the system contact page ("Default shop page
+    layout with contact form") is entity-locked — its metaTitle cannot be
+    written through the Admin API, and the template name leaked into
+    title/og:title. The per-page titles live in storefront snippets instead
+    (translatable the regular way); the map is by cms page id, so no other
+    page is touched. -#}
+{% macro resolve_document_title(page, metaTitle, requestPath = '') %}
+    {%- set hwContactCmsPage = config('HollywoolPerf.config.contactCmsPage') ?? hollywool_config_default('contactCmsPage') -%}
+    {%- set hwSnippetTitle = '' -%}
+    {%- if page.cmsPage is defined and page.cmsPage is not empty
+        and page.cmsPage.id == hwContactCmsPage -%}
+        {%- set hwKey = 'hollywool.seo.contactTitle' -%}
+        {%- set hwTranslated = hwKey|trans -%}
+        {%- if hwTranslated is not empty and hwTranslated != hwKey -%}
+            {%- set hwSnippetTitle = hwTranslated -%}
+        {%- endif -%}
+    {%- endif -%}
+    {%- if hwSnippetTitle is not empty -%}
+        {{- hwSnippetTitle|hw_meta_title -}}
+    {%- else -%}
+    {%- set resolved = metaTitle|default('', true)|striptags|trim -%}
+    {%- if resolved is empty and page.cmsPage is defined and page.cmsPage is not empty -%}
+        {%- set resolved = page.cmsPage.translated.metaTitle|default('', true)|striptags|trim -%}
+        {%- if resolved is empty -%}
+            {%- set resolved = page.cmsPage.translated.name|default(page.cmsPage.name|default('', true), true)|striptags|trim -%}
+        {%- endif -%}
+    {%- endif -%}
+    {%- if resolved is empty and page.landingPage is defined and page.landingPage is not empty -%}
+        {%- set resolved = page.landingPage.translated.metaTitle|default('', true)|striptags|trim -%}
+        {%- if resolved is empty -%}
+            {%- set resolved = page.landingPage.translated.name|default(page.landingPage.name|default('', true), true)|striptags|trim -%}
+        {%- endif -%}
+    {%- endif -%}
+    {%- if resolved is empty and page.category is defined and page.category is not empty -%}
+        {%- set resolved = page.category.translated.name|default(page.category.name|default('', true), true)|striptags|trim -%}
+    {%- endif -%}
+    {%- if resolved is empty and page.header is defined and page.header.navigation.active is defined and page.header.navigation.active is not empty -%}
+        {%- set resolved = page.header.navigation.active.translated.name|default('', true)|striptags|trim -%}
+    {%- endif -%}
+    {{- resolved|hw_meta_title(page.product.translated.name|default(''), page.product.productNumber|default(''), requestPath) -}}
+    {%- endif -%}
+{% endmacro %}
+
+{% import _self as hwMeta %}
+
+{% block layout_head_title_inner %}
+    {{- hwMeta.resolve_document_title(page, metaTitle, app.request.pathInfo|default('')) -}}
+{% endblock %}
+
+{% block layout_head_meta_tags_title_og %}
+    {{- hwMeta.resolve_document_title(page, metaTitle, app.request.pathInfo|default('')) -}}
+{% endblock %}
+
+{% block layout_head_meta_tags_title_twitter %}
+    {{- hwMeta.resolve_document_title(page, metaTitle, app.request.pathInfo|default('')) -}}
+{% endblock %}
+
+{%- set hwContactCmsPage = config('HollywoolPerf.config.contactCmsPage') ?? hollywool_config_default('contactCmsPage') -%}
+
+{% block layout_head_meta_tags_description %}
+    {%- set cleanMetaDesc = 'hollywool.seo.metaDescriptionFallback'|trans -%}
+    {%- set hwSnippetDescKey = '' -%}
+    {%- if page.cmsPage is defined and page.cmsPage is not empty
+        and page.cmsPage.id == hwContactCmsPage -%}
+        {%- set hwSnippetDescKey = 'hollywool.seo.contactDescription' -%}
+    {%- endif -%}
+    {%- if hwSnippetDescKey is not empty
+        and hwSnippetDescKey|trans not in ['', hwSnippetDescKey] -%}
+        {%- set cleanMetaDesc = hwSnippetDescKey|trans -%}
+    {%- elseif page.metaInformation.metaDescription is defined and page.metaInformation.metaDescription is not empty -%}
+        {%- set cleanMetaDesc = page.metaInformation.metaDescription|striptags|trim -%}
+    {%- elseif page.product is defined and page.product.translated.description is defined and page.product.translated.description is not empty -%}
+        {#- Блоки описания разделяются пробелом до срезки тегов, иначе они склеиваются. -#}
+        {%- set cleanMetaDesc = (page.product.translated.description|replace({'</p>': '</p> ', '</h2>': '</h2> ', '</h3>': '</h3> ', '</h4>': '</h4> ', '</li>': '</li> ', '</summary>': '</summary> ', '</dt>': '</dt> ', '</dd>': '</dd> ', '</div>': '</div> ', '</td>': '</td> ', '<br>': ' ', '<br/>': ' ', '<br />': ' '})|striptags|replace({"\n": ' ', "\r": ' ', "\t": ' '})|split(' ')|filter(w => w is not empty)|join(' ')) -%}
+    {%- elseif page.header is defined and page.header.navigation.active is defined and page.header.navigation.active.translated.description is defined and page.header.navigation.active.translated.description is not empty -%}
+        {%- set cleanMetaDesc = (page.header.navigation.active.translated.description|replace({'</p>': '</p> ', '</h2>': '</h2> ', '</h3>': '</h3> ', '</h4>': '</h4> ', '</li>': '</li> ', '</summary>': '</summary> ', '</dt>': '</dt> ', '</dd>': '</dd> ', '</div>': '</div> ', '</td>': '</td> ', '<br>': ' ', '<br/>': ' ', '<br />': ' '})|striptags|replace({"\n": ' ', "\r": ' ', "\t": ' '})|split(' ')|filter(w => w is not empty)|join(' ')) -%}
+    {%- endif -%}
+    {{- cleanMetaDesc|u.truncate(155, '...') -}}
+{% endblock %}
+
+{% block layout_head_meta_tags_hreflangs %}
+    {% set regionalHreflang = {'de-de': 'de-AT', 'fr-fr': 'fr-BE'} %}
+    {% set hwHreflangProductId = null %}
+    {% set hwHreflangCanonicalProductId = null %}
+
+    {% if page.product is defined and app.request.attributes.get('_route') == 'frontend.detail.page' %}
+        {% set hwHreflangRouteParams = app.request.attributes.get('_route_params') ?? {} %}
+        {% set hwHreflangProductId = hwHreflangRouteParams.productId ?? page.product.id %}
+        {% set hwHreflangTargetLiveness = page.product.extensions.hollywoolParentLiveness ?? null %}
+        {% set hwHreflangCanonicalProductId = page.product.id %}
+        {% if page.product.parentId and hwHreflangTargetLiveness is not empty and hwHreflangTargetLiveness.get('parentActive') is same as(true) %}
+            {% set hwHreflangCanonicalProductId = page.product.parentId %}
+        {% elseif page.product.canonicalProductId and hwHreflangTargetLiveness is not empty and hwHreflangTargetLiveness.get('canonicalProductActive') is same as(true) %}
+            {% set hwHreflangCanonicalProductId = page.product.canonicalProductId %}
+        {% endif %}
+
+        {% if page.product.parentId and hwHreflangProductId == page.product.parentId %}
+            {% set hwHreflangCanonicalProductId = hwHreflangProductId %}
+        {% endif %}
+    {% endif %}
+
+    {% if page.product is not defined or hwHreflangCanonicalProductId == hwHreflangProductId %}
+    {% if guideHreflang is defined %}
+        {% set guideHreflangLocales = guideHreflang|map(link => link.locale|lower) %}
+        {% for link in guideHreflang %}
+            <link rel="alternate" hreflang="{{ link.locale }}" href="{{ link.url }}">
+            {% if link.locale|lower in ['de-de', 'fr-fr'] %}
+                <link rel="alternate" hreflang="{{ link.locale|slice(0, 2)|lower }}" href="{{ link.url }}">
+            {% endif %}
+            {% if regionalHreflang[link.locale|lower] is defined and regionalHreflang[link.locale|lower]|lower not in guideHreflangLocales %}
+                <link rel="alternate" hreflang="{{ regionalHreflang[link.locale|lower] }}" href="{{ link.url }}">
+            {% endif %}
+        {% endfor %}
+    {% else %}
+        {% set hrefLangLocales = hrefLang|map(link => link.locale|lower) %}
+        {% for link in hrefLang %}
+            {% set hrefLangUrl = link.url %}
+            {% if app.request.attributes.get('_route') == 'frontend.home.page' and not (hrefLangUrl ends with '/') %}
+                {% set hrefLangUrl = hrefLangUrl ~ '/' %}
+            {% endif %}
+            <link rel="alternate" hreflang="{{ link.locale }}" href="{{ hrefLangUrl }}">
+            {% if link.locale|lower in ['de-de', 'fr-fr'] %}
+                <link rel="alternate" hreflang="{{ link.locale|slice(0, 2)|lower }}" href="{{ hrefLangUrl }}">
+            {% endif %}
+            {% if regionalHreflang[link.locale|lower] is defined and regionalHreflang[link.locale|lower]|lower not in hrefLangLocales %}
+                <link rel="alternate" hreflang="{{ regionalHreflang[link.locale|lower] }}" href="{{ hrefLangUrl }}">
+            {% endif %}
+        {% endfor %}
+    {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block layout_head_meta_tags %}
+    {{ parent() }}
+    {% sw_include '@Storefront/storefront/component/analytics/ravelry_faq_schema.html.twig' %}
+{% endblock %}
+
+{% block layout_head_canonical %}
+    {#- Hollywool (review 04.10): canonical stays out of this template — self-
+        canonical and index policy live where they did before (see
+        test_seo_hreflang_generic_labels). Hreflang above still ships from the
+        core HreflangLoader. -#}
+    {{ parent() }}
+{% endblock %}
+
+{% block layout_head_stylesheet %}
+    {{ parent() }}
+    <style id="hollywool-runtime-config">
+      :root { --hw-home-logo-url: url("{{ theme_config('sw-logo-mobile')|default(theme_config('sw-logo-desktop'), true)|sw_encode_url }}"); }
+    </style>
+{% endblock %}
+
+{% block layout_head_javascript_tracking %}
+    {% if not kitPreviewOnly|default(false) %}
+        {{ parent() }}
+    {% endif %}
+    <script>
+      {# Review M6 (07.12): the theme hides the native colour group from the first paint only while
+         this flag stands, so the photo palette main.js builds does not shift the column; at load the
+         flag goes and only is-hw-palette-ready keeps it hidden: a page whose script failed shows it. #}
+      document.documentElement.classList.add('hw-palette-pending');
+      window.addEventListener('load', function () { document.documentElement.classList.remove('hw-palette-pending'); });
+      window.hwI18n = {
+        largeColourConfiguratorLabels: {
+          available: '{{ 'hollywool.configurator.availableColours'|trans()|e('js') }}',
+          availableOptions: '{{ 'hollywool.configurator.availableOptions'|trans()|e('js') }}',
+          notify: '{{ 'hollywool.configurator.notifyColours'|trans()|e('js') }}',
+          showAll: '{{ 'hollywool.configurator.showAllColours'|trans()|e('js') }}',
+          showAllOptions: '{{ 'hollywool.configurator.showAllOptions'|trans()|e('js') }}',
+          showFewer: '{{ 'hollywool.configurator.showFewerColours'|trans()|e('js') }}',
+          showFewerOptions: '{{ 'hollywool.configurator.showFewerOptions'|trans()|e('js') }}'
+        },
+        accessibilityLabels: {
+          open: '{{ 'hollywool.a11y.open'|trans()|e('js') }}',
+          openProduct: '{{ 'hollywool.a11y.openProduct'|trans()|e('js') }}'
+        },
+        productCardLabels: {
+          genericProduct: '{{ 'hollywool.productCard.genericProduct'|trans()|e('js') }}',
+          pickColour: '{{ 'hollywool.productCard.pickColour'|trans()|e('js') }}',
+          chooseOptions: '{{ 'hollywool.productCard.chooseOptions'|trans()|e('js') }}',
+          notifyMe: '{{ 'hollywool.productCard.notifyMe'|trans()|e('js') }}',
+          loadingColours: '{{ 'hollywool.productCard.loadingColours'|trans()|e('js') }}',
+          loadingOptions: '{{ 'hollywool.productCard.loadingOptions'|trans()|e('js') }}',
+          addToCart: '{{ 'hollywool.productCard.addToCart'|trans()|e('js') }}',
+          previewColour: '{{ 'hollywool.productCard.previewColour'|trans()|e('js') }}',
+          showColours: '{{ 'hollywool.productCard.showColours'|trans()|e('js') }}',
+          selectedColourTemplate: '{{ 'hollywool.productCard.selectedColour'|trans({'%colour%': '__colour__'})|e('js') }}',
+          selectedOptionTemplate: '{{ 'hollywool.productCard.selectedOption'|trans({'%option%': '__colour__'})|e('js') }}',
+          stockTemplate: '{{ 'hollywool.productCard.stockInColour'|trans({'%count%': '__count__'})|e('js') }}',
+          subscriptionTitle: '{{ 'hollywool.productCard.subscriptionTitle'|trans()|e('js') }}'
+        },
+        stockLabels: {
+          inStock: '{{ 'hollywool.stock.inStock'|trans()|e('js') }}',
+          soldOut: '{{ 'hollywool.stock.soldOut'|trans()|e('js') }}',
+          emailPlaceholder: '{{ 'hollywool.stock.subscribeEmailPlaceholder'|trans()|e('js') }}',
+          notificationConsent: '{{ 'hollywool.stock.notificationConsent'|trans()|e('js') }}',
+          subscribeToProduct: '{{ 'hollywool.stock.subscribeToProduct'|trans()|e('js') }}',
+          saving: '{{ 'hollywool.stock.saving'|trans()|e('js') }}',
+          subscribeSaved: '{{ 'hollywool.stock.subscribeSaved'|trans()|e('js') }}',
+          subscribeSaveFailed: '{{ 'hollywool.stock.subscribeSaveFailed'|trans()|e('js') }}'
+        },
+        listingLabels: {
+          showMore: '{{ 'hollywool.listing.showMore'|trans()|e('js') }}',
+          loadingProducts: '{{ 'hollywool.listing.loadingProducts'|trans()|e('js') }}',
+          allProductsLoaded: '{{ 'hollywool.listing.allProductsLoaded'|trans()|e('js') }}',
+          loadMoreFailed: '{{ 'hollywool.listing.loadMoreFailed'|trans()|e('js') }}'
+        },
+        categoryIntroLabels: {
+          showMore: '{{ 'hollywool.categoryIntro.showMore'|trans()|e('js') }}',
+          showLess: '{{ 'hollywool.categoryIntro.showLess'|trans()|e('js') }}'
+        },
+        searchLabels: {
+          fastResults: '{{ 'hollywool.search.fastResults'|trans()|e('js') }}',
+          viewAll: '{{ 'hollywool.search.viewAll'|trans()|e('js') }}',
+          resultCountTemplate: '{{ 'hollywool.search.resultCount'|trans({'%count%': '__count__'})|e('js') }}',
+          products: '{{ 'hollywool.search.products'|trans()|e('js') }}',
+          suggestions: '{{ 'hollywool.search.suggestions'|trans()|e('js') }}',
+          filters: '{{ 'hollywool.search.filters'|trans()|e('js') }}'
+        },
+        checkoutCartUpdateSuccess: '{{ 'checkout.cartUpdateSuccess'|trans()|e('js') }}',
+        seasonal: {
+          carouselLabel: '{{ 'hollywool.seasonal.carouselLabel'|trans|e('js') }}',
+          previousItem: '{{ 'hollywool.seasonal.previousItem'|trans|e('js') }}',
+          nextItem: '{{ 'hollywool.seasonal.nextItem'|trans|e('js') }}'
+        }
+      };
+    </script>
+{% endblock %}

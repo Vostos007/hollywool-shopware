@@ -1,0 +1,36 @@
+{# B1: Colour try-on panels (recoloured photo & schematic/sketch). #}
+{% if hwkTryOn and hwkGallery|length > 0 %}
+    <div id="hwk-view-fit" class="hwk__view" hidden>
+        <figure class="hwk__fit">
+            <div class="hwk__fit-frame" data-hw-kit-fit data-mode="original">
+                {# The original is the very photo the masks were drawn on (the bundle's textile), so
+                   "Compare with the original" shows the same frame, never another gallery shot. #}
+                <img src="{{ asset('bundles/hollywoolknittingkits/kit-fit/' ~ hwkTryOn.textile) }}" alt="{{ patternName }}" width="{{ hwkTryOn.frame.w }}" height="{{ hwkTryOn.frame.h }}" loading="lazy">
+                <canvas width="{{ hwkTryOn.frame.w }}" height="{{ hwkTryOn.frame.h }}" role="img" aria-label="{{ 'hwKit.media.fitCanvas'|trans|striptags }}"></canvas>
+                <span class="hwk__fit-loading" role="status">{{ 'hwKit.media.fitLoading'|trans|sw_sanitize }}</span>
+                <p class="hwk__fit-error" data-hw-kit-fit-error hidden>{{ 'hwKit.media.fitError'|trans|sw_sanitize }}</p>
+            </div>
+            <figcaption>
+                <span data-hw-kit-shade-caption data-empty-caption="{{ 'hwKit.media.pickShadesHint'|trans|e('html_attr') }}">{{ hwkCaption ?: ('hwKit.media.pickShadesHint'|trans|sw_sanitize) }}</span>
+                <button type="button" class="hwk__textbtn" data-hw-kit-compare aria-pressed="false" data-on="{{ 'hwKit.media.compareBack'|trans|e('html_attr') }}" data-off="{{ 'hwKit.media.compare'|trans|e('html_attr') }}">{{ 'hwKit.media.compare'|trans|sw_sanitize }}</button>
+                <button type="button" class="hwk__textbtn" data-hw-kit-fit-zoom>{{ 'hwKit.media.fitZoom'|trans|sw_sanitize }}</button>
+            </figcaption>
+        </figure>
+        <p class="hwk__disclaimer"><strong>{{ 'hwKit.media.fitApprox'|trans|sw_sanitize }}</strong> {{ 'hwKit.media.fitNote'|trans|sw_sanitize }}</p>
+    </div>
+{% endif %}
+{% if hwkViews and (hwkSchematic or hwkSketch) %}
+    <div id="hwk-view-colors" class="hwk__view" hidden>
+        {% if hwkSketch %}
+            {# The kit's own drawn sketch: recoloured with the chosen shades like the schematic. #}
+            <figure class="hwk__scheme hwk__scheme--sketch" data-hw-kit-scheme="sketch-{{ hwkSketch.key }}"{% if hwkShadeVars %} style="{{ hwkShadeVars }}"{% endif %} aria-label="{{ 'hwKit.media.sketchLabel'|trans|striptags }}">
+                {{ hwkSketch.svg|raw }}
+                <figcaption class="hwk__disclaimer"><strong data-hw-kit-sketch-caption data-empty-caption="{{ 'hwKit.media.pickShadesHint'|trans|e('html_attr') }}">{{ hwkCaption ?: ('hwKit.media.pickShadesHint'|trans|sw_sanitize) }}</strong><br>{{ 'hwKit.media.sketchNote'|trans|sw_sanitize }}</figcaption>
+            </figure>
+        {% endif %}
+        {# Owner (#2281, 11.12): a kit without a photo try-on shows the garment sketch in the chosen
+           shades instead of the schematic. Kits with a try-on keep the schematic under the sketch:
+           it is the only place on the page with their lengths and size table (the size buttons show girth only). #}
+        {% if hwkSchematic and not (hwkSketch and not hwkTryOn) %}{{ hwkSchemeHtml }}{% endif %}
+    </div>
+{% endif %}

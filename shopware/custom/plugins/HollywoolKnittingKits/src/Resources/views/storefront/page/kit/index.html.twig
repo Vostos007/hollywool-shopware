@@ -1,0 +1,769 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{# Use the native head and script blocks on private previews to exclude public widget hooks. #}
+{% block base_head %}
+    {% if kitPreviewOnly|default(false) %}
+        {{ block('base_head', '@Storefront/storefront/base.html.twig') }}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+    {% if not kitFragmentOnly|default(false) %}
+        <link rel="stylesheet" href="{{ asset('bundles/hollywoolknittingkits/kit-page.css') }}">
+    {% endif %}
+{% endblock %}
+
+{% block base_body_script %}
+    {% if kitPreviewOnly|default(false) %}
+        {{ block('base_body_script', '@Storefront/storefront/base.html.twig') }}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{# Wave 7: the kit constructor. One plain form: sizes are links, shades and needles are radio
+   groups, "Match needles by pattern" and "Add kit" are two submit buttons. Prices are the native
+   calculated prices of the exact variants, summed; no kit discount, no price logic here.
+   The whole kit or nothing: when a required role cannot be filled, the add button is off and the
+   server refuses a partial kit as well.
+
+   V109 (#kit): the page also shows what the pattern's presentation content carries (key facts,
+   badges, finished sizes, ready shade pairs, default shades, the "what else you need" list and
+   the colour try-on). Every choice still goes through the server: a pair is a link, a shade pick
+   is the same form. Script (bundles/hollywoolknittingkits/kit-media.js) only switches views,
+   recolours the try-on picture and sends the form when a shade changes; without it the page
+   works as before. #}
+
+{% block base_content %}
+    {% set kitPreviewOnly = kitPreviewOnly|default(false) %}
+    {% set kitFragmentOnly = kitFragmentOnly|default(false) %}
+    {% set hwKitViewRoute = kitPreviewOnly ? 'frontend.hollywool.kit.preview' : 'frontend.hollywool.kit.page' %}
+    {% set pattern = kit.pattern %}
+    {% set patternName = pattern ? pattern.translated.name : kit.patternKey %}
+    {% set shortName = kit.shortName|default(patternName) %}
+    {% set hwkInfo = kit.presentation %}
+    {# Size labels are neutral in the recipe («cm», «One size»); the page shows them in its language. #}
+    {% set hwkCm = 'hwKit.unitCm'|trans|striptags %}
+    {% set hwkOneSize = 'hwKit.oneSize'|trans|striptags %}
+    {% set hwkCurrentGirth = kit.sizeGirths[kit.recipe.recipeKey]|default(hwkInfo.sizes[kit.recipe.sizeLabel].girth|default(null)) %}
+    {# Body chest and finished width (kit-measurements files) name two ways to choose; without
+       them the step keeps the finished-girth labels of the recipe. #}
+    {% set hwkCurrentMeasures = kit.sizeMeasures[kit.recipe.recipeKey]|default(null) %}
+
+    {% block hw_kit_page %}
+        <div class="hwk" data-hw-kit="{{ kit.patternKey }}">
+            {% if not kitFragmentOnly %}
+            {% if kitPreviewOnly %}
+                <p><a href="{{ path('frontend.hollywool.kit.preview_index') }}">{{ 'hwKit.preview.back'|trans|sw_sanitize }}</a></p>
+                <p>{{ 'hwKit.preview.note'|trans|sw_sanitize }}</p>
+            {% endif %}
+            {% block hw_kit_heading %}
+                <header class="hwk__head">
+                    <nav class="hwk__crumbs" aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="{{ path('frontend.home.page') }}">{{ 'hwKit.crumb.home'|trans|sw_sanitize }}</a></li>
+                            <li class="breadcrumb-item">{{ 'hwKit.crumb.catalog'|trans|sw_sanitize }}</li>
+                            <li class="breadcrumb-item"><a href="{{ path('frontend.hollywool.kit.index') }}">{{ 'hwKit.crumb.kits'|trans|sw_sanitize }}</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">{{ shortName }}</li>
+                        </ol>
+                    </nav>
+                    <p class="hwk__eyebrow">{{ 'hwKit.eyebrow'|trans|sw_sanitize }}</p>
+                    <h1 class="hwk__title">{{ hwkInfo.title|default('') ?: ('hwKit.heading'|trans({ '%name%': shortName })|sw_sanitize) }}</h1>
+                    {% if hwkInfo.facts %}<p class="hwk__facts">{{ hwkInfo.facts }}</p>{% endif %}
+                    {% if hwkInfo.badges %}
+                        <div class="hwk__badges">{% for badge in hwkInfo.badges %}<span class="hwk__badge">{{ badge }}</span>{% endfor %}</div>
+                    {% endif %}
+                </header>
+            {% endblock %}
+            {% endif %}
+
+            <div data-hw-kit-error-region>
+            {% block hw_kit_error %}
+                {% if kitErrorCode %}
+                    {% set knownErrors = ['cart_busy', 'stale_recipe', 'recipe_not_found', 'insufficient_stock', 'unknown_role', 'option_not_allowed', 'unknown_variant', 'product_not_found', 'parent_not_allowed', 'quantity_mismatch', 'cart_has_errors', 'zero_quantity', 'selection_changed', 'total_changed'] %}
+                    {% sw_include '@Storefront/storefront/utilities/alert.html.twig' with {
+                        type: kitErrorCode == 'total_changed' ? 'info' : (kitErrorCode == 'selection_changed' ? 'warning' : 'danger'),
+                        content: ('hwKit.error.' ~ (kitErrorCode in knownErrors ? kitErrorCode : 'generic'))|trans|sw_sanitize
+                    } %}
+                {% endif %}
+            {% endblock %}
+            </div>
+
+            {# The chosen shade of each yarn role: number, name, colour; read by the try-on script. #}
+            {% set hwkShades = [] %}
+            {% for role in kit.roles|filter(r => r.kind == 'yarn') %}
+                {% for option in role.options|filter(o => o.selected) %}
+                    {% set vo = option.product.options|first %}
+                    {% set voParts = vo ? vo.translated.name|split(' ', 2) : [] %}
+                    {% set hwkShades = hwkShades|merge([{
+                        role: role.key,
+                        number: voParts|length == 2 and voParts[0] matches '/^[0-9]+$/' ? voParts[0] : '',
+                        name: voParts|length == 2 and voParts[0] matches '/^[0-9]+$/' ? voParts[1] : (vo ? vo.translated.name : option.product.translated.name),
+                        hex: option.hex,
+                        oklab: option.product.translated.customFields.hollywool_shade_oklab|default(null)
+                    }]) %}
+                {% endfor %}
+            {% endfor %}
+
+            {% set hwkCaption = hwkShades|map(s => (s.number ? s.number ~ ' · ' : '') ~ s.name)|join(' + ') %}
+            {# The photo try-on needs its prepared zone masks (tryOn.zones); without them no try-on is offered. #}
+            {% set hwkTryOnReady = hwkInfo.tryOn and hwkInfo.tryOn.zones is defined ? hwkInfo.tryOn : null %}
+            {% set hwkFit = hwkTryOnReady and kit.gallery|length > 0 and hwkShades|length >= 1 %}
+            {# The garment schematic from the pattern PDF (SchematicLibrary): our own generated SVG, inlined
+               so it takes the theme tokens; --hws-shade-N recolour its pieces and colour key with the
+               chosen shades, in role order. A shade change reloads the page, so it follows the try-on. #}
+            {% set hwkSchematic = kit.schematic|default(null) %}
+            {% set hwkSketch = kit.sketch|default(null) %}
+            {% set hwkShadeVars = '' %}
+            {# Zone N of a sketch or schematic is the Nth yarn role, chosen or not: choosing the
+               contrast first must not paint it into the main zone. #}
+            {% for role in kit.roles|filter(r => r.kind == 'yarn') %}
+                {% set s = hwkShades|filter(x => x.role == role.key)|first %}
+                {% if s and s.hex and s.hex matches '/^#[0-9a-fA-F]{6}\\z/' %}
+                    {% set hwkShadeVars = hwkShadeVars ~ '--hws-shade-' ~ loop.index ~ ':' ~ s.hex ~ ';' %}
+                {% endif %}
+            {% endfor %}
+            {% set hwkSchemeHtml %}{% if hwkSchematic %}
+                <figure class="hwk__scheme" data-hw-kit-scheme="{{ hwkSchematic.key }}"{% if hwkShadeVars %} style="{{ hwkShadeVars }}"{% endif %}>
+                    {{ hwkSchematic.svg|raw }}
+                    <figcaption class="hwk__disclaimer">{% if hwkCaption %}<strong>{{ hwkCaption }}</strong><br>{% endif %}{{ 'hwKit.media.schemeNote'|trans|sw_sanitize }}</figcaption>
+                </figure>
+            {% endif %}{% endset %}
+
+            {% set hwkMediaKey = [
+                kit.patternProductId|default(''),
+                (kit.gallery|default([]))|map(m => m.id|default(''))|join(','),
+                hwkTryOnReady ? (hwkTryOnReady.zones|default('')) : '',
+                hwkSchematic ? (hwkSchematic.key|default('')) : '',
+                hwkSketch ? ('sketch:' ~ hwkSketch.key) : ''
+            ]|join('|') %}
+            <div class="hwk__layout" data-hw-kit-media-key="{{ hwkMediaKey|e('html_attr') }}">
+                {% if kitFragmentOnly %}
+                    <div hidden data-hw-kit-shades-sync
+                         data-media-key="{{ hwkMediaKey|e('html_attr') }}"
+                         data-shades="{{ hwkShades|json_encode|e('html_attr') }}"
+                         data-caption="{{ hwkCaption|e('html_attr') }}"
+                         data-shade-vars="{{ hwkShadeVars|e('html_attr') }}"></div>
+                {% else %}
+                {% block hw_kit_media %}
+                    {% set hwkTryOn = hwkTryOnReady %}
+                    {% set hwkGallery = kit.gallery %}
+                    {% set hwkViews = hwkGallery|length > 0 and (hwkTryOn or hwkSchematic or hwkSketch) %}
+                    {% if hwkGallery|length > 0 or hwkSchematic %}
+                    <div class="hwk__media" data-hw-kit-media
+                        {% if hwkTryOn and hwkGallery|length > 0 %}
+                         data-try-on="{{ {
+                            textile: asset('bundles/hollywoolknittingkits/kit-fit/' ~ hwkTryOn.textile),
+                            yoke: asset('bundles/hollywoolknittingkits/kit-fit/' ~ hwkTryOn.yoke),
+                            zones: asset('bundles/hollywoolknittingkits/kit-fit/' ~ hwkTryOn.zones),
+                            frame: hwkTryOn.frame, design: hwkTryOn.design, yokePath: hwkTryOn.yokePath
+                         }|json_encode|e('html_attr') }}"
+                        {% endif %}
+                         data-shades="{{ hwkShades|json_encode|e('html_attr') }}">
+                        {% sw_include '@HollywoolKnittingKits/storefront/page/kit/_tryon_tabs.html.twig' %}
+
+                        <div id="hwk-view-photos" class="hwk__view">
+                        {% if hwkGallery|length > 0 %}
+                            {% set first = hwkGallery|first %}
+                            {% set firstPhotoUrl = (first.thumbnails|filter(t => t.width >= 600)|sort((a, b) => a.width <=> b.width)|first).url|default(first|sw_encode_media_url) %}
+                            <div class="hwk__gallery{% if hwkGallery|length > 1 %} has-thumbs{% endif %}" data-hw-kit-gallery>
+                                {% if hwkGallery|length > 1 %}
+                                    <div class="hwk__thumbs">
+                                        {% for media in hwkGallery %}
+                                            {% set label = media.translated.title ?: media.translated.alt ?: patternName %}
+                                            {% set stagePhotoUrl = (media.thumbnails|filter(t => t.width >= 600)|sort((a, b) => a.width <=> b.width)|first).url|default(media|sw_encode_media_url) %}
+                                            <a class="hwk__thumb-button" href="{{ media|sw_encode_media_url }}" data-hw-kit-pic="{{ loop.index0 }}"
+                                               data-src="{{ media|sw_encode_media_url }}" data-stage-src="{{ stagePhotoUrl }}" data-alt="{{ media.translated.alt ?: shortName }}" data-label="{{ label }}"
+                                               aria-label="{{ label }}"
+                                               {% if loop.first %}aria-current="true"{% endif %}>
+                                                <img src="{{ loop.first ? firstPhotoUrl : ((media.thumbnails|sort((a, b) => a.width <=> b.width)|first).url|default(media|sw_encode_media_url)) }}" alt="" loading="lazy" decoding="async" width="52" height="52">
+                                            </a>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                <figure class="hwk__stage">
+                                    <a class="hwk__photo-link" href="{{ first|sw_encode_media_url }}" data-hw-kit-stage>
+                                        {# Speed (lane G, 07.12): the stage shows the photo 347px wide at 390 and 501px at
+                                           1440; the smallest thumbnail at least 600px wide replaces the original (Lighthouse:
+                                           851 KB -> ~160 KB, the page's LCP). The link keeps the original for the full view, and
+                                           so do the thumbnail buttons' data-src: kit-media.js puts it into both the img src and the
+                                           link href when the buyer switches photos. The two try-on frames (their "original" layer;
+                                           the canvas draws the textile close-up) use the same thumbnail as this image. #}
+                                        <img class="hwk__photo" src="{{ firstPhotoUrl }}" alt="{{ first.translated.alt ?: patternName }}" loading="eager" fetchpriority="high"
+                                             {% if first.metaData.width|default(null) %}width="{{ first.metaData.width }}" height="{{ first.metaData.height }}"{% endif %}>
+                                    </a>
+                                    {% if hwkGallery|length > 1 %}
+                                        <div class="hwk__toolbar">
+                                            <button type="button" class="hwk__step-pic" data-hw-kit-step="-1" aria-label="{{ 'hwKit.media.prev'|trans|striptags }}" disabled><span aria-hidden="true">&lsaquo;</span></button>
+                                            <span class="hwk__caption" aria-live="polite" data-hw-kit-caption data-template="{{ 'hwKit.media.caption'|trans|e('html_attr') }}">{{ 'hwKit.media.caption'|trans({ '%label%': first.translated.title ?: patternName, '%n%': 1, '%count%': hwkGallery|length }) }}</span>
+                                            <button type="button" class="hwk__step-pic" data-hw-kit-step="1" aria-label="{{ 'hwKit.media.next'|trans|striptags }}"><span aria-hidden="true">&rsaquo;</span></button>
+                                        </div>
+                                    {% endif %}
+                                </figure>
+                            </div>
+                        {% elseif hwkSchematic %}
+                            {{ hwkSchemeHtml }}
+                        {% endif %}
+                        </div>
+
+                        {% sw_include '@HollywoolKnittingKits/storefront/page/kit/_tryon_views.html.twig' %}
+                    </div>
+                    {% endif %}
+                {% endblock %}
+                {% endif %}
+
+                {% if kitPreviewOnly %}
+                    <fieldset class="hwk__form" disabled>
+                {% else %}
+                <form class="hwk__form" method="post" action="{{ path('frontend.hollywool.kit.page', { patternKey: kit.patternKey }) }}" data-hw-kit-form data-hw-kit-recalc-url="{{ path('frontend.hollywool.kit.recalc', { patternKey: kit.patternKey }) }}"{% if app.request.method == 'POST' %} data-hw-kit-posted="1"{% endif %}>
+                    <input type="hidden" name="size" value="{{ kit.recipe.recipeKey }}">
+                    <input type="hidden" name="rev" value="{{ kit.recipe.revision }}">
+                    <input type="hidden" name="seen" value="{{ kit.fingerprint }}">
+                    <input type="hidden" name="shown" value="{{ kit.total|number_format(2, '.', '') }}">
+                    <input type="hidden" name="ik" value="{{ kitIdempotencyKey }}">
+
+                {% endif %}
+
+                    {% block hw_kit_included %}
+                        {# the base block lists exactly the yarn its price covers: required yarn roles only #}
+                        {% set hwkYarnRoles = kit.roles|filter(r => r.kind == 'yarn' and not r.optional) %}
+                        {% if hwkYarnRoles|length > 0 %}
+                            {% set hwkSkeins = 0 %}
+                            {% for role in hwkYarnRoles %}{% set hwkSkeins = hwkSkeins + role.quantity %}{% endfor %}
+                            {% set hwkYarnNames = [] %}
+                            {% for role in hwkYarnRoles %}
+                                {% set firstOpt = role.options|first %}
+                                {% set yName = firstOpt ? (firstOpt.product.translated.name|default('')) : '' %}
+                                {% if yName and firstOpt.product.options|default([])|length > 0 %}
+                                    {% set yNameParts = yName|split(' - ', 2) %}
+                                    {% if yNameParts|length == 2 %}
+                                        {% set yName = yNameParts[0]|trim %}
+                                    {% else %}
+                                        {% set yNameParts = yName|split(' – ', 2) %}
+                                        {% if yNameParts|length == 2 %}
+                                            {% set yName = yNameParts[0]|trim %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endif %}
+                                {% if yName and yName not in hwkYarnNames %}
+                                    {% set hwkYarnNames = hwkYarnNames|merge([yName]) %}
+                                {% endif %}
+                            {% endfor %}
+                            <section class="hwk__included" aria-labelledby="hwk-included">
+                                <p class="hwk__eyebrow">{{ 'hwKit.included.eyebrow'|trans|sw_sanitize }}</p>
+                                <div class="hwk__included-head">
+                                    <h2 class="hwk__included-title" id="hwk-included">{{ 'hwKit.included.title'|trans|sw_sanitize }}</h2>
+                                    {% if kit.yarnHasChoice|default(false) %}
+                                        <strong>{{ kit.yarnTotal|currency }}</strong>
+                                    {% elseif kit.yarnFromPrice|default(null) is not null %}
+                                        <strong>{{ 'hwKit.shelf.from'|trans|sw_sanitize }} {{ kit.yarnFromPrice|currency }}</strong>
+                                    {% endif %}
+                                </div>
+                                <p class="hwk__included-list">
+                                    {% if hwkInfo.includedNote %}
+                                        {{ hwkInfo.includedNote|replace({ '%skeins%': hwkSkeins }) }}
+                                    {% else %}
+                                        {% if hwkYarnNames|length > 0 %}{{ hwkYarnNames|join(', ') }} &middot; {% endif %}
+                                        {% for role in hwkYarnRoles %}
+                                            {% set roleName = role.key in kit.heldRoles|default([]) ? ('hwKit.role.held'|trans|striptags) : hwkInfo.roleLabels[role.key]|default(('hwKit.role.' ~ role.key)|trans|striptags) %}
+                                            {% if roleName starts with 'hwKit.role.' %}{% set roleName = role.key in kit.heldRoles|default([]) ? ('hwKit.role.held'|trans|striptags) : (role.key matches '/^contrast_[0-9]+$/' ? ('hwKit.role.contrast'|trans|striptags) ~ ' ' ~ (role.key|split('_')|last) : role.key) %}{% endif %}
+                                            {{ roleName|striptags }}&nbsp;&middot; {{ 'hwKit.skeinsShort'|trans({ '%count%': role.quantity })|sw_sanitize }}{% if not loop.last %}; {% endif %}
+                                        {% endfor %}
+                                    {% endif %}
+                                </p>
+                            </section>
+                        {% endif %}
+                    {% endblock %}
+
+                    {% block hw_kit_sizes %}
+                        <div class="hwk__block hwk__step hwk__step--headed" role="group" aria-labelledby="hwk-sizes">
+                            {# V109 .step-title: the number, then the title and the hint in one column as wide as
+                               its longer line (the mockup's shrink-to-fit block). #}
+                            <div class="hwk__step-head">
+                                <span class="hwk__step-num" aria-hidden="true">1</span>
+                                <div class="hwk__step-head-text">
+                                    <h2 class="hwk__label hwk__step-title" id="hwk-sizes">{{ 'hwKit.sizeStep'|trans|sw_sanitize }}</h2>
+                                    <p class="hwk__step-hint">{{ (hwkCurrentMeasures ? 'hwKit.sizeHintMeasures' : 'hwKit.sizeHint')|trans|sw_sanitize }}</p>
+                                </div>
+                            </div>
+                            <p class="hwk__legend">{{ (hwkCurrentMeasures ? 'hwKit.sizeMeasures' : 'hwKit.size')|trans|sw_sanitize }}</p>
+                            <ul class="hwk__sizes">
+                                {% for size in kit.recipes %}
+                                    {% set girth = kit.sizeGirths[size.recipeKey]|default(hwkInfo.sizes[size.sizeLabel].girth|default(null)) %}
+                                    {% set measures = kit.sizeMeasures[size.recipeKey]|default(null) %}
+                                    <li>
+                                        <a class="hwk__size{% if size.recipeKey == kit.recipe.recipeKey %} is-current{% endif %}"
+                                           href="{{ path(hwKitViewRoute, { patternKey: kit.patternKey, size: size.recipeKey }) }}"
+                                           {% if size.recipeKey == kit.recipe.recipeKey %}aria-current="true"{% endif %}>{% if measures %}{% set hwkSizeName = size.sizeLabel|split('(')|first|trim %}{% if '(EU ' in size.sizeLabel %}{% set hwkSizeName = hwkSizeName ~ ' (' ~ (size.sizeLabel|split('(')|last|split(',')|first|split(')')|first|trim) ~ ')' %}{% endif %}<strong>{{ size.sizeLabel == 'One size' ? hwkOneSize : hwkSizeName }}</strong><small>{{ 'hwKit.sizeBodyLine'|trans({ '%range%': measures.body[0] == measures.body[1] ? measures.body[0] : measures.body[0] ~ '–' ~ measures.body[1] })|sw_sanitize }}</small><small>{{ 'hwKit.sizeWidthLine'|trans({ '%range%': measures.width[0] == measures.width[1] ? measures.width[0] : measures.width[0] ~ '–' ~ measures.width[1] })|sw_sanitize }}</small>{% else %}<strong>{{ (size.sizeLabel == 'One size' ? hwkOneSize : (size.sizeLabel ends with ' cm' ? size.sizeLabel[:-3] ~ ' ' ~ hwkCm : size.sizeLabel|replace({ ' cm)': ' ' ~ hwkCm ~ ')' }))) }}</strong>{% if girth %}<small>{{ 'hwKit.girth'|trans({ '%cm%': girth })|sw_sanitize }}</small>{% endif %}{% endif %}</a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                            {% if hwkCurrentMeasures %}
+                                {% set hwkBodyRange = hwkCurrentMeasures.body[0] == hwkCurrentMeasures.body[1] ? hwkCurrentMeasures.body[0] : hwkCurrentMeasures.body[0] ~ '–' ~ hwkCurrentMeasures.body[1] %}
+                                {% set hwkWidthRange = hwkCurrentMeasures.width[0] == hwkCurrentMeasures.width[1] ? hwkCurrentMeasures.width[0] : hwkCurrentMeasures.width[0] ~ '–' ~ hwkCurrentMeasures.width[1] %}
+                                {# The width laid flat doubled is the round (circumference) of the finished garment. #}
+                                {% set hwkRoundRange = hwkCurrentMeasures.width[0] == hwkCurrentMeasures.width[1] ? (hwkCurrentMeasures.width[0] * 2) : (hwkCurrentMeasures.width[0] * 2) ~ '–' ~ (hwkCurrentMeasures.width[1] * 2) %}
+                                <p class="hwk__size-readout" role="status">{{ 'hwKit.sizeReadoutMeasures'|trans({ '%body%': hwkBodyRange, '%width%': hwkWidthRange, '%round%': hwkRoundRange })|sw_sanitize }}</p>
+                            {% elseif hwkCurrentGirth %}
+                                <p class="hwk__size-readout" role="status">{{ 'hwKit.sizeReadout'|trans({ '%size%': (kit.recipe.sizeLabel == 'One size' ? hwkOneSize : (kit.recipe.sizeLabel ends with ' cm' ? kit.recipe.sizeLabel[:-3] ~ ' ' ~ hwkCm : kit.recipe.sizeLabel|replace({ ' cm)': ' ' ~ hwkCm ~ ')' }))), '%girth%': hwkCurrentGirth, '%width%': (hwkCurrentGirth / 2)|number_format(hwkCurrentGirth is divisible by(2) ? 0 : 1, ',', '') })|sw_sanitize }}</p>
+                            {% elseif kit.recipes|length > 1 %}
+                                <p class="hwk__hint">{{ 'hwKit.sizeResets'|trans|sw_sanitize }}</p>
+                            {% endif %}
+                        </div>
+                    {% endblock %}
+
+                    {% block hw_kit_unavailable %}
+                        {% if not kit.buyable %}
+                            {% set missingNames = [] %}
+                            {% for missingRole in kit.missingRoles %}
+                                {% set missingName = missingRole in kit.heldRoles|default([]) ? ('hwKit.role.held'|trans|striptags) : ('hwKit.role.' ~ missingRole)|trans|striptags %}
+                                {% if missingName starts with 'hwKit.role.' %}{% set missingName = missingRole in kit.heldRoles|default([]) ? ('hwKit.role.held'|trans|striptags) : (missingRole matches '/^contrast_[0-9]+$/' ? ('hwKit.role.contrast'|trans|striptags) ~ ' ' ~ (missingRole|split('_')|last) : missingRole) %}{% endif %}
+                                {% set missingNames = missingNames|merge([missingName]) %}
+                            {% endfor %}
+                            <div class="hwk__notice" role="status" id="hwk-unavailable">
+                                <strong>{{ 'hwKit.unavailable.title'|trans|sw_sanitize }}</strong>
+                                {{ 'hwKit.unavailable.text'|trans({ '%roles%': missingNames|join(', ') })|sw_sanitize }}
+                            </div>
+                        {% endif %}
+                    {% endblock %}
+
+                    {% block hw_kit_roles %}
+                        {% set hwkStepRoles = kit.roles|filter(r => r.kind == 'yarn') %}
+                        {# Colour picker (owner 13.12): with two or more required yarn roles the role lists
+                           fold into one row and a dialog with tabs (kit-media.js, built on the first tap).
+                           The radios below stay the form contract and the no-script path; the dialog only
+                           sets them. Optional roles keep their own list. No stock number reaches the page:
+                           a disabled radio is a shade without enough skeins for that role, and the picker
+                           also gets the shades the list hides (hidden labels) to offer them greyed out. #}
+                        {% set hwkPickRoles = hwkStepRoles|filter(r => not r.optional) %}
+                        {% set hwkPicker = hwkPickRoles|length >= 2 and not kitPreviewOnly %}
+                        {% set hwkPickRows = [] %}
+                        {% if hwkStepRoles|length > 0 %}
+                        <section class="hwk__step hwk__step--headed colours" aria-labelledby="hwk-step-colours">
+                            <div class="hwk__step-head">
+                                <span class="hwk__step-num" aria-hidden="true">2</span>
+                                <div class="hwk__step-head-text">
+                                    <h2 class="hwk__label hwk__step-title" id="hwk-step-colours">{{ 'hwKit.stepColours'|trans|sw_sanitize }}</h2>
+                                    <p class="hwk__step-hint">{{ 'hwKit.coloursHint'|trans|sw_sanitize }}</p>
+                                </div>
+                            </div>
+                            {% sw_include '@HollywoolKnittingKits/storefront/page/kit/_tryon_pairs.html.twig' %}
+                        {% for role in hwkStepRoles %}
+                            {% set roleName = role.key in kit.heldRoles|default([]) ? ('hwKit.role.held'|trans|striptags) : hwkInfo.roleLabels[role.key]|default(('hwKit.role.' ~ role.key)|trans|striptags) %}
+                            {% if roleName starts with 'hwKit.role.' %}{% set roleName = role.key in kit.heldRoles|default([]) ? ('hwKit.role.held'|trans|striptags) : (role.key matches '/^contrast_[0-9]+$/' ? ('hwKit.role.contrast'|trans|striptags) ~ ' ' ~ (role.key|split('_')|last) : role.key) %}{% endif %}
+                            {% set hwkInPicker = hwkPicker and not role.optional %}
+                            {# Roles of one yarn share a tab in the picker; main and held strands get their own. #}
+                            {% set hwkPickGroup = role.key == 'main' ? 'main' : (role.key in kit.heldRoles|default([]) ? 'held-' ~ role.key : 'yarn-' ~ ((role.options|first).product.parentId|default((role.options|first).id|default('')))) %}
+                            <fieldset class="hwk__role" data-hw-kit-role="{{ role.key }}"{% if hwkInPicker %} data-hw-kit-pick="{{ hwkPickGroup }}" data-label="{{ roleName|striptags|e('html_attr') }}" data-qty="{{ role.quantity }}" data-qty-label="{{ 'hwKit.skeinsShort'|trans({ '%count%': role.quantity })|striptags|e('html_attr') }}"{% endif %}>
+                                <legend class="hwk__label visually-hidden">
+                                    {{ roleName|striptags }}
+                                    {% if role.kind == 'yarn' %}<span class="hwk__qty">{{ 'hwKit.skeins'|trans({ '%count%': role.quantity })|sw_sanitize }}</span>{% endif %}
+                                    {% if role.optional %}<span class="hwk__optional">{{ 'hwKit.optional'|trans|sw_sanitize }}</span>{% endif %}
+                                </legend>
+
+                                {% set hwkChosen = null %}
+                                {% for option in role.options %}{% if option.selected %}{% set hwkChosen = option %}{% endif %}{% endfor %}
+                                {# Yarn: only shades that can be bought (owner 10.12); all out of stock = notify-me kit, show them. #}
+                                {% set hwkSellable = role.options|filter(o => o.selectable or o.selected) %}
+                                {% set hwkShown = role.kind == 'yarn' and hwkSellable is not empty ? hwkSellable : role.options %}
+                                {% set hwkFirstPrice = (hwkShown|first).linePrice|default(null) %}
+                                {% set hwkSamePrice = role.kind == 'yarn' and hwkShown|filter(o => o.linePrice != hwkFirstPrice)|length == 0 %}
+                                <div class="hwk__chosen">
+                                    {% set chosenThumbUrl = hwkChosen and hwkChosen.product.cover and hwkChosen.product.cover.media ? ((hwkChosen.product.cover.media.thumbnails|default([])|filter(t => t.width >= 120)|sort((a, b) => a.width <=> b.width)|first).url|default((hwkChosen.product.cover.media.thumbnails|default([])|sort((a, b) => a.width <=> b.width)|first).url|default(hwkChosen.product.cover.media|sw_encode_media_url))) : null %}
+                                    {% set chosenZoomUrl = hwkChosen and hwkChosen.product.cover and hwkChosen.product.cover.media ? (hwkChosen.product.cover.media|sw_encode_media_url) : null %}
+                                    {% if hwkInPicker %}
+                                        {% set pv = hwkChosen ? hwkChosen.product.options|first : null %}
+                                        {% set pvParts = pv ? pv.translated.name|split(' ', 2) : [] %}
+                                        {% set hwkPickRows = hwkPickRows|merge([{
+                                            label: roleName|striptags,
+                                            qty: role.quantity,
+                                            hex: hwkChosen and hwkChosen.hex and hwkChosen.hex matches '/^#[0-9a-fA-F]{6}\\z/' ? hwkChosen.hex : null,
+                                            thumb: chosenThumbUrl,
+                                            shade: not hwkChosen ? null : (pvParts|length == 2 and pvParts[0] matches '/^[0-9]+$/' ? pvParts[1] ~ ' № ' ~ pvParts[0] : (pv ? pv.translated.name : hwkChosen.product.translated.name))
+                                        }]) %}
+                                    {% endif %}
+                                    {% if chosenThumbUrl and chosenZoomUrl %}
+                                        <a class="hwk__thumb" href="{{ chosenZoomUrl }}" target="_blank" rel="noopener" data-hw-kit-zoom aria-label="{{ 'hwKit.zoom'|trans|striptags }}"><img src="{{ chosenThumbUrl }}" alt="" loading="lazy" width="76" height="76"></a>
+                                    {% elseif chosenThumbUrl %}
+                                        <span class="hwk__thumb"><img src="{{ chosenThumbUrl }}" alt="" loading="lazy" width="76" height="76"></span>
+                                    {% endif %}
+                                    <span class="hwk__chosen-name">
+                                        {# The tiles show only the shade, so the yarn is named here once (two yarns in one kit). #}
+                                        {% set hwkYarnName = role.kind == 'yarn' and hwkShown is not empty ? ((hwkShown|first).product.translated.name|default('')|split(' - ')|first|split(' – ')|first|trim) : '' %}
+                                        <span class="hwk__kicker">{{ roleName|striptags }}{% if hwkYarnName %} &middot; {{ hwkYarnName }}{% endif %}</span>
+                                        {% if hwkChosen %}
+                                            {% set vo = hwkChosen.product.options|first %}
+                                            {% set voParts = vo ? vo.translated.name|split(' ', 2) : [] %}
+                                            {% if voParts|length == 2 and voParts[0] matches '/^[0-9]+$/' %}
+                                                <strong>{{ voParts[1] }} <small>№ {{ voParts[0] }}</small></strong>
+                                            {% else %}
+                                                <strong>{% for vo in hwkChosen.product.options %}{{ vo.translated.name }}{% if not loop.last %}, {% endif %}{% else %}{{ hwkChosen.product.translated.name }}{% endfor %}</strong>
+                                            {% endif %}
+                                        {% else %}
+                                            <strong>{{ 'hwKit.noShadeYet'|trans|sw_sanitize }}</strong>
+                                        {% endif %}
+                                        <span>{{ 'hwKit.skeinsShort'|trans({ '%count%': role.quantity })|sw_sanitize }}{% if hwkChosen %} &middot; {{ hwkChosen.linePrice|currency }}{% elseif hwkSamePrice and hwkFirstPrice is not null %} &middot; {{ hwkFirstPrice|currency }}{% endif %}</span>
+                                    </span>
+                                    {% if chosenZoomUrl %}
+                                        <a class="hwk__zoom" href="{{ chosenZoomUrl }}" target="_blank" rel="noopener" data-hw-kit-zoom>{{ 'hwKit.zoom'|trans|sw_sanitize }}</a>
+                                    {% endif %}
+                                </div>
+                                {# Nothing chosen yet: the shades are open, the buyer sees what to pick (owner 10.12).
+                                   A picker role stays closed: the list is only the no-script path, and a short list
+                                   keeps the fold into the picker row small (Codex 13.12 round 5, CLS). #}
+                                <details class="hwk__browse"{% if not hwkChosen and not hwkInPicker %} open data-hw-kit-auto-open{% endif %}>
+                                    <summary class="hwk__browse-toggle">{{ 'hwKit.chooseShade'|trans|sw_sanitize }}</summary>
+                                    <div class="hwk__options{% if role.kind == 'yarn' %} hwk__options--shades{% endif %}">
+                                        {% if role.optional %}
+                                            <label class="hwk__option hwk__option--none">
+                                                <input class="hwk__input" type="radio" name="role[{{ role.key }}]" value="" {% if not kit.selection[role.key] %}checked{% endif %}>
+                                                <span class="hwk__card"><span class="hwk__name">{{ 'hwKit.noneChosen'|trans|sw_sanitize }}</span></span>
+                                            </label>
+                                        {% endif %}
+                                        {% set hwkShownIds = hwkShown|map(o => o.id) %}
+                                        {% for option in (hwkInPicker ? role.options : hwkShown) %}
+                                            {% set product = option.product %}
+                                            {% set variantOptions = product.options %}
+                                            <label class="hwk__option{% if not option.selectable %} is-unavailable{% endif %}"{% if option.id not in hwkShownIds %} hidden{% endif %}>
+                                                <input class="hwk__input" type="radio" name="role[{{ role.key }}]" value="{{ option.id }}"
+                                                    {% if option.selected %}checked{% endif %}
+                                                    {% if not option.selectable %}disabled{% endif %}
+                                                    {% if hwkInPicker %}data-hex="{{ option.hex|default('') }}" data-oklab="{{ product.translated.customFields.hollywool_shade_oklab|default(null)|json_encode|e('html_attr') }}"{% if option.notifiable|default(false) %} data-notify="{{ { number: product.productNumber|default(''), name: product.translated.name|default('') }|json_encode|e('html_attr') }}"{% endif %}{% endif %}>
+                                                <span class="hwk__card">
+                                                    <span class="hwk__thumb">
+                                                        {% if product.cover and product.cover.media %}
+                                                            {% set optThumbUrl = (product.cover.media.thumbnails|default([])|filter(t => t.width >= 120)|sort((a, b) => a.width <=> b.width)|first).url|default((product.cover.media.thumbnails|default([])|sort((a, b) => a.width <=> b.width)|first).url|default(product.cover.media|sw_encode_media_url)) %}
+                                                            <img src="{{ optThumbUrl }}" alt="" loading="lazy" width="64" height="64">
+                                                        {% endif %}
+                                                    </span>
+                                                    {% if role.kind == 'yarn' and variantOptions %}
+                                                        {# The yarn name is already in the role header: a tile shows only the shade. #}
+                                                        <span class="hwk__name hwk__name--shade">{% for vo in variantOptions %}{{ vo.translated.name|replace({'col. ': '', 'Col. ': ''}) }}{% if not loop.last %}, {% endif %}{% endfor %}</span>
+                                                    {% else %}
+                                                    <span class="hwk__name">
+                                                        {{ product.translated.name ?: patternName }}
+                                                        {% if variantOptions %}
+                                                            <span class="hwk__variant">{% for vo in variantOptions %}{{ vo.translated.name }}{% if not loop.last %}, {% endif %}{% endfor %}</span>
+                                                        {% endif %}
+                                                    </span>
+                                                    {% endif %}
+                                                    {% if not hwkSamePrice %}
+                                                        <span class="hwk__price">{{ option.linePrice|currency }}</span>
+                                                    {% endif %}
+                                                    {% if not option.selectable %}
+                                                        <span class="hwk__stock">{{ 'hwKit.outOfStock'|trans|sw_sanitize }}</span>
+                                                    {% endif %}
+                                                </span>
+                                            </label>
+                                        {% endfor %}
+                                    </div>
+                                </details>
+                            </fieldset>
+                        {% endfor %}
+                            {% if hwkPicker %}
+                                {# Shown only with the script (kit-page.css, .hwk.is-picker-ready): one row instead of the role lists. #}
+                                <div class="hwk__pick" data-hw-kit-picker
+                                     data-title="{{ 'hwKit.picker.title'|trans|striptags|e('html_attr') }}"
+                                     data-main-tab="{{ 'hwKit.role.main'|trans|striptags|e('html_attr') }}"
+                                     data-contrast-tab="{{ 'hwKit.picker.contrastTab'|trans|striptags|e('html_attr') }}"
+                                     data-contrast-one="{{ 'hwKit.picker.contrastOne'|trans|striptags|e('html_attr') }}"
+                                     data-held-tab="{{ 'hwKit.picker.heldTab'|trans|striptags|e('html_attr') }}"
+                                     data-slots-hint="{{ 'hwKit.picker.slotsHint'|trans|striptags|e('html_attr') }}"
+                                     data-how-to="{{ 'hwKit.picker.howTo'|trans|striptags|e('html_attr') }}"
+                                     data-slot-empty="{{ 'hwKit.picker.slotEmpty'|trans|striptags|e('html_attr') }}"
+                                     data-clear-hint="{{ 'hwKit.picker.clearHint'|trans|striptags|e('html_attr') }}"
+                                     data-full="{{ 'hwKit.picker.full'|trans|striptags|e('html_attr') }}"
+                                     data-taken="{{ 'hwKit.picker.taken'|trans|striptags|e('html_attr') }}"
+                                     data-done="{{ 'hwKit.picker.done'|trans|striptags|e('html_attr') }}"
+                                     data-cancel="{{ 'hwKit.picker.cancel'|trans|striptags|e('html_attr') }}"
+                                     data-close="{{ 'hwKit.picker.close'|trans|striptags|e('html_attr') }}"
+                                     data-photo="{{ 'hwKit.media.fit'|trans|striptags|e('html_attr') }}"
+                                     data-sketch="{{ 'hwKit.media.colors'|trans|striptags|e('html_attr') }}"
+                                     data-original="{{ 'hwKit.media.original'|trans|striptags|e('html_attr') }}"
+                                     data-low="{{ 'hwKit.picker.low'|trans|striptags|e('html_attr') }}"
+                                     data-few-left="{{ 'hwKit.picker.fewLeft'|trans|striptags|e('html_attr') }}"
+                                     data-notify-title="{{ 'hwKit.picker.notifyTitle'|trans|striptags|e('html_attr') }}">
+                                    <ul class="hwk__pick-list">
+                                        {% for row in hwkPickRows %}
+                                            <li>
+                                                <span class="hwk__pick-swatch"{% if row.hex %} style="background:{{ row.hex }}"{% endif %} aria-hidden="true">{% if row.thumb %}<img src="{{ row.thumb }}" alt="" loading="lazy" width="40" height="40">{% endif %}</span>
+                                                <span class="hwk__pick-text"><small>{{ row.label }} &middot; {{ 'hwKit.skeinsShort'|trans({ '%count%': row.qty })|sw_sanitize }}</small><strong>{{ row.shade ?: ('hwKit.noShadeYet'|trans|striptags) }}</strong></span>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                    <button type="button" id="hwk-pick-open" class="btn btn-primary hwk__pick-open" data-hw-kit-picker-open aria-haspopup="dialog">{{ 'hwKit.picker.open'|trans|sw_sanitize }}</button>
+                                </div>
+                            {% endif %}
+                            {% if hwkTryOnReady and kit.gallery|length > 0 %}
+                                <button type="button" class="btn hwk__fit-open" data-hw-kit-fit-open hidden>{{ 'hwKit.media.fitOpen'|trans|sw_sanitize }}</button>
+                            {% endif %}
+                        </section>
+                        {% endif %}
+                        {% set hwkStepRoles = kit.roles|filter(r => r.kind != 'yarn') %}
+                        {% if hwkStepRoles or pattern %}
+                        <section class="hwk__step addons{% if not hwkStepRoles %} hwk__step--pdf-only{% endif %}" aria-labelledby="{{ hwkStepRoles ? 'hwk-step-addons' : 'hwk-pdf-label' }}">
+                            {% if hwkStepRoles %}
+                            {% set hwkAddonsChosen = hwkStepRoles|filter(r => kit.selection[r.key] is defined) %}
+                            <h2 class="hwk__label hwk__step-title" id="hwk-step-addons">{{ 'hwKit.stepAddons'|trans|sw_sanitize }}</h2>
+                            <div class="hwk__addon-summary">
+                                {% if hwkAddonsChosen|length == 0 %}
+                                    <p class="hwk__addon-empty">{{ 'hwKit.addonsNone'|trans|sw_sanitize }}</p>
+                                {% else %}
+                                    <ul class="hwk__addon-picked">
+                                        {% for role in hwkAddonsChosen %}
+                                            {% for option in role.options|filter(o => o.selected) %}
+                                                <li><span>{{ option.product.translated.name }}{% for vo in option.product.options %}{{ loop.first ? ' · ' : ', ' }}{{ vo.translated.name }}{% endfor %}</span><span>{{ option.linePrice|currency }}</span></li>
+                                            {% endfor %}
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                                {% for role in hwkStepRoles|filter(r => r.kind == 'needle' and r.needleMm) %}
+                                    <small class="hwk__addon-note">
+                                        {% set needleMm = role.needleMm|number_format(1, (context.languageInfo.localeCode starts with 'en' ? '.' : ','), '') %}
+                                        {% if role.needleLength %}
+                                            {{ 'hwKit.needleRequirementLength'|trans({ '%mm%': needleMm, '%length%': role.needleLength })|sw_sanitize }}
+                                        {% else %}
+                                            {{ 'hwKit.needleRequirement'|trans({ '%mm%': needleMm })|sw_sanitize }}
+                                        {% endif %}
+                                        {% if role.matched %} {{ 'hwKit.needleMatched'|trans|sw_sanitize }}{% endif %}
+                                        {% if role.noExactNeedle or (role.options|length == 0) %} {{ 'hwKit.needleNone'|trans|sw_sanitize }}{% endif %}
+                                    </small>
+                                {% endfor %}
+                                <div class="hwk__addon-actions">
+                                    {% if not kitPreviewOnly and kit.roles|filter(r => r.kind == 'needle')|length > 0 and kit.matchExtra %}
+                                        <button type="submit" name="intent" value="match" class="btn hwk__match" formnovalidate>{{ 'hwKit.matchNeedlesPrice'|trans({ '%price%': kit.matchExtra|currency })|sw_sanitize }}</button>
+                                    {% endif %}
+                                    <details class="hwk__addon-browse"{% if hwkAddonsChosen|length > 0 %} open{% endif %}>
+                                        <summary class="btn hwk__addon-toggle">{{ 'hwKit.addonsChoose'|trans|sw_sanitize }}</summary>
+                        {% for role in hwkStepRoles %}
+                            {% set roleName = role.key in kit.heldRoles|default([]) ? ('hwKit.role.held'|trans|striptags) : ('hwKit.role.' ~ role.key)|trans|striptags %}
+                            {% if roleName starts with 'hwKit.role.' %}{% set roleName = role.key in kit.heldRoles|default([]) ? ('hwKit.role.held'|trans|striptags) : (role.key matches '/^contrast_[0-9]+$/' ? ('hwKit.role.contrast'|trans|striptags) ~ ' ' ~ (role.key|split('_')|last) : role.key) %}{% endif %}
+                            <fieldset class="hwk__role" data-hw-kit-role="{{ role.key }}">
+                                <legend class="hwk__label">
+                                    {{ roleName|striptags }}
+                                    {% if role.optional %}<span class="hwk__optional">{{ 'hwKit.optional'|trans|sw_sanitize }}</span>{% endif %}
+                                </legend>
+
+                                <div class="hwk__options">
+                                    {% if role.optional %}
+                                        <label class="hwk__option hwk__option--none">
+                                            <input class="hwk__input" type="radio" name="role[{{ role.key }}]" value="" {% if not kit.selection[role.key] %}checked{% endif %}>
+                                            <span class="hwk__card"><span class="hwk__name">{{ 'hwKit.noneChosen'|trans|sw_sanitize }}</span></span>
+                                        </label>
+                                    {% endif %}
+                                    {% for option in role.options %}
+                                        {% set product = option.product %}
+                                        {% set variantOptions = product.options %}
+                                        <label class="hwk__option{% if not option.selectable %} is-unavailable{% endif %}">
+                                            <input class="hwk__input" type="radio" name="role[{{ role.key }}]" value="{{ option.id }}"
+                                                {% if option.selected %}checked{% endif %}
+                                                {% if not option.selectable %}disabled{% endif %}>
+                                            <span class="hwk__card">
+                                                <span class="hwk__thumb">
+                                                    {% if product.cover and product.cover.media %}
+                                                        <img src="{{ product.cover.media|sw_encode_media_url }}" alt="" loading="lazy" width="64" height="64">
+                                                    {% endif %}
+                                                </span>
+                                                <span class="hwk__name">
+                                                    {{ product.translated.name ?: patternName }}
+                                                    {% if variantOptions %}
+                                                        <span class="hwk__variant">{% for vo in variantOptions %}{{ vo.translated.name }}{% if not loop.last %}, {% endif %}{% endfor %}</span>
+                                                    {% endif %}
+                                                </span>
+                                                <span class="hwk__price">{{ option.linePrice|currency }}</span>
+                                                {% if not option.selectable %}
+                                                    <span class="hwk__stock">{{ 'hwKit.outOfStock'|trans|sw_sanitize }}</span>
+                                                {% endif %}
+                                            </span>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </fieldset>
+                        {% endfor %}
+                                    </details>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% if not kitPreviewOnly %}
+                            {% block hw_kit_pdf %}
+                                {% if pattern %}
+                                    <div class="hwk__pdf">
+                                        <input type="hidden" name="pdfid" value="{{ pattern.id }}">
+                                        <label class="hwk__check">
+                                            <input type="checkbox" name="pdf" value="1" {% if kit.includePattern %}checked{% endif %}>
+                                            <strong id="hwk-pdf-label">{{ 'hwKit.pdfLabel'|trans|sw_sanitize }}</strong>
+                                            <span class="hwk__pdf-price">{{ pattern.calculatedPrice.unitPrice|currency }}</span>
+                                        </label>
+                                    </div>
+                                {% endif %}
+                            {% endblock %}
+                            {% endif %}
+                        </section>
+                        {% endif %}
+                    {% endblock %}
+
+                    {% block hw_kit_summary %}
+                        <div class="hwk__dock">
+                            <div class="hwk__summary" aria-live="polite">
+                                <div class="hwk__total" data-hw-kit-total><span>{{ 'hwKit.totalShort'|trans|sw_sanitize }}</span> {% if kit.hasChoice %}<strong>{{ kit.total|currency }}</strong>{% else %}<span class="hwk__hint">{{ 'hwKit.totalNone'|trans|sw_sanitize }}</span>{% endif %}</div>
+                            </div>
+
+                            {% if not kitPreviewOnly %}
+                            {% block hw_kit_actions %}
+                                <div class="hwk__actions">
+                                    <button type="submit" name="intent" value="add" class="btn btn-primary hwk__add"
+                                        {% if not kit.buyable %}disabled aria-describedby="hwk-unavailable"{% endif %}>{{ 'hwKit.add'|trans|sw_sanitize }}</button>
+                                </div>
+                            {% endblock %}
+                            {% endif %}
+                        </div>
+                        {% if not kitPreviewOnly %}
+                        <div class="hwk__recalc-row" data-hw-kit-nojs>
+                            {% if kit.hasChoice and kit.selectionErrors %}<p class="hwk__hint">{{ 'hwKit.totalPartial'|trans|sw_sanitize }}</p>{% endif %}
+                            <p class="hwk__hint">{{ 'hwKit.recalcNote'|trans|sw_sanitize }}</p>
+                            <button type="submit" name="intent" value="recalc" class="btn btn-outline-primary hwk__recalc" formnovalidate>{{ 'hwKit.recalc'|trans|sw_sanitize }}</button>
+                        </div>
+                        {% endif %}
+                        {% if kitPosted and kit.selectionErrors and not kitErrorCode %}
+                            <p class="hwk__hint hwk__hint--warn">{{ 'hwKit.finishChoice'|trans|sw_sanitize }}</p>
+                        {% endif %}
+                    {% endblock %}
+
+                    {% if not kitPreviewOnly %}
+                    {% block hw_kit_service %}
+                        {# Delivery as the cart would price this parcel (live shipping matrix, by weight). #}
+                        {% set hwkShip = kit.weight ? hollywool_shipping_estimate_weight(kit.weight, context) : { available: false } %}
+                        <details class="hwk__service hwk__ship">
+                            <summary>
+                                <span class="hwk__ship-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.5h11.25v11H2.5zM13.75 9h4.5l3.25 3.75v3.75h-7.75"/><circle cx="6.5" cy="17.25" r="2"/><circle cx="17.5" cy="17.25" r="2"/></svg></span>
+                                <span class="hwk__ship-text">
+                                    <span>{{ 'hwKit.ship.title'|trans({ '%country%': hwkShip.countryName|default(context.shippingLocation.country.translated.name) })|sw_sanitize }}</span>
+                                    <small>{{ 'hwKit.ship.forChoice'|trans|sw_sanitize }}</small>
+                                </span>
+                                <strong>
+                                    {% if hwkShip.available and hwkShip.price + 0 == 0 %}{{ 'hwKit.ship.free'|trans|sw_sanitize }}
+                                    {% elseif hwkShip.available %}{{ (hwkShip.price + 0)|currency }}
+                                    {% else %}{{ 'hwKit.ship.atCheckout'|trans|sw_sanitize }}{% endif %}
+                                </strong>
+                            </summary>
+                            <p>{{ 'hwKit.ship.note'|trans|sw_sanitize }}{% if hwkShip.deliveryRange|default('') %} {{ 'hwKit.ship.range'|trans({ '%range%': hwkShip.deliveryRange|replace({ 'business days': 'hollywool.delivery.businessDays'|trans }) })|sw_sanitize }}{% endif %}</p>
+                        </details>
+                        {% set hwkRevocation = config('core.basicInformation.revocationPage') %}
+                        <details class="hwk__service hwk__returns">
+                            <summary>{{ 'hwKit.returns.title'|trans|sw_sanitize }}</summary>
+                            <p>{{ 'hwKit.returns.text'|trans|sw_sanitize }}{% if hwkRevocation %} <a href="{{ path('frontend.cms.page', { id: hwkRevocation }) }}">{{ 'hwKit.returns.link'|trans|sw_sanitize }}</a>{% endif %}</p>
+                        </details>
+                        {% if hwkInfo.guide|length > 0 %}
+                            <details class="hwk__guide">
+                                <summary>{{ 'hwKit.guide'|trans|sw_sanitize }}</summary>
+                                <div>
+                                    <dl>
+                                        {% for row in hwkInfo.guide %}<div><dt>{{ row.term }}</dt><dd>{{ row.text }}</dd></div>{% endfor %}
+                                    </dl>
+                                    {% if hwkInfo.guideNote or pattern %}
+                                        <p>{{ hwkInfo.guideNote }}{% if pattern %} <a href="{{ seoUrl('frontend.detail.page', { productId: pattern.id }) }}">{{ 'hwKit.backToPattern'|trans|sw_sanitize }}</a>{% endif %}</p>
+                                    {% endif %}
+                                </div>
+                            </details>
+                        {% elseif pattern %}
+                            <p class="hwk__back"><a href="{{ seoUrl('frontend.detail.page', { productId: pattern.id }) }}">{{ 'hwKit.backToPattern'|trans|sw_sanitize }}</a></p>
+                        {% endif %}
+                    {% endblock %}
+                    </form>
+
+                    {% if not kitPreviewOnly %}
+                        {# The colour picker's back-in-stock form: the kit notify form below, with the shade
+                           filled in by kit-media.js when a shade with no stock is tapped. On every public
+                           kit page: a size change by recalc can bring the picker to a page without it. #}
+                        {% set hwkCustomerEmail = context.customer ? context.customer.email : '' %}
+                        <template data-hw-kit-picker-notify>
+                            <form action="{{ path('frontend.hollywool.product_subscription.subscribe') }}"
+                                  method="post"
+                                  class="hollywool-product-subscription"
+                                  data-save-failed="{{ 'hollywool.stock.subscribeSaveFailed'|trans|striptags|e('html_attr') }}"
+                                  data-hollywool-product-subscription>
+                                <input type="hidden" name="productId" value="">
+                                <input type="hidden" name="productNumber" value="">
+                                <input type="hidden" name="productName" value="">
+                                <input type="hidden" name="productUrl" value="{{ app.request.uri }}">
+                                <div class="input-group hollywool-product-subscription__group">
+                                    <input type="email" name="email" class="form-control hollywool-product-subscription__email" value="{{ hwkCustomerEmail }}"
+                                           placeholder="{{ 'hollywool.stock.subscribeEmailPlaceholder'|trans|striptags }}" autocomplete="email" required>
+                                    <button class="btn btn-outline-primary hollywool-subscribe-product" type="submit" data-hollywool-subscribe-product data-product-number="">
+                                        {{ 'hollywool.stock.subscribeToProduct'|trans|sw_sanitize }}
+                                    </button>
+                                </div>
+                                <div class="form-check hollywool-product-subscription__consent">
+                                    <input type="checkbox" class="form-check-input" id="hollywool-kit-picker-notification" name="notificationConsent" value="1" required>
+                                    <label class="form-check-label" for="hollywool-kit-picker-notification">{{ 'hollywool.stock.notificationConsent'|trans|sw_sanitize }}</label>
+                                </div>
+                                <div class="hollywool-product-subscription__message" data-hollywool-product-subscription-message role="status" aria-live="polite"></div>
+                            </form>
+                        </template>
+                    {% endif %}
+
+                    <div data-hw-kit-notify-region>
+                    {% if not kitPreviewOnly and not kit.buyable and kit.notifyTarget|default(null) %}
+                        {% set hwkNotify = kit.notifyTarget %}
+                        {% set hwkCustomerEmail = context.customer ? context.customer.email : '' %}
+                        <div class="hwk__notify product-detail-form-container mt-3" data-hw-kit-notify>
+                            <form action="{{ path('frontend.hollywool.product_subscription.subscribe') }}"
+                                  method="post"
+                                  class="hollywool-product-subscription"
+                                  data-save-failed="{{ 'hollywool.stock.subscribeSaveFailed'|trans|striptags|e('html_attr') }}"
+                                  data-hollywool-product-subscription>
+                                <input type="hidden" name="productId" value="{{ hwkNotify.productId }}">
+                                <input type="hidden" name="productNumber" value="{{ hwkNotify.productNumber }}">
+                                <input type="hidden" name="productName" value="{{ hwkNotify.productName }}">
+                                <input type="hidden" name="productUrl" value="{{ app.request.uri }}">
+
+                                <div class="input-group hollywool-product-subscription__group">
+                                    <input type="email"
+                                           name="email"
+                                           class="form-control hollywool-product-subscription__email"
+                                           value="{{ hwkCustomerEmail }}"
+                                           placeholder="{{ 'hollywool.stock.subscribeEmailPlaceholder'|trans|striptags }}"
+                                           autocomplete="email"
+                                           required>
+                                    <button class="btn btn-outline-primary hollywool-subscribe-product"
+                                            type="submit"
+                                            data-hollywool-subscribe-product
+                                            data-product-number="{{ hwkNotify.productNumber }}">
+                                        {{ 'hollywool.stock.subscribeToProduct'|trans|sw_sanitize }}
+                                    </button>
+                                </div>
+
+                                <div class="form-check hollywool-product-subscription__consent">
+                                    <input type="checkbox"
+                                           class="form-check-input"
+                                           id="hollywool-kit-subscription-notification-{{ hwkNotify.productId }}"
+                                           name="notificationConsent"
+                                           value="1"
+                                           required>
+                                    <label class="form-check-label" for="hollywool-kit-subscription-notification-{{ hwkNotify.productId }}">
+                                        {{ 'hollywool.stock.notificationConsent'|trans|sw_sanitize }}
+                                    </label>
+                                </div>
+
+                                <div class="hollywool-product-subscription__message"
+                                     data-hollywool-product-subscription-message
+                                     role="status"
+                                     aria-live="polite"></div>
+                            </form>
+                        </div>
+                    {% endif %}
+                    </div>
+                {% else %}
+                    </fieldset>
+                {% endif %}
+            </div>
+
+            {# Wave 8 fills this slot (diary and community works): HollywoolProjects extends it. #}
+            {% if not kitPreviewOnly and not kitFragmentOnly %}
+                {% block hw_kit_project_slot %}{% endblock %}
+            {% endif %}
+        </div>
+        {% if not kitFragmentOnly %}
+        <script src="{{ asset('bundles/hollywoolknittingkits/kit-media.js') }}" defer></script>
+        {% endif %}
+    {% endblock %}
+{% endblock %}

@@ -1,0 +1,190 @@
+{
+    "hollywoolTheme": {
+        "footer": {
+            "copyright": "Realisiert mit Shopware"
+        },
+        "colorScheme": {
+            "label": "Design",
+            "system": "System",
+            "light": "Hell",
+            "dark": "Dunkel"
+        },
+        "account": {
+            "tabs": {
+                "orders": "Bestellungen",
+                "files": "PDF-Dateien",
+                "bonuses": "Bonuspunkte"
+            },
+            "orders": {
+                "intro": "Status, nächster Schritt und Dokumente jeder Bestellung an einem Ort.",
+                "empty": "Sie haben noch keine Bestellungen. Ihre erste Bestellung erscheint hier.",
+                "emptyAction": "Jetzt einkaufen",
+                "actionsLabel": "Aktionen zur Bestellung",
+                "openPdf": "PDF öffnen",
+                "openPdfs": "Ihre PDF-Dateien öffnen (%count%)",
+                "returnAfterDelivery": "Rückgabe und Umtausch sind nach der Zustellung möglich. Vom Vertrag zurücktreten können Sie schon vor der Zustellung; die Frist beträgt 14 Tage ab Erhalt der Ware.",
+                "parcelsLabel": "Pakete dieser Bestellung",
+                "parcel": "Paket %n% von %total%",
+                "trackShort": "Verfolgen",
+                "track": "Paket verfolgen",
+                "trackNth": "Tracking %n% von %total% öffnen",
+                "positions": "%count% Pos."
+            },
+            "files": {
+                "title": "PDF-Dateien",
+                "intro": "Alle gekauften Anleitungen und Dateien bleiben hier, getrennt von Ihrem Zahlungsverlauf.",
+                "empty": "Noch keine PDF-Dateien. Gekaufte Anleitungen erscheinen hier, sobald die Zahlung bestätigt ist.",
+                "emptyAction": "Anleitung finden",
+                "emptyOnPage": "Auf dieser Seite der Bestellliste gibt es keine PDF-Dateien. Weitere Seiten können Dateien enthalten.",
+                "otherPage": "Andere Seite öffnen",
+                "fromOrder": "Bestellung %number%, %date%",
+                "download": "PDF herunterladen",
+                "downloadFor": "PDF von %name% herunterladen",
+                "awaitingPayment": "Die Datei ist verfügbar, sobald die Zahlung bestätigt ist."
+            },
+            "guest": {
+                "title": "Ohne Konto bestellt?",
+                "text": "Öffnen Sie den Link in Ihrer Bestell-E-Mail oder nutzen Sie einen dieser Wege.",
+                "track": "Paket verfolgen",
+                "returns": "Rückgabe oder Umtausch mit Bestellnummer und E-Mail",
+                "withdraw": "Vom Vertrag zurücktreten"
+            },
+            "recovery": {
+                "title": "Kein Zugriff mehr auf diese E-Mail-Adresse?",
+                "text": "Schreiben Sie uns. Wir prüfen die Bestellung mit Ihnen, bevor etwas angezeigt oder geändert wird.",
+                "link": "Support kontaktieren"
+            }
+        },
+        "returns": {
+            "stepsLabel": "Schritte der Rückgabe",
+            "step": {
+                "find": "Bestellung",
+                "choose": "Artikel",
+                "check": "Prüfung",
+                "done": "Status"
+            },
+            "switchToReturn": "Stattdessen einen Artikel zurückgeben oder umtauschen",
+            "switchToWithdrawal": "Stattdessen vom Vertrag zurücktreten",
+            "aside": {
+                "title": "Dein Shop",
+                "text": "Die Bestellung und ihr Status bleiben im Shop, in dem du gekauft hast.",
+                "conditions": "Rückgabebedingungen"
+            },
+            "eyebrow": "Hilfe zur Bestellung",
+            "headTitle": "Rückgabe und Umtausch",
+            "headLead": "Selbst erledigt, in wenigen Schritten.",
+            "crumbHome": "Startseite",
+            "crumbHelp": "Hilfe",
+            "stage": {
+                "choose": "Artikel auswählen"
+            }
+        },
+        "restock": {
+            "dialogTitle": "Benachrichtigen, wenn wieder da",
+            "dialogLead": "Sie erhalten eine E-Mail, sobald genau dieser Artikel wieder verfügbar ist. Ohne Konto und ohne Newsletter.",
+            "close": "Schließen",
+            "analogsTitle": "Jetzt lieferbar, ähnlich",
+            "analogsLead": "Diese Garne weichen leicht in Faser, Lauflänge oder Maschenprobe ab. Prüfen Sie, was Ihre Anleitung verlangt."
+        },
+        "pdp": {
+            "addons": {
+                "label": "Kann nützlich sein",
+                "choose": "Zubehör wählen",
+                "prev": "Zurück",
+                "next": "Weiter",
+                "fitsNeedle": "Passt im Durchmesser: %mm% mm im Bereich des Herstellers (%range% mm).",
+                "chooseLength": "Länge wählen",
+                "chooseVariant": "Variante wählen",
+                "view": "Zum Produkt",
+                "dialogTitle": "Zubehör",
+                "close": "Schließen",
+                "none": "Nichts ausgewählt",
+                "some": "Ausgewählt: %count%",
+                "addSelected": "Auswahl hinzufügen"
+            },
+            "analogs": {
+                "note": "Ähnlich, nicht identisch: Vergleichen Sie Maschenprobe und Lauflänge vor dem Tausch und stricken Sie zuerst eine Probe.",
+                "gauge": "%gauge% M. je 10 cm",
+                "yardage": "%meters% m je %grams% g",
+                "yardageOnly": "%meters% m"
+            },
+            "perSkein": "pro Knäuel",
+            "skeinCaptionPrefix": "Knäuel",
+            "crossAnalogs": {
+                "empty": "In dieser Auswahl gibt es kein Garn mit bestätigter Übereinstimmung in Zusammensetzung, Lauflänge und Maschenprobe.",
+                "open": "Bereich „%section%“ öffnen"
+            }
+        },
+        "redesign": {
+            "header": {
+                "allSections": "Alle Kategorien",
+                "allYarn": "Alle Garne",
+                "allBrands": "Alle Marken",
+                "byWeight": "Nach Garnstärke",
+                "byFibre": "Nach Faser",
+                "byBrand": "Nach Marke",
+                "catalog": "Katalog",
+                "menuButton": "Katalogmenü"
+            },
+            "footer": {
+                "shippingNote": "Versand aus Deutschland",
+                "tagline": "Shop für Handarbeitsmaterial",
+                "linksLabel": "Informationen zum Shop",
+                "preferencesLabel": "Shop-Einstellungen",
+                "languageLabel": "Sprache: %language%",
+                "marketLabel": "Shop und Währung: %market%",
+                "marketName": "EU"
+            }
+        },
+        "shelf": {
+            "view": "Artikel ansehen"
+        },
+        "homeV4": {
+            "slides": "Folien"
+        },
+        "rail": {
+            "previous": "Vorherige Neuheiten",
+            "next": "Weitere Neuheiten"
+        },
+        "arrivals": {
+            "new": "Neu eingetroffen",
+            "shade": "Neue Farbe",
+            "restock": "Wieder verfügbar"
+        },
+        "breadcrumb": {
+            "home": "Startseite"
+        },
+        "catalog": {
+            "draftApply": "Filter anwenden",
+            "draftApplyCount": "%count% Produkte anzeigen",
+            "draftApplyOne": "%count% Produkt anzeigen",
+            "draftApplyFew": "%count% Produkte anzeigen",
+            "draftReset": "Zurücksetzen",
+            "draftCancel": "Abbrechen",
+            "draftEmpty": "Keine passenden Produkte. Entfernen Sie einen Filter.",
+            "draftLoading": "Passende Produkte werden gesucht …",
+            "draftError": "Die Anzahl der Produkte konnte nicht geladen werden.",
+            "filters": "Filter",
+            "facetSearch": "Option suchen",
+            "facetSearchLabel": "Option in %facet% suchen",
+            "facetEmpty": "Keine passenden Optionen",
+            "facetAll": "Alle Optionen anzeigen",
+            "facetLess": "Weniger Optionen anzeigen",
+            "compact": "Kompakt",
+            "grid": "Karten"
+        },
+        "giftGuide": {
+            "intro": "Wähle ein Geschenk nach Budget, auch wenn du die Werkzeuge nicht kennst.",
+            "budgetTitle": "Geschenkbudget",
+            "upTo": "Bis %price%",
+            "over": "Über %price%",
+            "selected": "Ausgewählt",
+            "clear": "Budget zurücksetzen",
+            "note": "Produktpreise ohne Versand.",
+            "noteFiltered": "Nur Produkte im gewählten Budget; Versand ist nicht enthalten."
+        }
+    },
+    "detail": {
+        "addProduct": "In den Warenkorb"
+    }
+}

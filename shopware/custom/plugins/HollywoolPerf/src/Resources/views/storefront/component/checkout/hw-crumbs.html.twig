@@ -1,0 +1,7 @@
+{# V109 breadcrumbs (mockup nav.crumbs): Home / <label>. View only. Param: label (snippet key). #}
+<nav class="hw-crumbs" aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ path('frontend.home.page') }}">{{ 'hwFlow.home'|trans|sw_sanitize }}</a></li>
+        <li class="breadcrumb-item active" aria-current="page">{{ label|trans|sw_sanitize }}</li>
+    </ol>
+</nav>

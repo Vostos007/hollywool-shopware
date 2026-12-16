@@ -1,0 +1,25 @@
+{
+    "name": "hollywool/chat",
+    "description": "Consent-gated Chatwoot website chat for the Hollywool storefront",
+    "type": "shopware-platform-plugin",
+    "license": "proprietary",
+    "version": "0.1.0",
+    "require": {
+        "shopware/core": "~6.7.0",
+        "shopware/storefront": "~6.7.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Hollywool\\Chat\\": "src/"
+        }
+    },
+    "extra": {
+        "shopware-plugin-class": "Hollywool\\Chat\\HollywoolChat",
+        "label": {
+            "en-GB": "Hollywool website chat"
+        },
+        "description": {
+            "en-GB": "Loads the self-hosted Chatwoot widget after explicit storefront consent."
+        }
+    }
+}

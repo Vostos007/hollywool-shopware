@@ -1,0 +1,11 @@
+{% sw_extends '@Storefront/storefront/page/checkout/summary/summary-net.html.twig' %}
+
+{# Owner 07.12 (V109-PLAN.md): the order total shows no "net" row («у нас это не нужно»). Only the
+   row goes; prices, the total and the tax Shopware calculates stay as they are. One override for
+   cart, register, confirm and finish (all render page/checkout/summary.html.twig). A net-price
+   sales channel keeps the rows: there the net row is the base of the total. #}
+{% block page_checkout_summary_net %}
+    {% if summary.price.taxStatus != 'gross' %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,49 @@
+{# V109 guest checkout: delivery method and payment (mockup fieldset.delivery-choices and the
+   "Оплата" section). Data: page extension hwCheckoutMethods (V109CheckoutViewSubscriber, native
+   method routes with onlyAvailable). The form posts to the native frontend.checkout.configure
+   route; HollywoolPerf JS sends it in the background and swaps this block and the aside, so the
+   registration fields keep what the buyer typed. Without JS the "apply" button posts it. The
+   order is still placed on /checkout/confirm, where both choices can change again. #}
+{% set hwMethods = page.extensions.hwCheckoutMethods|default(null) %}
+{% if hwMethods %}
+    {% set hwPhysical = constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_PHYSICAL') %}
+    <form class="hw-co-methods" id="hw-co-methods" method="post"
+          action="{{ path('frontend.checkout.configure') }}"
+          data-hw-co-methods>
+        <input type="hidden" name="redirectTo" value="frontend.checkout.register.page">
+        {% if page.cart.lineItems.hasLineItemWithProductType(hwPhysical) and hwMethods.shippingMethods|length > 0 %}
+            {% set hwDelivery = page.cart.deliveries.first %}
+            <fieldset class="hw-delivery__choices">
+                <legend class="hw-delivery__legend">{{ 'hwFlow.shippingTitle'|trans|sw_sanitize }} · {{ context.shippingLocation.country.translated.name }}</legend>
+                {% for shipping in hwMethods.shippingMethods %}
+                    {% set hwChosen = shipping.id == context.shippingMethod.id %}
+                    <label class="hw-delivery__choice{% if hwChosen %} is-chosen{% endif %}">
+                        <input type="radio" class="form-check-input" name="shippingMethodId" value="{{ shipping.id }}"{% if hwChosen %} checked="checked"{% endif %}>
+                        <span class="hw-delivery__name">{{ shipping.translated.name }}</span>
+                        {% if hwChosen and hwDelivery %}
+                            <strong class="hw-delivery__price">{{ hwDelivery.shippingCosts.totalPrice|currency }}</strong>
+                        {% endif %}
+                    </label>
+                {% endfor %}
+                <p class="hw-delivery__note">{{ 'hwFlow.estimate'|trans|sw_sanitize }}</p>
+            </fieldset>
+        {% endif %}
+        {% if hwMethods.paymentMethods|length > 0 %}
+            <section class="hw-checkout-payment" id="hw-co-payment" aria-labelledby="hw-co-payment-title">
+                <h2 id="hw-co-payment-title">{{ 'hwFlow.paymentTitle'|trans|sw_sanitize }}</h2>
+                <fieldset class="hw-delivery__choices">
+                    <legend class="visually-hidden">{{ 'hwFlow.paymentTitle'|trans|sw_sanitize }}</legend>
+                    {% for payment in hwMethods.paymentMethods %}
+                        {% set hwChosen = payment.id == context.paymentMethod.id %}
+                        <label class="hw-delivery__choice{% if hwChosen %} is-chosen{% endif %}">
+                            <input type="radio" class="form-check-input" name="paymentMethodId" value="{{ payment.id }}"{% if hwChosen %} checked="checked"{% endif %}>
+                            <span class="hw-delivery__name">{{ payment.translated.name }}</span>
+                        </label>
+                    {% endfor %}
+                    <p class="hw-delivery__note">{{ 'hwFlow.methodsHint'|trans|sw_sanitize }}</p>
+                </fieldset>
+            </section>
+        {% endif %}
+        <button type="submit" class="btn btn-outline-primary hw-co-methods__apply">{{ 'hwFlow.apply'|trans|sw_sanitize }}</button>
+    </form>
+{% endif %}

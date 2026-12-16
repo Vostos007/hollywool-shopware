@@ -1,0 +1,4 @@
+shopware:
+    cart:
+        compress: true
+        compression_method: gzip

@@ -1,0 +1,16 @@
+{% sw_extends '@Storefront/storefront/component/review/review-widget.html.twig' %}
+
+{# The imported multilingual reviews carry no rating points, so the rating
+   matrix total is 0 and the core headline would read "8 von 0 Bewertungen" -
+   a count that looks broken to a buyer. With no rated reviews the aside shows
+   the plain review count instead; nothing is invented (no stars, no average,
+   no total), the empty matrix simply stops being printed next to the count. #}
+{% block component_review_title %}
+    {% if totalReviewCount > 0 %}
+        {{ parent() }}
+    {% else %}
+        <p class="product-detail-review-title h5">
+            {{ productReviewCount }} {{ 'detail.reviewCountAfter'|trans({'%count%': productReviewCount })|sw_sanitize }}
+        </p>
+    {% endif %}
+{% endblock %}

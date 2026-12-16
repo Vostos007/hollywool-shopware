@@ -1,0 +1,65 @@
+{% sw_extends '@Storefront/storefront/page/checkout/address/register.html.twig' %}
+
+{#
+    V109 checkout (mockup form#demo-checkout): the buyer block reads email, first and last name,
+    then the optional salutation; the address starts with the country. "Create an account" and the
+    password it opens follow the address: the mockup has no account choice between email and
+    names. The order is the markup's, so Tab follows what the eye sees. Only the checkout register
+    page passes the flags; /account/register and the address book keep core's order. Fields,
+    names and validation stay core's.
+
+    The privacy notice and the required-fields line are text only on this page unless the shop
+    asks for a data-protection checkbox: then they stay in the form, as core renders them.
+    Otherwise address/index.html.twig shows them under the order panel, next to the submit.
+#}
+
+{# Rendered once, after the address (hwAccountLast), not before the email row. #}
+{% block page_checkout_register_personal_guest %}
+    {% if hwAccountLast|default(false) %}{{ parent() }}{% endif %}
+{% endblock %}
+
+{% block component_account_register_personal_address_fields %}
+    {% if hwBuyerOrder|default(false) %}{{ parent() }}{% endif %}
+{% endblock %}
+
+{% block component_account_register_company_fields %}
+    {% if hwBuyerOrder|default(false) %}{{ parent() }}{% endif %}
+{% endblock %}
+
+{# Email row without the password; names, salutation and company after it. #}
+{% block component_account_register_personal_account_fields %}
+    <div class="row g-2">
+        {{ formGroupMail }}
+        {% if config('core.loginRegistration.requireEmailConfirmation') %}
+            {{ formGroupMailConfirmation }}
+        {% endif %}
+    </div>
+    {% set hwBuyerOrder = true %}
+    {% set hwSalutationAfterName = true %}
+    {{ block('component_account_register_personal_address_fields') }}
+    {{ block('component_account_register_company_fields') }}
+{% endblock %}
+
+{# Country first; after the address: "create an account" and the password row it opens. #}
+{% block component_account_register_address %}
+    {% set hwCountryFirst = true %}
+    {{ parent() }}
+    <div class="hw-co-account">
+        {% set hwAccountLast = true %}
+        {{ block('page_checkout_register_personal_guest') }}
+        <div class="row g-2">
+            {{ block('component_account_register_personal_password') }}
+            {% if config('core.loginRegistration.requirePasswordConfirmation') %}
+                {{ block('component_account_register_personal_password_confirmation') }}
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+
+{% block component_account_register_privacy %}
+    {% if config('core.loginRegistration.requireDataProtectionCheckbox') == 1 %}{{ parent() }}{% endif %}
+{% endblock %}
+
+{% block component_account_register_required_fields %}
+    {% if config('core.loginRegistration.requireDataProtectionCheckbox') == 1 %}{{ parent() }}{% endif %}
+{% endblock %}

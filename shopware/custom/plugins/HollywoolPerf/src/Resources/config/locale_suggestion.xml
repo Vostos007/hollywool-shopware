@@ -1,0 +1,48 @@
+<?xml version="1.0" ?>
+
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+
+    <services>
+        <defaults autowire="true" autoconfigure="true" />
+
+        <!-- Shared by the checkout country preselect and the locale suggestion
+             endpoint. Registered here rather than duplicated so the mmdb path
+             has exactly one home. -->
+        <service id="Hollywool\Perf\Storefront\GeoIp\GeoIpCountryReader">
+            <argument type="service" id="logger" />
+            <argument>%kernel.project_dir%</argument>
+        </service>
+
+        <!-- The visitor's country for code that only needs an answer, not the database: the
+             automatic delivery country. A local stand points this alias at a fixed source. -->
+        <service id="Hollywool\Perf\Storefront\GeoIp\VisitorCountrySource"
+                 alias="Hollywool\Perf\Storefront\GeoIp\GeoIpCountryReader" />
+
+        <service id="Hollywool\Perf\Storefront\GeoIp\SalesCountryLookup">
+            <argument type="service" id="Shopware\Core\System\Country\SalesChannel\CountryRoute" />
+        </service>
+
+        <!-- Owner 07.12: delivery country from the visitor's connection, once per guest session,
+             through the native context switch route. Flag visitorShippingCountryEnabled. -->
+        <service id="Hollywool\Perf\Storefront\Subscriber\VisitorShippingCountrySubscriber">
+            <argument type="service" id="Hollywool\Perf\Storefront\GeoIp\VisitorCountrySource" />
+            <argument type="service" id="Hollywool\Perf\Storefront\GeoIp\SalesCountryLookup" />
+            <argument type="service" id="Shopware\Core\System\SalesChannel\SalesChannel\ContextSwitchRoute" />
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService" />
+            <argument type="service" id="logger" />
+            <argument type="service" id="request_stack" />
+            <argument type="service" id="Shopware\Core\System\SalesChannel\Context\SalesChannelContextService" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Controller\LocaleSuggestionController" public="true">
+            <argument type="service" id="Hollywool\Perf\Storefront\GeoIp\GeoIpCountryReader" />
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService" />
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+    </services>
+</container>

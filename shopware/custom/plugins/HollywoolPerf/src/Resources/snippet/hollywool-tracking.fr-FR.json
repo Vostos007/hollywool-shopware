@@ -1,0 +1,17 @@
+{
+  "hollywool": {
+    "tracking": {
+      "pageTitle": "Suivre votre commande",
+      "metaDescription": "Suivez votre colis Hollywool pendant son acheminement. Le suivi est hébergé par notre partenaire d’expédition Sendcloud et ne se charge que lorsque vous le demandez.",
+      "intro": "Gardez à portée de main le numéro de suivi indiqué dans l’e-mail de confirmation d’expédition et le code postal de livraison. Ouvrez Sendcloud dans un nouvel onglet et saisissez-y ces informations ; Hollywool ne les voit ni ne les conserve.",
+      "consentNotice": "Le suivi est fourni par Sendcloud, le service qui crée nos étiquettes d’expédition. Aucune connexion à Sendcloud n’est établie avant que vous appuyiez sur le bouton.",
+      "consentButton": "Charger le suivi",
+      "hideButton": "Masquer le suivi",
+      "iframeTitle": "Suivi de colis Sendcloud",
+      "languageNotice": "Le suivi lui-même s’affiche en français.",
+      "loadingLabel": "Chargement du suivi, un instant.",
+      "loadingFailure": "Le suivi ne s’est pas chargé. Un réglage du navigateur ou une extension le bloque peut-être.",
+      "fallbackLinkLabel": "Ouvrir le portail de suivi dans un nouvel onglet"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-form/form-types/contact-form.html.twig' %}
+{% set shortContact = element.id == (config('HollywoolPerf.config.shortContactCmsSlot') ?? hollywool_config_default('shortContactCmsSlot')) %}
+
+{% block cms_form_contact_select_salutation %}
+    {% if shortContact %}
+        {% set neutralSalutation = element.data|filter(salutation => salutation.salutationKey == 'not_specified')|first %}
+        <input type="hidden" name="salutationId" value="{{ neutralSalutation.id }}">
+    {% else %}{{ parent() }}{% endif %}
+{% endblock %}
+
+{% block cms_form_contact_input_first_name %}
+    {% if shortContact %}
+        {% sw_include '@Storefront/storefront/element/cms-element-form/form-components/cms-element-form-input.html.twig' with {
+            fieldName: 'firstName', autocomplete: 'name', required: config('core.basicInformation.firstNameFieldRequired') == true,
+            additionalClass: 'col-12', label: 'Name', placeholder: 'account.personalFirstNamePlaceholder'
+        } %}
+    {% else %}{{ parent() }}{% endif %}
+{% endblock %}
+
+{% block cms_form_contact_input_last_name %}
+    {% if shortContact %}<input type="hidden" name="lastName" value="">{% else %}{{ parent() }}{% endif %}
+{% endblock %}
+
+{% block cms_form_contact_input_phone %}
+    {% if shortContact %}<input type="hidden" name="phone" value="">{% else %}{{ parent() }}{% endif %}
+{% endblock %}
+
+{% block cms_form_contact_input_subject %}
+    {% if shortContact %}
+        {% set shortContactSubject = element.config.title.value ? element.config.title.value : 'contact.headline'|trans %}
+        <input type="hidden" name="subject" value="{{ shortContactSubject|striptags|escape('html_attr') }}">
+    {% else %}{{ parent() }}{% endif %}
+{% endblock %}

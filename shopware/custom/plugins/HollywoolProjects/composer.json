@@ -1,0 +1,25 @@
+{
+    "name": "hollywool/projects",
+    "description": "Knitting diary, private projects and the public works gallery (storefront wave 8).",
+    "type": "shopware-platform-plugin",
+    "license": "proprietary",
+    "require": {
+        "shopware/core": "~6.7.0",
+        "shopware/storefront": "~6.7.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Hollywool\\Projects\\": "src/"
+        }
+    },
+    "extra": {
+        "shopware-plugin-class": "Hollywool\\Projects\\HollywoolProjects",
+        "label": {
+            "en-GB": "Hollywool projects and community",
+            "de-DE": "Hollywool Projekte und Community"
+        },
+        "description": {
+            "en-GB": "Private knitting projects with a diary, moderated public works gallery, one support reaction and comments. Every surface is off until its flag is switched on per sales channel."
+        }
+    }
+}

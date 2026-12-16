@@ -1,0 +1,46 @@
+@import "component/homepage";
+@import "component/footer";
+@import "component/header";
+@import "component/navigation";
+@import "component/content-panel";
+
+:root {
+    --hw-v04-color-primary: #{$hw-color-action};
+}
+
+.cart-offcanvas .begin-checkout-btn.disabled {
+    color: #6b5c4f;
+}
+
+.product-detail-description-text {
+    h2,
+    h3 {
+        display: block;
+        margin-bottom: 0.75rem;
+    }
+
+    h2 + p,
+    h3 + p {
+        display: block;
+        margin-top: 0;
+        padding-top: 0.75rem;
+    }
+}
+
+@media (max-width: 767.98px) {
+    // Shopware's plain-text mobile preview strips block boundaries from rich
+    // descriptions (for example `</h2><p>`), joining the heading and body.
+    // The complete, structured description remains available in the tab.
+    .product-detail-tab-navigation .product-detail-tab-preview {
+        display: none;
+    }
+}
+
+@media (max-width: 359.98px) {
+    .product-detail-buy .btn-buy {
+        font-size: 0.875rem;
+        overflow: visible;
+        text-overflow: clip;
+        white-space: normal;
+    }
+}

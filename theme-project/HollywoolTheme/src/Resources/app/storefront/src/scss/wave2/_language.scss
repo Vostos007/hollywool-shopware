@@ -1,0 +1,48 @@
+// Compact language menu (V84): names in a 2x2 grid, current one marked with a check.
+.hw-header-language .top-bar-nav-btn {
+    color: var(--hwt-text-nav);
+    font-weight: 500;
+}
+
+.languages-menu .dropdown-menu {
+    background: var(--hwt-surface-raised);
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-sm);
+    box-shadow: $hw-shadow-card;
+    padding: $hw-space-8;
+
+    &.show {
+        display: grid;
+        gap: $hw-space-4;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        min-width: 17rem;
+    }
+
+    // V84: names only in the list; the flag stays on the trigger button.
+    .language-flag {
+        display: none;
+    }
+
+    .dropdown-item {
+        border-radius: var(--hwt-radius-sm);
+        color: var(--hwt-text);
+        min-height: var(--hwt-touch);
+        white-space: nowrap;
+
+        &.active {
+            background: transparent;
+            color: var(--hwt-text);
+            font-weight: 700;
+
+            &::after {
+                content: "\2713";
+                margin-left: auto;
+            }
+        }
+
+        &:hover,
+        &:focus-visible {
+            background: var(--hwt-surface-page);
+        }
+    }
+}

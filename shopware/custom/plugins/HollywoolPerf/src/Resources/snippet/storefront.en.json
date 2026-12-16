@@ -1,0 +1,467 @@
+{
+  "error": {
+    "FRAMEWORK__INVALID_CAPTCHA_VALUE": "Your message did not go through. The form needs JavaScript to work, and it looks switched off in your browser — turn it on and send again, or simply write to info@hollywool.eu. We read everything that arrives there.",
+    "VIOLATION::STREET_HOUSE_NUMBER_MISSING": "Please include the house number in the street address."
+  },
+  "cookie": {
+    "acceptAll": "Accept all",
+    "configure": "Configure",
+    "deny": "Only required",
+    "groupStatisticalDescription": "Helps us understand which pages and products are useful. Collects anonymous page views, clicks, on-site searches, cart and checkout steps for this visit only: no names, no addresses, no tracking across websites. Runs our own counter and Google Analytics."
+  },
+  "general": {
+    "grossTaxInformation": "Prices incl. VAT. Final total calculated at checkout.",
+    "netTaxInformation": "Prices excl. VAT. Final total calculated at checkout.",
+    "privacyNoticeText": "By submitting this form you confirm that you have read our <a data-ajax-modal=\"true\" data-url=\"%privacyUrl%\" href=\"%privacyUrl%\" title=\"Data protection information\">data protection information</a> and accepted our <a data-ajax-modal=\"true\" data-url=\"%tosUrl%\" href=\"%tosUrl%\" title=\"general terms and conditions\">general terms and conditions</a>.",
+    "privacyNoticeTextModal": "By submitting this form you confirm that you have read our %privacyModalTagOpen%data protection information%privacyModalTagClose% and accepted our %tosModalTagOpen%general terms and conditions%tosModalTagClose%.",
+    "privacyNoticeTextPage": "By submitting this form you confirm that you have read our <a href=\"%privacyUrl%\">data protection information</a> and accepted our <a href=\"%tosUrl%\">general terms and conditions</a>."
+  },
+  "hollywool": {
+    "category": {
+      "readMore": "Read more"
+    },
+    "returns": {
+      "title": "Return, exchange and withdrawal",
+      "intro": "Return, exchange or withdrawal from your contract. We answer by e-mail with the return address.",
+      "steps": "Step 1: find your order. Step 2: choose items. Step 3: check and send.",
+      "find": {
+        "title": "Find your order",
+        "orderNumber": "Order number",
+        "email": "E-mail address used for the order",
+        "submit": "Continue"
+      },
+      "type": {
+        "label": "What would you like to do?",
+        "return": "Return goods",
+        "exchange": "Exchange goods"
+      },
+      "reason": {
+        "label": "Reason",
+        "return_unwanted": "Do not like it or do not need it",
+        "defect": "Defect",
+        "transport_damage": "Damaged in transport",
+        "wrong_item": "Wrong item delivered",
+        "other": "Other reason"
+      },
+      "note": {
+        "label": "Your message to us",
+        "hint": "500 characters at most. Please do not enter card data or passwords."
+      },
+      "name": {
+        "label": "Your name"
+      },
+      "quantity": {
+        "label": "Quantity",
+        "none": "Not included"
+      },
+      "lines": {
+        "title": "Items of the order",
+        "ordered": "In the order: %count% pcs.",
+        "claimed": "Already in requests: %count% pcs.",
+        "fullyClaimed": "Already fully in requests."
+      },
+      "digitalNote": "Digital items such as knitting patterns cannot be returned or exchanged.",
+      "electronicNote": "This is an electronic item. There is nothing to send back, so no return address is needed.",
+      "unknownWarehouse": "We could not tell which warehouse holds this item. We will sort out the return address by hand.",
+      "shipping": {
+        "costNote": "You bear the cost of the return shipping, except for a defect or a wrong item."
+      },
+      "photoHint": "For a defect or transport damage, please reply to our e-mail with photos.",
+      "addressHint": "You will get the return address by e-mail. Please do not send anything back before you have it.",
+      "form": {
+        "submit": "Check details"
+      },
+      "confirm": {
+        "title": "Please check and send",
+        "intro": "This is the text that is stored with your request and sent to us.",
+        "submit": "Send now",
+        "back": "Go back and change"
+      },
+      "done": {
+        "title": "Thank you, we have your request",
+        "intro": "We stored your request and will send you a confirmation by e-mail.",
+        "reference": "Your reference"
+      },
+      "status": {
+        "title": "Status of your request",
+        "submitted": "Received",
+        "address_sent": "Return address sent",
+        "received": "Goods arrived",
+        "closed": "Closed",
+        "rejected": "Rejected",
+        "legend": "Received means your request is with us. Return address sent means you can ship the goods. Goods arrived means we are checking them. Closed means the case is done."
+      },
+      "mail": {
+        "sent": "The confirmation e-mail is on its way.",
+        "notSentYet": "The confirmation will be sent in a moment. Your request is already stored.",
+        "inFlight": "The confirmation is being sent right now.",
+        "exhausted": "The confirmation could not be delivered. Your request is stored and we will contact you."
+      },
+      "account": {
+        "link": "Return or exchange",
+        "withdrawLink": "Withdraw from contract",
+        "statusTitle": "Return and withdrawal"
+      },
+      "footer": {
+        "returnsLink": "Returns and exchanges",
+        "withdrawLink": "Withdraw from contract"
+      },
+      "withdraw": {
+        "title": "Withdraw from contract",
+        "intro": "With this form you withdraw from your contract in text form. Choose the items the withdrawal applies to.",
+        "button": "Withdraw from contract",
+        "statement": "I hereby withdraw from the contract I concluded for the purchase of the following goods.",
+        "confirmIntro": "The next step is a binding withdrawal. Please check the details once more.",
+        "digitalNote": "This item is digital, for example a knitting pattern. We accept your withdrawal. Whether it applies to digital items, we check by hand and write to you about it."
+      },
+      "resend": {
+        "button": "Send the confirmation again"
+      },
+      "error": {
+        "rateLimited": "Too many attempts. Please wait a few minutes and try again.",
+        "session": "Your session has expired. Please start again.",
+        "generic": "That did not work. Please try again later or write to info@hollywool.eu.",
+        "notFound": "We found no order for these details. Please check the order number and the e-mail address.",
+        "invalid": "Please check your details.",
+        "lines": "The chosen items or quantities do not match the order.",
+        "rejected_cancelled": "This order was cancelled.",
+        "rejected_snapshot": "The order has changed in the meantime. Please start again.",
+        "rejected_lines": "The chosen items or quantities do not match the order.",
+        "rejected_limit20": "This order already has the highest number of requests. Please write to info@hollywool.eu.",
+        "rejected_action_type": "That did not work. Please try again later or write to info@hollywool.eu.",
+        "rejected_withdrawal_daily": "This order already has several withdrawals from the last 24 hours. Please write to info@hollywool.eu.",
+        "rejected_unpaid": "This order has not been paid, so we cannot take a return or an exchange for it. If you think this is a mistake, please write to info@hollywool.eu.",
+        "rejected_not_shipped": "This order has not been shipped yet. If you want to back out, please use the withdrawal from the contract."
+      }
+    },
+    "seo": {
+      "metaDescriptionFallback": "Shop premium yarn, needles, and knitting supplies at Hollywool. Fast shipping across EU & worldwide.",
+      "contactTitle": "Contact | Hollywool",
+      "contactDescription": "Questions about yarn, an order or delivery? Write to the Hollywool team."
+    },
+    "guide": {
+      "hubSubtitleFallback": "Find yarns with similar specifications to yours, by gauge, yardage and fibre content.",
+      "hubTitleFallback": "Yarn substitute guides",
+      "hubEmptyFallback": "No guides are available yet. Check back soon.",
+      "differsByLabelFallback": "Differs by:",
+      "browseCatalogFallback": "Browse all yarns",
+      "yarnBreadcrumb": "Yarn",
+      "hubBreadcrumb": "Substitute guides",
+      "externalTitle": "Yarns we do not stock",
+      "externalDescription": "isn’t in our range. This guide compares it with a yarn of a similar weight that we stock.",
+      "hubPages": "Guide pages",
+      "hubPagination": "Page %page% of %pages% · %total% guides in total",
+      "previousPage": "Previous",
+      "nextPage": "Next",
+      "externalBreadcrumb": "Substitute guides",
+      "externalByline": "Updated by the Hollywool team.",
+      "externalReference": "Reference",
+      "projectTitle": "What to knit with %yarn%",
+      "projectSubtitle": "Find project ideas that suit %yarn%.",
+      "guidesBreadcrumb": "Guides",
+      "specsTitle": "Yarn specifications",
+      "gaugeFallback": "Gauge",
+      "needleSizeFallback": "Needles",
+      "yardage": "Metreage",
+      "compositionFallback": "Composition",
+      "exactTitle": "Closest matches",
+      "exactSubtitle": "These yarns in stock are the closest in gauge, metreage per 100 g and fibre content.",
+      "yardageLabel": "Metreage:",
+      "compositionLabel": "Composition:",
+      "inStock": "In stock",
+      "viewYarn": "View yarn",
+      "closeTitle": "Similar yarns in stock",
+      "closeSubtitle": "These yarns differ slightly in fibre content, metreage or gauge. Check what your pattern calls for.",
+      "compositionDifference": "Composition: ",
+      "yardageDifference": "Metreage: ",
+      "yardageUnknown": "Metreage unknown",
+      "faqSubstituteQuestion": "Which yarn can I use instead of %yarn%?",
+      "faqMeterageQuestion": "How many metres of yarn do I need for a sweater?",
+      "faqMeterageAnswer": "It depends on the size, pattern and gauge. Use the metreage in your pattern and knit a swatch before buying.",
+      "substituteFaqTitle": "Frequently asked questions",
+      "hubTitle": "All Yarn Substitute Guides",
+      "hubSubtitle": "Find yarns with similar specifications to yours, by gauge, yardage and fibre content.",
+      "hubEmpty": "No active guides right now. Check back soon.",
+      "ravelryPatterns": "Ravelry Community Project Ideas",
+      "substitutesTitle": "In-Stock Yarns Similar to %yarn%",
+      "substitutesMetaTitle": "Buy %yarn% alternative | Hollywool",
+      "substitutesMetaTitleShort": "Buy %yarn% alternative | Hollywool",
+      "authorByline": "Updated by the Hollywool team.",
+      "substitutesEmptyTitle": "Yarn Substitute Guide for %yarn%",
+      "noVerifiedSubstitutes": "No yarn in stock is close enough to %yarn% by gauge, yardage and fibre content. Browse the yarn catalog and compare with your pattern.",
+      "substitutesSubtitle": "Candidates with similar gauge, yardage per 100 g and fibre content. Construction and care are not compared, so knit a gauge swatch before you buy for a whole project.",
+      "leadPeerGynt": "Smart and Peer Gynt by PetiteKnit are closest to Peer Gynt by specifications. Peer Gynt by PetiteKnit is the same wool under the PetiteKnit name. Perfect is similar, with differences.",
+      "leadSunday": "These recommendations are for Sandnes Garn Sunday at 28 stitches per 10 cm. Sunday by PetiteKnit is a separate 32-stitch yarn. These recommendations do not automatically apply to it; independently check both the pattern gauge and fibre composition. Mayflower York is closest to ordinary Sunday by specifications. Double Sunday is a different weight and does not belong on this page.",
+      "leadKos": "Sisu is a different yarn, not a Kos substitute. Below are yarns similar to Kos by specifications.",
+      "leadAtlas": "Atlas by PetiteKnit has the same values as Atlas in our data: 18 stitches per 10 cm, 4 mm needles, 108 m per 50 g, 70% wool and 30% merino. Check the colour range of each yarn separately.",
+      "leadAtlasPk": "This guide is for Atlas by PetiteKnit. Atlas without PetiteKnit has the same values in our data: 18 stitches per 10 cm, 4 mm needles, 108 m per 50 g, 70% wool and 30% merino. If your pattern names only Atlas, the Atlas guide is the right one.",
+      "whatToKnitTitle": "What to Knit with %yarn%",
+      "whatToKnitSubtitle": "Discover popular pattern ideas, recommended needle sizes, and project recommendations for %yarn% based on Ravelry community data.",
+      "specsOverview": "Yarn Specifications Overview",
+      "recommendedSubstitutes": "Similar Yarns in Stock",
+      "exactMatchesTitle": "Closest by Specifications",
+      "exactMatchesSubtitle": "Gauge, yardage per 100 g and fibre content are the closest among yarns in stock.",
+      "closeMatchesTitle": "Similar, with Differences",
+      "closeMatchesSubtitle": "Fibre content, yardage or gauge differ a little more. Compare with your pattern.",
+      "differsByLabel": "Differs by:",
+      "emptyNoGaugeSubtitle": "We do not have gauge data for %yarn% yet, so we cannot suggest similar yarns.",
+      "emptyNoGaugeNotice": "Gauge specifications are not recorded for %yarn% yet.",
+      "emptyNoGaugeAction": "You can browse the full yarn catalog and compare the gauge requirements in your pattern.",
+      "emptyOutOfStockSubtitle": "Currently there are no in-stock yarns with gauge and fibre content close enough to %yarn%.",
+      "emptyOutOfStockNotice": "No in-stock yarns currently have gauge and fibre content close enough to %yarn%.",
+      "emptyOutOfStockAction": "Check back as new stock arrives, or explore our full yarn catalog.",
+      "emptySubstitutes": "Explore our full catalog of premium yarns available for immediate dispatch.",
+      "browseCatalog": "Browse Full Catalog",
+      "faqTitle": "Frequently Asked Questions",
+      "faqGaugeQuestion": "Which yarn can I use instead of %yarn%?",
+      "faqGaugeAnswer": "We show in-stock yarns whose gauge (%gauge%) and fibre content (%composition%) are close to %yarn%. Construction and care are not compared, so knit a swatch first.",
+      "faqGaugeAnswerBoth": "We show in-stock yarns whose gauge (%gauge%) and fibre content (%composition%) are close to %yarn%. Construction and care are not compared, so knit a swatch first.",
+      "faqGaugeAnswerGauge": "We show in-stock yarns whose gauge (%gauge%) is close to %yarn%. Construction and care are not compared, so knit a swatch first.",
+      "faqGaugeAnswerComp": "We show in-stock yarns whose fibre content (%composition%) is close to %yarn%. Construction and care are not compared, so knit a swatch first.",
+      "faqGaugeAnswerGeneric": "We show in-stock yarns whose specifications are close to %yarn%. Construction and care are not compared, so knit a swatch first.",
+      "faqSweaterQuestion": "How many meters do I need for a sweater?",
+      "faqSweaterAnswer": "Meterage depends on size, pattern, and gauge. Follow the yardage in your chosen pattern and make a gauge swatch before buying."
+    },
+    "footer": {
+      "newsletterTitle": "A little inspiration, delivered",
+      "newsletterBody": "New yarn, thoughtful tools and project ideas — occasionally, never noisily.",
+      "yarnGuidesLink": "Yarn Substitute Guides"
+    },
+    "seasonal": {
+      "carouselLabel": "Seasonal yarn selection",
+      "previousItem": "Previous seasonal item",
+      "nextItem": "Next seasonal item"
+    },
+    "tax": {
+      "inclVat": "incl. VAT",
+      "exclVat": "excl. VAT",
+      "plusShipping": "+ shipping"
+    },
+    "auth": {
+      "checkoutAccountTitle": "Create your account during checkout",
+      "checkoutAccountBody": "You can shop first and create an account when placing your order. We will keep the checkout form focused on the details needed for delivery, order history, faster checkout, and loyalty points.",
+      "checkoutAccountButton": "Start shopping",
+      "standaloneRegisterTitle": "Register separately",
+      "standaloneRegisterBody": "Prefer to set up your account before shopping? Use the separate registration form.",
+      "standaloneRegisterButton": "Open registration form",
+      "standaloneRegisterFormTitle": "Create your login",
+      "quickRegisterIntro": "Create your login now. We will ask for delivery details only when you place an order.",
+      "quickRegisterNameLabel": "Your name",
+      "quickRegisterNameHelp": "Write it naturally. We will split it into first and last name automatically.",
+      "quickRegisterNamePlaceholder": "e.g. Ada Lovelace",
+      "quickRegisterEmailPlaceholder": "you@example.com",
+      "quickRegisterEmailConfirmationPlaceholder": "Repeat your email address",
+      "quickRegisterPasswordPlaceholder": "At least %minLength% characters",
+      "quickRegisterPasswordConfirmationPlaceholder": "Repeat your password",
+      "quickRegisterAddressDeferredNotice": "Address details can be added later before checkout.",
+      "quickRegisterButton": "Create account",
+      "completeAddressBeforeCheckout": "Please add your delivery address before checkout. Your login is already created.",
+      "googlePrivacyNotice": "Google sign-in uses your email, name, and Google account ID only for authentication and account linking. If you don't have an account yet, one will be created automatically — by continuing you accept our privacy policy."
+    },
+    "cart": {
+      "stepHint": "Add %remaining% more and delivery drops to %price%.",
+      "stepHintFree": "Add %remaining% more and delivery is free."
+    },
+    "delivery": {
+      "available": "Available",
+      "restockExpected": "Restock expected",
+      "estimateLine": "Delivery to %country%: %price% %currency%, approx. %range%",
+      "estimateFinalAtCheckout": "Final shipping depends on your basket and delivery address.",
+      "estimateFinalAtCheckoutDesktop": "Estimate for this product. Final shipping is calculated from the cart and delivery address.",
+      "changeCountry": "Change delivery country",
+      "updateEstimate": "Update estimate",
+      "estimateCalculatedAtCheckout": "Shipping calculated at checkout.",
+      "businessDays": "business days"
+    },
+    "detail": {
+      "tabsProperties": "Properties",
+      "sectionDescription": "Description",
+      "sectionProperties": "Specifications",
+      "sectionSafety": "Product safety",
+      "sectionDeliveryReturns": "Delivery and returns",
+      "sectionReviews": "Reviews",
+      "deliveryReturnsBody": "Delivery time and shipping cost depend on your address and cart total. You can read the full shipping and returns rules on our Shipping and Returns pages in the footer.",
+      "digitalDeliveryReturnsBody": "This is a digital download. Nothing is shipped for this item. For the applicable terms, see the Returns page in the footer.",
+      "digitalNotShipped": "File, not sent by post",
+      "perDownload": "per download",
+      "semipreciousFileLanguages": "PDF · English and Russian",
+      "reviewsFirstInvite": "Be the first to leave a review"
+    },
+    "filter": {
+      "brand": "Brand",
+      "yarnWeight": "Yarn weight",
+      "fiber": "Fiber",
+      "colorFamily": "Color family",
+      "needleSize": "Needle size",
+      "lengthPerBall": "Length per ball",
+      "lengthPerBallAriaLabel": "Filter by length per ball"
+    },
+    "stock": {
+      "unavailable": "Unavailable",
+      "inStock": "In stock",
+      "availableCount": "%count% available",
+      "availableForColor": "%count% available",
+      "restockExpected": "Restock expected",
+      "restockDay": "Estimated supplier restock in 1 day",
+      "restockDays": "Estimated supplier restock in %days% days",
+      "restockRange": "Restock expected in %min%–%max% days",
+      "restockSoon": "Restock expected any day now",
+      "soldOut": "Sold out",
+      "subscribeToProduct": "Subscribe to product",
+      "subscribeEmailPlaceholder": "Email address",
+      "subscribeSuccess": "Subscription saved. We will email you when this product is back in stock.",
+      "subscribeInvalidEmail": "Enter a valid email address to subscribe.",
+      "subscribeConsentRequired": "Please agree to receive the back-in-stock email for this product.",
+      "notificationConsent": "I agree to receive a one-time email when this product is back in stock.",
+      "marketingConsent": "I agree to receive Hollywool product news, offers, and project emails. I can unsubscribe at any time.",
+      "saving": "Saving...",
+      "subscribeSaved": "Subscription saved.",
+      "subscribeSaveFailed": "Could not save subscription."
+    },
+    "search": {
+      "fastResults": "Fast search results",
+      "viewAll": "View all results",
+      "resultCount": "%count% quick matches",
+      "products": "Products",
+      "suggestions": "Suggestions",
+      "filters": "Useful filters"
+    },
+    "configurator": {
+      "availableColours": "Available colours",
+      "availableOptions": "Available options",
+      "notifyColours": "Notify me",
+      "showAllColours": "Show all colours",
+      "showAllOptions": "Show all options",
+      "showFewerColours": "Show fewer colours",
+      "showFewerOptions": "Show fewer options"
+    },
+    "categorySignal": {
+      "ariaLabel": "Category highlight",
+      "codePrefix": "Code:",
+      "autoDiscount": {
+        "eyebrow": "Current offer",
+        "headline": "Save up to %percent%% on selected %category%",
+        "body": "Discounted products are pulled from current storefront prices for this category.",
+        "cta": "Shop selected offers"
+      }
+    },
+    "categoryIntro": {
+      "showMore": "Show more",
+      "showLess": "Show less"
+    },
+    "productCard": {
+      "colourOptions": "Colour options",
+      "variantOptions": "Options",
+      "colourOne": "%count% colour",
+      "colourMany": "%count% colours",
+      "optionOne": "%count% option",
+      "optionMany": "%count% options",
+      "previewHint": "Preview colours",
+      "hideColours": "Hide colours",
+      "previewColour": "Preview colour",
+      "showMoreColours": "+%count%",
+      "showMoreOptions": "+%count% options",
+      "loadingColours": "Loading colours...",
+      "loadingOptions": "Loading options...",
+      "pickColour": "Pick colour",
+      "addToCart": "Add to cart",
+      "inCart": "In cart",
+      "selectedColour": "Colour %colour%",
+      "selectedOption": "Option %option%",
+      "stockInColour": "%count% in stock",
+      "itemNumber": "Item %number%",
+      "chooseOptions": "View options",
+      "notifyMe": "Notify me",
+      "genericProduct": "Product",
+      "showColours": "Show colours",
+      "subscriptionTitle": "Email me when this colour is back in stock.",
+      "saleSave": "Save %amount%",
+      "discountBadge": "−%percent%%",
+      "unavailableMinPriceHint": "Min. price refers to a currently unavailable variant",
+      "quantityUnit": "item",
+      "quantityReduced": "Only %quantity% %unit% is available. The quantity is limited to the available amount."
+    },
+    "productSpecs": {
+      "title": "Product specifications",
+      "label": {
+        "yarnWeight": "Yarn weight",
+        "composition": "Composition",
+        "yardage": "Yardage",
+        "salesUnit": "Ball weight",
+        "salesUnitNeutral": "Sales unit",
+        "needleSize": "Needles",
+        "hookSize": "Hook",
+        "gauge": "Gauge",
+        "care": "Care",
+        "certification": "Certified",
+        "origin": "Made in",
+        "needleLength": "Length",
+        "needleMaterial": "Material",
+        "needleType": "Type",
+        "hookLength": "Length",
+        "hookMaterial": "Material",
+        "hookType": "Type",
+        "material": "Material",
+        "size": "Size",
+        "unit": "Sales unit",
+        "craft": "Craft",
+        "format": "Format",
+        "language": "Language"
+      }
+    },
+    "gpsr": {
+      "title": "Product safety",
+      "manufacturer": "Manufacturer",
+      "responsiblePerson": "Responsible person",
+      "countryFinland": "Finland"
+    },
+    "a11y": {
+      "open": "Open",
+      "openProduct": "Open product"
+    },
+    "listing": {
+      "showMore": "Show more",
+      "loadingProducts": "Loading products...",
+      "allProductsLoaded": "All products loaded.",
+      "loadMoreFailed": "Could not load more products. Use pagination."
+    },
+    "yarnSubstitutes": {
+      "compactTitle": "Similar yarns in stock",
+      "title": "Yarns you can use instead of %name%",
+      "guideLink": "Compare all",
+      "buyWidgetLink": "See similar yarns"
+    },
+    "account": {
+      "welcomeTitle": "Hello, %name%",
+      "welcomeIntro": "Everything about your orders, points and addresses — at a glance.",
+      "lastOrderTitle": "Your last order",
+      "lastOrderNumber": "Order %number%",
+      "lastOrderPayment": "Payment: %state%",
+      "lastOrderDetails": "Order details",
+      "lastOrderEmpty": "No orders yet — your first order will show up here.",
+      "lastOrderShop": "Start shopping",
+      "navToggle": "Account menu"
+    },
+    "contactFab": {
+      "ariaLabel": "Contact us",
+      "label": "Write to us — contact form"
+    }
+  },
+  "checkout": {
+    "registerCustomermodeLabel": "Create a customer account for order history, faster checkout, and loyalty points.",
+    "addressSingleHeader": "Address",
+    "addressSingleChange": "Change address",
+    "hwChangeSelection": "Change",
+    "hwLoginButton": "Log in",
+    "hwPvzLoading": "Loading pickup points…",
+    "hwPvzResults": "{count} pickup points found.",
+    "hwPvzNoResults": "No pickup points found for this address.",
+    "hwPvzSearchError": "Pickup points could not be loaded. Use the standard pickup point selector below.",
+    "hwPvzSaveError": "The pickup point could not be saved. Use the standard pickup point selector below.",
+    "hwPvzListLabel": "Available pickup points"
+  },
+  "address": {
+    "phoneNumberHint": "Your phone number helps the courier with delivery.",
+    "countryPlaceholder": "Select country ..."
+  }
+}

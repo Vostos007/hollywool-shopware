@@ -1,0 +1,121 @@
+{% macro categoryLink(category, label, emphasis = false) %}
+    <a href="{{ category.seoUrl }}" class="d-inline-flex align-items-center text-break{% if emphasis %} hw-catalog-emphasis text-decoration-underline{% endif %}"{% if category.shouldOpenInNewTab %} target="_blank" rel="noopener noreferrer"{% endif %}>
+        {{ label|striptags }}
+    </a>
+{% endmacro %}
+
+{% macro categoryItems(items, columns = false, nested = false) %}
+    <ul class="list-unstyled m-0{% if columns %} row row-cols-1 row-cols-md-2 row-cols-lg-3 row-cols-xl-4 g-0{% elseif nested %} ps-3{% endif %}">
+        {% for item in items %}
+            {% set category = item.category %}
+            {% if category.seoUrl or item.children|length > 0 %}
+                <li{% if columns %} class="col pe-2"{% endif %}>
+                    {% if category.seoUrl %}
+                        {{ _self.categoryLink(category, category.translated.name) }}
+                    {% else %}
+                        <span class="fw-semibold">{{ category.translated.name|striptags }}</span>
+                    {% endif %}
+                    {% if item.children|length > 0 %}
+                        {{ _self.categoryItems(item.children, false, true) }}
+                    {% endif %}
+                </li>
+            {% endif %}
+        {% endfor %}
+    </ul>
+{% endmacro %}
+
+{# Only the labels are presentation copy. Shopware supplies every destination. #}
+{% set yarnLabels = {
+    '943ee136017c4d87b1f8cefb76989515': 'hollywoolTheme.redesign.header.byWeight',
+    '4e034c6eedaa40729b5ad7d53bf4f5c8': 'hollywoolTheme.redesign.header.byFibre',
+    '019dd3687b387727a4a950093e69920b': 'hollywoolTheme.redesign.header.byBrand'
+} %}
+{% set yarnBrandId = '019dd3687b387727a4a950093e69920b' %}
+{% set guidesId = config('HollywoolPerf.config.guidesCategory') ?? hollywool_config_default('guidesCategory') %}
+
+<nav class="dropdown-menu hw-desktop-catalog end-0 m-0 p-0 overflow-auto" id="hw-desktop-catalog"
+     aria-label="{{ 'header.navigationAriaLabel'|trans|striptags }}">
+    <div class="border-end">
+        <div class="sticky-top p-2">
+            <div role="tablist" aria-orientation="vertical">
+                {% for department in departments %}
+                    {% set category = department.category %}
+                    <button class="d-flex align-items-center justify-content-between gap-2 w-100 py-1 text-start border-0{% if loop.first %} active{% endif %}"
+                            id="hw-catalog-tab-{{ category.id }}" type="button" role="tab"
+                            data-bs-toggle="tab" data-bs-target="#hw-catalog-panel-{{ category.id }}"
+                            aria-controls="hw-catalog-panel-{{ category.id }}"
+                            aria-selected="{{ loop.first ? 'true' : 'false' }}"
+                            {% if not loop.first %}tabindex="-1"{% endif %}>
+                        <span class="text-break">{{ category.translated.name|striptags }}</span>
+                        {% sw_icon 'arrow-head-right' style { size: 'xs' } %}
+                    </button>
+                {% endfor %}
+            </div>
+            <div class="border-top mt-1 px-2">
+                <a href="{{ path('frontend.home.page') }}#hw-home-catalogue"
+                   class="d-inline-flex align-items-center hw-catalog-emphasis text-decoration-underline">
+                    {{ 'hollywoolTheme.redesign.header.allSections'|trans|striptags }}
+                </a>
+                {% if guidesId %}
+                    <a href="{{ seoUrl('frontend.navigation.page', { navigationId: guidesId }) }}"
+                       class="d-flex align-items-center text-break" data-hw-guides-nav>
+                        {{ 'hollywool.navigation.guides'|trans|striptags }}
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="tab-content">
+        {% for department in departments %}
+            {% set category = department.category %}
+            {% set isYarn = yarnBrandId in department.children|keys %}
+            {% set groups = department.children|filter(item => item.children|length > 0 or (item.category.seoUrl and item.category.visibleChildCount > 0)) %}
+            {% set directLinks = department.children|filter(item => item.category.seoUrl and item.children|length == 0 and item.category.visibleChildCount == 0) %}
+            <section id="hw-catalog-panel-{{ category.id }}" role="tabpanel"
+                     aria-labelledby="hw-catalog-tab-{{ category.id }}"
+                     class="tab-pane px-4 py-3{% if loop.first %} active{% endif %}">
+                <div class="hw-catalog-heading d-flex flex-wrap align-items-baseline justify-content-between gap-2">
+                    <h2 class="h4 m-0">{{ category.translated.name|striptags }}</h2>
+                    {% if category.seoUrl %}
+                        {{ _self.categoryLink(category, isYarn
+                            ? 'hollywoolTheme.redesign.header.allYarn'|trans
+                            : 'general.toCategory'|trans, true) }}
+                    {% endif %}
+                </div>
+
+                {% if directLinks|length > 0 %}
+                    <div class="mt-2">
+                        {{ _self.categoryItems(directLinks, true) }}
+                    </div>
+                {% endif %}
+
+                {% if groups|length > 0 %}
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 gy-3 mt-2">
+                        {% for group in groups %}
+                            {% set groupCategory = group.category %}
+                            {% set labelKey = yarnLabels[groupCategory.id]|default(null) %}
+                            {% set groupLabel = labelKey ? labelKey|trans : groupCategory.translated.name %}
+                            {% set wide = group.children|length > 10 %}
+                            <section class="col{% if wide %} w-100{% endif %}">
+                                <h3 class="m-0">
+                                    {% if groupCategory.seoUrl and groupCategory.id != yarnBrandId %}
+                                        {{ _self.categoryLink(groupCategory, groupLabel) }}
+                                    {% else %}
+                                        {{ groupLabel|striptags }}
+                                    {% endif %}
+                                </h3>
+                                {% if groupCategory.id == yarnBrandId and groupCategory.seoUrl %}
+                                    {{ _self.categoryLink(groupCategory, 'hollywoolTheme.redesign.header.allBrands'|trans, true) }}
+                                {% endif %}
+                                {% if group.children|length > 0 %}
+                                    {{ _self.categoryItems(group.children, wide) }}
+                                {% endif %}
+                            </section>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </div>
+</nav>

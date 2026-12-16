@@ -1,0 +1,120 @@
+{% sw_extends '@Storefront/storefront/page/content/index.html.twig' %}
+
+
+{% block layout_head_meta_tags_description %}
+    <meta name="description" content="{{ 'hollywool.guide.hubSubtitle'|trans|default('hollywool.guide.hubSubtitleFallback'|trans) }}">
+{% endblock %}
+
+{% block layout_head_canonical %}
+    {% set hubCanonical = hubCanonicalBase %}
+    <link rel="canonical" href="{{ hubPageNumber|default(1) > 1 ? hubCanonical ~ '?p=' ~ hubPageNumber : hubCanonical }}">
+    {% if hubPageNumber|default(1) > 1 %}
+        <link rel="prev" href="{{ hubPageNumber == 2 ? hubCanonical : hubCanonical ~ '?p=' ~ (hubPageNumber - 1) }}">
+    {% endif %}
+    {% if hubPageNumber|default(1) < hubPageCount|default(1) %}
+        <link rel="next" href="{{ hubCanonical ~ '?p=' ~ (hubPageNumber + 1) }}">
+    {% endif %}
+{% endblock %}
+
+{% block page_content %}
+
+<div class="cms-page">
+    <div class="container my-5">
+        <div class="row">
+            <div class="col-12">
+                <nav aria-label="breadcrumb" class="mb-4">
+                    <ol class="breadcrumb" style="background: transparent; padding: 0;">
+                        <li class="breadcrumb-item"><a href="{{ path('frontend.home.page') }}">{{ 'general.homeLink'|trans|default('Home') }}</a></li>
+                        <li class="breadcrumb-item"><a href="{{ path('frontend.home.page') }}Yarn/">{{ 'hollywool.guide.yarnBreadcrumb'|trans }}</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">{{ 'hollywool.guide.hubBreadcrumb'|trans }}</li>
+                    </ol>
+                </nav>
+
+                <h1 class="mb-3 font-weight-bold">
+                    {{ 'hollywool.guide.hubTitle'|trans|default('hollywool.guide.hubTitleFallback'|trans) }}
+                </h1>
+                <p class="lead text-muted mb-5">
+                    {{ 'hollywool.guide.hubSubtitle'|trans|default('hollywool.guide.hubSubtitleFallback'|trans) }}
+                </p>
+
+                {% if externalGuides is not empty and hubPageNumber|default(1) == 1 %}
+                    <h2 class="h5 mb-3">
+                        {{ 'hollywool.guide.externalTitle'|trans }}
+                    </h2>
+                    {% for guide in externalGuides %}
+                        <p>
+                            <a href="{{ url('frontend.guide.yarn_substitutes', {yarnSlug: guide.slug}) }}">{{ guide.label }}</a>
+                            {{ 'hollywool.guide.externalDescription'|trans }}
+                        </p>
+                    {% endfor %}
+                {% endif %}
+
+                {% if yarns is empty %}
+                    <div class="text-center py-5">
+                        <p class="text-muted">
+                            {{ 'hollywool.guide.hubEmpty'|trans|default('hollywool.guide.hubEmptyFallback'|trans) }}
+                        </p>
+                    </div>
+                {% else %}
+                    <div class="row cms-listing-row js-listing-wrapper">
+                        {% for yarn in yarns %}
+                            <div class="col-sm-6 col-md-4 col-lg-3 mb-4">
+                                <a href="{{ url('frontend.guide.yarn_substitutes', {'yarnSlug': yarnGuideSlugs[yarn.id]}) }}"
+                                   class="card h-100 text-decoration-none text-dark border-0 shadow-sm hub-yarn-card">
+                                    {% if yarn.cover and yarn.cover.media %}
+                                        <img src="{{ yarn.cover.media.url }}"
+                                             alt="{{ yarn.translated.name }}"
+                                             class="card-img-top"
+                                             loading="lazy"
+                                             style="object-fit: cover; height: 160px;">
+                                    {% endif %}
+                                    <div class="card-body">
+                                        <h2 class="h6 card-title font-weight-bold mb-1" style="color: var(--hw-primary, var(--hw-guide-primary-fallback));">
+                                            {{ yarn.translated.name }}
+                                        </h2>
+                                         <p class="text-muted small mb-0">
+                                             {% if yarn.manufacturer and yarn.manufacturer.translated.name %}
+                                                 {{ yarn.manufacturer.translated.name }}
+                                             {% else %}
+                                                 {{ yarn.translated.name|split(' ')|slice(0, 2)|join(' ') }}
+                                             {% endif %}
+                                         </p>
+                                    </div>
+                                </a>
+                            </div>
+                        {% endfor %}
+                    </div>
+
+                    {% if hubPageCount|default(1) > 1 %}
+                        {% set hubUrl = hubCanonicalBase %}
+                        <nav class="mt-4" aria-label="{{ 'hollywool.guide.hubPages'|trans }}">
+                            <p class="text-muted small mb-2">
+                                {{ 'hollywool.guide.hubPagination'|trans({ '%page%': hubPageNumber, '%pages%': hubPageCount, '%total%': hubTotal }) }}
+                            </p>
+                            <ul class="pagination flex-wrap">
+                                <li class="page-item {{ hubPageNumber <= 1 ? 'disabled' : '' }}">
+                                    <a class="page-link"
+                                       href="{{ hubPageNumber == 2 ? hubUrl : hubUrl ~ '?p=' ~ (hubPageNumber - 1) }}"
+                                       rel="prev"
+                                       aria-label="{{ 'hollywool.guide.previousPage'|trans }}">&laquo;</a>
+                                </li>
+                                {% for i in 1..hubPageCount %}
+                                    <li class="page-item {{ i == hubPageNumber ? 'active' : '' }}">
+                                        <a class="page-link" href="{{ i == 1 ? hubUrl : hubUrl ~ '?p=' ~ i }}">{{ i }}</a>
+                                    </li>
+                                {% endfor %}
+                                <li class="page-item {{ hubPageNumber >= hubPageCount ? 'disabled' : '' }}">
+                                    <a class="page-link"
+                                       href="{{ hubUrl ~ '?p=' ~ (hubPageNumber + 1) }}"
+                                       rel="next"
+                                       aria-label="{{ 'hollywool.guide.nextPage'|trans }}">&raquo;</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

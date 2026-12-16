@@ -1,0 +1,102 @@
+{# Load the enhancement only with a listing filter, outside the mobile drawer's copied markup. #}
+<script data-hw-desktop-facet-script>
+(function () {
+    var deck = document.currentScript.previousElementSibling;
+    if (!deck || !deck.matches('.hw-filter-deck')) return;
+    var badge = deck.querySelector('[data-hw-active-facet-count]');
+    var sidebar = deck.matches('details');
+
+    var desktop = window.matchMedia('(min-width: 992px)');
+    var updates = new WeakMap();
+
+    // Shopware's native filter subscribes to the shared offcanvas close event.
+    // Let it restore the listing only when this event belongs to a filter drawer.
+    var guardedFilters = new WeakSet();
+    document.addEventListener('click', function (event) {
+      var opener = event.target.closest?.('[data-off-canvas-filter="true"]');
+      if (!opener) return;
+      var filter = window.PluginManager?.getPluginInstanceFromElement(opener, 'OffCanvasFilter');
+      if (!filter || guardedFilters.has(filter) || typeof filter._onCloseOffCanvas !== 'function') return;
+
+      var restore = filter._onCloseOffCanvas;
+      filter._onCloseOffCanvas = function (closeEvent) {
+        var drawer = closeEvent.detail?.offCanvasContent?.[0];
+        if (drawer?.classList?.contains('offcanvas-filter')) restore.call(this, closeEvent);
+      };
+      guardedFilters.add(filter);
+    }, true);
+
+    function normalize(text) {
+      return text.normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1')
+        .normalize('NFC').toLowerCase().replace(/(\d),(?=\d)/g, '$1.').replace(/\s+/g, ' ').trim();
+    }
+
+    function bindChoices(group) {
+      var query = group.querySelector('[data-hw-facet-query]');
+      var more = group.querySelector('[data-hw-facet-more]');
+      var empty = group.querySelector('[data-hw-facet-empty]');
+      var list = group.querySelector('.filter-multi-select-list');
+      var rows = Array.from(list.querySelectorAll('.filter-multi-select-list-item')).map(function (row) {
+        var option = row.querySelector('input[data-label]');
+        return { row: row, label: normalize(option ? option.dataset.label : row.textContent) };
+      });
+      var expanded = false;
+
+      function update() {
+        var value = normalize(query.value);
+        var visible = 0;
+        rows.forEach(function (choice, index) {
+          var row = choice.row;
+          var matches = value ? choice.label.includes(value)
+            : !more || expanded || index < 8 || !!row.querySelector('input:checked')
+              || row.contains(document.activeElement);
+          row.toggleAttribute('data-hw-facet-hidden', !matches);
+          if (matches) visible += 1;
+        });
+        if (more) {
+          more.hidden = !!value || (!expanded && visible === rows.length);
+          var label = expanded ? more.dataset.showLess : more.dataset.showAll;
+          if (more.textContent !== label) more.textContent = label;
+          more.setAttribute('aria-expanded', String(expanded));
+        }
+        empty.hidden = visible !== 0;
+      }
+
+      query.hidden = false;
+      query.addEventListener('input', function () {
+        update();
+        if (!sidebar) list.scrollTop = 0;
+      });
+      if (more) more.addEventListener('click', function () {
+        expanded = !expanded;
+        update();
+      });
+      return update;
+    }
+
+    function refresh() {
+      if (badge) {
+        var count = deck.querySelectorAll('.filter-panel-active-container .filter-active').length;
+        var display = count ? ' · ' + count : '';
+        if (badge.textContent !== display) badge.textContent = display;
+        badge.hidden = !count;
+      }
+      if (!desktop.matches || (sidebar && !deck.open)) return;
+      deck.querySelectorAll('[data-hw-long-facet]').forEach(function (group) {
+        if (!updates.has(group)) updates.set(group, bindChoices(group));
+        updates.get(group)();
+      });
+    }
+
+    deck.addEventListener('toggle', refresh);
+    deck.addEventListener('change', refresh);
+    desktop.addEventListener('change', refresh);
+    new MutationObserver(function (records) {
+      // Native listing updates or the offcanvas restoring the source.
+      if (records.some(function (record) {
+        return record.target !== badge && !record.target.matches('[data-hw-facet-more]');
+      })) refresh();
+    }).observe(deck, { childList: true, subtree: true });
+    refresh();
+})();
+</script>

@@ -1,0 +1,13 @@
+{# Qualify the rate with the destination of this delivery, never browser location. #}
+{%- set hwPhysicalType = constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_PHYSICAL') -%}
+{%- set hwHasPhysicalProduct = false -%}
+{%- for hwPosition in delivery.positions.elements|default([]) -%}
+    {%- set hwLineItem = hwPosition.lineItem -%}
+    {%- if hwLineItem.type == 'product' and hwLineItem.payload.productType|default('') == hwPhysicalType -%}
+        {%- set hwHasPhysicalProduct = true -%}
+    {%- endif -%}
+{%- endfor -%}
+{%- set hwCountryName = delivery.location.country.translated.name|default(delivery.location.country.name|default(''))|trim -%}
+{%- if hwHasPhysicalProduct and hwCountryName -%}
+    {{- ' ' -}}<span data-hw-cart-shipping-country>({{ hwCountryName }})</span>
+{%- endif -%}

@@ -1,0 +1,83 @@
+{% sw_extends '@Storefront/storefront/page/checkout/address/index.html.twig' %}
+
+{# V109 guest checkout (mockup #checkout). Layout only: the registration form, its fields, its
+   validation and its route stay core's; the aside button submits that same form (form attribute,
+   id set in address/register.html.twig). Carrier and payment post to the native
+   frontend.checkout.configure route; the order is still placed on /checkout/confirm. #}
+
+{# The address shortcut remains above the buyer form. The buyer header has the login toggle. #}
+{% block page_checkout_address_login_toggle %}
+    <nav class="hw-co-quick" aria-label="{{ 'hwFlow.stepsLabel'|trans|striptags }}">
+        <a class="hw-co-quick__link" href="#hw-co-address">{{ 'hwFlow.quickAddress'|trans|sw_sanitize }}</a>
+    </nav>
+{% endblock %}
+
+{# The include names @Storefront on purpose: Shopware's TemplateFinder checks every other bundle
+   first and the requested bundle last, so '@HollywoolPerf/…/address/register.html.twig' resolved to
+   the core file (it exists there too) and the plugin's override of that page never rendered.
+   '@Storefront/…' finds the plugin override first. #}
+{% block page_checkout_address_register_card %}
+    {% sw_include '@Storefront/storefront/page/checkout/address/register.html.twig' with {
+        cardTitle: 'checkout.addressRegisterCardTitle'|trans|sw_sanitize
+    } %}
+{% endblock %}
+
+{% block page_checkout_address_register %}
+    {{ parent() }}
+    {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-checkout-methods.html.twig' %}
+{% endblock %}
+
+{# V109: crumbs and purchase steps above the grid. #}
+{% block page_checkout_container %}
+    {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-purchase-header.html.twig' with { step: 2 } %}
+    {{ parent() }}
+{% endblock %}
+
+{# Keep one review in document order before the buyer form. The theme places it in
+   the right column on desktop. Shipment changes refresh its amounts and items. #}
+{% block page_checkout_address_header %}
+    {{ parent() }}
+    {% block hw_checkout_review %}
+        <details class="hw-co-review" id="hw-co-review">
+            <summary class="hw-co-review__head">
+                <strong>{{ 'hwFlow.orderTitle'|trans|sw_sanitize }}</strong>
+                <strong class="hw-co-review__amount">{{ page.cart.price.totalPrice|currency }}</strong>
+            </summary>
+            <div class="hw-co-review__body">
+                <div class="hw-co-review__items">
+                    {{ block('page_checkout_address_products') }}
+                    <a class="hw-co-review__edit" href="{{ path('frontend.checkout.cart.page') }}">{{ 'hwFlow.editCart'|trans|sw_sanitize }}</a>
+                </div>
+                <div class="checkout-aside-summary-list-container">
+                    {% sw_include '@Storefront/storefront/page/checkout/summary.html.twig' %}
+                </div>
+                <details class="hw-points-promo" id="hw-co-points-promo">
+                    <summary>{{ 'hwFlow.pointsPromo'|trans|sw_sanitize }}</summary>
+                    <div class="hw-points-promo__body">
+                        <form action="{{ path('frontend.checkout.promotion.add') }}" class="cart-add-promotion" method="post">
+                            <input type="hidden" name="redirectTo" value="frontend.checkout.register.page">
+                            <label class="mb-1" for="addPromotionInput">{{ 'checkout.addPromotionLabel'|trans|sw_sanitize }}</label>
+                            <div class="input-group checkout-aside-add-code">
+                                <input type="text" name="code" class="form-control" id="addPromotionInput" required="required"
+                                       placeholder="{{ 'checkout.addPromotionPlaceholder'|trans|striptags }}">
+                                <button class="btn btn-outline-secondary checkout-aside-add-promotion-button" type="submit"
+                                        aria-labelledby="addPromotionInput" id="addPromotion">{% sw_icon 'checkmark' %}</button>
+                            </div>
+                        </form>
+                    </div>
+                </details>
+            </div>
+        </details>
+    {% endblock %}
+{% endblock %}
+
+{# The continue button follows the address and methods on mobile. #}
+{% block page_checkout_aside_container %}
+    <div class="checkout-aside-container">
+        <div class="checkout-aside-action d-grid">
+            <button type="submit" form="hwRegisterForm" class="btn btn-primary btn-lg hw-co-submit">
+                {{ 'hwFlow.toConfirm'|trans|sw_sanitize }}
+            </button>
+        </div>
+    </div>
+{% endblock %}

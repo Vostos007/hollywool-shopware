@@ -1,0 +1,75 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-sidebar-filter.html.twig' %}
+
+{# The mobile offcanvas copies only the native wrapper contents. The desktop
+   disclosure stays outside that wrapper so the mobile sheet gets its usual header. #}
+{% block element_product_listing_filter_button %}
+    {% if not sidebar %}
+        <h2 class="hw-filter-deck-title d-none d-lg-block">{{ 'hollywoolTheme.catalog.filters'|trans|sw_sanitize }}</h2>
+    {% endif %}
+    {{ parent() }}
+{% endblock %}
+
+{% block element_sidebar_filter_panel %}
+    {% set useBar = sidebar and 'hw-catalog-listing' in section.cssClass|default('')|split(' ') %}
+    {% if sidebar and not useBar %}
+        <details class="hw-filter-deck">
+            <summary class="hw-filter-deck-toggle d-none d-lg-block position-relative">
+                <h2 class="hw-filter-deck-title">
+                    {{ 'hollywoolTheme.catalog.filters'|trans|sw_sanitize }}
+                    <small data-hw-active-facet-count aria-live="polite" hidden></small>
+                </h2>
+                <span class="position-absolute top-50 end-0 translate-middle-y" aria-hidden="true">
+                    {% sw_icon 'arrow-medium-down' style { pack: 'solid', size: 'xs' } %}
+                </span>
+            </summary>
+            {{ parent() }}
+        </details>
+        {% sw_include '@Storefront/storefront/component/listing/filter/hw-desktop-facet-script.html.twig' %}
+    {% else %}
+        {% if useBar %}
+            {% set sidebar = false %}
+            <div class="hw-filter-deck hw-filter-deck--horizontal">
+                <h2 class="hw-filter-deck-title d-none d-lg-block">{{ 'hollywoolTheme.catalog.filters'|trans|sw_sanitize }}</h2>
+                {{ parent() }}
+            </div>
+        {% else %}
+            <div class="hw-filter-deck">{{ parent() }}</div>
+        {% endif %}
+        {% sw_include '@Storefront/storefront/component/listing/filter/hw-desktop-facet-script.html.twig' %}
+        {# Only desktop dropdown listings need these rules. #}
+        <style data-hw-dropdown-facet-layout>
+            @media (min-width: 992px) {
+                .hw-filter-deck .hw-facet-dropdown {
+                    max-height: none;
+                    padding: 8px;
+                }
+                .hw-filter-deck .hw-facet-dropdown .filter-multi-select-list {
+                    max-height: min(16.5rem, 42vh);
+                    overflow-y: auto;
+                }
+                .hw-filter-deck .hw-facet-dropdown .filter-multi-select-list-item {
+                    padding: 0;
+                }
+                .hw-filter-deck .hw-facet-dropdown .form-check {
+                    align-items: center;
+                    display: grid;
+                    gap: 8px;
+                    grid-template-columns: 20px minmax(0, 1fr);
+                    margin: 0;
+                    padding: 0 4px;
+                }
+                .hw-filter-deck .hw-facet-dropdown .form-check-input {
+                    height: 18px;
+                    margin: 0;
+                    width: 18px;
+                }
+                .hw-filter-deck .hw-facet-dropdown .form-check-label {
+                    font-size: .875rem;
+                    line-height: 1.26;
+                    overflow-wrap: anywhere;
+                    padding: 0;
+                }
+            }
+        </style>
+    {% endif %}
+{% endblock %}

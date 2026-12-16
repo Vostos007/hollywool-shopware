@@ -1,0 +1,232 @@
+{% sw_extends '@Storefront/storefront/component/listing/filter-panel.html.twig' %}
+
+{% block component_filter_panel %}
+    {% if listing.total >= 12 %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block component_filter_panel_item_manufacturer %}
+    {% set manufacturers = listing.aggregations.get('manufacturer') %}
+    {% set hwHasBrandAxis = listing.aggregations.get('hollywool-listing-axis-brand') %}
+    {% if not hwHasBrandAxis and manufacturers and not manufacturers.entities is empty %}
+        {% set manufacturersSorted = manufacturers.entities|sort((a, b) => a.translated.name|lower <=> b.translated.name|lower) %}
+        {% set hwManufacturerDisplayName = 'hollywool.filter.brand'|trans()|sw_sanitize %}
+
+        {% sw_include '@Storefront/storefront/component/listing/filter/filter-multi-select.html.twig' with {
+            elements: manufacturersSorted,
+            sidebar: sidebar,
+            name: 'manufacturer',
+            displayName: hwManufacturerDisplayName,
+            ariaLabel: 'listing.filterByAriaLabel'|trans({'%name%': hwManufacturerDisplayName})|sw_sanitize
+        } %}
+    {% endif %}
+{% endblock %}
+
+{% block component_filter_panel_item_properties %}
+    {% set properties = listing.aggregations.get('properties') %}
+
+    {% if not properties.entities is empty %}
+        {% set hwPath = app.request.pathInfo|lower %}
+        {# /search and /widgets/search are served from the http-cache, which does
+           not vary on Referer: whoever warms the URL picks the panel for every
+           visitor. The Referer stays out of the surface on search routes (the
+           generic panel applies); category routes keep their Referer logic. #}
+        {% set hwRefererSurface = (hwPath starts with '/search' or hwPath starts with '/widgets/search') ? '' : ' ' ~ app.request.headers.get('referer')|default('') %}
+        {% set hwRouteSurface = (app.request.pathInfo|default('') ~ ' ' ~ app.request.requestUri|default('') ~ hwRefererSurface)|lower %}
+        {% set hwSearch = app.request.query.get('search')|default('')|lower %}
+        {% set hwActiveCategoryName = page.header.navigation.active.translated.name|default('')|lower %}
+        {% set hwActiveCategoryPath = page.header.navigation.active.path|default('')|lower %}
+        {% set hwActiveCategoryBreadcrumb = page.header.navigation.active.breadcrumb|default([])|join(' ')|lower %}
+        {% set hwNavigationId = app.request.attributes.get('navigationId')|default(app.request.attributes.get('categoryId')|default(app.request.query.get('navigationId')|default('')))|lower %}
+        {% set hwHasYarnMeterageFilter = listing.aggregations.get('hollywool-yarn-meterage') ? true : false %}
+        {% set hwHasYarnContext = hwHasYarnMeterageFilter or listing.aggregations.get('hollywool-listing-context-yarn') %}
+        {% set hwHasYarnFiberAxis = listing.aggregations.get('hollywool-listing-axis-fiber') %}
+        {% set hwHasYarnWeightAxis = listing.aggregations.get('hollywool-listing-axis-weight') %}
+        {% set hwHasToolsContext = listing.aggregations.get('hollywool-listing-context-tools') %}
+        {% set hwHasBooksContext = listing.aggregations.get('hollywool-listing-context-books') %}
+        {% set hwHasNotionsContext = listing.aggregations.get('hollywool-listing-context-notions') %}
+        {% set hwHasCraftsContext = listing.aggregations.get('hollywool-listing-context-crafts') %}
+        {% set hwHasPatternsContext = listing.aggregations.get('hollywool-listing-context-patterns') %}
+        {% set hwCraftCategoryIds = [
+            '759151c195bb50c2950fddb12888a061',
+            '7d048d423d754ea1ba12c5a537f13a78',
+            '22ebc192cd2e4cee90012759020a09fc',
+            '9630ab668fd64f2bb8728c5b08faecee',
+            'e256ad42d2104a9b81d08fb0e64a87ef',
+            '5b7f383e20544343b2e7c91057f1da8a',
+            '648fdc8e0d7149df86ce61976f1ba4b2',
+            'cd2bc2c9aa624c75b6fd2108342d67fa',
+            '7f7d51794cba4844ab556f152e24f6dc',
+            'cddd0d7a19914ee88c140b982bd8dc84',
+            '5f6e7e0f1e4b4e4c9cde2411a88d8d44',
+            '2614291c520c4017b801ea729d07b87f',
+            'cf8a9e5cbc4d4e568fb9f47b42a8ffbe',
+            'e09c7a4713a74ceaae1b294150a4a81d',
+            'fb6ec4bee4394bf781ef9c5620597d10',
+            '49b26276478849c888e9aac68d133b2a',
+            '35ee90d10fbe43cea1e9167829cbb336',
+            'c61a5f9327915504b89c3cf1045e541b'
+        ] %}
+        {% set hwFilterContext = 'generic' %}
+
+        {% if hwHasYarnContext or '/yarn' in hwRouteSurface or '019db030f3157085bb9f466790c4c4a5' in hwRouteSurface or '019db030f3157085bb9f466790c4c4a5' in hwActiveCategoryPath or hwNavigationId == '019db030f3157085bb9f466790c4c4a5' or 'yarn' in hwActiveCategoryName or 'yarn' in hwActiveCategoryBreadcrumb %}
+            {% set hwFilterContext = 'yarn' %}
+        {% elseif hwHasToolsContext or '/needles-hooks-tools' in hwRouteSurface or 'e8c591d2e03950b9959228bbe5f5b611' in hwRouteSurface or 'e8c591d2e03950b9959228bbe5f5b611' in hwActiveCategoryPath or hwNavigationId == 'e8c591d2e03950b9959228bbe5f5b611' or 'tools' in hwActiveCategoryName or 'needles' in hwActiveCategoryBreadcrumb or 'tools' in hwActiveCategoryBreadcrumb %}
+            {% set hwFilterContext = 'tools' %}
+        {% elseif hwHasBooksContext or '/books-magazines' in hwRouteSurface or '7ce7bcc67e8841dab9082221108a8e90' in hwRouteSurface or '7ce7bcc67e8841dab9082221108a8e90' in hwActiveCategoryPath or hwNavigationId == '7ce7bcc67e8841dab9082221108a8e90' or 'book' in hwActiveCategoryName or 'magazine' in hwActiveCategoryName or 'book' in hwActiveCategoryBreadcrumb or 'magazine' in hwActiveCategoryBreadcrumb %}
+            {% set hwFilterContext = 'books' %}
+        {% elseif hwHasNotionsContext or '/haberdashery-notions' in hwRouteSurface or 'e1e0f7694f7954e48c2b6473528eb70d' in hwRouteSurface or 'e1e0f7694f7954e48c2b6473528eb70d' in hwActiveCategoryPath or hwNavigationId == 'e1e0f7694f7954e48c2b6473528eb70d' or 'haberdashery' in hwActiveCategoryName or 'notions' in hwActiveCategoryName or 'haberdashery' in hwActiveCategoryBreadcrumb or 'notions' in hwActiveCategoryBreadcrumb %}
+            {% set hwFilterContext = 'notions' %}
+        {% elseif hwHasCraftsContext or '/crafts' in hwRouteSurface or '759151c195bb50c2950fddb12888a061' in hwRouteSurface or '759151c195bb50c2950fddb12888a061' in hwActiveCategoryPath or hwNavigationId in hwCraftCategoryIds or 'craft' in hwActiveCategoryName or 'craft' in hwActiveCategoryBreadcrumb %}
+            {% set hwFilterContext = 'crafts' %}
+        {% elseif hwHasPatternsContext or '/patterns' in hwRouteSurface or '96a18e0ee8f74620addb9ead8e9e2c0c' in hwRouteSurface or '96a18e0ee8f74620addb9ead8e9e2c0c' in hwActiveCategoryPath or hwNavigationId == '96a18e0ee8f74620addb9ead8e9e2c0c' or 'pattern' in hwActiveCategoryName or 'pattern' in hwActiveCategoryBreadcrumb %}
+            {% set hwFilterContext = 'patterns' %}
+        {% elseif 'hook' in hwSearch or 'needle' in hwSearch or 'scissor' in hwSearch or 'ruler' in hwSearch or 'gauge' in hwSearch or 'punch' in hwSearch %}
+            {% set hwFilterContext = 'tools' %}
+        {% elseif 'yarn' in hwSearch or 'wool' in hwSearch or 'merino' in hwSearch or 'mohair' in hwSearch or 'alpaca' in hwSearch or 'cotton' in hwSearch or 'linen' in hwSearch or 'sock' in hwSearch or 'fingering' in hwSearch or 'dk' in hwSearch or 'aran' in hwSearch or 'chunky' in hwSearch %}
+            {% set hwFilterContext = 'yarn' %}
+        {% elseif 'book' in hwSearch or 'magazine' in hwSearch or 'pattern' in hwSearch %}
+            {% set hwFilterContext = 'books' %}
+        {% endif %}
+
+        {% set hwRawPropertyFilterNames = ['test'] %}
+        {% set hwDisplayedPropertyFilterNames = ['Length', 'Material', 'Sales unit'] %}
+        {% set hwAllowedPropertyFilterNames = ['Country of origin', 'Craft', 'Fiber', 'Format', 'Language', 'Shade'] %}
+        {% set hwOrderedPropertyFilterNames = [] %}
+        {% set hwAllowedPropertyFilterIds = [] %}
+        {% set hwOrderedPropertyFilterIds = [] %}
+        {% set hwPropertyDisplayNames = {} %}
+
+        {% if hwFilterContext == 'yarn' %}
+            {% set hwDisplayedPropertyFilterNames = [] %}
+            {% set hwAllowedPropertyFilterIds = ['e88ee0e8a5a258bcbe908e8f2af24b9f', 'd51c4e23e205586d91eb205a24a1507d', '59888411b85c58e6858ee3f30e0e5b1a', '07eb34c7ba315d29b46738d79ba68f8d', 'b34141c763ed51e895a854c21e7fdffb'] %}
+            {% if hwHasYarnFiberAxis %}
+                {% set hwAllowedPropertyFilterIds = hwAllowedPropertyFilterIds|filter(groupId => groupId != 'd51c4e23e205586d91eb205a24a1507d') %}
+            {% elseif hwHasYarnWeightAxis %}
+                {% set hwAllowedPropertyFilterIds = hwAllowedPropertyFilterIds|filter(groupId => groupId != 'e88ee0e8a5a258bcbe908e8f2af24b9f') %}
+            {% endif %}
+            {% set hwOrderedPropertyFilterIds = hwAllowedPropertyFilterIds %}
+            {% set hwPropertyDisplayNames = {
+                'e88ee0e8a5a258bcbe908e8f2af24b9f': 'hollywool.filter.yarnWeight'|trans()|sw_sanitize,
+                'd51c4e23e205586d91eb205a24a1507d': 'hollywool.filter.fiber'|trans()|sw_sanitize,
+                '59888411b85c58e6858ee3f30e0e5b1a': 'hollywool.productSpecs.label.yardage'|trans()|sw_sanitize,
+                '07eb34c7ba315d29b46738d79ba68f8d': 'hollywool.productSpecs.label.salesUnit'|trans()|sw_sanitize,
+                'b34141c763ed51e895a854c21e7fdffb': 'hollywool.productSpecs.label.needleSize'|trans()|sw_sanitize
+            } %}
+        {% elseif hwFilterContext == 'tools' %}
+            {% set hwDisplayedPropertyFilterNames = [] %}
+            {% set hwAllowedPropertyFilterIds = ['47318cd7b4055d3e8cf3128983ad0e22', 'b34141c763ed51e895a854c21e7fdffb', '5ad06864488c5e498600ef5385622c01', '3c139618a13259d29435da43ed426085', '7bb0bd832c5c5bc197d2f180255a9137', '30de3d33df515809ac6fc715dea86b49', 'ee8d3caf3e2853f88542df205cccda18', 'a7db604827925710a2c7d31550165d31'] %}
+            {% set hwOrderedPropertyFilterIds = hwAllowedPropertyFilterIds %}
+        {% elseif hwFilterContext == 'books' %}
+            {% set hwDisplayedPropertyFilterNames = [] %}
+            {% set hwAllowedPropertyFilterIds = ['29255767fc8f5fe6a7ff513b354ad994', 'd4715d43ac62564286d8e13b472765b9'] %}
+            {% set hwOrderedPropertyFilterIds = hwAllowedPropertyFilterIds %}
+        {% elseif hwFilterContext == 'notions' %}
+            {% set hwDisplayedPropertyFilterNames = [] %}
+            {% set hwAllowedPropertyFilterIds = ['d51c4e23e205586d91eb205a24a1507d'] %}
+            {% set hwOrderedPropertyFilterIds = hwAllowedPropertyFilterIds %}
+        {% elseif hwFilterContext == 'crafts' %}
+            {% set hwDisplayedPropertyFilterNames = [] %}
+            {% set hwAllowedPropertyFilterIds = ['29255767fc8f5fe6a7ff513b354ad994'] %}
+            {% set hwOrderedPropertyFilterIds = hwAllowedPropertyFilterIds %}
+        {% elseif hwFilterContext == 'patterns' %}
+            {% set hwDisplayedPropertyFilterNames = [] %}
+            {# patterns-1008: «Тип изделия» (новое) + Craft (уже был в панели). #}
+            {% set hwAllowedPropertyFilterIds = ['35845f94e1b6532284a5bc1099becd97', '29255767fc8f5fe6a7ff513b354ad994'] %}
+            {% set hwOrderedPropertyFilterIds = hwAllowedPropertyFilterIds %}
+        {% endif %}
+
+        {% set hwCategoryExtraPropertyFilterIds = {
+            '02cde26c2c625bef811bee0af2104031': ['d51c4e23e205586d91eb205a24a1507d'],
+            '1db3857fd9be5c888680c8ecb8bfa495': ['d51c4e23e205586d91eb205a24a1507d'],
+            '77fb29e72ebb56d4956a4e0c2d5bae30': ['7daf0026bd7653538b17bc19b7fd7819'],
+            'f073f1d37a6f5a4cab1a29c83d8a0a3c': ['7daf0026bd7653538b17bc19b7fd7819'],
+            '706d16c9bcd757328b385f19ae37be1b': ['7daf0026bd7653538b17bc19b7fd7819'],
+            '3cba0630b6b6541d940da2ec0bc1b694': ['3c139618a13259d29435da43ed426085'],
+            '5f6e7e0f1e4b4e4c9cde2411a88d8d44': ['d51c4e23e205586d91eb205a24a1507d']
+        }[hwNavigationId]|default([]) %}
+        {% set hwAllowedPropertyFilterIds = hwAllowedPropertyFilterIds|merge(hwCategoryExtraPropertyFilterIds) %}
+        {% set hwOrderedPropertyFilterIds = hwOrderedPropertyFilterIds|merge(hwCategoryExtraPropertyFilterIds) %}
+
+        {% set hwAllowedPropertyFilterNames = hwAllowedPropertyFilterNames|merge(hwDisplayedPropertyFilterNames) %}
+        {% set hwRenderedPropertyFilterNames = [] %}
+        {% set hwPropertyRenderOrder = hwOrderedPropertyFilterIds is not empty ? hwOrderedPropertyFilterIds : (hwOrderedPropertyFilterNames is empty ? ['__shopware_default_order__'] : hwOrderedPropertyFilterNames) %}
+
+        {% for hwPropertyRenderName in hwPropertyRenderOrder %}
+            {% for property in properties.entities %}
+                {% set hwPropertyName = property.translated.name %}
+                {% set hwPropertyKey = property.id %}
+                {% set hwPropertyAllowed = hwAllowedPropertyFilterIds is not empty ? hwPropertyKey in hwAllowedPropertyFilterIds : hwPropertyName in hwAllowedPropertyFilterNames %}
+                {% set hwShouldRenderPropertyFilter =
+                    property.options is not empty
+                    and hwPropertyAllowed
+                    and hwPropertyName not in hwRawPropertyFilterNames
+                    and hwPropertyKey not in hwRenderedPropertyFilterNames
+                    and (hwPropertyRenderName == '__shopware_default_order__' or hwPropertyKey == hwPropertyRenderName)
+                %}
+
+                {% if hwShouldRenderPropertyFilter %}
+                    {% set hwPropertyDisplayName = hwPropertyDisplayNames[hwPropertyKey]|default(property.translated.name) %}
+                    {% set hwPropertyElements = property.options %}
+                    {% if hwFilterContext == 'yarn' and hwPropertyKey == 'e88ee0e8a5a258bcbe908e8f2af24b9f' %}
+                        {# Identify the approved CYC options independently of their storefront labels.
+                           Unknown supplier values are intentionally hidden from the CYC filter. #}
+                        {% set hwYarnWeightOptionIds = [
+                            '5f8649fded3f541aa057bb5925b38728',
+                            '416f6e46ce635158a35075659cfe98a1',
+                            'cb4f6c30155756eebfbd5670fb5134e7',
+                            '5fb15fcaaa51543a9a8cebdefdc4ef05',
+                            '5d547bbd66d75311a8cdbac613499fcc',
+                            '65fa4a1dd78656ce902beb8c2b67b83d',
+                            '04fb43bdb91e5eecae94f00f043d5e0a',
+                            '32bb605cfd88478d8913dc03b8aa0dd9'
+                        ] %}
+                        {% set hwPropertyElements = [] %}
+                        {% for hwYarnWeightOptionId in hwYarnWeightOptionIds %}
+                            {% for hwOption in property.options %}
+                                {% if hwOption.id == hwYarnWeightOptionId %}
+                                    {% set hwPropertyElements = hwPropertyElements|merge([hwOption]) %}
+                                {% endif %}
+                            {% endfor %}
+                        {% endfor %}
+                    {% elseif hwFilterContext == 'yarn' and hwPropertyKey == 'd51c4e23e205586d91eb205a24a1507d' %}
+                        {% set hwPropertyElements = property.options|sort((a, b) => a.translated.name|lower <=> b.translated.name|lower) %}
+                    {% endif %}
+                    {% set hwRenderedPropertyFilterNames = hwRenderedPropertyFilterNames|merge([hwPropertyKey]) %}
+                    {% sw_include '@Storefront/storefront/component/listing/filter/filter-property-select.html.twig' with {
+                        elements: hwPropertyElements,
+                        sidebar: sidebar,
+                        name: 'properties',
+                        displayName: hwPropertyDisplayName,
+                        displayType: property.displayType,
+                        pluginSelector: 'filter-property-select',
+                        propertyName: property.translated.name,
+                        ariaLabel: 'listing.filterByAriaLabel'|trans({'%name%': hwPropertyDisplayName})|sw_sanitize
+                    } %}
+                {% endif %}
+            {% endfor %}
+        {% endfor %}
+    {% endif %}
+{% endblock %}
+
+{% block component_filter_panel_item_price %}
+    {% set hollywoolYarnMeterage = listing.aggregations.get('hollywool-yarn-meterage') %}
+
+    {% if hollywoolYarnMeterage and hollywoolYarnMeterage.min !== null and hollywoolYarnMeterage.max !== null %}
+        {% sw_include '@Storefront/storefront/component/listing/filter/filter-range.html.twig' with {
+            sidebar: sidebar,
+            name: 'hollywool-yarn-meterage',
+            minKey: 'min-yarn-meterage',
+            maxKey: 'max-yarn-meterage',
+            lowerBound: 0,
+            displayName: 'hollywool.filter.lengthPerBall'|trans()|sw_sanitize,
+            unit: 'm',
+            minInputValue: 0,
+            maxInputValue: hollywoolYarnMeterage.max,
+            ariaLabel: 'hollywool.filter.lengthPerBallAriaLabel'|trans()|sw_sanitize
+        } %}
+    {% endif %}
+
+    {{ parent() }}
+{% endblock %}

@@ -1,0 +1,166 @@
+// V109 shared components (owner 06.12; DESIGN.md «V109 tokens»). Made once, loaded first by
+// redesign.scss; the screen partials after it build on these and only add what is particular to
+// their screen. Values are the mockup's computed styles; every one comes from a --hwt-* role
+// (wave2/_root.scss): no literal colour and no second variable set here.
+//
+// Includes the page surface and frame, headings, buttons, breadcrumbs, product tile photos
+// and form fields. Native Shopware elements use their existing storefront classes.
+
+// ---------------------------------------------------------------- page surface and container
+
+// The mockup reserves the scrollbar gutter (style.css html), so the frame is centred in the
+// same width with and without a scrollbar.
+html {
+    scrollbar-gutter: stable;
+}
+
+// Body type of the mockup: Manrope 16px / 1.55, tracking .015em, on the milk page. HollywoolPerf
+// raises the body to 18px from 768px; the mockup keeps 16px at every width.
+body {
+    background: var(--hw-bg);
+    color: var(--hwt-text);
+    font-size: var(--hwt-text-base);
+    font-weight: var(--hwt-weight-body);
+    letter-spacing: var(--hwt-tracking-body);
+    line-height: var(--hwt-leading-body);
+}
+
+@media (min-width: 768px) {
+    body {
+        font-size: var(--hwt-text-base);
+    }
+}
+
+// .wrap of the mockup: 1240px, centred, with 64/36/28/22px of total gutter (see _root.scss).
+@mixin hwt-frame {
+    margin-inline: auto;
+    max-width: none;
+    padding-inline: 0;
+    width: min(var(--hwt-frame), calc(100% - var(--hwt-frame-inset)));
+}
+
+.hwt-frame {
+    @include hwt-frame;
+}
+
+// The page frame (V109 round 2). The Storefront wraps every non-CMS page in
+// main > .container (Bootstrap: 1400px, 20px gutters) > .container-main (20px top and bottom);
+// CMS pages put their breadcrumb in .cms-breadcrumb.container. The outer container is the
+// mockup's .wrap; inside it the frame inset is zero, so a screen partial that includes
+// hwt-frame takes the full frame instead of shrinking it twice. .container-main gives up its
+// vertical padding: the mockup's main starts right under the header (crumbs carry their own
+// margin) and the footer's margin-top is the space before it.
+.content-main > .container,
+.cms-breadcrumb.container {
+    @include hwt-frame;
+}
+
+.content-main > .container > * {
+    --hwt-frame-inset: 0px;
+}
+
+.container-main {
+    padding-block: 0;
+}
+
+// ---------------------------------------------------------------- headings and eyebrow
+
+.hwt-h1 {
+    font-size: var(--hwt-text-h1);
+    font-weight: var(--hwt-weight-heading);
+    letter-spacing: var(--hwt-tracking-heading);
+    line-height: var(--hwt-leading-heading);
+}
+
+.hwt-eyebrow {
+    color: var(--hwt-text-soft);
+    font-size: var(--hwt-text-2xs);
+    font-weight: var(--hwt-weight-label);
+    letter-spacing: var(--hwt-tracking-eyebrow);
+    line-height: var(--hwt-leading-body);
+    text-transform: uppercase;
+}
+
+// ---------------------------------------------------------------- buttons
+
+.btn.btn-primary {
+    background: var(--hwt-primary);
+    border-color: var(--hwt-primary);
+    color: var(--hwt-on-primary);
+
+    &:hover,
+    &:focus-visible {
+        background: var(--hwt-primary-hover);
+        border-color: var(--hwt-primary-hover);
+        color: var(--hwt-on-primary);
+    }
+}
+
+.btn.btn-outline-primary,
+.btn.btn-outline-secondary {
+    background: transparent;
+    border-color: var(--hwt-line-control);
+    color: var(--hwt-text-nav);
+
+    &:hover,
+    &:focus-visible {
+        background: var(--hwt-surface-shell);
+        border-color: var(--hwt-line-control);
+        color: var(--hwt-text-nav);
+    }
+}
+
+.btn.btn-buy {
+    background: var(--hwt-buy);
+    border-color: var(--hwt-buy);
+    color: var(--hwt-on-buy);
+
+    &:hover,
+    &:focus-visible {
+        background: var(--hwt-buy-hover);
+        border-color: var(--hwt-buy-hover);
+        color: var(--hwt-on-buy);
+    }
+}
+
+// ---------------------------------------------------------------- breadcrumbs
+
+// nav.crumbs of the mockup: 14px secondary copy, links in the same colour.
+.breadcrumb {
+    color: var(--hwt-text-soft);
+    font-size: var(--hwt-text-xs);
+    line-height: var(--hwt-leading-body);
+
+    a,
+    .breadcrumb-item,
+    .breadcrumb-item.active {
+        color: var(--hwt-text-soft);
+    }
+
+    a:hover {
+        color: var(--hwt-text);
+        text-decoration: underline;
+    }
+}
+
+// ---------------------------------------------------------------- product tile
+
+// The photo frame of the mockup's merch card (layout-rhythm.css): rounded surface around a
+// contained image. Card colours stay with wave 3 (DESIGN.md: white cards, open in the ledger).
+.product-box .product-image-wrapper {
+    border-radius: var(--hwt-radius-photo);
+    overflow: hidden;
+}
+
+// ---------------------------------------------------------------- form fields
+
+// .field of the mockup: 44px, radius 8, milk. The boundary keeps the strong border role: a
+// field needs 3:1 against its surface (DESIGN.md), the mockup's #a99f8f reaches 2.5:1.
+.form-control,
+.form-select {
+    background-color: var(--hwt-surface-page);
+    border: 1px solid var(--hwt-line-strong);
+    border-radius: var(--hwt-radius-sm);
+    color: var(--hwt-text);
+    min-height: var(--hwt-touch);
+}

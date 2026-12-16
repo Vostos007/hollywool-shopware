@@ -1,0 +1,180 @@
+// Return, exchange and withdrawal portal (HollywoolPerf pages page/returns/*). The markup and
+// the server rules are Perf's; this is the skin: a step rail, cards for the lines, fields and
+// buttons from the tokens. 320 to 1440 px, no horizontal scroll.
+.hw-returns-steps {
+    max-width: 48rem;
+    padding-top: $hw-space-24;
+
+    &__list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: $hw-space-8 $hw-space-24;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    &__item {
+        display: flex;
+        align-items: center;
+        gap: $hw-space-8;
+        color: var(--hwt-text-muted);
+        font-weight: 600;
+
+        &.is-current {
+            color: var(--hwt-text);
+            font-weight: 800;
+        }
+    }
+
+    &__num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2rem;
+        height: 2rem;
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-pill);
+        color: var(--hwt-text-nav);
+        font-size: 0.875rem;
+        font-weight: 700;
+    }
+
+    &__item.is-current &__num {
+        border-color: var(--hwt-text-nav);
+        background: var(--hwt-text-nav);
+        color: var(--hwt-surface-page);
+    }
+
+    &__item.is-done &__num {
+        border-color: $hw-color-olive;
+        background: $hw-color-olive;
+        color: var(--hwt-on-buy);
+    }
+}
+
+.hollywool-returns {
+    max-width: 48rem;
+    padding-top: $hw-space-24;
+    padding-bottom: $hw-space-48;
+    color: var(--hwt-text);
+
+    h1 {
+        margin-bottom: $hw-space-16;
+        font-weight: 600;
+        line-height: 1.2;
+    }
+
+    h2 {
+        margin: $hw-space-32 0 $hw-space-16;
+        font-size: 1.25rem;
+        font-weight: 700;
+    }
+
+    form {
+        display: grid;
+        gap: $hw-space-16;
+    }
+
+    .form-control,
+    .form-select {
+        min-height: $hw-control-height;
+        border: 1px solid var(--hwt-line-strong);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-page);
+        color: var(--hwt-text);
+        box-shadow: none;
+
+        &:focus {
+            border-color: var(--hwt-focus);
+            outline: $hw-focus-ring-width solid var(--hwt-focus);
+            outline-offset: $hw-focus-ring-offset;
+        }
+    }
+
+    textarea.form-control {
+        min-height: 7rem;
+    }
+
+    .form-label,
+    legend {
+        margin-bottom: $hw-space-8;
+        font-size: 1rem;
+        font-weight: 700;
+    }
+
+    .form-text {
+        color: var(--hwt-text-muted);
+    }
+
+    // the type switch (return or exchange) as two cards
+    fieldset .form-check {
+        min-height: var(--hwt-touch);
+        margin-bottom: $hw-space-8;
+        padding: $hw-space-8 $hw-space-16 $hw-space-8 2.5rem;
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-raised);
+    }
+
+    // one card per order line
+    ul.list-unstyled {
+        display: grid;
+        gap: $hw-space-16;
+        margin: 0;
+        padding: 0;
+
+        > li {
+            margin: 0 !important;
+            padding: $hw-space-16;
+            border: 1px solid var(--hwt-line);
+            border-radius: var(--hwt-radius-sm);
+            background: var(--hwt-surface-raised);
+        }
+    }
+
+    // the exact text that is stored and mailed
+    &__shown {
+        margin: 0 0 $hw-space-16;
+        padding: $hw-space-16;
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-page);
+        color: var(--hwt-text);
+        font-family: inherit;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .btn-secondary,
+    .btn-link {
+        min-height: var(--hwt-touch);
+        color: var(--hwt-text-nav);
+        font-weight: 700;
+    }
+
+    .btn-secondary {
+        border: 1px solid var(--hwt-line-strong);
+        border-radius: var(--hwt-radius-pill);
+        background: transparent;
+    }
+
+    .alert-danger {
+        border: 1px solid var(--hwt-line);
+        border-radius: var(--hwt-radius-sm);
+    }
+}
+
+.hw-returns-aside {
+    max-width: 48rem;
+    padding-bottom: $hw-space-48;
+
+    &__switch a {
+        display: inline-flex;
+        align-items: center;
+        min-height: var(--hwt-touch);
+        color: var(--hwt-text-nav);
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+    }
+}

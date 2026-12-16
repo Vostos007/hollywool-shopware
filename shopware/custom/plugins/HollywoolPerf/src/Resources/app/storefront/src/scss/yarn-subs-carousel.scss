@@ -1,0 +1,169 @@
+/* Hallmark Gesture-First UI Styling for Yarn Substitutes Carousel & Cards
+   Applies dynamically wherever .yarn-subs-carousel or .yarn-subs-carousel-wrapper is rendered. */
+
+.yarn-subs-carousel-wrapper {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--hw-border, #e8e8ed);
+}
+
+.yarn-subs-carousel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+    gap: 1rem;
+}
+
+.yarn-subs-carousel-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: #1d1d1f;
+    margin: 0;
+}
+
+.yarn-subs-guide-btn {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    font-size: 0.85rem !important;
+    font-weight: 500 !important;
+    padding: 6px 18px !important;
+    border-radius: 20px !important;
+    color: #A34F22 !important;
+    border: 1px solid #A34F22 !important;
+    background: transparent !important;
+    text-decoration: none !important;
+    transition: all 0.2s ease !important;
+    line-height: 1.2 !important;
+
+    &:hover {
+        background: #A34F22 !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 8px rgba(163, 79, 34, 0.25) !important;
+    }
+}
+
+.yarn-subs-carousel {
+    position: relative !important;
+    padding: 0 !important;
+
+    /* Completely suppress all button controls for gesture-first UX */
+    .tns-controls,
+    .product-slider-controls-container,
+    .product-slider-controls-btn,
+    .yarn-subs-nav-btn {
+        display: none !important;
+    }
+}
+
+/* Card Component Styling */
+.yarn-subs-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid #e8e8ed;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #ffffff;
+    transition: all 0.25s ease;
+    text-decoration: none !important;
+
+    &:hover {
+        transform: translateY(-3px);
+        border-color: rgba(163, 79, 34, 0.4);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+
+        .yarn-subs-card-img img {
+            transform: scale(1.04);
+        }
+
+        .yarn-subs-card-name {
+            color: var(--hw-primary, #A34F22);
+        }
+    }
+}
+
+.yarn-subs-card-img {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: #f8f8fa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+
+    img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        transition: transform 0.3s ease;
+    }
+}
+
+.yarn-subs-card-body {
+    padding: 10px 12px 12px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+
+    .yarn-subs-card-name {
+        font-size: 0.875rem;
+        font-weight: 600;
+        line-height: 1.25;
+        color: #1d1d1f;
+        margin: 0;
+    }
+
+    .yarn-subs-card-brand {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #86868b;
+        margin: 0;
+        text-transform: uppercase;
+    }
+}
+
+/* Mobile responsive compact proportion refinement */
+@media (max-width: 576px) {
+    .yarn-subs-carousel-wrapper {
+        margin-top: 1.5rem;
+        padding-top: 1rem;
+    }
+    .yarn-subs-carousel-title {
+        font-size: 1.05rem;
+    }
+    .yarn-subs-guide-btn {
+        padding: 4px 12px !important;
+        font-size: 0.78rem !important;
+    }
+    .yarn-subs-item {
+        max-width: 210px !important;
+        margin: 0 auto;
+    }
+    .yarn-subs-card {
+        max-width: 210px !important;
+        margin: 0 auto;
+        border-radius: 10px;
+    }
+    .yarn-subs-card-img {
+        padding: 10px;
+        max-height: 160px;
+
+        img {
+            max-height: 140px;
+        }
+    }
+    .yarn-subs-card-body {
+        padding: 8px 10px 10px;
+    }
+    .yarn-subs-card-name {
+        font-size: 0.82rem;
+    }
+    .yarn-subs-card-brand {
+        font-size: 0.7rem;
+    }
+}

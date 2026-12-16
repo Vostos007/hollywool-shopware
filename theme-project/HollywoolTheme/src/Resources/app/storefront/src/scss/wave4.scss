@@ -1,0 +1,12 @@
+// Wave 4 of the storefront redesign (OWNER-DECISIONS-20261203 Q13 p.4): product pages of every
+// type, shades, add-ons, analogues, carousels. Loaded after wave2.scss; colours and radii only
+// from the wave 2 tokens (abstract/_tokens.scss, --hwt-* roles), no new HEX. Restyles the
+// native and HollywoolPerf DOM (swatches, gallery, buy box keep their markup and JS hooks);
+// HollywoolPerf rules with !important are matched by a longer selector and !important here.
+// Guard: tests/scripts/test_wave4_product.py.
+@import "abstract/tokens";
+@import "wave4/photo-stage";
+@import "wave4/buybox";
+@import "wave4/shades";
+@import "wave4/carousels";
+@import "wave4/sections";

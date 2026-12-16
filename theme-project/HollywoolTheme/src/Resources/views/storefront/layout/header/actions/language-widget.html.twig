@@ -1,0 +1,19 @@
+{% sw_extends '@Storefront/storefront/layout/header/actions/language-widget.html.twig' %}
+
+{# V109 stage 1 (owner 06.12): the trigger shows a globe, the language name and the
+   language code. The native form, dropdown and switch behaviour are untouched —
+   only the trigger's inner content block is replaced. The name/code visibility per
+   breakpoint lives in app/storefront/src/scss/redesign/_header.scss (code only on
+   phones, inside the header). Guard: test redesign header. #}
+{% block layout_header_actions_language_widget_content_inner %}
+    {% set languageCode = context.languageInfo.localeCode|lower|split('-')[0] %}
+    <span class="hw-lang-globe" aria-hidden="true">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true">
+            <circle cx="12" cy="12" r="8"/>
+            <ellipse cx="12" cy="12" rx="3.5" ry="8"/>
+            <path d="M4 12h16"/>
+        </svg>
+    </span>
+    <span class="top-bar-nav-text hw-lang-name" lang="{{ languageCode }}">{{ context.languageInfo.name }}</span>
+    <span class="hw-lang-code" aria-hidden="true">{{ languageCode|upper }}</span>
+{% endblock %}

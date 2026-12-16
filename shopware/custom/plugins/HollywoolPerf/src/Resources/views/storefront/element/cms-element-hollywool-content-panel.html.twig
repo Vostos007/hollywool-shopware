@@ -1,0 +1,55 @@
+{% block element_hollywool_content_panel %}
+    {% set panel = element.data %}
+
+    {% if panel and panel.visible %}
+        {% set panelMedia = panel.desktopMedia ?: panel.mobileMedia %}
+        <section class="hw-content-panel"{% if panel.heading %} aria-labelledby="hw-content-panel-heading-{{ element.id }}"{% endif %}>
+            {% if panelMedia %}
+                <picture class="hw-content-panel__media">
+                    {% if panel.mobileMedia %}
+                        <source media="(max-width: 767.98px)" srcset="{{ panel.mobileMedia.url|sw_encode_url }}">
+                    {% endif %}
+                    {% if panelMedia %}
+                        <img src="{{ panelMedia.url|sw_encode_url }}"
+                             alt="{{ panel.heading|default('')|striptags|e('html_attr') }}"
+                             loading="lazy">
+                    {% endif %}
+                </picture>
+            {% endif %}
+
+            <div class="hw-content-panel__content">
+                {% if panel.eyebrow %}
+                    <p class="hw-content-panel__eyebrow">{{ panel.eyebrow|sw_sanitize }}</p>
+                {% endif %}
+                {% if panel.heading %}
+                    <h2 id="hw-content-panel-heading-{{ element.id }}">{{ panel.heading|sw_sanitize }}</h2>
+                {% endif %}
+                {% if panel.body %}
+                    <div class="hw-content-panel__body">{{ panel.body|sw_sanitize }}</div>
+                {% endif %}
+                {% set navigableCta = panel.ctaUrl|hw_navigable_href %}
+                {% if panel.ctaLabel and navigableCta %}
+                    <a class="hw-content-panel__cta" href="{{ navigableCta|e('html_attr') }}">
+                        {{ panel.ctaLabel|sw_sanitize }}
+                    </a>
+                {% endif %}
+            </div>
+
+            {% if panel.products and panel.products|length %}
+                <div class="hw-content-panel__products" aria-label="{{ panel.heading|default('Products')|e('html_attr') }}">
+                    {% for product in panel.products %}
+                        {% set cover = product.cover.media ?? null %}
+                        <a class="hw-content-panel__product" href="{{ seoUrl('frontend.detail.page', { productId: product.id }) }}">
+                            {% if cover %}
+                                <img src="{{ cover.url|sw_encode_url }}"
+                                     alt="{{ product.translated.name|default(product.name)|e('html_attr') }}"
+                                     loading="lazy">
+                            {% endif %}
+                            <span>{{ product.translated.name|default(product.name)|sw_sanitize }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{% sw_extends '@Storefront/storefront/layout/header/header-minimal.html.twig' %}
+
+{# V109 (owner 06.12): the checkout pages (register, address, confirm; finish and the
+   account order edit also include this file) take the mockup's header instead of
+   Storefront's minimal one: the same theme row as every page, through the native
+   header ESI (frontend.header) and its headerParameters. While the buyer still has the
+   cart in front of them (every route but the finish page) the row is the short
+   checkout shell of the mockup (header.hw-shell-checkout: logo, language, cart); the
+   finish page gets the full row, as the mockup shows it once the cart is empty.
+   Rendering the ESI keeps the language list and the cart count working: this file is
+   included in the page, where neither the header pagelet nor a cart is available.
+   Guard: test redesign header. #}
+{% block layout_header %}
+    {% set hwHeaderParameters = (headerParameters ?? {})|merge(
+        activeRoute == 'frontend.checkout.finish.page' ? {} : { hwShell: 'checkout' }
+    ) %}
+    {{ render_esi(path('frontend.header', { headerParameters: hwHeaderParameters }), { ignore_errors: false }) }}
+{% endblock %}

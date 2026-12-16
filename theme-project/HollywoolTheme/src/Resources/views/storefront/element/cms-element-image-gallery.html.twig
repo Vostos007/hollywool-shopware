@@ -1,0 +1,11 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-image-gallery.html.twig' %}
+
+{% block element_image_gallery_alignment %}
+    {{ parent() }}
+    {% if hwPdpMediaCaption|default(false) %}
+        {# Keep the shade caption and zoom control in the same sticky gallery. #}
+        <p class="hw-pdp-media-caption"
+           data-hw-pdp-media-caption
+           data-hw-caption-prefix="{{ 'hollywoolTheme.pdp.skeinCaptionPrefix'|trans|striptags|trim }}"></p>
+    {% endif %}
+{% endblock %}

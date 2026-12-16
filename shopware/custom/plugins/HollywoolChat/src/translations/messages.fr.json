@@ -1,0 +1,10 @@
+{
+    "hollywool.chatwoot.cookie.name": "Chat du site",
+    "hollywool.chatwoot.cookie.description": "Charge le chat d’assistance Hollywool et conserve la conversation dans ce navigateur.",
+    "hollywool.chatwoot.cookie.user.name": "Identifiant du chat",
+    "hollywool.chatwoot.cookie.user.description": "Vous reconnaît dans le chat d'assistance Hollywool afin de conserver vos messages précédents.",
+    "hollywool.chatwoot.welcome.title": "Comment pouvons-nous vous aider ?",
+    "hollywool.chatwoot.welcome.description": "Envoyez-nous un message, nous vous répondrons dès que possible.",
+    "hollywool.chatwoot.availability.available": "Nous sommes en ligne et prêts à vous aider.",
+    "hollywool.chatwoot.availability.unavailable": "Nous sommes absents pour le moment. Laissez-nous un message, nous vous répondrons dès que possible."
+}

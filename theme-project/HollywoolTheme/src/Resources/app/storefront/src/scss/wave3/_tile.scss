@@ -1,0 +1,114 @@
+// Product tile (V59, V61): complete photo in a square white frame, brand and name, facts, price.
+// Equal height inside a row (grid stretch), the price is pushed to the bottom. HollywoolPerf keeps
+// its own markup (brand, facts, option tray); these rules only retone and align it.
+.card.product-box {
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-sm);
+    box-shadow: none;
+    height: 100%;
+    transition: box-shadow 0.15s ease;
+
+    &:hover {
+        box-shadow: $hw-shadow-hover;
+    }
+
+    .card-body {
+        display: flex;
+        flex-direction: column;
+        padding: $hw-space-16;
+    }
+
+    .product-image-wrapper {
+        aspect-ratio: 1 / 1;
+        border-radius: var(--hwt-radius-sm);
+        box-shadow: none;
+        height: auto;
+        padding: 0;
+
+        .product-image {
+            height: 100%;
+            max-height: none; // Shopware caps it at 200px, which lifts the photo off the square's centre (review r2)
+            object-fit: contain;
+            width: 100%;
+        }
+    }
+
+    .product-info {
+        flex: 1 1 auto;
+    }
+
+    .product-name {
+        color: var(--hwt-text);
+        font-weight: 600;
+        -webkit-box-orient: vertical;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
+    }
+
+    // Perf's price + stock row: the stock label wraps under a long price ("€5.60 €7.28 (23% saved)")
+    // instead of running into it, and the row sits at the bottom of the tile.
+    .hw-product-card-buy-row {
+        align-items: baseline;
+        column-gap: $hw-space-8;
+        flex-wrap: wrap;
+        margin-top: auto;
+    }
+
+    .product-price {
+        color: var(--hwt-text);
+        font-weight: 700;
+    }
+
+    .product-price.with-list-price {
+        color: var(--hwt-text);
+    }
+
+    .list-price {
+        color: var(--hwt-text-muted);
+    }
+
+    // Product actions of the tile follow the buy role (stand: a.hw-btn--primary).
+    .btn-buy {
+        background: var(--hwt-buy);
+        border-color: var(--hwt-buy);
+        color: var(--hwt-on-buy);
+        min-height: var(--hwt-touch);
+
+        &:hover {
+            background: var(--hwt-buy-hover);
+            border-color: var(--hwt-buy-hover);
+            color: var(--hwt-on-buy);
+        }
+    }
+
+    // The badges sit inside the frame, not on its edge.
+    .product-badges {
+        left: $hw-space-8;
+        top: $hw-space-8;
+    }
+
+    .badge {
+        border-radius: var(--hwt-radius-pill);
+    }
+}
+
+// HollywoolPerf pins the frame of a listing tile to 11.25rem (height and flex-basis) with the
+// selector `.cms-element-product-listing .product-box .product-image-wrapper`. The prefix below
+// outranks it, so the frame stays square at every width without touching the plugin.
+.cms-element-product-listing .card.product-box .product-image-wrapper {
+    aspect-ratio: 1 / 1;
+    flex: 0 0 auto;
+    height: auto;
+
+    .product-image {
+        max-height: none;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .card.product-box .card-body {
+        padding: $hw-space-8 $hw-space-16 $hw-space-16;
+    }
+}

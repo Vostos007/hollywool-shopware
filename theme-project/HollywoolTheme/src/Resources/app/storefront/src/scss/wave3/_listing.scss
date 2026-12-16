@@ -1,0 +1,98 @@
+// Listing grid (V61): 2 columns on a phone, 3 on a tablet, 4 on a wide screen, equal rows.
+// Shopware lays the cards out with Bootstrap columns (.cms-listing-col col-sm-6 col-lg-4 ...)
+// whose count follows the CMS element's own setting; the grid below replaces those widths with
+// one rule so that every category, search and arrivals page gets the same grid.
+.cms-element-product-listing .cms-listing-row,
+.product-listing .cms-listing-row {
+    display: grid;
+    gap: $hw-space-16;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: 0;
+
+    > .cms-listing-col {
+        flex: none;
+        max-width: none;
+        padding-inline: 0;
+        width: auto;
+    }
+
+    // The empty result is one native `.cms-listing-col.col-12` (the alert). It spans every column
+    // of the grid, not only the first one.
+    > .cms-listing-col.col-12 {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (min-width: $hw-breakpoint-tablet) {
+    .cms-element-product-listing .cms-listing-row,
+    .product-listing .cms-listing-row {
+        gap: $hw-space-24;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: $hw-breakpoint-full-navigation) {
+    .cms-element-product-listing .cms-listing-row,
+    .product-listing .cms-listing-row {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+// Sort field and the result count above the grid: one row, brown, 44 px target.
+.cms-element-product-listing-wrapper .cms-element-product-listing-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: $hw-space-16;
+    justify-content: space-between;
+    margin-bottom: $hw-space-24;
+}
+
+.cms-element-product-listing-actions .sorting {
+    background-color: var(--hwt-surface-page);
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-sm);
+    color: var(--hwt-text-nav);
+    min-height: var(--hwt-touch);
+}
+
+// Breadcrumb: arrows between the steps as on the stand (catalog.css .hw-crumbs).
+.breadcrumb {
+    color: var(--hwt-text-nav);
+
+    a {
+        color: inherit;
+    }
+
+    .breadcrumb-item + .breadcrumb-item::before {
+        color: var(--hwt-text-nav);
+        content: "\2192";
+    }
+
+    .is-active {
+        font-weight: 700;
+    }
+}
+
+// Search page (HW-search): the headline stays readable on a phone, the empty state is a full-width
+// panel with the native alert text.
+.search-headline {
+    font-size: 1.75rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: $hw-breakpoint-tablet) {
+    .search-headline {
+        font-size: 2.5rem;
+    }
+}
+
+.cms-element-product-listing .alert,
+.search-page .alert {
+    background: var(--hwt-surface-page);
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-sm);
+    color: var(--hwt-text);
+    width: 100%;
+}

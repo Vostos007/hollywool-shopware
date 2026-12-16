@@ -1,0 +1,203 @@
+// Semantic roles as custom properties (--hwt-*: HollywoolTheme; HollywoolPerf keeps its own
+// --hw-* set). Light only: customers get no dark theme (owner 06.12).
+:root {
+    --hwt-surface-shell: #{$hw-color-beige};
+    // Milk fields and panels inside the beige shell: search field, menu flyout, footer raised
+    // (stand templates: template_styles.css:42 search form, :147,177 burger menu).
+    --hwt-surface-page: #{$hw-color-milk};
+    --hwt-surface-raised: #{$hw-color-white};
+    --hwt-text: #{$hw-color-graphite};
+    --hwt-text-nav: #{$hw-color-brown};
+    --hwt-text-muted: #{$hw-color-muted};
+    --hwt-accent-text: #{$hw-color-brown};
+    // Search button (V57): dark terracotta (DESIGN.md buy-hover), white label 7.07:1.
+    --hwt-accent-fill: #{$hw-color-terracotta-dark};
+    --hwt-on-accent: #{$hw-color-white};
+    --hwt-line: #{$hw-color-line};
+    --hwt-line-strong: #{$hw-color-line-strong};
+    --hwt-focus: #{$hw-color-brown};
+    --hwt-photo-well: #{$hw-color-photo-well};
+    // Main actions = the buy role. V109 (owner 06.12, «как в макете»): olive, white label
+    // 7.97:1; hover is the mockup's .btn.olive:hover, white label 10.24:1.
+    --hwt-buy: #{$hw-color-buy};
+    --hwt-buy-hover: #{$hw-color-buy-hover};
+    --hwt-on-buy: #{$hw-color-white};
+    --hwt-radius-sm: #{$hw-radius-md};
+    --hwt-radius-pill: #{$hw-radius-full};
+    --hwt-touch: #{$hw-touch-target-min};
+    color-scheme: light;
+}
+
+// V109 roles (owner 06.12; DESIGN.md «V109 tokens»): the full token set of the mockup, read from
+// its computed styles (dist/hollywool-brand.css, style.css, refined.css, readable.css,
+// layout-rhythm.css, palette-rhythm.css, shell.css). The one token layer of the theme: redesign/
+// partials use these and the roles above, never a literal and never a second variable set.
+:root {
+    // Colour
+    --hwt-line-soft: #{$hw-color-line-soft};
+    --hwt-line-control: #{$hw-color-line-control};
+    --hwt-text-soft: #{$hw-color-copy};
+    --hwt-primary: #{$hw-color-primary};
+    --hwt-primary-hover: #{$hw-color-primary-hover};
+    --hwt-on-primary: #{$hw-color-white};
+    --hwt-olive: #{$hw-color-olive};
+    --hwt-active-indicator: #{$hw-color-active-indicator};
+    --hwt-tint: #{$hw-color-clay-soft};
+    --hwt-photo-matte: #{$hw-color-photo-matte};
+    // Screen hues as roles (round 2, abstract/_tokens.scss): surfaces, a faint line, olive inks.
+    --hwt-surface-bright: #{$hw-color-surface-bright};
+    --hwt-surface-step: #{$hw-color-surface-step};
+    --hwt-surface-photo: #{$hw-color-surface-photo};
+    --hwt-surface-editorial: #{$hw-color-surface-editorial};
+    --hwt-surface-tray: #{$hw-color-surface-tray};
+    --hwt-surface-soft: #{$hw-color-surface-soft};
+    --hwt-surface-sage: #{$hw-color-surface-sage};
+    --hwt-surface-option: #{$hw-color-surface-option};
+    --hwt-line-faint: #{$hw-color-line-faint};
+    --hwt-line-photo: #{$hw-color-line-photo};
+    --hwt-text-olive: #{$hw-color-text-olive};
+    --hwt-text-olive-title: #{$hw-color-text-olive-title};
+    --hwt-text-studio: #{$hw-color-text-studio};
+
+    // Type: Manrope, body 16px / 1.55, tracking .015em (hollywool-brand.css body)
+    --hwt-font: #{$hw-font-family};
+    --hwt-leading-body: 1.55;
+    --hwt-leading-heading: 1.04;
+    --hwt-leading-tight: 1.15;
+    --hwt-leading-control: 1.25;
+    --hwt-tracking-body: 0.015em;
+    --hwt-tracking-heading: -0.045em;
+    --hwt-tracking-eyebrow: 0.14em;
+    --hwt-text-2xs: 0.78rem;
+    --hwt-text-xs: 0.875rem;
+    --hwt-text-sm: 0.9rem;
+    --hwt-text-ui: 0.95rem;
+    --hwt-text-base: 1rem;
+    --hwt-text-lg: 1.07rem;
+    --hwt-text-h2: clamp(1.62rem, 3.2vw, 3rem);
+    --hwt-text-h1: clamp(2rem, 4.7vw, 3.35rem);
+    --hwt-weight-body: 400;
+    --hwt-weight-heading: 650;
+    --hwt-weight-ui: 690;
+    --hwt-weight-strong: 750;
+    --hwt-weight-button: 780;
+    --hwt-weight-label: 800;
+
+    // Space (style.css --gap, layout-rhythm.css --space-section)
+    --hwt-space-1: 4px;
+    --hwt-space-2: 8px;
+    --hwt-space-3: 12px;
+    --hwt-space-4: 16px;
+    --hwt-space-5: 24px;
+    --hwt-space-6: 32px;
+    --hwt-space-7: 48px;
+    --hwt-space-section: 70px;
+
+    // Radius: controls 8px (--hwt-radius-sm), panels .85rem (.return-panel, .checkout-review,
+    // .acct-tabs), photo frames .72rem (.photo-stage), tiles 12px, chips 99px. The earlier
+    // .73rem had no source in the mockup CSS.
+    --hwt-radius-surface: 0.85rem;
+    --hwt-radius-photo: 0.72rem;
+    --hwt-radius-tile: 12px;
+    --hwt-radius-chip: 99px;
+    --hwt-radius-pref: 7px;
+
+    // Shadow (--shadow-subtle)
+    --hwt-shadow-subtle: 0 8px 28px #{rgba($hw-color-graphite, 0.035)};
+
+    // Container (.wrap): 1240px, gutters 64 / 36 / 28 / 22 px in total
+    --hwt-frame: 1240px;
+    --hwt-frame-inset: 64px;
+    --hwt-shell-height: 74px;
+    --hwt-control-height: 46px;
+}
+
+@media (max-width: 920px) {
+    :root {
+        --hwt-frame-inset: 36px;
+    }
+}
+
+@media (max-width: 700px) {
+    :root {
+        --hwt-frame-inset: 28px;
+    }
+}
+
+@media (max-width: 360px) {
+    :root {
+        --hwt-frame-inset: 22px;
+    }
+}
+
+// HollywoolPerf paints body with its --hw-bg: the page background. V109 (owner 06.12, «как в
+// макете»): milk, as the mockup body; header and footer stay linen (--hwt-surface-shell). Its --hw-surface stays white: product cards on the stand are white (article.hw-fcard,
+// measured by the coordinator 06.12). Its headings take
+// --hw-secondary (#2C3E50, a slate blue from the old skin): headings follow the theme text in
+// the light theme.
+:root {
+    --hw-bg: #{$hw-color-page};
+    --hw-secondary: var(--hwt-text);
+    // Perf body text #3A2A20 and muted #6B5C4F are old-skin values: the stand's body text is
+    // graphite (measured 06.12), its secondary text brown (template catalog.css:3,6).
+    --hw-text: var(--hwt-text);
+    --hw-text-muted: var(--hwt-text-muted);
+}
+
+// The home skin of HollywoolPerf paints the page and every CMS block white with one variable,
+// --hw-home-surface, which also fills its cards and the hero button label. The page frame goes
+// milk like every other page (V109, owner 06.12); cards and labels keep white.
+// One class more than Perf's `html body.is-act-home.is-act-home` selectors.
+html body.is-act-home.is-act-home.is-act-home {
+    --hw-home-text: var(--hwt-text);
+    --hw-home-muted: var(--hwt-text-muted);
+    background: var(--hw-bg);
+}
+
+html body.is-act-home.is-act-home.is-act-home :is(
+    .content-main,
+    .cms-page,
+    .cms-section,
+    .cms-section .cms-section-default,
+    .cms-block,
+    .cms-block-container
+) {
+    background: var(--hw-bg);
+}
+
+body {
+    letter-spacing: $hw-letter-spacing;
+}
+
+:focus-visible {
+    outline: $hw-focus-ring-width solid var(--hwt-focus);
+    outline-offset: $hw-focus-ring-offset;
+}
+
+// V81: the skip link focuses <main> (tabindex="-1", views/storefront/base.html.twig); the
+// landmark itself gets no ring around the whole page, its links and fields keep theirs.
+#content-main:focus,
+#content-main:focus-visible {
+    outline: 0;
+}
+
+// Round 5 (the live Montserrat, wider than the V56 face): on /checkout/register (is-ctl-register, so Perf's
+// smaller checkout heading rule does not apply) the 36px aside headings overflow the column at
+// 992-1199px in German ("Zusammenfassung"). Long single words break inside their column.
+.checkout-aside-summary-header,
+.checkout-aside-product-header {
+    overflow-wrap: break-word;
+    hyphens: auto;
+}
+
+// Product cards are white on the beige page, as the stand's article.hw-fcard (measured 06.12).
+// Storefront sets .product-box { --bs-card-bg: var(--bs-body-bg) }, which is beige now, and
+// Perf paints the image well #fbfaf7; the stand's photo background is white
+// (template_styles.css:234). One class more than both.
+.card.product-box {
+    --bs-card-bg: #{$hw-color-white};
+
+    .product-image-wrapper {
+        background: var(--hwt-photo-well);
+    }
+}

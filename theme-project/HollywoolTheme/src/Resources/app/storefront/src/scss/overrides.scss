@@ -1,0 +1,17 @@
+// Wave 2: Bootstrap variables that have no Shopware theme config field. Listed in
+// theme.json before @Storefront, so these values win over Bootstrap's !default ones.
+// Colours and fonts are NOT set here: they are theme config fields (theme.json), and a
+// hard assignment here would silently overrule the admin's theme settings.
+@import "abstract/tokens";
+
+// The storefront uses a light colour scheme (wave2/_root.scss).
+$enable-dark-mode: false;
+
+// DESIGN.md radius-px: sm 4, md 8, lg 12 (Shopware's own skin sets 0).
+$border-radius: $hw-radius-md;
+$border-radius-sm: $hw-radius-sm;
+$border-radius-lg: $hw-radius-lg;
+
+// Cards on the beige page are white, as the stand's product cards (article.hw-fcard, measured
+// 06.12); Bootstrap would give them the beige body background.
+$card-bg: $hw-color-white;

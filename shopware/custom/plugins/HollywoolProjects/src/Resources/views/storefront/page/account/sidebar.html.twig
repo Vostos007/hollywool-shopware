@@ -1,0 +1,16 @@
+{% sw_extends '@Storefront/storefront/page/account/sidebar.html.twig' %}
+
+{# One more entry in the account menu, only for a confirmed customer and only when the flag is on.
+   Active on the projects pages (the list, one project and its preview). #}
+{% block page_account_sidebar_link_orders %}
+    {{ parent() }}
+    {% if hw_projects_private(context) and context.customer and not context.customer.guest %}
+        {% set hwProjectsActive = activeRoute starts with 'frontend.hollywool.projects.' %}
+        <a href="{{ path('frontend.hollywool.projects.list') }}"
+           title="{{ 'hollywool.projects.account.title'|trans|striptags }}"
+           class="list-group-item list-group-item-action account-aside-item{% if hwProjectsActive %} is-active{% endif %}"
+           {% if hwProjectsActive %}aria-current="page"{% endif %}>
+            {{ 'hollywool.projects.account.title'|trans|sw_sanitize }}
+        </a>
+    {% endif %}
+{% endblock %}

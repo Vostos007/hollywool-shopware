@@ -1,0 +1,11 @@
+{% if restockBadge is not empty or renderEmpty|default(false) %}
+    <span class="hw-restock-badge hw-restock-badge--{{ surface }}"
+          hidden
+          data-hw-restock-badge
+          data-window-start="{{ restockBadge.windowStart|default('') }}"
+          data-window-end="{{ restockBadge.windowEnd|default('') }}"
+          data-label-range="{{ 'hollywool.stock.restockRange'|trans|striptags }}"
+          data-label-soon="{{ 'hollywool.stock.restockSoon'|trans|striptags }}">
+        <span data-hw-restock-badge-text></span>
+    </span>
+{% endif %}

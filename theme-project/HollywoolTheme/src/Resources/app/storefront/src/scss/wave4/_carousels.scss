@@ -1,0 +1,199 @@
+// Carousels of a product page (HW-14): add-ons (native cross-selling) and analogues
+// (hw-analogs.html.twig). Arrows are native slider controls, 44px; swipe on the phone; the
+// slider never starts by itself; cards of one row have one height.
+$hw-w4-pdp: "html body.is-ctl-product";
+
+// tiny-slider lays its items out inline (tns-subpixel); a flex row keeps that and gives every
+// card of the row the height of the tallest one.
+#{$hw-w4-pdp} .product-slider .product-slider-container.tns-horizontal {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+}
+
+#{$hw-w4-pdp} .product-slider .product-slider-container.tns-horizontal > .product-slider-item {
+    display: flex;
+    flex: 0 0 auto;
+
+    > .product-box,
+    > .hw-analogs__card {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+}
+
+// A card that grows after tiny-slider measured the row (lazy photo) must not be cut at the
+// bottom: clip only the sideways overflow.
+#{$hw-w4-pdp} .hw-addons .base-slider.product-slider,
+#{$hw-w4-pdp} .hw-analogs .base-slider.product-slider {
+    overflow-x: clip;
+    overflow-y: visible;
+}
+
+// The arrows sit inside the row, on the photo band: on a phone an "outside" arrow would leave
+// the screen, and the same place everywhere keeps the buttons predictable.
+#{$hw-w4-pdp} .hw-analogs .base-slider.product-slider.has-nav {
+    .base-slider-controls-prev,
+    .base-slider-controls-next {
+        top: 64px;
+        transform: translateY(-50%);
+    }
+}
+
+#{$hw-w4-pdp} .product-slider.has-nav .base-slider-controls-prev {
+    left: $hw-space-8;
+}
+
+#{$hw-w4-pdp} .product-slider.has-nav .base-slider-controls-next {
+    right: $hw-space-8;
+}
+
+#{$hw-w4-pdp} .product-slider.has-nav {
+    .base-slider-controls-prev,
+    .base-slider-controls-next {
+        width: $hw-touch-target-min;
+        height: $hw-touch-target-min;
+        border: 1px solid var(--hwt-line-strong);
+        border-radius: $hw-radius-full;
+        background: var(--hwt-surface-raised);
+        color: var(--hwt-text-nav);
+
+        &:hover {
+            background: var(--hwt-surface-page);
+        }
+
+        &:focus-visible {
+            outline: $hw-focus-ring-width solid var(--hwt-focus);
+            outline-offset: $hw-focus-ring-offset;
+        }
+
+        &:disabled,
+        &[disabled] {
+            opacity: 0.4;
+            cursor: default;
+        }
+    }
+}
+
+// Analogues. The arrows are never hidden by the window width: how many cards fit in a row follows
+// the width of the carousel (a narrow column on a tablet shows 2 of 3), not of the window. When
+// there is nowhere to scroll the slider disables them (:disabled above).
+
+#{$hw-w4-pdp} .hw-analogs {
+    margin-top: $hw-space-24;
+    padding-top: $hw-space-16;
+    border-top: 1px solid var(--hwt-line);
+}
+
+#{$hw-w4-pdp} .hw-analogs__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: $hw-space-8 $hw-space-16;
+}
+
+#{$hw-w4-pdp} .hw-analogs__title {
+    margin: 0;
+    color: var(--hwt-text);
+    font-size: 1.125rem;
+    font-weight: 700;
+    letter-spacing: 0;
+}
+
+#{$hw-w4-pdp} .hw-analogs__guide {
+    display: inline-flex;
+    align-items: center;
+    min-height: $hw-touch-target-min;
+    color: var(--hwt-accent-text);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+
+#{$hw-w4-pdp} .hw-analogs__note {
+    margin: $hw-space-4 0 $hw-space-8;
+    color: var(--hwt-text-muted);
+    font-size: 0.8125rem;
+    line-height: 1.35;
+}
+
+#{$hw-w4-pdp} .hw-analogs__card {
+    display: flex;
+    flex-direction: column;
+    gap: $hw-space-4;
+    height: 100%;
+    padding: $hw-space-8;
+    border: 1px solid var(--hwt-line);
+    border-radius: $hw-radius-md;
+    background: var(--hwt-surface-raised);
+    color: var(--hwt-text);
+    text-decoration: none;
+
+    &:hover {
+        border-color: var(--hwt-line-strong);
+        box-shadow: $hw-shadow-hover;
+    }
+
+    &:focus-visible {
+        outline: $hw-focus-ring-width solid var(--hwt-focus);
+        outline-offset: $hw-focus-ring-offset;
+    }
+}
+
+#{$hw-w4-pdp} .hw-analogs[data-hw-analogs-carousel] .hw-analogs__photo {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: 112px;
+    border-radius: $hw-radius-sm;
+    background: var(--hwt-photo-well);
+    overflow: hidden;
+}
+
+#{$hw-w4-pdp} .hw-analogs__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+#{$hw-w4-pdp} .hw-analogs__body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 2px 2px;
+}
+
+#{$hw-w4-pdp} .hw-analogs__name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+#{$hw-w4-pdp} .hw-analogs__brand,
+#{$hw-w4-pdp} .hw-analogs__fact {
+    color: var(--hwt-text-muted);
+    font-size: 0.75rem;
+    line-height: 1.3;
+}
+
+#{$hw-w4-pdp} .hw-analogs__fact--composition {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#{$hw-w4-pdp} .hw-analogs__facts {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: $hw-space-4;
+    padding-top: $hw-space-4;
+    border-top: 1px solid var(--hwt-line);
+}

@@ -1,0 +1,27 @@
+{# One work in a grid: photo first, then state, title, author. Same markup in the gallery and
+   in the product-page block. Needs: work (slug, snapshot, reactions), labels (productId -> name). #}
+{% set snap = work.snapshot %}
+{% set cover = snap.photos|first %}
+{% set patternId = snap.patternProductId %}
+<article class="hw-work-card">
+    <a class="hw-work-card__link" href="{{ path('frontend.hollywool.works.detail', { slug: work.slug }) }}">
+        <span class="hw-work-card__photo">
+            {% if cover %}
+                <img src="{{ path('frontend.hollywool.works.photo', { photoId: cover.id }) }}"
+                     alt="{{ cover.alt|default(snap.title) }}"
+                     {% if cover.width and cover.height %}width="{{ cover.width }}" height="{{ cover.height }}"{% endif %}
+                     loading="lazy" decoding="async">
+            {% endif %}
+        </span>
+        <span class="hw-work-card__body">
+            <span class="hw-work-state hw-work-state--{{ snap.state }}">{{ ('hollywool.projects.state.' ~ snap.state)|trans|sw_sanitize }}</span>
+            <span class="hw-work-card__title">{{ snap.title }}</span>
+            <span class="hw-work-card__meta">
+                {{ 'hollywool.projects.by'|trans({ '%author%': snap.pseudonym })|sw_sanitize }}
+                {% if patternId and labels[patternId] is defined and labels[patternId].name %}
+                    <span class="hw-work-card__pattern">{{ labels[patternId].name }}</span>
+                {% endif %}
+            </span>
+        </span>
+    </a>
+</article>

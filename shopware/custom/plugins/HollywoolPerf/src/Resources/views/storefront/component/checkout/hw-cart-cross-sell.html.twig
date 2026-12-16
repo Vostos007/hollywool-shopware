@@ -1,0 +1,51 @@
+{% set hwCross = page.extensions.hwCartCrossSell|default(null) %}
+{% if hwCross and hwCross.items %}
+    {% set allowBuyInListing = config('core.listing.allowBuyInListing') %}
+    {% set hwMultiple = hwCross.items|length > 1 %}
+    {% if hwMultiple %}
+        <section class="hw-cart-addon-rail" aria-label="{{ 'hwFlow.crossRailLabel'|trans|striptags }}" tabindex="0">
+    {% endif %}
+    {% for hwItem in hwCross.items %}
+        {% set hwProduct = hwItem.product %}
+        <section class="card hw-cart-addon" aria-label="{{ 'hwFlow.crossFor'|trans({'%product%': hwItem.forLabel})|striptags }}">
+            <div class="hw-cart-addon__media">
+                {% if hwProduct.cover and hwProduct.cover.media %}
+                    {% sw_thumbnails 'hw-cart-addon-image' with { media: hwProduct.cover.media, sizes: { default: '80px' }, attributes: { class: 'hw-cart-addon__img', alt: hwProduct.translated.name, loading: 'lazy' } } %}
+                {% endif %}
+            </div>
+            <div class="hw-cart-addon__body">
+                <h2 class="hw-cart-addon__title">{{ 'hwFlow.crossFor'|trans({'%product%': hwItem.forLabel})|sw_sanitize }}</h2>
+                <div class="hw-cart-addon__line">
+                    <span>{{ hwProduct.translated.name }}</span>
+                    {% sw_include '@Storefront/storefront/component/product/card/price-unit.html.twig' with { product: hwProduct } %}
+                </div>
+                {% set canBuy = allowBuyInListing and hwProduct.childCount <= 0 and hwProduct.available and hwProduct.calculatedPrices.count <= 1
+                    and (not hwProduct.isCloseout or hwProduct.stock >= hwProduct.minPurchase) %}
+                {% if allowBuyInListing and (hwProduct.childCount > 0 or hwProduct.parentId) %}
+                    <a class="hw-cart-addon__choose" href="{{ seoUrl('frontend.detail.page', { productId: hwProduct.id }) }}"
+                       aria-label="{{ 'hwFlow.crossChooseColourLabel'|trans({'%product%': hwProduct.translated.name}) }}">{{ 'hwFlow.crossChooseColour'|trans|sw_sanitize }}</a>
+                {% elseif not canBuy %}
+                    {% set details = 'hwFlow.crossDetails'|trans %}
+                    <a class="hw-cart-addon__choose" href="{{ seoUrl('frontend.detail.page', { productId: hwProduct.id }) }}"
+                       aria-label="{{ 'hwFlow.crossDetailsLabel'|trans({'%details%': details, '%product%': hwProduct.translated.name}) }}">{{ details|sw_sanitize }}</a>
+                {% endif %}
+                {% if canBuy %}
+                    <form action="{{ path('frontend.checkout.line-item.add') }}" method="post" class="hw-cart-addon__buy">
+                        <input type="hidden" name="redirectTo" value="frontend.checkout.cart.page">
+                        <input type="hidden" name="lineItems[{{ hwProduct.id }}][id]" value="{{ hwProduct.id }}">
+                        <input type="hidden" name="lineItems[{{ hwProduct.id }}][referencedId]" value="{{ hwProduct.id }}">
+                        <input type="hidden" name="lineItems[{{ hwProduct.id }}][type]" value="product">
+                        <input type="hidden" name="lineItems[{{ hwProduct.id }}][stackable]" value="1">
+                        <input type="hidden" name="lineItems[{{ hwProduct.id }}][removable]" value="1">
+                        <input type="hidden" name="lineItems[{{ hwProduct.id }}][quantity]" value="{{ hwProduct.minPurchase }}">
+                        <button class="btn btn-outline-primary" type="submit"
+                                aria-label="{{ 'hwFlow.crossAddLabel'|trans({'%product%': hwProduct.translated.name}) }}">{{ 'hwFlow.crossAdd'|trans|sw_sanitize }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        </section>
+    {% endfor %}
+    {% if hwMultiple %}
+        </section>
+    {% endif %}
+{% endif %}

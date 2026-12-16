@@ -1,0 +1,7 @@
+// Wave 8 of the storefront redesign (OWNER-DECISIONS-20261203 Q13 p.8): diary and projects,
+// public works gallery and work page, support and comments, the restock dialog and the analogues
+// shown next to it. Uses the wave 2 roles (--hwt-*) and no colour of its own. Light theme only.
+// Guard: test wave8 community theme.
+@import "wave8/restock";
+@import "wave8/works";
+@import "wave8/diary";

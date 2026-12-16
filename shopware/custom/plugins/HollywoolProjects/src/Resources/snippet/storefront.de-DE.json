@@ -1,0 +1,172 @@
+{
+  "hollywool": {
+    "projects": {
+      "state": {
+        "planned": "Geplant",
+        "in_progress": "In Arbeit",
+        "done": "Fertig"
+      },
+      "stage": {
+        "sample": "Maschenprobe",
+        "start": "Anschlag",
+        "before_blocking": "Vor dem Spannen",
+        "done": "Fertiges Stück"
+      },
+      "by": "von %author%",
+      "gallery": {
+        "title": "Fertige Arbeiten",
+        "lead": "Echte Stücke von Kundinnen und vom Team: Anleitung, Wolle und Notizen.",
+        "filterLabel": "Arbeiten filtern",
+        "all": "Alle",
+        "clearPattern": "Anleitungsfilter entfernen",
+        "count": "%count% Arbeiten",
+        "sortLabel": "Arbeiten sortieren",
+        "sortHelpful": "Mit Material und Notizen",
+        "sortNew": "Neueste zuerst",
+        "empty": "Zu dieser Auswahl gibt es noch keine Arbeiten.",
+        "emptyCta": "Zum Shop",
+        "pagerLabel": "Seiten",
+        "prev": "Zurück",
+        "next": "Weiter",
+        "pageOf": "Seite %page% von %pages%",
+        "ownCta": "Eigenes Projekt im Strickjournal führen"
+      },
+      "detail": {
+        "back": "Alle Arbeiten",
+        "photos": "Fotos der Arbeit",
+        "prevPhoto": "Voriges Foto",
+        "nextPhoto": "Nächstes Foto",
+        "originalLanguage": "Der Text steht in der Originalsprache der Autorin und ist nicht übersetzt.",
+        "pattern": "Anleitung",
+        "materials": "Wolle und Material",
+        "want": "Das möchte ich stricken",
+        "openPattern": "Anleitung öffnen",
+        "support": "Unterstützen",
+        "supported": "Unterstützt",
+        "notes": "Notizen",
+        "reportWork": "Diese Arbeit melden"
+      },
+      "comments": {
+        "title": "Diskussion",
+        "empty": "Noch keine Kommentare.",
+        "reply": "Antworten",
+        "send": "Senden",
+        "report": "Melden",
+        "reportReason": "Grund (optional)",
+        "reportSend": "Meldung senden",
+        "add": "Kommentar hinzufügen",
+        "login": "Zum Kommentieren anmelden"
+      },
+      "preview": {
+        "title": "Vorschau.",
+        "text": "So sieht ein Besucher die Seite. Private Einträge und Fotos fehlen hier.",
+        "back": "Zurück zum Projekt"
+      },
+      "account": {
+        "title": "Projekte und Strickjournal",
+        "lead": "Ein privater Ort für Ihr Stricken. Nichts ist öffentlich, bis Sie es zur Prüfung senden und wir es freigeben.",
+        "backToAccount": "Zurück zum Konto",
+        "new": "Projekt anlegen",
+        "forPattern": "Neues Projekt für die Anleitung: %name%",
+        "titleLabel": "Projektname",
+        "pseudonymLabel": "Name für andere (nicht Ihr echter Name)",
+        "pseudonymHint": "Wird statt Ihres Namens gezeigt. Wohnort, E-Mail und Bestellungen bleiben unsichtbar.",
+        "create": "Projekt anlegen",
+        "mine": "Meine Projekte",
+        "empty": "Noch keine Projekte. Legen Sie oben das erste an.",
+        "entries": "%count% Einträge",
+        "toGallery": "Öffentliche Arbeiten ansehen",
+        "wantTitle": "Meins: %name%"
+      },
+      "review": {
+        "private": "Privat",
+        "pending": "Wartet auf Prüfung",
+        "returned": "An Sie zurückgegeben",
+        "published": "Veröffentlicht",
+        "noteFromTeam": "Hinweis vom Team:"
+      },
+      "show": {
+        "back": "Alle Projekte",
+        "progress": "Stand",
+        "progressHint": "Die Änderung des Stands veröffentlicht nichts und lässt Ihre Notizen unberührt.",
+        "quick": "Schnellaktionen",
+        "addEntry": "Eintrag hinzufügen",
+        "addPhoto": "Foto hinzufügen",
+        "yarnAndUse": "Wolle und Verbrauch",
+        "stageLabel": "Etappe dieses Eintrags (optional)",
+        "stageNone": "Keine Etappe",
+        "noteLabel": "Notiz",
+        "photosLabel": "Fotos (bis zu 4)",
+        "photosHint": "JPEG, PNG oder WebP, je bis 8 MB. Standortdaten werden entfernt.",
+        "altLabel": "Fotobeschreibung (für Screenreader)",
+        "publicLabel": "Diesen Eintrag und seine Fotos in die öffentliche Arbeit aufnehmen",
+        "saveEntry": "Eintrag speichern",
+        "photoLabel": "Foto",
+        "coverPublic": "Dieses Foto in der öffentlichen Arbeit zeigen",
+        "uploadPhoto": "Foto hochladen",
+        "productNumber": "Artikelnummer aus dem Shop",
+        "ownMaterial": "Oder eigenes Material",
+        "ownMaterialHint": "Selbst eingetragenes Material erscheint als Ihre Angabe, nicht als bestätigter Shop-Artikel.",
+        "quantity": "Menge",
+        "unit": "Einheit",
+        "unitHint": "Knäuel, g, m",
+        "addMaterial": "Material hinzufügen",
+        "remove": "Entfernen",
+        "entries": "Journal",
+        "noEntries": "Noch keine Einträge.",
+        "entryPublic": "Kommt in die öffentliche Arbeit",
+        "entryPrivate": "Privat",
+        "makePublic": "Öffentlich machen",
+        "makePrivate": "Privat stellen",
+        "projectPhotos": "Projektfotos",
+        "publishTitle": "Als öffentliche Arbeit teilen",
+        "publishText": "Nötig sind ein Name für Sie, mindestens ein öffentliches Foto und Material oder eine öffentliche Notiz. Wir lesen es vor der Veröffentlichung. Sie können es jederzeit zurückziehen, dann verschwindet es sofort.",
+        "preview": "Vorschau wie ein Besucher",
+        "submit": "Zur Prüfung senden",
+        "withdraw": "Zurückziehen",
+        "deleteTitle": "Projekt löschen",
+        "deleteText": "Entfernt Projekt, Journal und Fotos endgültig. Bestellungen und PDF-Rechte bleiben unberührt.",
+        "delete": "Endgültig löschen",
+        "camera": "Oder jetzt ein Foto aufnehmen"
+      },
+      "product": {
+        "title": "Arbeiten mit dieser Anleitung und Wolle",
+        "all": "Alle Arbeiten · %count%",
+        "start": "Projekt damit starten"
+      },
+      "flash": {
+        "loginNeeded": "Bitte melden Sie sich an.",
+        "commentEmpty": "Bitte zuerst einen Kommentar schreiben.",
+        "pseudonymNeeded": "Wählen Sie zuerst den Namen für andere.",
+        "commentRate": "Zu viele Kommentare in der letzten Stunde. Bitte später erneut versuchen.",
+        "commentSaved": "Kommentar hinzugefügt.",
+        "reported": "Danke, wir sehen es uns an.",
+        "wantCreated": "Ihr privates Projekt ist angelegt. Das Material ist verknüpft.",
+        "titleNeeded": "Geben Sie dem Projekt einen Namen.",
+        "created": "Projekt angelegt.",
+        "photoRejected": "Diese Datei ist kein brauchbares Foto (JPEG, PNG oder WebP bis 8 MB).",
+        "entryEmpty": "Schreiben Sie eine Notiz oder fügen Sie ein Foto hinzu.",
+        "entrySaved": "Gespeichert.",
+        "productUnknown": "Diese Artikelnummer gibt es im Shop nicht.",
+        "materialEmpty": "Geben Sie eine Artikelnummer oder eigenes Material an.",
+        "materialSaved": "Material hinzugefügt.",
+        "submitted": "Gesendet. Wir lesen es, bevor es erscheint.",
+        "withdrawn": "Zurückgezogen. Es ist nicht mehr öffentlich.",
+        "deleted": "Projekt gelöscht.",
+        "notReady": {
+          "title": "Fügen Sie einen Projektnamen hinzu.",
+          "pseudonym": "Wählen Sie den Namen für andere (in der Projektliste).",
+          "photo": "Markieren Sie mindestens ein Foto als öffentlich.",
+          "content": "Fügen Sie Material oder eine öffentliche Notiz hinzu."
+        }
+      },
+      "kit": {
+        "title": "Projekte nach dieser Anleitung",
+        "view": "Projekt ansehen",
+        "panelTitle": "Strickst du nach dieser Anleitung?",
+        "panelText": "Farben, Fotos und Notizen im privaten Tagebuch sammeln.",
+        "start": "Tagebuch zu dieser Anleitung beginnen"
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-product-name.html.twig' %}
+
+{# V109 (redesign-v109-pdp): the "brand · type" eyebrow above the H1. Brand and
+   type come from the product itself: the manufacturer name and its display
+   category (seoCategory). Missing data renders no eyebrow, never a placeholder.
+   The H1 and the key-facts line stay HollywoolPerf's (parent-name resolution,
+   data-hw-parent-h1 hooks) via parent(). #}
+{% block element_product_name %}
+    {% if page is defined and page.product is defined %}
+        {% set hwEyebrowParts = [] %}
+        {% if page.product.manufacturer %}
+            {% set hwEyebrowParts = hwEyebrowParts|merge([page.product.manufacturer.translated.name]) %}
+        {% endif %}
+        {% if page.product.seoCategory %}
+            {% set hwEyebrowParts = hwEyebrowParts|merge([page.product.seoCategory.translated.name]) %}
+        {% endif %}
+        {% if hwEyebrowParts|length > 0 %}
+            <p class="hw-pdp-eyebrow">{{ hwEyebrowParts|join(' · ')|striptags|trim }}</p>
+        {% endif %}
+    {% endif %}
+    {# The mockup's H1 is the family name without the brand, which the eyebrow above already
+       names («BC GARN · ПРЯЖА» / «Semilla Melange GOTS»). Only a leading «<brand> » is dropped,
+       and only when a name remains. #}
+    {% set hwNameBlock %}{{ parent() }}{% endset %}
+    {% set hwBrand = page is defined and page.product is defined and page.product.manufacturer ? page.product.manufacturer.translated.name|striptags|trim : '' %}
+    {% set hwName = page is defined and page.product is defined ? page.product.translated.name|default('') : '' %}
+    {% if hwBrand and hwName starts with hwBrand ~ ' ' and hwName|length > hwBrand|length + 1 %}
+        {{ hwNameBlock|replace({ (hwBrand ~ ' '): '' })|raw }}
+    {% else %}
+        {{ hwNameBlock|raw }}
+    {% endif %}
+{% endblock %}

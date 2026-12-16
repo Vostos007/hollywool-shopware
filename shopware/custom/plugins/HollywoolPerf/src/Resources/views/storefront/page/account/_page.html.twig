@@ -1,0 +1,48 @@
+{% sw_extends '@Storefront/storefront/page/account/_page.html.twig' %}
+
+{#
+  Hollywool account shell (2026-08-20): desktop sidebar + main as a
+  deterministic CSS grid (`.account.account-content`, see base.scss) instead of
+  Bootstrap col-* whose 100% flex-basis sum wraps main under the sidebar.
+  Mobile: the sidebar collapses into an accordion (<details>, no JS).
+  Column widths live in SCSS; the col-* classes are dropped here on purpose.
+#}
+
+{% block page_account_sidebar %}
+    <div class="account-content-aside hollywool-account-sidebar d-lg-none">
+        {% if context.customer and not context.customer.guest %}
+            <details class="hw-account-nav-mobile">
+                <summary>{{ 'hollywool.account.navToggle'|trans|sw_sanitize }}</summary>
+                {% sw_include '@Storefront/storefront/page/account/sidebar.html.twig' %}
+            </details>
+        {% endif %}
+    </div>
+
+    <div class="account-content-aside hollywool-account-sidebar d-none d-lg-block">
+        {% if context.customer and not context.customer.guest %}
+            {% sw_include '@Storefront/storefront/page/account/sidebar.html.twig' %}
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block page_account_main %}
+    <div class="account-content-main">
+        {% block page_account_main_content %}{% endblock %}
+    </div>
+{% endblock %}
+
+{# V109: breadcrumbs above the account shell. On the order list (mockup #account) the page title
+   "Личный кабинет" sits above the tabs and the list's own title becomes the section h2
+   (page/account/order-history/index.html.twig); the other account pages keep their own h1. #}
+{% block page_account %}
+    <div class="hw-account-crumbs">
+        {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-crumbs.html.twig' with { label: 'hwFlow.account' } %}
+    </div>
+    {% if app.request.attributes.get('_route') == 'frontend.account.order.page'
+        and (app.request.query.get('view') ?? app.request.request.get('view')) != 'files' %}
+        <div class="hw-account-head">
+            <h1 class="hw-account-title">{{ 'hwFlow.account'|trans|sw_sanitize }}</h1>
+        </div>
+    {% endif %}
+    {{ parent() }}
+{% endblock %}

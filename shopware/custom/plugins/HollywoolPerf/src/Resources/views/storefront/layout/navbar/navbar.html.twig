@@ -1,0 +1,39 @@
+{% sw_extends '@Storefront/storefront/layout/navbar/navbar.html.twig' %}
+
+{% block layout_navbar_menu_item_children %}
+    {%- set hwFlyout = parent() -%}
+    {# Preserve the entire fragment when whitespace may carry meaning. #}
+    {%- if hwFlyout matches '#</?(pre|textarea|script|style|xmp|listing|plaintext)([^a-z0-9-]|$)|white-space#i' -%}
+        {{- hwFlyout|raw -}}
+    {%- else -%}
+    {%- set hwFlyoutLines = hwFlyout|split("\n") -%}
+    {%- set hwPrevTag = false -%}
+    {%- for hwLine in hwFlyoutLines -%}
+        {%- set hwT = hwLine|trim -%}
+        {%- if hwT == '' and hwPrevTag -%}
+            {# Discard blank lines between tags. #}
+        {%- else -%}
+            {%- set hwOut = hwLine -%}
+            {%- if hwT starts with '<' -%}{%- set hwOut = hwOut|trim(side='left') -%}{%- endif -%}
+            {%- if hwT ends with '>' -%}{%- set hwOut = hwOut|trim(side='right') -%}{%- endif -%}
+            {{- hwOut|raw -}}{{- "\n" -}}
+            {%- set hwPrevTag = hwT ends with '>' -%}
+        {%- endif -%}
+    {%- endfor -%}
+    {%- endif -%}
+{% endblock %}
+
+{% block layout_navbar_menu_items %}
+    {{ parent() }}
+
+    {% set guidesLabel = 'hollywool.navigation.guides'|trans %}
+    <li class="nav-item nav-item-hw-guides">
+        <a class="nav-link root main-navigation-link p-2 no-dropdown"
+           href="{{ seoUrl('frontend.navigation.page', { navigationId: (config('HollywoolPerf.config.guidesCategory') ?? hollywool_config_default('guidesCategory')) }) }}"
+           {% if not feature('JSON_LD_DATA') %}itemprop="url"{% endif %}
+           title="{{ guidesLabel|striptags }}"
+           data-hw-guides-nav>
+            <span {% if not feature('JSON_LD_DATA') %}itemprop="name"{% endif %} class="main-navigation-link-text">{{ guidesLabel|sw_sanitize }}</span>
+        </a>
+    </li>
+{% endblock %}

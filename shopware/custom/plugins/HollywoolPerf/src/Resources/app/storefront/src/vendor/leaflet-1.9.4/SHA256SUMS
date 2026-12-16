@@ -1,0 +1,17 @@
+# sha256  path (relative to this directory)  package  path inside the npm tarball
+#
+# Third-party copy restored by scripts/fetch_test_vendor.py;
+# only the files listed here are taken from the tarball.
+# source: npm leaflet@1.9.4
+#
+# leaflet.js differs from the tarball's dist/leaflet.js in its first comment line only
+# ("Leaflet 1.9.4+v1.d15112c" against "Leaflet 1.9.4"): this copy came from the v1.9.4 source
+# tree, so it is kept in this repository and listed as `-  -`.
+53e8dc25862014e4324741ca18fbe3611e11d42ef69f59f86ea8c5389647d4cb  ./LICENSE  leaflet  LICENSE
+066daca850d8ffbef007af00b06eac0015728dee279c51f3cb6c716df7c42edf  ./images/layers-2x.png  leaflet  dist/images/layers-2x.png
+1dbbe9d028e292f36fcba8f8b3a28d5e8932754fc2215b9ac69e4cdecf5107c6  ./images/layers.png  leaflet  dist/images/layers.png
+00179c4c1ee830d3a108412ae0d294f55776cfeb085c60129a39aa6fc4ae2528  ./images/marker-icon-2x.png  leaflet  dist/images/marker-icon-2x.png
+574c3a5cca85f4114085b6841596d62f00d7c892c7b03f28cbfa301deb1dc437  ./images/marker-icon.png  leaflet  dist/images/marker-icon.png
+264f5c640339f042dd729062cfc04c17f8ea0f29882b538e3848ed8f10edb4da  ./images/marker-shadow.png  leaflet  dist/images/marker-shadow.png
+a7837102824184820dfa198d1ebcd109ff6d0ff9a2672a074b9a1b4d147d04c6  ./leaflet.css  leaflet  dist/leaflet.css
+85d455b4522415f6badc42a0e7d17c919d100347d6b8958bd0dc738fdecd6d50  ./leaflet.js  -  -

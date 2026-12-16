@@ -1,0 +1,12 @@
+{% sw_extends '@Storefront/storefront/page/account/register/index.html.twig' %}
+
+{# Wave 6: the guest order search under the sign-in and registration cards (not a tab, not a step
+   of checkout). It sits after the registration in the markup, so the Tab order is the visual
+   order on every width: on a phone the cards stack in this order, on a desktop the card wraps
+   under the sign-in column. No CSS `order` is used. #}
+{% block page_account_register_container %}
+    {{ parent() }}
+    <div class="col-lg-4 hw-guest-lookup-col">
+        {% sw_include '@HollywoolTheme/storefront/component/hw-guest-lookup.html.twig' with { hwGuestVariant: 'login' } %}
+    </div>
+{% endblock %}

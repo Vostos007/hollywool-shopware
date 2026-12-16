@@ -1,0 +1,96 @@
+{% sw_extends '@Storefront/storefront/component/product/listing.html.twig' %}
+
+{# V109 catalog toolbar (mockup `#yarns?all=1` .listing-toolbar): the filter
+   opener (phone), the visible result count, the sorting select and the
+   density switch on one row. The mockup carries one pager, below the grid, so
+   the top pager block stays empty; the bottom pagination, the grid and the
+   empty state are the native blocks.
+
+   The opener is a second native OffCanvasFilter trigger (data-off-canvas-filter):
+   the plugin opens the sheet from the page's [data-off-canvas-filter-content],
+   so it works from the toolbar as from the sidebar toggle. The density switch
+   is a HollywoolPerf function (main.js, catalogListingTools) behind its flag;
+   without the flag or JS the grid stays the native card grid. #}
+{% block element_product_listing_pagination_nav_actions %}
+    {% set hwListingToolsEnabled = config('HollywoolPerf.config.catalogListingToolsEnabled') is same as(false) ? false : true %}
+    <div class="cms-element-product-listing-actions hw-listing-toolbar"{% if hwListingToolsEnabled %} data-hw-listing-tools="true"{% endif %}>
+        {% block element_product_listing_pagination_nav_top %}
+            {# Dropped by design: the V109 listing paginates at the bottom only. #}
+        {% endblock %}
+
+        {# Rendered on every listing (the AJAX re-render has no aggregations);
+           the partial shows it only in a sidebar section on the phone. #}
+        <button type="button"
+                class="btn hw-listing-filter-open"
+                data-off-canvas-filter="true"
+                aria-haspopup="dialog">
+            {% sw_icon 'sliders-horizontal' style { size: 'sm' } %}
+            {{ 'hollywoolTheme.catalog.filters'|trans|sw_sanitize }}
+        </button>
+
+        {% block element_product_listing_count %}
+            <p class="hw-listing-count" data-hw-listing-total="{{ searchResult.total }}">
+                {%- if searchResult.total > searchResult.limit -%}
+                    {{ 'listing.filterPanelAriaLivePaginated'|trans({'%count%': searchResult.elements|length, '%total%': searchResult.total})|sw_sanitize }}
+                {%- else -%}
+                    {{ 'listing.filterPanelAriaLive'|trans({'%count%': searchResult.total})|sw_sanitize }}
+                {%- endif -%}
+            </p>
+        {% endblock %}
+
+        {% block element_product_listing_sorting %}
+            {{ parent() }}
+        {% endblock %}
+
+        {% if hwListingToolsEnabled %}
+            <button type="button"
+                    class="hw-listing-density"
+                    aria-pressed="false"
+                    data-hw-listing-density="true"
+                    data-label-compact="{{ 'hollywoolTheme.catalog.compact'|trans|striptags }}"
+                    data-label-grid="{{ 'hollywoolTheme.catalog.grid'|trans|striptags }}"
+                    hidden>
+                {{- 'hollywoolTheme.catalog.compact'|trans|sw_sanitize -}}
+            </button>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block element_product_listing_col_empty_alert %}
+    <span class="hw-listing-count" data-hw-listing-total="0" hidden></span>
+    {{ parent() }}
+{% endblock %}
+
+{% block element_product_listing_wrapper_content %}
+    {{ parent() }}
+
+    <style>
+        body:has(.offcanvas-filter [data-hw-filter-footer]) :is(.hw-ls, .hw-contact-fab) { visibility: hidden; }
+    </style>
+    <template id="hw-mobile-filter-draft">
+        <footer data-hw-filter-footer
+                class="flex-shrink-0 px-3 pt-3"
+                style="background:var(--hwt-surface-page);border-top:1px solid var(--hwt-line-soft);padding-bottom:calc(1rem + env(safe-area-inset-bottom, 0px))">
+            <p data-hw-filter-status role="status" class="visually-hidden small mb-2"
+               data-count-label="{{ 'listing.filterPanelAriaLive'|trans|striptags }}"
+               data-empty-label="{{ 'hollywoolTheme.catalog.draftEmpty'|trans|striptags }}"
+               data-loading-label="{{ 'hollywoolTheme.catalog.draftLoading'|trans|striptags }}"
+               data-error-label="{{ 'hollywoolTheme.catalog.draftError'|trans|striptags }}"></p>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-link btn-sm px-1 filter-reset-all" data-hw-filter-reset style="min-height:44px">
+                    {{ 'hollywoolTheme.catalog.draftReset'|trans|sw_sanitize }}
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-hw-filter-cancel style="min-height:44px">
+                    {{ 'hollywoolTheme.catalog.draftCancel'|trans|sw_sanitize }}
+                </button>
+                <button type="button" class="btn btn-buy btn-sm flex-grow-1" data-hw-filter-apply style="min-height:44px"
+                        data-count-label="{{ 'hollywoolTheme.catalog.draftApplyCount'|trans|striptags }}"
+                        data-one-count-label="{{ 'hollywoolTheme.catalog.draftApplyOne'|trans|striptags }}"
+                        data-few-count-label="{{ 'hollywoolTheme.catalog.draftApplyFew'|trans|striptags }}">
+                    {{ 'hollywoolTheme.catalog.draftApply'|trans|sw_sanitize }}
+                </button>
+            </div>
+        </footer>
+    </template>
+    {% sw_include '@HollywoolTheme/storefront/component/listing/filter/hw-mobile-filter-draft-script.html.twig' %}
+{% endblock %}

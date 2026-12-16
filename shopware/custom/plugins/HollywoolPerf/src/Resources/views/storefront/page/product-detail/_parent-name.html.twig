@@ -1,0 +1,56 @@
+{% set hwVariantOptionNames = product.options|default([])|map(option => option.translated.name|default(option.name, true)|trim)|join(' ')|trim %}
+{% set hwProductName = product.translated.name|default(product.name, true)|trim %}
+{% set hwParentName = hwProductName %}
+{% set hwHasFamilyParentName = false %}
+
+{% set hwFamilyVariants = [] %}
+{% if familyVariants is defined and familyVariants %}
+    {% set hwFamilyVariants = familyVariants.get('elements')|default([]) %}
+{% endif %}
+{% if hwFamilyVariants|length > 1 %}
+    {% set hwVariantNames = hwFamilyVariants|map(hwVariant => hwVariant.translated.name|default(hwVariant.name, true)|trim) %}
+
+    {% set hwFirstVariantName = hwVariantNames|first %}
+    {% set hwBestParentName = '' %}
+    {% set hwBestPrefixLength = 0 %}
+    {% for hwDelimiter in [' - ', ' – ', ' — '] %}
+        {% set hwNameParts = hwFirstVariantName|split(hwDelimiter) %}
+        {% if hwNameParts|length > 1 %}
+            {% for hwPartCount in range(1, hwNameParts|length) %}
+                {% set hwCandidateName = hwNameParts|slice(0, hwPartCount)|join(hwDelimiter) %}
+                {% set hwCandidateMatches = true %}
+                {% for hwVariantName in hwVariantNames %}
+                    {% set hwCandidateBoundary = hwVariantName|slice(hwCandidateName|length, 3) %}
+                    {% if hwVariantName|slice(0, hwCandidateName|length) != hwCandidateName
+                        or hwCandidateBoundary not in [' - ', ' – ', ' — '] %}
+                        {% set hwCandidateMatches = false %}
+                    {% endif %}
+                {% endfor %}
+                {% if hwCandidateMatches and hwCandidateName|length > hwBestPrefixLength %}
+                    {% set hwBestParentName = hwCandidateName|trim %}
+                    {% set hwBestPrefixLength = hwCandidateName|length %}
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    {% endfor %}
+
+    {% if hwBestPrefixLength >= 3 %}
+        {% set hwParentName = hwBestParentName %}
+        {% set hwHasFamilyParentName = true %}
+    {% endif %}
+{% endif %}
+
+{% if not hwHasFamilyParentName and hwVariantOptionNames %}
+    {% set hwSuffixHyphen = ' - ' ~ hwVariantOptionNames %}
+    {% set hwSuffixEnDash = ' – ' ~ hwVariantOptionNames %}
+    {% set hwSuffixEmDash = ' — ' ~ hwVariantOptionNames %}
+    {% if hwProductName|split(hwSuffixHyphen)|last == '' %}
+        {% set hwParentName = hwProductName|split(hwSuffixHyphen)|first|trim %}
+    {% elseif hwProductName|split(hwSuffixEnDash)|last == '' %}
+        {% set hwParentName = hwProductName|split(hwSuffixEnDash)|first|trim %}
+    {% elseif hwProductName|split(hwSuffixEmDash)|last == '' %}
+        {% set hwParentName = hwProductName|split(hwSuffixEmDash)|first|trim %}
+    {% endif %}
+{% endif %}
+{# hwRawOutput: for a caller that encodes the value itself (JSON-LD); HTML callers keep escaping. #}
+{% if hwRawOutput|default(false) %}{{- hwParentName|raw -}}{% else %}{{- hwParentName -}}{% endif %}

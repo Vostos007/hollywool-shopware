@@ -1,0 +1,60 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-product-slider.html.twig' %}
+
+{# Dedicated homepage-only dynamic product-stream sliders:
+   - `hw-home-arrivals`: renders V109 arrival cards (`hw-home-arrival-card.html.twig`) in a horizontal rail.
+   - `hw-home-gift`: renders dynamic in-stock Gift ideas stream items using the existing
+     3-column shelf layout (`hwShelf: true, hwGiftShelf: true`) so out-of-stock gifts are
+     automatically replaced with zero extra CSS.
+   V4 home: `hw-home-v4-explore` ("Keep exploring") renders eight V4 cards (hw-v4-card.html.twig)
+   as a grid, in the order the slot lists its products.
+   Every other product slider keeps the untouched native Shopware slider. #}
+{% block element_product_slider %}
+    {% set hwBlockClasses = ' ' ~ (block.cssClass|default('')) ~ ' ' %}
+    {% if ' hw-home-v4-explore ' in hwBlockClasses and element.data.products.elements|default([])|length > 0 %}
+        <div class="cms-element-product-slider hw-v4-grid">
+            {% for hwV4Product in element.data.products.elements %}
+                {% set hwV4Kit = hwV4Product ? hwV4Product.extensions.hwKitCard|default(null) : null %}
+                {# The PDF of a kit that cannot be bought is not shown as a kit (owner 12.12). #}
+                {% if hwV4Product and (not hwV4Kit or hwV4Kit.buyable|default(false)) %}
+                    {% sw_include '@HollywoolTheme/storefront/component/product/card/hw-v4-card.html.twig' with {
+                        product: hwV4Product,
+                        size: 'wide',
+                        fit: 'contain'
+                    } only %}
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% elseif ' hw-home-arrivals ' in hwBlockClasses and element.data.products.elements|default([])|length > 0 %}
+        <div class="cms-element-product-slider hw-arrivals-stream">
+            <div class="hw-arrivals-track">
+                {% for product in element.data.products.elements %}
+                    <div class="hw-arrivals-item">
+                        {% sw_include '@HollywoolTheme/storefront/component/product/card/hw-home-arrival-card.html.twig' with {
+                            'product': product
+                        } only %}
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% elseif ' hw-home-gift ' in hwBlockClasses and element.data.products.elements|default([])|length > 0 %}
+        <div class="cms-element-product-slider hw-gift-stream">
+            <div class="cms-block-container-row row cms-row">
+                {% for product in element.data.products.elements|slice(0, 3) %}
+                    <div class="col-md-4">
+                        <div class="cms-element-product-box">
+                            {% sw_include '@Storefront/storefront/component/product/card/box.html.twig' with {
+                                'product': product,
+                                'layout': 'standard',
+                                'displayMode': 'standard',
+                                'hwShelf': true,
+                                'hwGiftShelf': true
+                            } %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

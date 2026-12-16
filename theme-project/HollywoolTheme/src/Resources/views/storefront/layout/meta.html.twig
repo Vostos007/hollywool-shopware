@@ -1,0 +1,15 @@
+{% sw_extends '@Storefront/storefront/layout/meta.html.twig' %}
+
+{# Speed, lane G (07.12): the Manrope files were found only after all.css had been fetched and
+   parsed, so the text waited for them. Preloaded before the stylesheet they start with it. The
+   URLs are exactly the @font-face ones (wave2/_fonts.scss), so nothing is fetched twice. The
+   latin file (Latin-1 with the German and French letters, digits, €, quotes) is on every page;
+   the Cyrillic one only on Russian pages, where it carries the text. Other languages still get
+   it through unicode-range if a Cyrillic letter appears. #}
+{% block layout_head_stylesheet %}
+    <link rel="preload" href="/bundles/hollywooltheme/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    {% if app.request.locale|default('') starts with 'ru' %}
+        <link rel="preload" href="/bundles/hollywooltheme/fonts/manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+    {% endif %}
+    {{ parent() }}
+{% endblock %}

@@ -1,0 +1,34 @@
+{% sw_extends '@Storefront/storefront/layout/navigation/offcanvas/navigation.html.twig' %}
+
+{% block utilities_offcanvas_header %}
+    {{ parent() }}
+
+    <span data-id="off-canvas-headline" class="visually-hidden">
+        {{ 'general.categories'|trans|sw_sanitize }}
+    </span>
+{% endblock %}
+
+{% block layout_navigation_offcanvas_navigation_actions %}
+    {{ parent() }}
+
+    <form action="{{ path('frontend.search.page') }}"
+          method="get"
+          class="hw-navigation-offcanvas-search"
+          role="search"
+          aria-label="{{ 'header.searchButton'|trans|striptags }}">
+        <div class="input-group">
+            <input type="search"
+                   name="search"
+                   class="form-control"
+                   autocomplete="off"
+                   autocapitalize="off"
+                   placeholder="{{ 'header.searchPlaceholder'|trans|striptags }}"
+                   aria-label="{{ 'header.searchPlaceholder'|trans|striptags }}">
+            <button type="submit"
+                    class="btn"
+                    aria-label="{{ 'header.searchButton'|trans|striptags }}">
+                {% sw_icon 'search' %}
+            </button>
+        </div>
+    </form>
+{% endblock %}

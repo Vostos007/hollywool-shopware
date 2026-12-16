@@ -1,0 +1,111 @@
+{% sw_extends '@Storefront/storefront/page/product-detail/buy-widget.html.twig' %}
+
+{% block buy_widget_tax %}
+    <div class="product-detail-tax-container">
+        {% if context.taxState == 'gross' %}
+            {% set taxText = 'hollywool.tax.inclVat'|trans|sw_sanitize %}
+        {% else %}
+            {% set taxText = 'hollywool.tax.exclVat'|trans|sw_sanitize %}
+        {% endif %}
+
+        <p class="product-detail-tax">
+            {% block buy_widget_tax_link %}
+                {% set cmsPath = path('frontend.cms.page', { id: config('core.basicInformation.shippingPaymentInfoPage') }) %}
+
+                <button class="btn btn-link-inline product-detail-tax-link"
+                        type="button"
+                        data-ajax-modal="true"
+                        data-url="{{ cmsPath }}"
+                        aria-haspopup="dialog">
+                    {{ taxText }}
+                </button>
+            {% endblock %}
+        </p>
+    </div>
+{% endblock %}
+
+{% block buy_widget_delivery_informations %}
+    {% set digitalType = constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL') %}
+    {% set isDigitalProduct = product.type == digitalType %}
+
+    <div class="product-detail-delivery-information">
+        <div class="product-delivery-information">
+            {% if product.shippingFree %}
+                <p class="delivery-information delivery-shipping-free">
+                    <span class="delivery-status-indicator bg-info"></span>
+                    {{ 'general.deliveryShippingFree'|trans|sw_sanitize }}
+                </p>
+            {% endif %}
+
+            {% if not product.active %}
+                <link itemprop="availability" href="https://schema.org/LimitedAvailability">
+                <p class="delivery-information delivery-not-available">
+                    <span class="delivery-status-indicator bg-danger"></span>
+                    {{ 'general.deliveryNotAvailable'|trans|sw_sanitize }}
+                </p>
+            {% elseif product.releaseDate and product.releaseDate|date('U') > 'now'|date('U') %}
+                <link itemprop="availability" href="https://schema.org/PreOrder">
+                <p class="delivery-information delivery-preorder">
+                    <span class="delivery-status-indicator bg-warning"></span>
+                    {{ 'general.deliveryShipping'|trans|sw_sanitize }} {{ product.releaseDate|format_date('long', locale=app.request.locale) }}
+                </p>
+            {% elseif (product.stock >= product.minPurchase or (isDigitalProduct and not product.isCloseout)) %}
+                <link itemprop="availability" href="https://schema.org/InStock">
+                    <p class="delivery-information delivery-available{% if (product.availableStock ?? product.stock) > 0 %} d-none d-sm-block{% endif %}">
+                        <span class="delivery-status-indicator bg-success"></span>
+                        {{ 'hollywool.delivery.available'|trans|sw_sanitize }}
+                    </p>
+            {% elseif product.isCloseout and product.stock < product.minPurchase %}
+                <link itemprop="availability" href="https://schema.org/OutOfStock">
+                <p class="delivery-information delivery-soldout">
+                    <span class="delivery-status-indicator bg-danger"></span>
+                    {{ 'detail.soldOut'|trans|sw_sanitize }}
+                </p>
+            {% elseif product.stock < product.minPurchase and product.restockTime %}
+                <link itemprop="availability" href="https://schema.org/LimitedAvailability">
+                <p class="delivery-information delivery-restock">
+                    <span class="delivery-status-indicator bg-warning"></span>
+                    {{ 'hollywool.delivery.restockExpected'|trans|sw_sanitize }}
+                </p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% set availableStock = product.availableStock ?? product.stock %}
+
+    <div class="hollywool-stock-status" data-hollywool-stock-status>
+        {% if not product.active %}
+            <p class="hollywool-stock-status__line hollywool-stock-status__line--soldout">
+                <span class="hollywool-stock-status__dot hollywool-stock-status__dot--soldout"></span>
+                {{ 'hollywool.stock.unavailable'|trans|sw_sanitize }}
+            </p>
+        {% elseif availableStock > 0 %}
+            <p class="hollywool-stock-status__line hollywool-stock-status__line--instock">
+                <span class="hollywool-stock-status__dot hollywool-stock-status__dot--instock"></span>
+                {{ 'hollywool.stock.inStock'|trans|sw_sanitize }}
+            </p>
+            <p class="hollywool-stock-status__meta">
+                {{ availableStock }} {{ 'hollywool.delivery.available'|trans|lower|sw_sanitize }}
+            </p>
+        {% elseif product.restockTime %}
+            <p class="hollywool-stock-status__line hollywool-stock-status__line--restock">
+                <span class="hollywool-stock-status__dot hollywool-stock-status__dot--restock"></span>
+                {{ 'hollywool.stock.restockExpected'|trans|sw_sanitize }}
+            </p>
+            <p class="hollywool-stock-status__meta">
+                {{ (product.restockTime == 1 ? 'hollywool.stock.restockDay' : 'hollywool.stock.restockDays')|trans({
+                    '%days%': product.restockTime
+                })|sw_sanitize }}
+            </p>
+        {% else %}
+            <p class="hollywool-stock-status__line hollywool-stock-status__line--soldout">
+                <span class="hollywool-stock-status__dot hollywool-stock-status__dot--soldout"></span>
+                {{ 'hollywool.stock.soldOut'|trans|sw_sanitize }}
+            </p>
+        {% endif %}
+        {% sw_include '@HollywoolPerf/storefront/component/product/restock-badge.html.twig' with {
+            restockBadge: hollywool_restock_badge(product),
+            surface: 'pdp'
+        } %}
+    </div>
+{% endblock %}

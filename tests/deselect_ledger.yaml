@@ -1,0 +1,32 @@
+# Реестр исключений юнит-гейта CI.
+#
+# Открытая копия основного реестра: в неё входят записи, файлы тестов которых
+# выгружаются открыто, — те же записи, в том же порядке и поле в поле. Правится
+# копия только через основной реестр, не сама.
+#
+# Единственный источник исключений открытого прогона: workflow валидирует
+# реестр и генерирует pytest-флаги из этого файла — шаг перед pytest; при
+# провале валидации прогон падает закрыто, без флагов. Поле kind говорит, чем
+# запись становится: kind: deselect — селектор одного теста (с «::»),
+# kind: ignore — целый файл с ошибкой импорта. Валидация требует
+# заполненности всех полей и согласованности kind с формой селектора;
+# frozen_count равен числу записей без зазора. Что селектор deselect звал
+# ровно один собранный тест — проверяет tests/conftest.py в сухом сборе
+# генератора и в самом прогоне.
+#
+# Группы причин — из измерения на чистом чекауте main 2026-08-25:
+#   Group 1 — unrunnable in CI: тест или фикстура читает незакоммиченные
+#     локальные входы, существующие только на машине разработчика / сервера.
+#   Group 2 — red on a clean checkout of main (test<->code drift, не проблема
+#     окружения): storefront template/snippet контракты (deploy tree drift,
+#     #436); order/catalog unit drift; перемерено на чистом main @ 479c8af0.
+#   Group 3 — runner-environment: поведение зависит от чекаута/раннера.
+
+frozen_count: 1
+entries:
+  - selector: 'tests/shopware/test_large_colour_configurator_assets.py::test_pdp_heading_reserves_space_between_name_and_manufacturer_logo[meta-in-009]'
+    kind: deselect
+    date: 2026-08-25
+    reason: 'Group 2 (red on a clean checkout of main): storefront template/snippet contracts expect content the repo copy of the HollywoolPerf tree does not carry (deploy tree drift, #436).'
+    deadline: 2026-10-01
+    owner: unassigned

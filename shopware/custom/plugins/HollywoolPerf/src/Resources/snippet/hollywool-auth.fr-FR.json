@@ -1,0 +1,28 @@
+{
+  "hollywool": {
+    "auth": {
+      "checkoutAccountTitle": "Créer votre compte pendant le paiement",
+      "checkoutAccountBody": "Vous pouvez d'abord faire vos achats et créer votre compte au moment de la commande. Le formulaire de paiement reste centré sur les informations nécessaires à la livraison, à l'historique des commandes, au paiement plus rapide et aux points de fidélité.",
+      "checkoutAccountButton": "Commencer les achats",
+      "standaloneRegisterTitle": "S'inscrire séparément",
+      "standaloneRegisterBody": "Vous préférez créer votre compte avant vos achats ? Utilisez le formulaire d'inscription séparé.",
+      "standaloneRegisterButton": "Ouvrir le formulaire d'inscription",
+      "standaloneRegisterFormTitle": "Créer vos identifiants",
+      "quickRegisterIntro": "Créez vos identifiants maintenant. Nous demanderons les informations de livraison uniquement au moment de commander.",
+      "quickRegisterNameLabel": "Votre nom",
+      "quickRegisterNameHelp": "Écrivez votre nom naturellement. Nous le répartirons automatiquement entre prénom et nom.",
+      "quickRegisterNamePlaceholder": "p. ex. Ada Lovelace",
+      "quickRegisterEmailPlaceholder": "vous@example.com",
+      "quickRegisterEmailConfirmationPlaceholder": "Répétez votre adresse e-mail",
+      "quickRegisterPasswordPlaceholder": "Au moins %minLength% caractères",
+      "quickRegisterPasswordConfirmationPlaceholder": "Répétez votre mot de passe",
+      "quickRegisterAddressDeferredNotice": "L'adresse pourra être ajoutée plus tard avant le checkout.",
+      "quickRegisterButton": "Créer le compte",
+      "completeAddressBeforeCheckout": "Veuillez ajouter votre adresse de livraison avant le checkout. Vos identifiants sont déjà créés.",
+      "googlePrivacyNotice": "La connexion Google utilise votre e-mail, votre nom et l'identifiant de votre compte Google uniquement pour l'authentification et la liaison de compte. Si vous n'avez pas encore de compte, il sera créé automatiquement — en continuant, vous acceptez notre politique de confidentialité."
+    }
+  },
+  "checkout": {
+    "registerCustomermodeLabel": "Créer un compte client pour l'historique des commandes, un paiement plus rapide et les points de fidélité."
+  }
+}

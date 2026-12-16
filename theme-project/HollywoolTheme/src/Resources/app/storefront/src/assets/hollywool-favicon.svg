@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Hollywool">
+  <circle cx="32" cy="32" r="29" fill="#4c4747"/>
+  <rect x="15" y="16" width="7" height="32" rx="3.5" fill="#fbf8f2"/>
+  <rect x="38" y="16" width="7" height="32" rx="3.5" fill="#fbf8f2"/>
+  <rect x="18" y="29" width="23" height="7" fill="#fbf8f2"/>
+  <path d="M47 12c8 6 12 13 12 20s-4 14-12 20v-6c4-4 6-9 6-14s-2-10-6-14z" fill="#c3b4bb"/>
+</svg>

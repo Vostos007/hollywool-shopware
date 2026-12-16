@@ -1,0 +1,67 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-image.html.twig' %}
+
+{# Speed, lane G (07.12): on the V109 home page (blocks with a hw-home* class) core gave a standard
+   image `sizes` equal to the file's own width ("1200px"), so a 390px phone fetched the 1200x1600
+   thumbnail for a tile 170px wide (Lighthouse: ~1 MB wasted on the home page). There the image
+   box is set by the home CSS (width 100% of its cell, absolute inset or aspect-ratio), so the
+   browser knows the width before the file arrives: `sizes="auto"` (lazy images, Chromium 126+)
+   picks the thumbnail by the real box. Browsers without "auto" read the rest of the list: the
+   old value, capped at the viewport width. Eager images ignore "auto" and use the same rest.
+   Matching media in the catalogue doors, project cards and arrivals can share a variant.
+   Every other CMS image, and every attribute besides `sizes`, renders exactly as core does. #}
+{% block element_image_media %}
+    {% if displayMode == 'standard' and element.data.media.metaData.width is defined
+        and element.data.media.thumbnails|length > 0
+        and (block.cssClass ?? '') matches '/(^|\\s)hw-home/' %}
+        {% set attributes = {
+            'class': 'cms-image',
+            'alt': element.translated.config.isDecorative.value ? '' : (element.data.media.translated.alt ?: ''),
+            'title': element.translated.config.isDecorative.value ? '' : (element.data.media.translated.title ?: ''),
+        } %}
+        {% if element.translated.config.fetchPriorityHigh is defined and element.translated.config.fetchPriorityHigh.value %}
+            {% set attributes = attributes|merge({ 'fetchpriority': 'high' }) %}
+        {% else %}
+            {% set attributes = attributes|merge({ 'loading': 'lazy' }) %}
+        {% endif %}
+        {% set sizes = { default: 'auto, min(' ~ element.data.media.metaData.width ~ 'px, 100vw)' } %}
+        {% set homeDoor = (block.cssClass ?? '') matches '/(^|\\s)hw-home-sections(\\s|$)/' %}
+        {% set homeProject = (block.cssClass ?? '') matches '/(^|\\s)hw-home-projects(\\s|$)/' %}
+        {% if app.request.attributes.get('_route') == 'frontend.home.page' and (homeDoor or homeProject) %}
+            {% set mediaId = element.data.media.id %}
+            {% set repeatsDoor = false %}
+            {% set repeatsProject = false %}
+            {% set repeatsArrival = false %}
+            {% for section in page.cmsPage.sections|default([]) %}
+                {% for otherBlock in section.blocks %}
+                    {% set otherClasses = otherBlock.cssClass ?? '' %}
+                    {% set otherDoor = otherClasses matches '/(^|\\s)hw-home-sections(\\s|$)/' %}
+                    {% set otherProject = otherClasses matches '/(^|\\s)hw-home-projects(\\s|$)/' %}
+                    {% set otherArrival = otherClasses matches '/(^|\\s)hw-home-arrivals(\\s|$)/' %}
+                    {% for slot in otherBlock.slots %}
+                        {% if slot.type == 'image' and slot.data.media.id|default('') == mediaId
+                            and slot.translated.config.displayMode.value|default('standard') == 'standard' %}
+                            {% set repeatsDoor = repeatsDoor or otherDoor %}
+                            {% set repeatsProject = repeatsProject or otherProject %}
+                        {% elseif slot.type == 'product-box' and slot.data.product.cover.media.id|default('') == mediaId
+                            and otherArrival %}
+                            {% set repeatsArrival = true %}
+                        {% endif %}
+                    {% endfor %}
+                {% endfor %}
+            {% endfor %}
+            {% if (homeDoor and repeatsProject) or (homeProject and repeatsDoor) %}
+                {# Share the project image's 88px mobile slot and 36.5% of the half-frame on desktop. #}
+                {% set sizes = { default: '(max-width: 700px) 88px, min(18.25vw, 226px)' } %}
+            {% elseif homeDoor and repeatsArrival %}
+                {# Match HollywoolPerf's product-card sizes for this shared media. #}
+                {% set sizes = { xs: '40vw', sm: '40vw', md: '330px', lg: '320px', xl: '320px', xxl: '300px' } %}
+            {% endif %}
+        {% endif %}
+        {% sw_thumbnails 'cms-image-thumbnails' with {
+            media: element.data.media,
+            sizes: sizes
+        } %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

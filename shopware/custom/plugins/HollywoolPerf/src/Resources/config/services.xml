@@ -1,0 +1,407 @@
+<?xml version="1.0" ?>
+
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+
+    <imports>
+        <!-- Public export copy: every import and service below names only classes the
+             public tree carries. Imports of files that are not exported are left out. -->
+        <import resource="attribute_search.xml" />
+        <import resource="locale_suggestion.xml" />
+        <import resource="search_result_cache_tags.xml" />
+        <import resource="strict_ngram_search.xml" />
+        <import resource="returns-stub.xml" />
+        <import resource="checkout_v109.xml" />
+    </imports>
+
+
+    <services>
+        <defaults autowire="true" autoconfigure="true" />
+
+        <service id="Hollywool\Perf\Storefront\FlagCssCompiler"
+                 decorates="Shopware\Storefront\Theme\ScssPhpCompiler">
+            <argument type="service" id="Hollywool\Perf\Storefront\FlagCssCompiler.inner"/>
+        </service>
+
+        <service id="Hollywool\Perf\Stock\NoRestockStockStorage" decorates="Shopware\Core\Content\Product\Stock\StockStorage">
+            <argument type="service" id="Hollywool\Perf\Stock\NoRestockStockStorage.inner" />
+            <tag name="kernel.reset" method="reset" />
+        </service>
+
+        <service id="Hollywool\Perf\Stock\ReopenStockSubscriber">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="Hollywool\Perf\Stock\NoRestockStockStorage" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\ConfigureRedirectTargetSubscriber">
+            <argument type="service" id="router" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <!-- promotion-bridge-1009: catalog promotion preview. Presentation only:
+             the preview builds an invisible one-item cart and reads Shopware's
+             own CartCalculator result (owner 09.10); no promotion logic here. -->
+        <!-- A separate native calculation graph; never decorate the real cart persister. -->
+        <service id="hw.preview.persister" class="Shopware\Core\Checkout\Cart\AbstractCartPersister">
+            <factory class="Hollywool\Perf\Catalog\PromotionPreview\CatalogPromotionPreviewBuilder" method="transientPersister" />
+        </service>
+        <service id="hw.preview.rule_loader" parent="Shopware\Core\Checkout\Cart\CartRuleLoader">
+            <argument index="0" type="service" id="hw.preview.persister" />
+        </service>
+        <service id="hw.preview.calculator" class="Shopware\Core\Checkout\Cart\CartCalculator">
+            <argument type="service" id="hw.preview.rule_loader" />
+            <argument type="service" id="Shopware\Core\Checkout\Cart\CartContextHasher" />
+        </service>
+        <service id="Hollywool\Perf\Catalog\PromotionPreview\CatalogPromotionPreviewBuilder" public="false">
+            <argument type="service" id="Shopware\Core\Checkout\Promotion\Gateway\PromotionGateway" />
+            <argument type="service" id="hw.preview.calculator" />
+            <argument type="service" id="Psr\Clock\ClockInterface" />
+            <argument type="service" id="logger" />
+            <tag name="kernel.reset" method="reset" />
+        </service>
+
+        <service id="Hollywool\Perf\Catalog\PromotionPreviewSubscriber" public="false">
+            <argument type="service" id="Hollywool\Perf\Catalog\PromotionPreview\CatalogPromotionPreviewBuilder" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Catalog\PromotionPreviewCacheSubscriber" public="false">
+            <argument type="service" id="Shopware\Core\Framework\Adapter\Cache\CacheInvalidator" />
+            <argument type="service" id="Shopware\Core\Framework\Adapter\Cache\CacheTagCollector" />
+            <argument type="service" id="Hollywool\Perf\Catalog\PromotionPreview\CatalogPromotionPreviewBuilder" />
+            <argument type="service" id="Psr\Clock\ClockInterface" />
+            <argument>%shopware.http_cache.soft_purge%</argument>
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Cart\PlaceholderAddressCartValidator">
+            <tag name="shopware.cart.validator" />
+        </service>
+
+        <service id="Hollywool\Perf\Cart\ProductVariantRequiredSubscriber">
+            <argument type="service" id="sales_channel.product.repository" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Service\NotifyMeCartLink">
+            <argument>%kernel.secret%</argument>
+        </service>
+
+        <service id="Hollywool\Perf\Service\SearchTelemetryService">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+        </service>
+
+        <service id="Hollywool\Perf\Service\SearchTelemetryRetention">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService" />
+            <argument>10000</argument>
+        </service>
+
+        <service id="hollywool.search_telemetry_rate_limit_storage" class="Symfony\Component\RateLimiter\Storage\CacheStorage">
+            <argument type="service" id="cache.app" />
+        </service>
+
+        <service id="hollywool.search_telemetry_rate_limiter" class="Symfony\Component\RateLimiter\RateLimiterFactory">
+            <argument type="collection">
+                <argument key="id">hollywool_search_telemetry</argument>
+                <argument key="policy">fixed_window</argument>
+                <argument key="limit">60</argument>
+                <argument key="interval">1 minute</argument>
+            </argument>
+            <argument type="service" id="hollywool.search_telemetry_rate_limit_storage" />
+            <argument type="service" id="lock.factory" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Controller\ProductCardOptionsController" public="true">
+            <argument type="service" id="product.repository" />
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Controller\ExactProductController" public="true">
+            <argument type="service" id="product.repository" />
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Controller\CheckoutRedirectController" public="true">
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\YarnSubstitute\ExternalYarnAlternativesRegistry" />
+
+        <service id="Hollywool\Perf\Storefront\Controller\YarnSubstituteController" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="Hollywool\Perf\Storefront\YarnSubstitute\YarnSubstituteMatcher" />
+            <argument type="service" id="product.repository" />
+            <argument type="service" id="Shopware\Storefront\Page\GenericPageLoader" />
+            <argument type="service" id="translator" />
+            <argument type="service" id="Hollywool\Perf\Storefront\YarnSubstitute\ExternalYarnAlternativesRegistry" />
+            <argument type="service" id="Hollywool\Perf\Storefront\YarnSubstitute\YarnGuideSourceLoader" />
+            <argument type="service" id="Hollywool\Perf\Storefront\YarnSubstitute\YarnGuideSourceResolver" />
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+        <service id="Hollywool\Perf\Storefront\YarnSubstitute\YarnGuideSourceLoader">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="sales_channel.product.repository" />
+            <argument type="service" id="Hollywool\Perf\Storefront\YarnSubstitute\YarnSubstituteMatcher" />
+            <argument type="service" id="product.repository" />
+            <argument type="service" id="Hollywool\Perf\Storefront\YarnSubstitute\YarnGuideSourceResolver" />
+        </service>
+        <service id="Hollywool\Perf\Storefront\YarnSubstitute\YarnGuideSourceResolver">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="cache.app" />
+        </service>
+
+
+        <service id="Hollywool\Perf\Api\ProductStockApiController" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="product.repository" />
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Perf\Api\CatalogAtomicCasApiController" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="product.repository" />
+            <argument type="service" id="Shopware\Core\Content\Media\MediaService" />
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Perf\Catalog\ParentPriceAccessorIndexerSubscriber">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="event_dispatcher" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\ProductCardCriteriaSubscriber">
+            <argument type="service" id="category.repository" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <!-- EU-UI-04 (#1612 review): resolve the exact cheapest variant for card
+             availability proofs when the truncated children collection misses it. -->
+        <service id="Hollywool\Perf\Storefront\Subscriber\ListingPriceDescendingSubscriber">
+            <argument type="service" id="request_stack" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\ProductCardCheapestVariantSubscriber">
+            <argument type="service" id="sales_channel.product.repository" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <!-- Reviews show the page language by default (owner decision
+             03.10): the fuse arms the core `language=filter-language` parameter
+             unless the buyer chose explicitly, and the per-language matrix
+             keeps the aside honest while it is active. -->
+        <service id="Hollywool\Perf\Storefront\Subscriber\ReviewLanguageDefaultSubscriber">
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\ReviewLanguageMatrixSubscriber">
+            <argument type="service" id="product_review.repository" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <!-- Listing and search cards read the persisted all-language
+             ratingAverage; this rescopes the hydrated card values to the page
+             language (owner decision 03.10), one aggregate query per page. -->
+        <service id="Hollywool\Perf\Storefront\Subscriber\ReviewLanguageListingSubscriber">
+            <argument type="service" id="product_review.repository" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Locale\LocaleSurfacePolicy">
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService" />
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="logger" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\DiscontinuedProductGoneSubscriber">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="logger" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\ParentLivenessSubscriber">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Needle\NeedleSizeCategoryResolver">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\SitemapParentCanonicalSubscriber">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="logger" />
+            <argument>%kernel.project_dir%</argument>
+            <argument type="service" id="Hollywool\Perf\Storefront\Locale\LocaleSurfacePolicy" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <!-- V109 add-on chooser (owner 06.12): variants of the first native cross-selling group. -->
+        <service id="Hollywool\Perf\Storefront\Subscriber\PdpAddonChoicesSubscriber">
+            <argument type="service" id="product_cross_selling.repository" />
+            <argument type="service" id="sales_channel.product.repository" />
+            <argument type="service" id="cache.object" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <!-- Homepage "Choose what to knit" (.hw-home-projects, owner 11.12): newest + bestseller PDF pattern. -->
+        <service id="Hollywool\Perf\Storefront\Subscriber\HomeProjectsPatternsSubscriber">
+            <argument type="service" id="sales_channel.product.repository" />
+            <argument type="service" id="Shopware\Core\Content\Seo\SeoUrlPlaceholderHandlerInterface" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\ConfiguratorVariantPreviewSubscriber">
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\DynamicMetaTitleSubscriber">
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\StripThemeCreditSubscriber">
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\AddressHouseNumberValidationSubscriber">
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\CheckoutHoneypotCaptchaSubscriber">
+            <argument type="service" id="Shopware\Storefront\Framework\Captcha\HoneypotCaptcha" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\RussianLanguageVisibilitySubscriber">
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Twig\ProductCardTwigExtension">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService" />
+            <argument type="service" id="Hollywool\Perf\Storefront\Locale\LocaleSurfacePolicy" />
+            <tag name="twig.extension" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Twig\ProductDetailMediaTwigExtension">
+            <argument type="service" id="product.repository" />
+            <tag name="twig.extension" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Specs\ProductSpecsBuilder" />
+
+        <service id="Hollywool\Perf\Storefront\YarnSubstitute\YarnSubstituteMatcher">
+            <argument type="service" id="product.repository" />
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\YarnSubstitutesSubscriber">
+            <argument type="service" id="Hollywool\Perf\Storefront\YarnSubstitute\YarnSubstituteMatcher" />
+            <argument type="service" id="cache.app" />
+            <argument type="service" id="Hollywool\Perf\Storefront\YarnSubstitute\YarnGuideSourceLoader" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Twig\ProductSpecsTwigExtension">
+            <argument type="service" id="Hollywool\Perf\Storefront\Specs\ProductSpecsBuilder" />
+            <tag name="twig.extension" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Subscriber\ShippingCountryCacheSubscriber">
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Twig\GtinTwigExtension">
+            <tag name="twig.extension" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Twig\ContentPanelTwigExtension">
+            <tag name="twig.extension" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Twig\ConfigDefaultTwigExtension">
+            <argument type="service" id="Shopware\Core\System\SystemConfig\Util\ConfigReader"/>
+            <tag name="twig.extension"/>
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Twig\MetaTitleTwigExtension">
+            <tag name="twig.extension" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Twig\JsonLdTwigExtension">
+            <tag name="twig.extension" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\Twig\ConfiguratorPreviewTwigExtension">
+            <argument type="service" id="translator" />
+            <argument type="service" id="Shopware\Core\System\Currency\CurrencyFormatter" />
+            <tag name="twig.extension" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\CategorySignal\CategorySignalService">
+            <argument type="service" id="sales_channel.product.repository" />
+            <argument type="service" id="translator" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\CategorySignal\CategorySignalCmsElementResolver">
+            <argument type="service" id="Hollywool\Perf\Storefront\CategorySignal\CategorySignalService" />
+            <tag name="shopware.cms.data_resolver" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\ContentPanel\ContentPanelScheduleService">
+            <argument type="service" id="Psr\Clock\ClockInterface" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\ContentPanel\ContentPanelCacheBoundaryRegistry">
+            <tag name="kernel.reset" method="reset" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\ContentPanel\ContentPanelCacheSubscriber">
+            <argument type="service" id="Hollywool\Perf\Storefront\ContentPanel\ContentPanelCacheBoundaryRegistry" />
+            <argument type="service" id="Psr\Clock\ClockInterface" />
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Perf\Storefront\ContentPanel\ContentPanelCmsElementResolver">
+            <!-- concrete service: 6.7.12 removed the interface DI alias -->
+            <argument type="service" id="Shopware\Core\Content\ProductStream\Service\ProductStreamBuilder" />
+            <argument type="service" id="logger" />
+            <argument type="service" id="Hollywool\Perf\Storefront\ContentPanel\ContentPanelScheduleService" />
+            <argument type="service" id="Hollywool\Perf\Storefront\ContentPanel\ContentPanelCacheBoundaryRegistry" />
+            <tag name="shopware.cms.data_resolver" />
+        </service>
+
+        <service id="Hollywool\Perf\Service\RavelryService">
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="logger" />
+        </service>
+
+        <service id="Hollywool\Perf\ScheduledTask\RavelrySyncTask">
+            <tag name="shopware.scheduled.task" />
+        </service>
+
+        <service id="Hollywool\Perf\ScheduledTask\RavelrySyncTaskHandler">
+            <argument type="service" id="scheduled_task.repository" />
+            <argument type="service" id="logger" />
+            <argument type="service" id="Hollywool\Perf\Service\RavelryService" />
+            <tag name="messenger.message_handler" />
+        </service>
+    </services>
+</container>

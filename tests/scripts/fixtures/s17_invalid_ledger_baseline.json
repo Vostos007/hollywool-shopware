@@ -1,0 +1,160 @@
+{
+  "legacy_sy_corrupt": [
+    {
+      "activeSuppliers": 1,
+      "alerts": [],
+      "attachedApply": null,
+      "attachedCodes": [],
+      "attachedDeliveryState": "open",
+      "attachedOrderState": "open",
+      "attachedShipNotify": [],
+      "attachedShipSilent": 0,
+      "attachedShortLetters": [],
+      "attachedStates": {
+        "plus_h": "paid_snapshot_frozen"
+      },
+      "attachedWait": null,
+      "carrierApply": {
+        "errorPresent": false,
+        "resolutionStatus": "ready",
+        "status": "applied"
+      },
+      "clock": "2027-06-01T12:00:00+00:00",
+      "codes": [
+        "SY-TRACK-1"
+      ],
+      "codesAtStart": [],
+      "crash": null,
+      "deliveryFields": {
+        "hollywool_shipping_service_level": "tracked",
+        "hollywool_tracking_url": "https://tracking.example/sy"
+      },
+      "deliveryState": "shipped",
+      "event": "sy_code",
+      "everSuppliers": 1,
+      "feedCodes": [
+        "SY-TRACK-1"
+      ],
+      "kind": "sy",
+      "loud": false,
+      "orderFields": {
+        "hollywool_tracking_selected_yarns": "SY-TRACK-1"
+      },
+      "orderState": "in_progress",
+      "owners": {
+        "SY-TRACK-1": "selected_yarns"
+      },
+      "rc": 0,
+      "scanRed": false,
+      "shipNotify": [
+        {
+          "html": [
+            "SY-TRACK-1"
+          ],
+          "htmlText": "<div>Shipment notification\n<!-- Hollywool shipment tracking vX -->\n              <div style=\"margin-top:20px; padding:16px; background:#EFE8DC; border-radius:10px;\">\n      <strong>Tracking number:</strong><br>\n                      <a href=\"https://shop.example/track-order?trackingUrl=https%3A%2F%2Ftracking.example%2Fsy\"\n           style=\"font-family:monospace; letter-spacing:0.04em;\">SY-TRACK-1</a>\n          </div>\n      </div>",
+          "htmlUrls": [
+            "https://tracking.example/sy"
+          ],
+          "pairs": [
+            [
+              "SY-TRACK-1",
+              "https://tracking.example/sy"
+            ]
+          ],
+          "plain": [
+            "SY-TRACK-1"
+          ],
+          "plainText": "Shipment notification\n\nTracking number: SY-TRACK-1 (https://shop.example/track-order?trackingUrl=https%3A%2F%2Ftracking.example%2Fsy)\n",
+          "plainUrls": [
+            "https://tracking.example/sy"
+          ]
+        }
+      ],
+      "shipSilent": 0,
+      "shortLetters": [],
+      "states": {
+        "selected_yarns": "paid_snapshot_frozen"
+      },
+      "wait": null
+    }
+  ],
+  "legacy_sy_empty": [
+    {
+      "activeSuppliers": 1,
+      "alerts": [],
+      "attachedApply": null,
+      "attachedCodes": [],
+      "attachedDeliveryState": "open",
+      "attachedOrderState": "open",
+      "attachedShipNotify": [],
+      "attachedShipSilent": 0,
+      "attachedShortLetters": [],
+      "attachedStates": {
+        "plus_h": "paid_snapshot_frozen"
+      },
+      "attachedWait": null,
+      "carrierApply": {
+        "errorPresent": false,
+        "resolutionStatus": "ready",
+        "status": "applied"
+      },
+      "clock": "2027-06-01T12:00:00+00:00",
+      "codes": [
+        "SY-TRACK-1"
+      ],
+      "codesAtStart": [],
+      "crash": null,
+      "deliveryFields": {
+        "hollywool_shipping_service_level": "tracked",
+        "hollywool_tracking_url": "https://tracking.example/sy"
+      },
+      "deliveryState": "shipped",
+      "event": "sy_code",
+      "everSuppliers": 1,
+      "feedCodes": [
+        "SY-TRACK-1"
+      ],
+      "kind": "sy",
+      "loud": false,
+      "orderFields": {
+        "hollywool_tracking_selected_yarns": "SY-TRACK-1"
+      },
+      "orderState": "in_progress",
+      "owners": {
+        "SY-TRACK-1": "selected_yarns"
+      },
+      "rc": 0,
+      "scanRed": false,
+      "shipNotify": [
+        {
+          "html": [
+            "SY-TRACK-1"
+          ],
+          "htmlText": "<div>Shipment notification\n<!-- Hollywool shipment tracking vX -->\n              <div style=\"margin-top:20px; padding:16px; background:#EFE8DC; border-radius:10px;\">\n      <strong>Tracking number:</strong><br>\n                      <a href=\"https://shop.example/track-order?trackingUrl=https%3A%2F%2Ftracking.example%2Fsy\"\n           style=\"font-family:monospace; letter-spacing:0.04em;\">SY-TRACK-1</a>\n          </div>\n      </div>",
+          "htmlUrls": [
+            "https://tracking.example/sy"
+          ],
+          "pairs": [
+            [
+              "SY-TRACK-1",
+              "https://tracking.example/sy"
+            ]
+          ],
+          "plain": [
+            "SY-TRACK-1"
+          ],
+          "plainText": "Shipment notification\n\nTracking number: SY-TRACK-1 (https://shop.example/track-order?trackingUrl=https%3A%2F%2Ftracking.example%2Fsy)\n",
+          "plainUrls": [
+            "https://tracking.example/sy"
+          ]
+        }
+      ],
+      "shipSilent": 0,
+      "shortLetters": [],
+      "states": {
+        "selected_yarns": "paid_snapshot_frozen"
+      },
+      "wait": null
+    }
+  ]
+}
