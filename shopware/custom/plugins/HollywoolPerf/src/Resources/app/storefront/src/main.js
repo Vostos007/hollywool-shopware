@@ -8852,6 +8852,69 @@
           homeV4Pending = index;
         }, true);
 
+        // A phone has room for one view. Load its companion only after the visitor
+        // settles on a slide. A failed view must never replace a usable one.
+        function homeV4PhonePhotos(block) {
+          var phone = window.matchMedia('(max-width: 700px)');
+          var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+          var inView = true;
+          var panel, pair, first, second, prepare, rotate;
+          function ready(img) {
+            return img.complete && img.naturalWidth > 0;
+          }
+          function refresh() {
+            if (!pair) return;
+            if (first.complete && !ready(first)) {
+              pair.classList.add('hw-pair-load', 'hw-pair-second');
+            } else if (!ready(second) || !pair.classList.contains('hw-pair-load')) {
+              pair.classList.remove('hw-pair-second');
+            } else if (!ready(first)) {
+              pair.classList.add('hw-pair-second');
+            }
+          }
+          function reset() {
+            window.clearTimeout(prepare);
+            window.clearInterval(rotate);
+            if (pair) pair.classList.remove('hw-pair-load', 'hw-pair-second');
+            pair = null;
+            if (!phone.matches || !panel) return;
+            var images = panel.querySelectorAll('.hw-v4-photo-pair .hw-v4-real-photo');
+            if (images.length !== 2) return;
+            first = images[0];
+            second = images[1];
+            pair = first.parentNode;
+            refresh();
+            if (reduced.matches || document.hidden || !inView) return;
+            prepare = window.setTimeout(function () {
+              pair.classList.add('hw-pair-load');
+              refresh();
+            }, 1500);
+            rotate = window.setInterval(function () {
+              if (ready(first) && ready(second)) pair.classList.toggle('hw-pair-second');
+            }, 4000);
+          }
+          function onImage(event) {
+            if (event.target === first || event.target === second) refresh();
+          }
+          block.addEventListener('load', onImage, true);
+          block.addEventListener('error', onImage, true);
+          document.addEventListener('visibilitychange', reset);
+          phone.addEventListener('change', reset);
+          reduced.addEventListener('change', reset);
+          if ('IntersectionObserver' in window) {
+            new IntersectionObserver(function (entries) {
+              var visible = entries[entries.length - 1].isIntersecting;
+              if (visible === inView) return;
+              inView = visible;
+              reset();
+            }).observe(block);
+          }
+          return function (activePanel) {
+            panel = activePanel;
+            reset();
+          };
+        }
+
         function bindHomeV4Tabs(block) {
           var sliderRoot = block.querySelector('.base-slider[data-base-slider]');
           var tabs = block.querySelectorAll('.hw-v4-tab[data-hw-v4-tab]');
@@ -8882,6 +8945,7 @@
           crafts.forEach(function (pair) {
             pair.link.setAttribute('aria-controls', tabs[pair.index].getAttribute('aria-controls') || '');
           });
+          var showPhotos = homeV4PhonePhotos(block);
           var selected = 0;
           var mark = function (index) {
             selected = index;
@@ -8898,10 +8962,13 @@
               if (pair.index === index) pair.link.setAttribute('aria-current', 'true');
               else pair.link.removeAttribute('aria-current');
             });
+            // Tiny-slider uses copies for the wrap animation only.
+            block.querySelectorAll('.tns-slide-cloned').forEach(function (copy) { copy.inert = true; });
             // Links of a hidden slide must not take the keyboard focus. The slider rebuilds its
             // slides on a breakpoint change, so the panels are looked up every time.
             Array.prototype.forEach.call(block.querySelectorAll('[id^="hw-v4-panel-"]'), function (panel, i) {
               panel.inert = i !== index;
+              if (i === index) showPhotos(panel);
             });
           };
           var bound = null;
@@ -11003,3 +11070,61 @@ function hwGiftBudgetHref(chipHref, currentSearch, themeChip) {
     if (rawHref !== next) link.setAttribute('href', next);
     link.dataset.hwBudgetSet = next;
 }, true));
+
+// Kit photos and Shopware's full-screen zoom lack the inline product slider's swipe.
+// Drive existing controls so bounds, loading and thumbnail state stay in one place.
+function hwGallerySwipe(start) {
+    const surface = start.target.closest?.('[data-hw-kit-stage], dialog.hwk__sheet[open], .zoom-modal.show .image-zoom-container');
+    if (!surface || start.touches.length !== 1 || window.visualViewport?.scale > 1.01 || start.target.closest('button')) return;
+    const modal = surface.closest('.zoom-modal');
+    const sheet = surface.matches('dialog') ? surface : null;
+    const stage = sheet ? document.querySelector('[data-hw-kit-stage]') : surface;
+    const gallery = modal || stage?.closest('[data-hw-kit-gallery]');
+    const photo = surface.querySelector('img');
+    if (!gallery || !photo || (sheet && photo.src !== stage.href)) return;
+    // Leave magnified images to Shopware's pan and pinch handlers.
+    if (modal && photo.getBoundingClientRect().width > photo.offsetWidth + 1) return;
+
+    const first = start.touches[0];
+    const events = new AbortController();
+    const stop = () => events.abort();
+    const options = { signal: events.signal, passive: false };
+    const delta = point => [point.clientX - first.clientX, point.clientY - first.clientY];
+    document.addEventListener('touchstart', stop, { capture: true, passive: true, signal: events.signal });
+    surface.addEventListener('touchcancel', stop, options);
+    surface.addEventListener('touchmove', event => {
+        if (event.touches.length !== 1) return stop();
+        const [x, y] = delta(event.touches[0]);
+        if (Math.abs(y) > 10 && Math.abs(y) > Math.abs(x)) return stop();
+        if (Math.abs(x) > 6 && Math.abs(x) > Math.abs(y) * 1.25 && event.cancelable) event.preventDefault();
+    }, options);
+    surface.addEventListener('touchend', event => {
+        stop();
+        const [x, y] = delta(event.changedTouches[0]);
+        if (Math.abs(x) < 38 || Math.abs(x) <= Math.abs(y) * 1.25) return;
+        if (event.cancelable) event.preventDefault();
+        let control = gallery.querySelector(modal
+            ? '.gallery-slider-controls-' + (x < 0 ? 'next' : 'prev')
+            : '[data-hw-kit-step="' + (x < 0 ? '1' : '-1') + '"]');
+        // At a kit boundary the step button is disabled. Select the opposite
+        // thumbnail through the kit's regular loading and recovery path.
+        if (!modal && control?.disabled) {
+            const pictures = gallery.querySelectorAll('[data-hw-kit-pic]');
+            if (pictures.length < 2) return;
+            control = pictures[x < 0 ? 0 : pictures.length - 1];
+        }
+        if (!control || control.disabled) return;
+        if (sheet && !sheet.dataset.hwFollowing) {
+            // The kit commits href only after the next frame has loaded.
+            const observer = new MutationObserver(() => {
+                photo.src = stage.href;
+                photo.alt = stage.querySelector('img').alt;
+            });
+            observer.observe(stage, { attributes: true, attributeFilter: ['href'] });
+            sheet.dataset.hwFollowing = '1';
+            sheet.addEventListener('close', () => observer.disconnect(), { once: true });
+        }
+        control.click();
+    }, options);
+}
+document.addEventListener('touchstart', hwGallerySwipe, { capture: true, passive: true });

@@ -19,7 +19,7 @@
                 product: hwV4Product,
                 size: hwV4Kit ? 'wide' : 'compact',
                 fit: hwV4Kit ? 'cover' : 'contain',
-                hwSizesOverride: hwV4Kit and element.slot == 'left' ? '(min-width: 992px) 420px, (min-width: 701px) 92vw, 100vw' : null
+                hwSizesOverride: hwV4Kit ? '(min-width: 1320px) 420px, (min-width: 701px) 33vw, ' ~ (element.slot == 'left' ? '100vw' : '50vw') : null
             } only %}
         {% endif %}
     {% elseif ' hw-home-arrivals ' in hwBlockClasses and element.data.product %}

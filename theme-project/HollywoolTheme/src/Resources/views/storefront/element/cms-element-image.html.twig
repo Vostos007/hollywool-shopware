@@ -9,6 +9,28 @@
    old value, capped at the viewport width. Eager images ignore "auto" and use the same rest.
    Matching media in the catalogue doors, project cards and arrivals can share a variant.
    Every other CMS image, and every attribute besides `sizes`, renders exactly as core does. #}
+{# Only the mapped introduction slot. A manually selected CMS image takes precedence. #}
+{% block element_image_container %}
+    {% set departmentPhotos = {
+        'e8c591d2e03950b9959228bbe5f5b611': 'tools',
+        'e1e0f7694f7954e48c2b6473528eb70d': 'buttons',
+        '7ce7bcc67e8841dab9082221108a8e90': 'books',
+        '759151c195bb50c2950fddb12888a061': 'crafts'
+    } %}
+    {% set department = departmentPhotos[page.category.id|default('')]|default('') %}
+    {% if department and element.id == '019d8c8db7db72a8b0521ab52f7fcaa8'
+        and element.translated.config.media.source|default('') == 'mapped'
+        and element.translated.config.media.value|default('') == 'category.media' %}
+        <div class="hw-department-photos">
+            {% sw_include '@HollywoolTheme/storefront/element/hw-home-photo-pair.html.twig' with {
+                pair: department, label: page.category.translated.name, firstSlide: true
+            } only %}
+        </div>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
 {% block element_image_media %}
     {% if displayMode == 'standard' and element.data.media.metaData.width is defined
         and element.data.media.thumbnails|length > 0

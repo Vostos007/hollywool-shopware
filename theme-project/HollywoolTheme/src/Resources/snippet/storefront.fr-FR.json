@@ -142,7 +142,12 @@
         "homeV4": {
             "slides": "Diapositives",
             "department": "Rayon",
-            "openDepartment": "Voir le rayon"
+            "openDepartment": "Voir le rayon",
+            "photoCaptions": {
+                "buttons": "Boutons et finitions.",
+                "crafts": "Accessoires pour travaux d’aiguille.",
+                "books": "Modèles et explications de tricot."
+            }
         },
         "rail": {
             "previous": "Arrivages précédents",

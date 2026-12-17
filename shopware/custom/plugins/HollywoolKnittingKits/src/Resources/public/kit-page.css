@@ -398,7 +398,7 @@
 .hwkl__media {
     position: relative;
     width: 100%;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 3 / 4;
     overflow: hidden;
     background: var(--hwt-surface-option, #f3f1ea);
 }
@@ -407,7 +407,7 @@
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
 }
 
 .hwkl__placeholder {

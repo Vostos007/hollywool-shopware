@@ -142,7 +142,12 @@
         "homeV4": {
             "slides": "Folien",
             "department": "Abteilung",
-            "openDepartment": "Zur Abteilung"
+            "openDepartment": "Zur Abteilung",
+            "photoCaptions": {
+                "buttons": "Knöpfe und weitere Details.",
+                "crafts": "Zubehör für Handarbeiten.",
+                "books": "Strickmuster und Anleitungen."
+            }
         },
         "rail": {
             "previous": "Vorherige Neuheiten",

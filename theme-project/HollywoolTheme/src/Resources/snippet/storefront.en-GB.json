@@ -142,7 +142,12 @@
         "homeV4": {
             "slides": "Slides",
             "department": "Department",
-            "openDepartment": "Shop the department"
+            "openDepartment": "Shop the department",
+            "photoCaptions": {
+                "buttons": "Buttons and finishing touches.",
+                "crafts": "Tools for hand stitching.",
+                "books": "Knitting patterns and ideas."
+            }
         },
         "rail": {
             "previous": "Previous arrivals",

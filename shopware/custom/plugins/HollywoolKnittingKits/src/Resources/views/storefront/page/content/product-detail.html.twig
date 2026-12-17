@@ -16,7 +16,7 @@
                         <a class="hwk-yarn-kit__photo" href="{{ path('frontend.hollywool.kit.page', { patternKey: kit.patternKey }) }}" tabindex="-1" aria-hidden="true">
                             {% sw_thumbnails 'hwk-yarn-kit-thumbnails' with {
                                 media: hwPdf.cover.media,
-                                sizes: { default: '200px' },
+                                sizes: { default: '(max-width: 700px) min(360px, calc(100vw - 62px)), 224px' },
                                 attributes: { class: 'hwk-yarn-kit__img', alt: '', loading: 'lazy', decoding: 'async' }
                             } %}
                         </a>
