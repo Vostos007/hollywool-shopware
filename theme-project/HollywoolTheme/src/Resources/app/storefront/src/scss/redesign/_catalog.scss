@@ -1052,6 +1052,249 @@ $hw-v109-cat-list: ".cms-section.hw-catalog-listing";
     }
 }
 
+// ------------------------------------------------------------ compact rows
+
+// Compact listing (owner 19.12, mockup #yarns .compact-families / .compact-family,
+// catalog-scale.css and catalog-listing.js listingCompact): the density switch —
+// HollywoolPerf main.js applyDensity() — toggles .is-hw-compact on
+// .cms-element-product-listing-wrapper, and the card grid becomes one column of
+// rows: photo, brand/name/composition, price. The .cms-element-product-listing hop
+// in the scope keeps every compact rule one class above the V109 tile pins, so the
+// grid mode above and below stays pixel-identical; the class never renders without
+// the switch, so the rows never appear on their own.
+$hw-compact-rows: ".cms-element-product-listing-wrapper.is-hw-compact .cms-element-product-listing";
+
+// The rows list: one column with the mockup's .45rem row gap.
+#{$hw-compact-rows} .cms-listing-row {
+    gap: 0.45rem;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+#{$hw-compact-rows} .card.product-box {
+    // The row card (mockup .compact-family): framed, raised, 68px tall.
+    --bs-card-bg: var(--hwt-surface-raised);
+    background: var(--hwt-surface-raised);
+    border: 1px solid var(--hwt-line-faint);
+    border-radius: var(--hwt-radius-tile);
+    box-shadow: none;
+    height: auto;
+    min-height: 68px;
+    padding: $hw-space-8;
+
+    // Photo | text | price, one row each for brand, name and the facts
+    // (mockup grid-template-columns: 3.7rem minmax(0,1fr) auto); the explicit
+    // three rows let the photo and the price span the whole text block.
+    .card-body {
+        align-items: center;
+        display: grid;
+        gap: 0 0.55rem;
+        grid-template-columns: 3.7rem minmax(0, 1fr) auto;
+        grid-template-rows: repeat(3, auto);
+        padding: 0;
+    }
+
+    // The info box dissolves: brand, name, facts and the foot become row items
+    // (DOM parenthood is untouched, only the layout box goes away).
+    .product-info {
+        display: contents;
+    }
+
+    // Photo: the mockup's contained thumb in the matte frame.
+    .product-image-wrapper {
+        aspect-ratio: auto;
+        border: 0;
+        border-radius: 0;
+        grid-column: 1;
+        grid-row: 1 / -1;
+        height: 3.6rem;
+        margin: 0;
+        min-height: 0;
+
+        .product-image {
+            aspect-ratio: auto;
+            background: var(--hwt-photo-matte);
+            border: 0;
+            border-radius: $hw-radius-md;
+            height: 3.6rem;
+            max-height: none;
+            object-fit: contain;
+            width: 100%;
+        }
+    }
+
+    // Grid-only chrome stays out of the row: badges (restock included), the
+    // wishlist, the rating, the variant count, buy controls and the stock line;
+    // the right column is the price alone.
+    .product-badges,
+    .product-image-wrapper .product-wishlist,
+    .product-rating,
+    .hw-product-card-options-count,
+    .hw-product-card-stock,
+    .hw-restock-badge,
+    .hw-v109-tile-foot .product-action {
+        display: none;
+    }
+
+    // Text column: the brand as the mockup's small line.
+    .hw-product-card-brand {
+        color: var(--hwt-text-soft);
+        font-size: var(--hwt-text-xs);
+        font-weight: var(--hwt-weight-body);
+        grid-column: 2;
+        letter-spacing: normal;
+        line-height: 1.28;
+        min-height: 0;
+        text-transform: none;
+    }
+
+    // The name as the mockup's strong line; the heading level follows the CMS
+    // element config, as in the tile above.
+    .product-name.hw-product-card-title,
+    .product-info > h2.hw-product-card-title,
+    .product-info > h3.hw-product-card-title,
+    .product-info > h4.hw-product-card-title {
+        color: var(--hwt-text);
+        font-size: var(--hwt-text-base);
+        font-weight: var(--hwt-weight-strong);
+        grid-column: 2;
+        line-height: 1.28;
+        margin: 0;
+        min-height: 0;
+
+        a.product-name {
+            color: inherit;
+        }
+    }
+
+    // Facts read as one muted line (mockup span), the values joined inline.
+    .hw-product-card-facts {
+        display: block;
+        flex-basis: auto;
+        grid-column: 2;
+        height: auto;
+        margin: 0;
+        min-height: 0;
+        overflow: visible;
+    }
+
+    .hw-product-card-fact {
+        border-top: 0;
+        display: inline;
+        padding-top: 0;
+    }
+
+    .hw-product-card-fact + .hw-product-card-fact::before {
+        color: var(--hwt-text-soft);
+        content: "\B7 ";
+    }
+
+    .hw-product-card-fact__value {
+        color: var(--hwt-text-soft);
+        display: inline;
+        font-size: var(--hwt-text-xs);
+        font-weight: var(--hwt-weight-body);
+        line-height: 1.28;
+        overflow: visible;
+    }
+
+    // Review r1: HollywoolPerf base.scss pins the composition to one ellipsis line on
+    // the phone (5 classes); in a row the text wraps inside its column instead, so the
+    // override carries more classes than that pin.
+    .hw-product-card-facts .hw-product-card-fact .hw-product-card-fact__value {
+        overflow: visible;
+        overflow-wrap: anywhere;
+        text-overflow: clip;
+        white-space: normal;
+    }
+
+    // Price column: the mockup's b — one no-wrap tabular line on the right.
+    .hw-v109-tile-foot {
+        display: block;
+        flex: none;
+        grid-column: 3;
+        grid-row: 1 / -1;
+        margin: 0;
+        padding: 0;
+    }
+
+    .hw-product-card-buy-row {
+        margin: 0;
+    }
+
+    .hw-product-card-price {
+        .product-cheapest-price,
+        .product-price-tax-link {
+            display: none;
+        }
+
+        // Price per kg stays (review r1): the yarn buyer compares by it.
+        .product-price-unit {
+            color: var(--hwt-text-soft);
+            display: block;
+            font-size: var(--hwt-text-xs);
+            line-height: 1.28;
+            white-space: nowrap;
+        }
+
+        .product-price-wrapper {
+            display: block;
+        }
+
+        .product-price {
+            color: var(--hwt-text);
+            font-size: var(--hwt-text-base);
+            font-variant-numeric: tabular-nums;
+            font-weight: var(--hwt-weight-label);
+            line-height: 1.28;
+            margin: 0;
+            white-space: nowrap;
+        }
+    }
+}
+
+// Phone and small tablet (live 20.12, 390px): the price column with its no-wrap per-kg
+// line («Content: 0.05 Kilogram (€189.00 / 1 Kilogram)») took the whole row and left the
+// text column ~10px, so brand and name stood one letter per line. Below 768px the price
+// leaves the right column for a line under the text, and the per-kg line may wrap there.
+@media (max-width: 767.98px) {
+    #{$hw-compact-rows} .card.product-box {
+        .card-body {
+            grid-template-columns: 3.7rem minmax(0, 1fr);
+        }
+
+        .hw-v109-tile-foot {
+            grid-column: 2;
+            grid-row: auto;
+            margin-top: 0.35rem;
+        }
+
+        .hw-product-card-price .product-price-unit {
+            white-space: normal;
+        }
+    }
+}
+
+// Narrow phone (mockup @375px): the photo shrinks to 2.75rem (44px tap target; mockup 2.7rem = 43.2px) and the price leaves
+// the right column, wrapping under the text (grid-column: 2).
+@media (max-width: 375px) {
+    #{$hw-compact-rows} .card.product-box {
+        .card-body {
+            grid-template-columns: 2.75rem minmax(0, 1fr);
+        }
+
+        .product-image-wrapper,
+        .product-image-wrapper .product-image {
+            height: 2.75rem;
+        }
+
+        .hw-v109-tile-foot {
+            grid-column: 2;
+            grid-row: auto;
+            margin-top: 0.55rem;
+        }
+    }
+}
+
 // The toolbar's filter opener exists for the sheet only: shown on a phone and only in
 // a layout that has the filter deck.
 .hw-listing-filter-open {

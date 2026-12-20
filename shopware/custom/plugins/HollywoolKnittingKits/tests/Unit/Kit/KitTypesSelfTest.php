@@ -58,6 +58,10 @@ check(array_column(KitTypes::filter($items, 'socks'), 'patternKey') === ['a', 'd
 check(array_column(KitTypes::filter($items, null), 'patternKey') === ['a', 'b', 'c', 'd'], 'no type keeps all');
 check(KitTypes::filter($items, 'sweaters') === [], 'type without kits is empty');
 check(KitTypes::counts($items) === ['socks' => 2, 'hats' => 1], 'counts skip empty types and keep menu order');
+// Owner 19.12: the kit page words its size hint by the pattern's garment type.
+check(KitTypes::typeOf(new FakePdf([$hats])) === 'hats', 'typeOf: a hat pattern is a hat');
+check(KitTypes::typeOf(new FakePdf(['other', $socks])) === 'socks', 'typeOf: any position in the ids');
+check(KitTypes::typeOf(new FakePdf(['other'])) === null && KitTypes::typeOf(new FakePdf(null)) === null && KitTypes::typeOf(null) === null, 'typeOf: no section, no ids or no product is null');
 
 if ($failures !== []) {
     exit(1);

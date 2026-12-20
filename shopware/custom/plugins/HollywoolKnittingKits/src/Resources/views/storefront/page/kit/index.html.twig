@@ -48,6 +48,9 @@
     {# Body chest and finished width (kit-measurements files) name two ways to choose; without
        them the step keeps the finished-girth labels of the recipe. #}
     {% set hwkCurrentMeasures = kit.sizeMeasures[kit.recipe.recipeKey]|default(null) %}
+    {# Owner 19.12: a hat whose size is a head range in cm ("48–52 cm") speaks of the head; a
+       hat sized by words ("One size") keeps the shared wording, never "head One size". #}
+    {% set hwkIsHat = kit.garmentType|default(null) == 'hats' %}
 
     {% block hw_kit_page %}
         <div class="hwk" data-hw-kit="{{ kit.patternKey }}">
@@ -286,10 +289,14 @@
                                 <span class="hwk__step-num" aria-hidden="true">1</span>
                                 <div class="hwk__step-head-text">
                                     <h2 class="hwk__label hwk__step-title" id="hwk-sizes">{{ 'hwKit.sizeStep'|trans|sw_sanitize }}</h2>
-                                    <p class="hwk__step-hint">{{ (hwkCurrentMeasures ? 'hwKit.sizeHintMeasures' : 'hwKit.sizeHint')|trans|sw_sanitize }}</p>
+                                    <p class="hwk__step-hint">{{ (hwkCurrentMeasures ? 'hwKit.sizeHintMeasures' : (hwkIsHat ? 'hwKit.sizeHintHat' : 'hwKit.sizeHint'))|trans|sw_sanitize }}</p>
                                 </div>
                             </div>
-                            <p class="hwk__legend">{{ (hwkCurrentMeasures ? 'hwKit.sizeMeasures' : 'hwKit.size')|trans|sw_sanitize }}</p>
+                            {# Owner 19.12, Codex rounds 3-6: a hat's size labels mix head ranges, "Size 1" and
+                               "One size", so no legend names them; the step title and the head hint stand alone. #}
+                            {% if not hwkIsHat %}
+                                <p class="hwk__legend">{{ (hwkCurrentMeasures ? 'hwKit.sizeMeasures' : 'hwKit.size')|trans|sw_sanitize }}</p>
+                            {% endif %}
                             <ul class="hwk__sizes">
                                 {% for size in kit.recipes %}
                                     {# A recipe label like "XS (T-Shirt)" names a garment style in brackets (no digits,
@@ -304,6 +311,8 @@
                                         <li class="hwk__size-group">{{ hwkStyleText == hwkStyleKey ? hwkStyle : hwkStyleText|sw_sanitize }}</li>
                                     {% endif %}
                                     {% set girth = kit.sizeGirths[size.recipeKey]|default(hwkInfo.sizes[size.sizeLabel].girth|default(null)) %}
+                                    {# Owner 19.12: on a hat the size is the head; the finished hat's round is named so. #}
+                                    {% set hwkGirthKey = hwkIsHat ? 'hwKit.girthHat' : 'hwKit.girth' %}
                                     {% set measures = kit.sizeMeasures[size.recipeKey]|default(null) %}
                                     {# Codex #2336: sizes of one pattern differ only by garment, so the accessible name
                                        says which is which. hwkStyleText above exists only on a group's first row, so
@@ -320,14 +329,14 @@
                                             {% set hwkAriaLabel = hwkAriaLabel ~ ', ' ~ 'hwKit.sizeBodyLine'|trans({ '%range%': measures.body[0] == measures.body[1] ? measures.body[0] : measures.body[0] ~ '–' ~ measures.body[1] }) ~ ', ' ~ 'hwKit.sizeWidthLine'|trans({ '%range%': measures.width[0] == measures.width[1] ? measures.width[0] : measures.width[0] ~ '–' ~ measures.width[1] }) %}
                                         {% elseif girth %}
                                             {# Codex #2336 (round 2): without measures the eye reads the girth line — the accessible name carries it too. #}
-                                            {% set hwkAriaLabel = hwkAriaLabel ~ ', ' ~ 'hwKit.girth'|trans({ '%cm%': girth }) %}
+                                            {% set hwkAriaLabel = hwkAriaLabel ~ ', ' ~ hwkGirthKey|trans({ '%cm%': girth }) %}
                                         {% endif %}
                                         {% set hwkAriaLabel = hwkAriaLabel ~ ', ' ~ (hwkAriaStyleText == hwkAriaStyleKey ? hwkStyle : hwkAriaStyleText) %}
                                     {% endif %}
                                     <li>
                                         <a class="hwk__size{% if size.recipeKey == kit.recipe.recipeKey %} is-current{% endif %}"
                                            href="{{ path(hwKitViewRoute, { patternKey: kit.patternKey, size: size.recipeKey }) }}"
-                                           {% if size.recipeKey == kit.recipe.recipeKey %}aria-current="true"{% endif %}{% if hwkStyle %} aria-label="{{ hwkAriaLabel }}"{% endif %}>{% if measures %}{% set hwkSizeName = size.sizeLabel|split('(')|first|trim %}{% if '(EU ' in size.sizeLabel %}{% set hwkSizeName = hwkSizeName ~ ' (' ~ (size.sizeLabel|split('(')|last|split(',')|first|split(')')|first|trim) ~ ')' %}{% endif %}<strong>{{ size.sizeLabel == 'One size' ? hwkOneSize : hwkSizeName }}</strong><small>{{ 'hwKit.sizeBodyLine'|trans({ '%range%': measures.body[0] == measures.body[1] ? measures.body[0] : measures.body[0] ~ '–' ~ measures.body[1] })|sw_sanitize }}</small><small>{{ 'hwKit.sizeWidthLine'|trans({ '%range%': measures.width[0] == measures.width[1] ? measures.width[0] : measures.width[0] ~ '–' ~ measures.width[1] })|sw_sanitize }}</small>{% else %}<strong>{{ (size.sizeLabel == 'One size' ? hwkOneSize : (size.sizeLabel ends with ' cm' ? size.sizeLabel[:-3] ~ ' ' ~ hwkCm : size.sizeLabel|replace({ ' cm)': ' ' ~ hwkCm ~ ')' }))) }}</strong>{% if girth %}<small>{{ 'hwKit.girth'|trans({ '%cm%': girth })|sw_sanitize }}</small>{% endif %}{% endif %}</a>
+                                           {% if size.recipeKey == kit.recipe.recipeKey %}aria-current="true"{% endif %}{% if hwkStyle %} aria-label="{{ hwkAriaLabel }}"{% endif %}>{% if measures %}{% set hwkSizeName = size.sizeLabel|split('(')|first|trim %}{% if '(EU ' in size.sizeLabel %}{% set hwkSizeName = hwkSizeName ~ ' (' ~ (size.sizeLabel|split('(')|last|split(',')|first|split(')')|first|trim) ~ ')' %}{% endif %}<strong>{{ size.sizeLabel == 'One size' ? hwkOneSize : hwkSizeName }}</strong><small>{{ 'hwKit.sizeBodyLine'|trans({ '%range%': measures.body[0] == measures.body[1] ? measures.body[0] : measures.body[0] ~ '–' ~ measures.body[1] })|sw_sanitize }}</small><small>{{ 'hwKit.sizeWidthLine'|trans({ '%range%': measures.width[0] == measures.width[1] ? measures.width[0] : measures.width[0] ~ '–' ~ measures.width[1] })|sw_sanitize }}</small>{% else %}<strong>{{ (size.sizeLabel == 'One size' ? hwkOneSize : (size.sizeLabel ends with ' cm' ? size.sizeLabel[:-3] ~ ' ' ~ hwkCm : size.sizeLabel|replace({ ' cm)': ' ' ~ hwkCm ~ ')' }))) }}</strong>{% if girth %}<small>{{ hwkGirthKey|trans({ '%cm%': girth })|sw_sanitize }}</small>{% endif %}{% endif %}</a>
                                     </li>
                                 {% endfor %}
                             </ul>
@@ -337,7 +346,7 @@
                                 {# The width laid flat doubled is the round (circumference) of the finished garment. #}
                                 {% set hwkRoundRange = hwkCurrentMeasures.width[0] == hwkCurrentMeasures.width[1] ? (hwkCurrentMeasures.width[0] * 2) : (hwkCurrentMeasures.width[0] * 2) ~ '–' ~ (hwkCurrentMeasures.width[1] * 2) %}
                                 <p class="hwk__size-readout" role="status">{{ 'hwKit.sizeReadoutMeasures'|trans({ '%body%': hwkBodyRange, '%width%': hwkWidthRange, '%round%': hwkRoundRange })|sw_sanitize }}</p>
-                            {% elseif hwkCurrentGirth %}
+                            {% elseif hwkCurrentGirth and not hwkIsHat %}
                                 <p class="hwk__size-readout" role="status">{{ 'hwKit.sizeReadout'|trans({ '%size%': (kit.recipe.sizeLabel == 'One size' ? hwkOneSize : (kit.recipe.sizeLabel ends with ' cm' ? kit.recipe.sizeLabel[:-3] ~ ' ' ~ hwkCm : kit.recipe.sizeLabel|replace({ ' cm)': ' ' ~ hwkCm ~ ')' }))), '%girth%': hwkCurrentGirth, '%width%': (hwkCurrentGirth / 2)|number_format(hwkCurrentGirth is divisible by(2) ? 0 : 1, ',', '') })|sw_sanitize }}</p>
                             {% elseif kit.recipes|length > 1 %}
                                 <p class="hwk__hint">{{ 'hwKit.sizeResets'|trans|sw_sanitize }}</p>
@@ -664,8 +673,8 @@
 
                     {% if not kitPreviewOnly %}
                     {% block hw_kit_service %}
-                        {# Delivery as the cart would price this parcel (live shipping matrix, by weight). #}
-                        {% set hwkShip = kit.weight ? hollywool_shipping_estimate_weight(kit.weight, context) : { available: false } %}
+                        {# Delivery as the cart would price this parcel (live shipping matrix, by weight) at the kit's own goods sum: the ladder steps are cart-goods rules, and without the sum the visitor's empty cart kept the lowest step. The sum is the CHOSEN KIT alone — goods already sitting in the visitor's cart are not added, so checkout may quote a further step for a filled cart; this line answers «for the selected kit». #}
+                        {% set hwkShip = kit.weight ? hollywool_shipping_estimate_weight(kit.weight, context, kit.total) : { available: false } %}
                         <details class="hwk__service hwk__ship">
                             <summary>
                                 <span class="hwk__ship-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.5h11.25v11H2.5zM13.75 9h4.5l3.25 3.75v3.75h-7.75"/><circle cx="6.5" cy="17.25" r="2"/><circle cx="17.5" cy="17.25" r="2"/></svg></span>

@@ -65,6 +65,26 @@ final class KitTypes
         return $counts;
     }
 
+    /**
+     * The garment type of one PDF pattern product (first match in menu order), or null when it
+     * sits in none of the six sections. The kit page words its size hint by it (owner 19.12:
+     * a hat is measured round the head, not against a sweater's chest).
+     */
+    public static function typeOf(?object $product): ?string
+    {
+        if ($product === null) {
+            return null;
+        }
+        $ids = self::categoryIds($product);
+        foreach (self::CATEGORY_BY_SLUG as $slug => $categoryId) {
+            if (\in_array($categoryId, $ids, true)) {
+                return $slug;
+            }
+        }
+
+        return null;
+    }
+
     /** @return list<string> */
     private static function categoryIds(object $product): array
     {

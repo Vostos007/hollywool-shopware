@@ -3123,6 +3123,8 @@
 
               // The URL and buy form must agree before the gallery yields.
               window.history.replaceState(window.history.state, '', variantRequest.url);
+              // What the page now shows: Back/Forward compares the URL with it (hwHistorySync).
+              if (document.documentElement) document.documentElement.dataset.hwRenderedUrl = variantRequest.url;
               if (pendingVariantRequests.get(form) === abortController) {
                 setVariantBuyPending(false);
                 form.dispatchEvent(new CustomEvent('hollywool:v109-shade-settled', { bubbles: true }));
@@ -11128,3 +11130,69 @@ function hwGallerySwipe(start) {
     }, options);
 }
 document.addEventListener('touchstart', hwGallerySwipe, { capture: true, passive: true });
+
+// Back/Forward and back-forward-cache re-sync (owner 19.12).
+// 1) A variant swap rewrites the current history entry; Shopware's off-canvas pushes an
+//    "offcanvas-open" entry with the same URL. Back then lands on an entry whose URL names
+//    another variant than the page shows (title, photo, stock and the buy form's SKU). When the
+//    URL and the rendered variant differ, the page reloads that URL; closing an off-canvas with
+//    Back keeps the URL, so it is left alone.
+// 2) A page restored from the back-forward cache shows its old cart widget, wishlist hearts
+//    and an off-canvas cart that may list removed items: re-read the cart and the wishlist and
+//    close a restored off-canvas, so the next open fetches the real cart.
+// 3) Variant forms do not let the browser restore their radios (a restored radio could name
+//    another variant than the reloaded page).
+(function hwHistorySync() {
+    if (window.__hwHistorySyncBound) return;
+    window.__hwHistorySyncBound = true;
+    const root = document.documentElement;
+    const key = (url) => {
+        try {
+            const parsed = new URL(url, window.location.href);
+            return parsed.pathname + parsed.search;
+        } catch (e) {
+            return String(url);
+        }
+    };
+    const isVariantPage = () => document.querySelector('form[data-variant-switch]') !== null;
+    const showsOtherVariant = () => isVariantPage()
+        && root.dataset.hwRenderedUrl !== undefined
+        && key(window.location.href) !== key(root.dataset.hwRenderedUrl);
+    const init = () => {
+        if (root.dataset.hwRenderedUrl === undefined) root.dataset.hwRenderedUrl = window.location.href;
+        document.querySelectorAll('form[data-variant-switch]').forEach((form) => form.setAttribute('autocomplete', 'off'));
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+    else init();
+    // A shade request still in flight finishes the swap itself (URL and hwRenderedUrl), exactly
+    // as before this fix; only an idle page showing another variant is reloaded (Codex rounds
+    // 2-11: reloading over an in-flight swap traded one race for another).
+    const switchInFlight = () => document.querySelector('form[data-variant-switch][data-hollywool-switch-pending]') !== null;
+    window.addEventListener('popstate', () => {
+        if (showsOtherVariant() && !switchInFlight()) window.location.reload();
+    });
+    window.addEventListener('pageshow', (event) => {
+        if (!event.persisted) return;
+        if (showsOtherVariant()) {
+            window.location.reload();
+            return;
+        }
+        const plugins = window.PluginManager;
+        if (plugins && typeof plugins.getPluginInstances === 'function') {
+            ['CartWidget', 'WishlistStorage'].forEach((name) => {
+                let instances = [];
+                try { instances = plugins.getPluginInstances(name) || []; } catch (e) { instances = []; }
+                instances.forEach((plugin) => {
+                    if (name === 'CartWidget' && typeof plugin.fetch === 'function') plugin.fetch();
+                    if (name === 'WishlistStorage' && typeof plugin.load === 'function') plugin.load();
+                });
+            });
+        }
+        const Offcanvas = window.bootstrap && window.bootstrap.Offcanvas;
+        // Only the cart drawer: a restored filter panel stays as the visitor left it.
+        document.querySelectorAll('.offcanvas.cart-offcanvas.show').forEach((element) => {
+            const instance = Offcanvas ? Offcanvas.getInstance(element) : null;
+            if (instance) instance.hide();
+        });
+    });
+})();
