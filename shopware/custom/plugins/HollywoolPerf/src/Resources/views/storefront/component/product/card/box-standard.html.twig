@@ -29,7 +29,8 @@
 
 {% block component_product_box_name %}
     {% set hwCard = hollywool_product_card(product) %}
-    {% set hwCardSeoProductId = product.parentId ?: product.id %}
+    {% set hwExactSku = app.request|default(null) and product.id == app.request.attributes.get('hollywool_exact_sku') %}
+    {% set hwCardSeoProductId = hwExactSku ? product.id : (product.parentId ?: product.id) %}
 
     {% if hwCard.brand %}
         <div class="hw-product-card-brand">{{ hwCard.brand }}</div>

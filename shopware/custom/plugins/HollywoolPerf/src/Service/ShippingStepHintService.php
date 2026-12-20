@@ -166,10 +166,12 @@ class ShippingStepHintService
         // the hint. Weight is a superset filter only; the matcher checks the band. No weight
         // (productBands): every band of the method.
         if ($weight !== null) {
-            $criteria->addFilter(new RangeFilter('quantityStart', ['lte' => $weight]));
+            // Do not discard boundary rows before bandContains() can compare the
+            // summed weight with the same tolerance as the delivery calculator.
+            $criteria->addFilter(new RangeFilter('quantityStart', ['lte' => $weight + ShippingQuoteMatrix::WEIGHT_EPSILON]));
             $criteria->addFilter(new MultiFilter(MultiFilter::CONNECTION_OR, [
                 new EqualsFilter('quantityEnd', null),
-                new RangeFilter('quantityEnd', ['gte' => $weight]),
+                new RangeFilter('quantityEnd', ['gte' => $weight - ShippingQuoteMatrix::WEIGHT_EPSILON]),
             ]));
         }
         // Ladder rules nest their step bounds one andContainer deep; load two

@@ -1,0 +1,140 @@
+{% sw_extends '@Storefront/storefront/element/cms-element-image-slider.html.twig' %}
+
+{# V4 home slider (Figma 25:2 "Homepage slider · interactive", owner 12.2026). The native image-slider
+   has arrows and dots but no labelled tabs, so the block with the class hw-home-v4-slider gets them
+   here, on top of the core slider: same wrapper, same data-base-slider-options, same arrows and
+   keyboard access (element_image_slider_controls is not overridden).
+
+   Each slide is the panel of the design: the copy on the left, the picture on the right. The
+   picture and the address of its department are the slider's own config (sliderItems: mediaId,
+   url, ariaLabel = the tab's name), so they are translated with the slot. The copy of slide 1..4 is
+   the text element of the block's next slots (left-text, center-image, center-text, right-image):
+   four ordinary text fields the editor can change; the text elements themselves are hidden by
+   the theme (redesign/_home-v4.scss).
+
+   Without JavaScript the core shows the first slide only and every tab is a plain link to its
+   department. HollywoolPerf (main.js, "V4 home slider") turns the tabs into switches and keeps
+   aria-current on the active one. No autoplay: the slot sets autoSlide to false. #}
+
+{% set isHomeV4 = ' hw-home-v4-slider ' in (' ' ~ (block.cssClass|default('')) ~ ' ') %}
+{% set hwV4CopySlots = ['left-text', 'center-image', 'center-text', 'right-image'] %}
+
+{% block element_image_slider_alignment %}
+    {% if isHomeV4 %}
+        {# autoHeight delays tiny-slider's touch listeners until even offscreen lazy images load.
+           Phones use CSS sizing. Preserve the rounded active-panel height on larger screens. #}
+        {% set breakpoints = baseSliderOptions.slider.responsive|default({}) %}
+        {% set baseSliderOptions = baseSliderOptions|merge({ slider: baseSliderOptions.slider|merge({
+            'loop': true, 'rewind': false, 'autoplay': false,
+            'responsive': breakpoints|merge({
+                'xs': breakpoints.xs|default({})|merge({ 'autoHeight': false }),
+                'sm': breakpoints.sm|default({})|merge({ 'autoHeight': false })
+            }),
+            'touch': true, 'swipeAngle': 45, 'nav': true, 'navPosition': 'bottom'
+        }) }) %}
+    {% endif %}
+    {{ parent() }}
+{% endblock %}
+
+{% block element_image_slider_inner %}
+    {% if not isHomeV4 %}
+        {{ parent() }}
+    {% else %}
+        {% block element_image_slider_skip_slider %}
+            {% sw_include '@Storefront/storefront/component/skip-target.html.twig' with {
+                targetId: blockId,
+                snippet: 'component.cms.imageGallery.skipImageGallery',
+            } %}
+        {% endblock %}
+
+        {# Match only the original CMS media. Reordering keeps each pair together and
+           a replacement in Shopping Experiences immediately uses the native image again. #}
+        {% set photoPairs = {
+            '67609237fe4441b19caff07de145771d': 'yarn',
+            '512982be41214be1b4b39e505ab4c4bd': 'tools',
+            '1bd2deb3dce045358542ca13b94fb746': 'kits',
+            '510864ff9c7d426092d241900b4b7423': 'gifts',
+            'c0ca5e0b8cd75b94b25bd2c8ff8e4bb5': 'buttons',
+            'c7fd541d39de573ebb1ad9c8a88764f7': 'crafts',
+            'ae8670f6a73a5e04a223c725bc4ec0a4': 'books'
+        } %}
+        <div class="image-slider-container{{ containerClass }}"
+             data-base-slider-container="true">
+            {% for image in element.data.sliderItems %}
+                {% set photoPair = photoPairs[image.media.id|default('')]|default('') %}
+                {% set hwV4Copy = loop.index0 < hwV4CopySlots|length ? block.slots.getSlot(hwV4CopySlots[loop.index0]) : null %}
+                {% set hwV4SlideUrl = image.url|default('') %}
+                {% if hwV4SlideUrl starts with '124c71d524604ccbad6042edce3ac799/' and hwV4SlideUrl ends with '#' %}
+                    {% set hwV4SlideUrl = app.request.basePath ~ app.request.attributes.get('sw-sales-channel-base-url') ~ hwV4SlideUrl|slice(32, -1) %}
+                {% endif %}
+                {% if not (hwV4SlideUrl matches '~^(?:/(?![/\\\\])[^\\x00-\\x20\\x7f\\\\]*|https://[^\\x00-\\x20\\x7f\\\\]+)\\z~i') %}
+                    {% set hwV4SlideUrl = '' %}
+                {% endif %}
+                {# A media title or alt that is a file name (ends in an image extension, or one word with a digit or an
+                   underscore, e.g. 166_0592767_000000_main) is never shown to a buyer (owner 16.12): it is dropped. #}
+                {% set hwV4MediaTitle = (image.media ? image.media.translated.title : '')|default('')|trim %}
+                {% if hwV4MediaTitle matches '/\\.(jpe?g|png|webp|avif|gif|svg)$/i' or (hwV4MediaTitle matches '/^\\S+$/' and hwV4MediaTitle matches '/[_0-9]/') %}{% set hwV4MediaTitle = '' %}{% endif %}
+                {% set hwV4MediaAlt = (image.media ? image.media.translated.alt : '')|default('')|trim %}
+                {% if hwV4MediaAlt matches '/\\.(jpe?g|png|webp|avif|gif|svg)$/i' or (hwV4MediaAlt matches '/^\\S+$/' and hwV4MediaAlt matches '/[_0-9]/') %}{% set hwV4MediaAlt = '' %}{% endif %}
+                {% set imageAlt = element.config.isDecorative.value ? '' : (image.ariaLabel ?: hwV4MediaAlt) %}
+                <div class="image-slider-item-container" id="hw-v4-panel-{{ element.id }}-{{ loop.index0 }}" role="tabpanel" aria-labelledby="hw-v4-tab-{{ element.id }}-{{ loop.index0 }}">
+                    <div class="image-slider-item{% if loop.first != true %} is-not-first{% endif %} is-{{ displayMode }} hw-v4-slide"
+                         data-hw-v4-slide="{{ loop.index0 }}">
+                        <div class="hw-v4-slide-copy">
+                            {% if hwV4Copy and hwV4Copy.data %}
+                                {{ hwV4Copy.data.content|sw_sanitize }}
+                            {% elseif loop.index0 >= hwV4CopySlots|length %}
+                                {# A craft department (owner 15.12: its button switches the hero in place): no copy
+                                   slot is left, so the slide reads its tab name, the picture's title as the
+                                   line and links its department. #}
+                                <p class="hw-v4-eyebrow">{{ 'hollywoolTheme.homeV4.department'|trans|striptags }}</p>
+                                <p class="hw-v4-slide-title">{{ (image.ariaLabel ?: '')|striptags }}</p>
+                                {% if photoPair in ['buttons', 'crafts', 'books'] %}
+                                    <p class="hw-v4-slide-body">{{ ('hollywoolTheme.homeV4.photoCaptions.' ~ photoPair)|trans|striptags }}</p>
+                                {% elseif hwV4MediaTitle %}<p class="hw-v4-slide-body">{{ hwV4MediaTitle|striptags }}</p>{% endif %}
+                                {% if hwV4SlideUrl is defined and hwV4SlideUrl %}<p class="hw-v4-slide-cta"><a href="{{ hwV4SlideUrl|e('html_attr') }}">{{ 'hollywoolTheme.homeV4.openDepartment'|trans|striptags }}</a></p>{% endif %}
+                            {% endif %}
+                        </div>
+                        <div class="hw-v4-slide-media">
+                            {% if photoPair %}
+                                {% sw_include '@HollywoolTheme/storefront/element/hw-home-photo-pair.html.twig' with {
+                                    pair: photoPair, label: imageAlt, firstSlide: loop.first
+                                } only %}
+                            {% else %}
+                                {# Sharp and light (owner 15/16.12): the picture is fitted into about 90% of its column
+                                   (object-fit: contain), so it never needs more than the column's width. #}
+                                {% sw_thumbnails 'cms-image-slider-thumbnails' with {
+                                    media: image.media,
+                                    attributes: {
+                                        'class': 'img-fluid image-slider-image hw-v4-slide-image',
+                                        'alt': imageAlt,
+                                        'title': element.config.isDecorative.value ? '' : hwV4MediaTitle,
+                                        'loading': loop.first ? 'eager' : 'lazy',
+                                    }|merge(loop.first ? { fetchpriority: 'high' } : {}),
+                                    sizes: {
+                                        default: '(min-width: 992px) 620px, (min-width: 701px) 50vw, 40vw',
+                                    },
+                                } %}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <nav class="hw-v4-tabs" aria-label="{{ 'hollywoolTheme.homeV4.slides'|trans|striptags }}">
+            {% for image in element.data.sliderItems %}
+                {% set hwV4Url = image.url|default('') %}
+                {# Shopware SEO placeholders resolve after Twig; use their internal path before validating. #}
+                {% if hwV4Url starts with '124c71d524604ccbad6042edce3ac799/' and hwV4Url ends with '#' %}
+                    {% set hwV4Url = app.request.basePath ~ app.request.attributes.get('sw-sales-channel-base-url') ~ hwV4Url|slice(32, -1) %}
+                {% endif %}
+                {% set hwV4SafeUrl = hwV4Url matches '~^(?:/(?![/\\\\])[^\\x00-\\x20\\x7f\\\\]*|https://[^\\x00-\\x20\\x7f\\\\]+)\\z~i' %}
+                <a class="hw-v4-tab"{% if hwV4SafeUrl %} href="{{ hwV4Url|e('html_attr') }}"{% endif %} id="hw-v4-tab-{{ element.id }}-{{ loop.index0 }}" aria-controls="hw-v4-panel-{{ element.id }}-{{ loop.index0 }}" data-hw-v4-tab="{{ loop.index0 }}"{% if loop.index0 >= hwV4CopySlots|length %} data-hw-v4-craft="1"{% endif %}{% if loop.first %} aria-current="true"{% endif %}>{{ (image.ariaLabel ?: loop.index)|sw_sanitize }}</a>
+            {% endfor %}
+        </nav>
+
+        {# The core arrows: the block is nested in the parent's inner block, so it is repeated here. #}
+        {{ block('element_image_slider_controls') }}
+    {% endif %}
+{% endblock %}

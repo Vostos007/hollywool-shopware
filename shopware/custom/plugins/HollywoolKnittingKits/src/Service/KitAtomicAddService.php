@@ -1,0 +1,367 @@
+<?php declare(strict_types=1);
+
+namespace Hollywool\KnittingKits\Service;
+
+use Doctrine\DBAL\Connection;
+use Hollywool\KnittingKits\Kit\KitCartQuantities;
+use Hollywool\KnittingKits\Kit\KitRecalculationGuard;
+use Hollywool\KnittingKits\Kit\VariantQuantityAggregator;
+use Shopware\Core\Checkout\Cart\AbstractCartPersister;
+use Shopware\Core\Checkout\Cart\Cart;
+use Shopware\Core\Checkout\Shipping\Cart\Error\ShippingMethodBlockedError;
+use Shopware\Core\Checkout\Cart\CartCalculator;
+use Shopware\Core\Checkout\Cart\CartFactory;
+use Shopware\Core\Checkout\Cart\CartLocker;
+use Shopware\Core\Checkout\Cart\Event\CartChangedEvent;
+use Shopware\Core\Checkout\Cart\Exception\CartTokenNotFoundException;
+use Shopware\Core\Checkout\Cart\LineItem\LineItem;
+use Shopware\Core\Checkout\Cart\LineItem\LineItemCollection;
+use Shopware\Core\Content\Product\ProductDefinition;
+use Shopware\Core\Content\Product\SalesChannel\SalesChannelProductEntity;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\Framework\Uuid\Uuid;
+use Shopware\Core\System\SalesChannel\Entity\SalesChannelRepository;
+use Shopware\Core\System\SalesChannel\SalesChannelContext;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
+
+/**
+ * Adds a full kit in one cart operation. The whole add runs under a MySQL lock on the
+ * cart token; the candidate cart (current cart + kit) is calculated natively
+ * (Shopware cart calculator and rule loop) with no write to the buyer's cart, and only a fully
+ * surviving kit — no shrunk quantity, no cart errors — is persisted, exactly once.
+ */
+final class KitAtomicAddService
+{
+    private const CART_LOCK_TIMEOUT_SECONDS = 30;
+
+    public function __construct(
+        private readonly AbstractCartPersister $cartPersister,
+        private readonly CartCalculator $cartCalculator,
+        private readonly CartFactory $cartFactory,
+        private readonly CartLocker $cartLocker,
+        private readonly EventDispatcherInterface $events,
+        private readonly SalesChannelRepository $productRepository,
+        private readonly KitRecipeReader $recipeReader,
+        private readonly VariantQuantityAggregator $aggregator,
+        private readonly KitRecalculationGuard $guard,
+        private readonly KnittingKitsConfig $config,
+        private readonly Connection $connection,
+    ) {
+    }
+
+    /**
+     * @param array<string, string> $roleVariants
+     *
+     * @return array{success: bool, reason: ?string, cart: Cart, total?: ?float} total: the natively recalculated sum of the kit lines, set with total_changed
+     */
+    public function add(
+        SalesChannelContext $context,
+        string $recipeKey,
+        array $roleVariants,
+        ?string $patternProductId,
+        string $idempotencyKey,
+        int $revision,
+        ?float $expectedTotal = null,
+    ): array {
+        // One lock per cart token, taken BEFORE the cart is read and the repeat key is
+        // checked: a parallel repeat waits here and then sees the recorded key.
+        $cartToken = $context->getToken();
+        if (!$this->acquireCartLock($cartToken)) {
+            return $this->unchanged($this->loadCart($context), 'cart_busy');
+        }
+
+        try {
+            return $this->cartLocker->locked($context, function () use ($context, $recipeKey, $roleVariants, $patternProductId, $idempotencyKey, $revision, $cartToken, $expectedTotal): array {
+            $cart = $this->loadCart($context);
+            if ($this->idempotencyAlreadyApplied($cart, $idempotencyKey)) {
+                return ['success' => true, 'reason' => 'idempotent_noop', 'cart' => $cart];
+            }
+
+            $recipe = $this->recipeReader->findByKey($recipeKey);
+            if ($recipe === null) {
+                return $this->unchanged($cart, 'recipe_not_found');
+            }
+            if ($revision !== $recipe['revision']) {
+                return $this->unchanged($cart, 'stale_recipe');
+            }
+
+            // An optional role (needles, markers) the buyer did not pick is not part of the kit.
+            $roleQuantities = array_filter(
+                $recipe['roleQuantities'],
+                static fn (int $quantity, string $role): bool => !\in_array($role, $recipe['optionalRoles'], true)
+                    || ($roleVariants[$role] ?? '') !== '',
+                ARRAY_FILTER_USE_BOTH,
+            );
+            // A role with a curated option list accepts only those exact variants.
+            foreach ($roleVariants as $role => $variantId) {
+                if (isset($recipe['roleOptions'][$role]) && !\in_array($variantId, $recipe['roleOptions'][$role], true)) {
+                    return $this->unchanged($cart, 'option_not_allowed:' . $role);
+                }
+            }
+
+            $cartQty = KitCartQuantities::fromCart($cart);
+            $plan = $this->aggregator->aggregate($roleQuantities, $roleVariants, $cartQty);
+            if ($plan['errors'] !== []) {
+                return $this->unchanged($cart, $plan['errors'][0]);
+            }
+
+            $expectedDelta = $plan['delta'];
+            if ($patternProductId !== null && $patternProductId !== '') {
+                $recipePatternId = $recipe['patternProductId'] ?? null;
+                if ($recipePatternId === null || strcasecmp($patternProductId, $recipePatternId) !== 0) {
+                    return $this->unchanged($cart, 'pattern_product_mismatch');
+                }
+                $patternProductId = $recipePatternId;
+                $expectedDelta[$patternProductId] = ($expectedDelta[$patternProductId] ?? 0) + 1;
+            }
+            $stockError = $this->assertSellable($context, $expectedDelta, $cartQty);
+            if ($stockError !== null) {
+                return $this->unchanged($cart, $stockError);
+            }
+
+            $kitItems = $this->buildLineItems($plan['delta'], $patternProductId);
+            $candidate = $this->calculateCandidate($cart, $kitItems, $context);
+
+            KitRecalculationGuard::$enabled = true;
+
+            $after = KitCartQuantities::fromCart($candidate);
+            $guardReason = $this->guard->rejectReason($cartQty, $expectedDelta, $after);
+            if ($guardReason !== null) {
+                return $this->unchanged($cart, $guardReason);
+            }
+            // Only errors that would block the order stop the kit. Warnings and notices
+            // (shipping info, stock hints) are part of a normal cart and must not refuse it.
+            // A blocked shipping method is a checkout concern, not a kit one: the native add to
+            // cart saves such a cart too, and checkout picks another method (live 10.12:
+            // ShippingMethodBlockedError refused every kit). Any other blocking error stops the kit.
+            $kitBlocking = array_filter(
+                iterator_to_array($candidate->getErrors()),
+                static fn ($error): bool => $error->blockOrder() && !$error instanceof ShippingMethodBlockedError,
+            );
+            if ($kitBlocking !== []) {
+                $keys = [];
+                foreach ($candidate->getErrors() as $error) {
+                    // class and level only: script-supplied keys may carry arbitrary text
+                    $keys[] = $error::class . '@' . $error->getLevel();
+                }
+                error_log('hollywool_kit cart_has_errors ' . implode(',', $keys));
+
+                return $this->unchanged($cart, 'cart_has_errors');
+            }
+            // The sum the buyer confirmed is the sum that is saved. The native recalculation may
+            // price the kit lines differently from the page (a price or a rule changed after the
+            // form was shown): then nothing is saved and the buyer is sent back to confirm again.
+            // The reply carries the recalculated sum: the page shows that one, and the buyer
+            // confirms exactly it. The cart is still not saved at a sum the buyer did not see.
+            if ($expectedTotal !== null) {
+                $nativeTotal = $this->kitTotal($candidate, $kitItems, $context);
+                if ($nativeTotal === null || abs($nativeTotal - round($expectedTotal, $context->getItemRounding()->getDecimals())) >= 0.5 * 10 ** -$context->getItemRounding()->getDecimals()) {
+                    return $this->unchanged($cart, 'total_changed') + ['total' => $nativeTotal];
+                }
+            }
+
+            // The repeat key travels inside the cart it describes and is saved in the same single
+            // write: there is no state in which the kit is saved without its key or the key
+            // without the kit (review 10.12, job-20261210T123231-82c32a).
+            $this->rememberIdempotency($candidate, $idempotencyKey);
+            $this->cartPersister->save($candidate, $context);
+            $this->events->dispatch(new CartChangedEvent($candidate, $context));
+
+            return ['success' => true, 'reason' => null, 'cart' => $candidate];
+            });
+        } finally {
+            $this->releaseCartLock($cartToken);
+        }
+    }
+
+    /**
+     * Calculate a copy through the native rule loop using a transient persister.
+     * Line items are clones so the loaded cart stays untouched in memory.
+     *
+     * @param list<LineItem> $kitItems
+     */
+    private function calculateCandidate(
+        Cart $cart,
+        array $kitItems,
+        SalesChannelContext $context,
+    ): Cart {
+        $candidate = clone $cart;
+        $candidate->setLineItems(new LineItemCollection());
+        foreach ($cart->getLineItems() as $item) {
+            $candidate->add(clone $item);
+        }
+        foreach ($kitItems as $item) {
+            $candidate->add($item);
+        }
+        $candidate->markModified();
+
+        return $this->cartCalculator->calculate($candidate, $context);
+    }
+
+    /**
+     * Total price of the new kit lines after the native calculation, rounded to the cart step;
+     * null when a line did not come out of the calculation priced.
+     *
+     * @param list<LineItem> $kitItems
+     */
+    private function kitTotal(Cart $candidate, array $kitItems, SalesChannelContext $context): ?float
+    {
+        $actual = 0.0;
+        foreach ($kitItems as $item) {
+            $line = $candidate->get($item->getId());
+            if ($line === null || $line->getPrice() === null) {
+                return null;
+            }
+            $actual += $line->getPrice()->getTotalPrice();
+        }
+
+        return round($actual, $context->getItemRounding()->getDecimals());
+    }
+
+    /**
+     * @param array<string, positive-int> $delta
+     *
+     * @return list<LineItem>
+     */
+    private function buildLineItems(array $delta, ?string $patternProductId): array
+    {
+        $items = [];
+        foreach ($delta as $variantId => $quantity) {
+            $item = new LineItem(Uuid::randomHex(), LineItem::PRODUCT_LINE_ITEM_TYPE, $variantId, $quantity);
+            $item->setStackable(true);
+            $item->setRemovable(true);
+            $items[] = $item;
+        }
+        if ($patternProductId !== null && $patternProductId !== '') {
+            $pattern = new LineItem(
+                Uuid::randomHex(),
+                LineItem::PRODUCT_LINE_ITEM_TYPE,
+                $patternProductId,
+                1,
+            );
+            $pattern->setRemovable(true);
+            $items[] = $pattern;
+        }
+
+        return $items;
+    }
+
+    /**
+     * @param array<string, positive-int> $delta
+     * @param array<string, int>          $cartQuantities variant id => qty already in cart
+     */
+    private function assertSellable(SalesChannelContext $context, array $delta, array $cartQuantities): ?string
+    {
+        $ids = [];
+        foreach (array_keys($delta) as $variantId) {
+            if (!Uuid::isValid($variantId)) {
+                return VariantQuantityAggregator::ERROR_UNKNOWN_VARIANT . ':payload';
+            }
+            $ids[] = $variantId;
+        }
+        if ($ids === []) {
+            return null;
+        }
+
+        /** @var array<string, SalesChannelProductEntity> $products */
+        $products = [];
+        foreach ($this->productRepository->search(new Criteria($ids), $context)->getEntities() as $entity) {
+            if ($entity instanceof SalesChannelProductEntity) {
+                $products[$entity->getId()] = $entity;
+            }
+        }
+
+        foreach ($delta as $variantId => $need) {
+            $product = $products[$variantId] ?? null;
+
+            if (!$product instanceof SalesChannelProductEntity) {
+                return 'product_not_found:' . $variantId;
+            }
+
+            if ($product->getChildCount() > 0) {
+                return 'parent_not_allowed:' . $variantId;
+            }
+
+            // Digital files (PDF patterns) carry no physical warehouse stock unless marked closeout.
+            $isUnlimitedDigital = $product->getType() === ProductDefinition::TYPE_DIGITAL && !$product->getIsCloseout();
+            if ($isUnlimitedDigital) {
+                if ($product->getActive() === false || $product->getAvailable() === false) {
+                    return 'insufficient_stock:' . $variantId;
+                }
+
+                continue;
+            }
+
+            $available = (int) ($product->getAvailableStock() ?? $product->getStock() ?? 0);
+            $inCart = (int) ($cartQuantities[$variantId] ?? 0);
+            if ($available < $inCart + $need) {
+                return 'insufficient_stock:' . $variantId;
+            }
+        }
+
+        return null;
+    }
+
+    private function acquireCartLock(string $cartToken): bool
+    {
+        $acquired = $this->connection->fetchOne(
+            'SELECT GET_LOCK(?, ' . self::CART_LOCK_TIMEOUT_SECONDS . ')',
+            [$this->cartLockKey($cartToken)],
+        );
+
+        return (int) $acquired === 1;
+    }
+
+    private function releaseCartLock(string $cartToken): void
+    {
+        $this->connection->fetchOne('SELECT RELEASE_LOCK(?)', [$this->cartLockKey($cartToken)]);
+    }
+
+    private function cartLockKey(string $cartToken): string
+    {
+        return 'hollywool_kit_cart_' . $cartToken;
+    }
+
+    /**
+     * @return array{success: false, reason: string, cart: Cart}
+     */
+    private function unchanged(Cart $cart, string $reason): array
+    {
+        return ['success' => false, 'reason' => $reason, 'cart' => $cart];
+    }
+
+    private function loadCart(SalesChannelContext $context): Cart
+    {
+        try {
+            return $this->cartPersister->load($context->getToken(), $context);
+        } catch (CartTokenNotFoundException) {
+            return $this->cartFactory->createNew($context->getToken());
+        }
+    }
+
+    private const IDEMPOTENCY_EXTENSION = 'hwKitIdempotencyKeys';
+    private const IDEMPOTENCY_KEEP = 20;
+
+    private function idempotencyAlreadyApplied(Cart $cart, string $key): bool
+    {
+        return $key !== '' && \in_array($key, $this->idempotencyKeys($cart), true);
+    }
+
+    private function rememberIdempotency(Cart $cart, string $key): void
+    {
+        if ($key === '') {
+            return;
+        }
+        $keys = array_slice([...$this->idempotencyKeys($cart), $key], -self::IDEMPOTENCY_KEEP);
+        $cart->addArrayExtension(self::IDEMPOTENCY_EXTENSION, ['keys' => $keys]);
+    }
+
+    /** @return list<string> */
+    private function idempotencyKeys(Cart $cart): array
+    {
+        $extension = $cart->getExtension(self::IDEMPOTENCY_EXTENSION);
+        $keys = $extension !== null && method_exists($extension, 'get') ? $extension->get('keys') : null;
+
+        return \is_array($keys) ? array_values(array_filter($keys, 'is_string')) : [];
+    }
+}

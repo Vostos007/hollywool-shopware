@@ -1,0 +1,68 @@
+{% sw_extends '@Storefront/storefront/component/address/field/address-country-field.html.twig' %}
+
+{% block component_address_field_country %}
+    {# Owner decision 2026-09-16: the shipping country is the buyer's choice,
+       never a default. The stock template preselected
+       context.salesChannel.countryId — DE on every domain — so on order 10054 a
+       French address kept the preselected Germany and shipped on the German DHL
+       tariff. An empty value falls through to the placeholder option below and
+       the `required` rule makes the buyer pick a country. Only a reposted
+       data.countryId is honoured. #}
+    {% set initialCountryId = data.get('countryId') ?: '' %}
+
+    {% if formViolations.getViolations('/countryId') is not empty %}
+        {% set violationPath = '/countryId' %}
+    {% elseif formViolations.getViolations("/#{prefix}/countryId") is not empty %}
+        {% set violationPath = "/#{prefix}/countryId" %}
+    {% endif %}
+
+    {% set countryAutocomplete = 'country-name' %}
+
+    {% if prefix == 'shippingAddress' %}
+        {% set countryAutocomplete = 'shipping country-name' %}
+    {% elseif prefix == 'billingAddress' %}
+        {% set countryAutocomplete = 'billing country-name' %}
+    {% endif %}
+
+    {% set countryOptions %}
+        {% if not initialCountryId %}
+            <option value=""
+                    disabled="disabled"
+                    selected="selected">
+                {{ 'address.countryPlaceholder'|trans|sw_sanitize }}
+            </option>
+        {% endif %}
+        {% for country in page.countries %}
+            <option value="{{ country.id }}"
+                    {% if country.id == initialCountryId %}selected="selected"{% endif %}
+                    data-iso="{{ country.iso }}"
+                    data-zipcode-required="{{ country.postalCodeRequired }}"
+                    data-vat-id-required="{{ country.vatIdRequired }}"
+                    data-state-required="{{ country.forceStateInRegistration }}"
+                    data-display-state-in-registration="{{ country.displayStateInRegistration }}"
+                    {% if not country.shippingAvailable and disableNonShippableCountries %}disabled="disabled"{% endif %}>
+
+                {{ country.translated.name }}
+
+                {% if showNoShippingPostfix and not country.shippingAvailable %}
+                    {{ 'address.countryPostfixNoShipping'|trans|sw_sanitize }}
+                {% endif %}
+            </option>
+        {% endfor %}
+    {% endset %}
+
+    {% sw_include '@Storefront/storefront/component/form/form-select.html.twig' with {
+        label: 'address.countryLabel'|trans|sw_sanitize,
+        id: idPrefix ~ prefix ~ 'AddressCountry',
+        name: prefix ~ '[countryId]',
+        autocomplete: countryAutocomplete,
+        options: countryOptions,
+        violationPath: violationPath,
+        validationRules: 'required',
+        additionalClass: additionalClass ?? 'col-md-6',
+        additionalSelectClass: 'country-select',
+        attributes: {
+            'data-initial-country-id': initialCountryId,
+        }
+    } %}
+{% endblock %}

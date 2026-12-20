@@ -1,0 +1,17 @@
+// Redesign V109 (owner 06.12.2026): page layouts after the mockup V109, palette from the
+// Hollywool.ru stand (wave 2 tokens). Loaded last, after every waveN.scss, so it restyles them.
+// Partials per screen live in redesign/; gaps list: docs/design/storefront-redesign/V109-STAGE1-GAPS.md.
+// Shared components first (DESIGN.md «V109 tokens»), then the shell, then the screens.
+@import "redesign/base";
+@import "redesign/header";
+@import "redesign/footer";
+@import "redesign/cart";
+@import "redesign/returns";
+@import "redesign/kit";
+@import "redesign/account";
+@import "redesign/pdp";
+@import "redesign/catalog";
+@import "redesign/home";
+@import "redesign/home-v4";
+@import "redesign/owner-0712";
+@import "redesign/schematic";

@@ -1,0 +1,60 @@
+{% sw_extends '@Storefront/storefront/component/product/card/badges.html.twig' %}
+
+{# native-badge-1009 (owner 2026-10-09, refined same day): the card discount is
+   native Storefront plus the ONE permitted price overlay —
+   docs/kb/STOREFRONT_PRICE_OVERLAYS.md. The badge keeps the upstream condition
+   verbatim; hollywool_card_sale_basis() resolves the basis of the DISPLAYED
+   price — its own list price, or the list price of a LOADED variant selling at
+   EXACTLY the displayed unit price (a parent card has no price-rule rows of
+   its own — WYS Signature). The `hwBadgePercent > 0` clause is the honest-
+   percent guard SHARED by both marks (price-unit.html.twig repeats the same
+   rounded expression): a sub-half-percent basis (€10.00 → €9.96) renders
+   neither the badge nor the former price, so the pair is never split.
+   Variant availability is never consulted. #}
+{% block component_product_badges_discount %}
+    {% set hwPromoPreview = product.getExtension('promotionPreview') %}
+    {# PR #1688 thread + CI native-badge-1009: same honest-percent guard as the
+       native branch — a preview that rounds below half a percent must not claim
+       „−0%“. A failed lazy resolution reads 0 here and falls through to the
+       native badge. Reference-unit products fall back too: their price panel is
+       native (ONE overlay per card), so a promo badge would claim a sale the
+       panel does not show. #}
+    {% if hwPromoPreview and hwPromoPreview.previewPrice and hwPromoPreview.percentage|round(0, 'common') > 0 and not product.calculatedPrice.referencePrice %}
+        {# promotion-bridge-1009: the promotion preview carries its own
+           percent — the promotion, not a list price, is the discount source
+           here, so the sale-basis overlay below must not win. #}
+        <span class="badge bg-danger badge-discount">
+            <span class="visually-hidden">{{ 'listing.boxLabelDiscount'|trans|sw_sanitize }}</span>
+            <span aria-hidden="true">{{ 'hollywool.productCard.discountBadge'|trans({'%percent%': hwPromoPreview.percentage|round(0, 'common')})|sw_sanitize }}</span>
+        </span>
+    {% else %}
+        {% set price = product.calculatedPrice %}
+        {% if product.calculatedPrices.count > 0 %}
+            {% set price = product.calculatedPrices.last %}
+        {% endif %}
+
+        {% set hasRange = product.calculatedPrices.count > 1 %}
+
+        {% set displayParent = product.variantListingConfig.displayParent and product.parentId === null %}
+        {% if displayParent %}
+            {% set displayFromVariants = displayParent and price.unitPrice !== product.calculatedCheapestPrice.unitPrice %}
+        {% endif %}
+
+        {% set hwSaleBasis = hollywool_card_sale_basis(product) %}
+        {% if hwSaleBasis %}
+            {# The displayed price is the authority for this one overlay; the basis
+               travels with it, so the native range guards stay quiet and the pair
+               (badge + former price) renders together. #}
+            {% set displayFromVariants = false %}
+            {% set hasRange = false %}
+        {% endif %}
+        {% set listPrice = price.listPrice.percentage > 0 or hwSaleBasis %}
+        {% set hwBadgePercent = (hwSaleBasis ? hwSaleBasis.listPrice.percentage : 0)|default(0)|round(0, 'common') %}
+        {% if listPrice and not hasRange and not displayFromVariants and hwBadgePercent > 0 %}
+            <span class="badge bg-danger badge-discount">
+                <span class="visually-hidden">{{ 'listing.boxLabelDiscount'|trans|sw_sanitize }}</span>
+                <span aria-hidden="true">{{ 'hollywool.productCard.discountBadge'|trans({'%percent%': hwBadgePercent})|sw_sanitize }}</span>
+            </span>
+        {% endif %}
+    {% endif %}
+{% endblock %}

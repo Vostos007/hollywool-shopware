@@ -40,6 +40,15 @@ FIT_WARM = 0.05  # after the first solve the offset is searched within this of t
 FIT_WARM_STEPS = 2  # false-position steps of such a warm search
 FIT_SWEEPS = 3  # rounds over zones whose sample sees a neighbour, until their fits stop moving
 FIT_SWEEP_TOL = 1e-7  # a fit that moved less than this has stopped
+# Lift of light shades over darker zones (owner 17.12, prototype A): when target L - zone L is above
+# LIFT_MIN, the deviation above the zone's lHi goes through a soft knee of scale LIFT_KNEE (so the
+# sparkles of the source's light fibres stop near white) and the shadows below zero are scaled by
+# LIFT_KD. The ramp LIFT_RAMP turns the effect on: 0 at LIFT_MIN, full at LIFT_MIN + LIFT_RAMP. At
+# or below LIFT_MIN nothing changes, bit for bit. Same numbers as TRYON in kit-media.js.
+LIFT_MIN = 0.25
+LIFT_RAMP = 0.25
+LIFT_KNEE = 0.04
+LIFT_KD = 1.3
 
 
 def srgb_to_linear(c: np.ndarray) -> np.ndarray:
@@ -178,6 +187,23 @@ def fit_lightness(target_l, k: float = K_TEXTURE, dev95=None, zL: float = 0.0) -
     return t_eff, max(0.0, k_eff)
 
 
+def lift_dev(dev: np.ndarray, lift: float, dev95) -> np.ndarray:
+    """Deviation from the zone mean after the light-lift shaping (see LIFT_* above).
+
+    lift = target L - zone L (> LIFT_MIN here). r ramps 0 -> 1. Above lHi (dev95, a valid one only):
+    e = dev - lHi, dev = lHi + (1 - r)·e + r·LIFT_KNEE·tanh(e / LIFT_KNEE). Below zero:
+    dev = dev·(1 + (LIFT_KD - 1)·r). Without a valid lHi only the shadows change.
+    """
+    r = min(max((lift - LIFT_MIN) / LIFT_RAMP, 0.0), 1.0)
+    if valid_lhi(dev95):
+        hi = float(dev95)
+        e = np.maximum(dev - hi, 0.0)
+        squeezed = hi + (1 - r) * e + r * LIFT_KNEE * np.tanh(e / LIFT_KNEE)
+        dev = np.where(dev > hi, squeezed, dev)
+    kd = 1 + (LIFT_KD - 1) * r
+    return np.where(dev < 0, dev * kd, dev)
+
+
 def recolour_lab(
     lab: np.ndarray, zone_mean: np.ndarray, target: np.ndarray, k: float = K_TEXTURE, dev95: float | None = None,
     fit: tuple[float, float] | None = None,
@@ -197,7 +223,10 @@ def recolour_lab(
     tC = float(np.hypot(ta, tb))
     h = float(np.arctan2(tb, ta))
     t_eff, k_eff = (fit[0], fit[1]) if fit is not None else fit_lightness(tL, k, dev95, zL)
-    L2 = soft_lightness(t_eff, L - zL, k_eff)
+    dev = L - zL
+    if tL - zL > LIFT_MIN:  # light shade over a darker zone: calm the sparkles, deepen the shadows
+        dev = lift_dev(dev, tL - zL, dev95)
+    L2 = soft_lightness(t_eff, dev, k_eff)
     C2 = tC * chroma_ratio(C, zC)
     return np.stack([L2, C2 * np.cos(h), C2 * np.sin(h)], axis=-1)
 
@@ -220,7 +249,7 @@ def recolour_image(rgb8: np.ndarray, zones: list, k: float = K_TEXTURE) -> np.nd
             continue
         dev95 = zone[3] if len(zone) > 3 else None
         fit = zone[4] if len(zone) > 4 else None
-        acc += m[..., None] * gamut_fit(recolour_lab(lab, zone[1], zone[2], k, dev95, fit))
+        acc += m[..., None] * gamut_fit(zone_lab(lab, zone[1], zone[2], k, dev95, fit))
         total += m
     total = np.clip(total, 0, 1)
     out = lin * (1 - total[..., None]) + acc
@@ -289,16 +318,131 @@ def _others_base(sample: dict, others, k: float = K_TEXTURE) -> tuple[np.ndarray
         mi = sample["mo"][:, i]
         if not np.any(mi > 0):
             continue
-        rec = gamut_fit(recolour_lab(sample["lab"], np.asarray(mean), np.asarray(target), k, dev95, fit))
+        rec = gamut_fit(zone_lab(sample["lab"], np.asarray(mean), np.asarray(target), k, dev95, fit))
         acc += mi[:, None] * rec
         total += mi
     return acc, total
 
 
-def _sample_render(sample: dict, zone_mean, target, fit, base=None) -> np.ndarray:
+# Variant Q (owner 17.12): a zone's L takes the skein line's L distribution. The shape is a property of the
+# yarn line, stored once per kit as zones.json "skeinShape": {"ref", "a": [17], "b": [17]}: offset_k(L) =
+# a_k + b_k * (L - ref) for the 17 quantiles P0..P100 (step 6.25) of the skein's L, clipped to [P1, P97],
+# minus its mean. Linear in the target L: the residual spread across Loch Lomond shades is <= 0.043 (P0).
+Q_POINTS = [100.0 * i / 16 for i in range(17)]
+Q_EPS = 1e-7
+
+
+def _num(v) -> bool:
+    """A finite number of exact type int or float (no bool, numpy scalar, str or None); an int too large for
+    a float is not a number here."""
+    if type(v) not in (int, float):
+        return False
+    try:
+        return math.isfinite(float(v))
+    except (OverflowError, ValueError):
+        return False
+
+
+def valid_shape(spec) -> bool:
+    """Strict skeinShape: a dict with exactly ref, a, b (and an optional str source); ref a number in [0, 1];
+    a and b lists of 17 numbers with |v| <= 1. Total: any other input is False, never an exception."""
+    try:
+        if type(spec) is not dict or set(spec) - {"ref", "a", "b", "source"} or not {"ref", "a", "b"} <= set(spec):
+            return False
+        if "source" in spec and type(spec["source"]) is not str:
+            return False
+        a, b, ref = spec["a"], spec["b"], spec["ref"]
+        if type(a) is not list or type(b) is not list or len(a) != 17 or len(b) != 17 or not _num(ref):
+            return False
+        if not 0.0 <= float(ref) <= 1.0:
+            return False
+        for i in range(17):
+            if not (_num(a[i]) and abs(float(a[i])) <= 1.0 and _num(b[i]) and abs(float(b[i])) <= 1.0):
+                return False
+        return True
+    except Exception:
+        return False
+
+
+def shape_offsets(spec, target_l: float) -> np.ndarray:
+    a = np.asarray(spec["a"], dtype=np.float64)
+    b = np.asarray(spec["b"], dtype=np.float64)
+    return a + b * (float(target_l) - float(spec["ref"]))
+
+
+def q_lab(lab: np.ndarray, zone_mean, target, qf: dict) -> np.ndarray:
+    """Variant Q pixels: L by the zone's quantile -> the target quantile (np.interp, clamped at the ends);
+    chroma and hue from the target a, b, with the zone's chroma_ratio (as the page does)."""
+    L = lab[..., 0]
+    Cc = np.hypot(lab[..., 1], lab[..., 2])
+    zC = float(np.hypot(zone_mean[1], zone_mean[2]))
+    ta, tb = float(target[1]), float(target[2])
+    tC = float(np.hypot(ta, tb))
+    h = float(np.arctan2(tb, ta))
+    tgt = np.maximum.accumulate(np.asarray(qf["tgt"], dtype=np.float64))  # output curve never decreases
+    L2 = np.interp(L, np.asarray(qf["src"], dtype=np.float64), tgt)
+    C2 = tC * chroma_ratio(Cc, zC)
+    return np.stack([L2, C2 * np.cos(h), C2 * np.sin(h)], axis=-1)
+
+
+def zone_lab(lab: np.ndarray, zone_mean, target, k: float, dev95, fit) -> np.ndarray:
+    """One dispatch for every path (draw, fit, neighbours): a dict fit is variant Q, else recolour_lab."""
+    if isinstance(fit, dict):
+        return q_lab(lab, zone_mean, target, fit)
+    return recolour_lab(lab, zone_mean, target, k, dev95, fit)
+
+
+def _q_nodes_ok(qf) -> bool:
+    """Every knot of src and tgt a number in [0, 1] (explicit index loop); anything else is False."""
+    try:
+        for key in ("src", "tgt"):
+            for i in range(17):
+                v = qf[key][i]
+                if not (_num(v) and 0.0 <= float(v) <= 1.0):
+                    return False
+        return True
+    except Exception:
+        return False
+
+
+def _q_try(target, zone_mean, sample: dict, shape, k: float, others, dev95):
+    """The whole Q path of one zone, or None. Any failure (an invalid shape, an exception, a knot that is not a
+    number in [0, 1]) returns None: the zone then takes the old path, bit for bit as without a shape."""
+    try:
+        if not valid_shape(shape):
+            return None
+        qf = _q_fit(target, zone_mean, sample, shape, _others_base(sample, others, k), dev95)
+        return qf if _q_nodes_ok(qf) else None
+    except Exception:
+        return None
+
+
+def _q_fit(target, zone_mean, sample: dict, spec, base, dev95) -> dict:
+    """Variant Q fit: source knots = P0..P100 of the zone sample's L (+ tiny ramp to stay increasing); the
+    target knots = target L + shape(target L) + delta. delta is the shift that makes the rendered robust mean
+    equal the target L: rendered through the same _sample_render as the draw (one path for fit and draw)."""
+    t = float(target[0])
+    w = sample["m"]
+    zone_L = sample["lab"][:, 0]
+    src = np.array([_percentile(zone_L, p) for p in Q_POINTS])
+    src = np.maximum.accumulate(src) + np.arange(17) * Q_EPS
+    offs = shape_offsets(spec, t)
+    delta = 0.0
+    for _ in range(8):
+        qf = {"src": src, "tgt": t + offs + delta}
+        out = _sample_render(sample, zone_mean, target, qf, base, dev95)
+        err = t - float(_robust(out, w, zone_mean)[0])
+        delta += err
+        if abs(err) < 1e-10:
+            break
+    tgt = np.maximum.accumulate(t + offs + delta)
+    return {"src": [float(v) for v in src], "tgt": [float(v) for v in tgt], "delta": float(delta)}
+
+
+def _sample_render(sample: dict, zone_mean, target, fit, base=None, dev95=None) -> np.ndarray:
     """OKLab of the sample pixels as the page shows them: recoloured with fit, gamut fitted,
     blended by the masks in linear light with the other zones' part (render2d)."""
-    rec = gamut_fit(recolour_lab(sample["lab"], np.asarray(zone_mean), np.asarray(target), fit=fit))
+    rec = gamut_fit(zone_lab(sample["lab"], np.asarray(zone_mean), np.asarray(target), K_TEXTURE, dev95, fit))
     m = sample["m"]
     acc, total = base if base is not None else (0.0, np.zeros(len(m)))
     rest = 1 - np.clip(total + m, 0, 1)
@@ -363,7 +507,7 @@ def _finite(fit) -> bool:
     return all(math.isfinite(v) for v in fit)
 
 
-def zone_fit(target, zone_mean, sample: dict, k: float = K_TEXTURE, others=()):
+def zone_fit(target, zone_mean, sample: dict, k: float = K_TEXTURE, others=(), dev95: float | None = None, shape=None):
     """(T_eff, k_eff, a_eff, b_eff) so the zone, as the page shows it, has the shade's colour.
 
     Shades are measured as robust_mean of their skein photo, so the zone is measured the same
@@ -379,9 +523,16 @@ def zone_fit(target, zone_mean, sample: dict, k: float = K_TEXTURE, others=()):
     mixes in the photo's colour, the chroma ratio does not average to 1), each followed by the
     L offset again. None: an invalid zone mean, an empty sample or a non-finite result - the
     page draws the zone with fit_lightness, the behaviour before (and remembers the None).
+    dev95: the zone's own lHi. The fit renders through recolour_lab with it, the same as the draw does,
+    so a light target over a dark zone fits the mean the page shows (without it: ~0.7 dE00 off at L 0.78).
     """
     if not valid_mean(zone_mean) or not len(sample["m"]):
         return None
+    if shape is not None:
+        qf = _q_try(target, zone_mean, sample, shape, k, others, dev95)
+        if qf is not None:
+            return qf
+        dev95 = None  # not Q: the old path, exactly as without a shape
     t, ta, tb = (float(v) for v in target)
     w = sample["m"]
     base = _others_base(sample, others, k)
@@ -389,7 +540,7 @@ def zone_fit(target, zone_mean, sample: dict, k: float = K_TEXTURE, others=()):
     ab = [ta, tb]
 
     def render(te: float, kk: float) -> np.ndarray:
-        return _sample_render(sample, zone_mean, target, (te, kk, *ab), base)
+        return _sample_render(sample, zone_mean, target, (te, kk, *ab), base, dev95)
 
     def solve(kk: float, center: float | None = None) -> float:
         return _solve(lambda x: float(_robust(render(x, kk), w, zone_mean)[0]) - t, t, center)
@@ -418,16 +569,74 @@ def zone_fit(target, zone_mean, sample: dict, k: float = K_TEXTURE, others=()):
     return fit if _finite(fit) else None
 
 
+def _own_hi(zone: dict):
+    """The zone's lHi for its own fit: only a variant Q zone (valid skeinShape) renders the fit with it, as the
+    draw does. Without a shape the fit stays as it was (no lHi), bit for bit."""
+    return zone.get("hi") if valid_shape(zone.get("shape")) else None
+
+
+def _fit_move(old, new) -> float:
+    """How far a zone's fit moved in one round: 4-tuples by their values, variant Q fits (dicts) by their target
+    knots and shift. Fits of different kinds, or a None on one side only, are an infinite move."""
+    if (old is None) != (new is None):
+        return float("inf")
+    if old is None:
+        return 0.0
+    if isinstance(old, dict) != isinstance(new, dict):
+        return float("inf")
+    if isinstance(old, dict):
+        return max(max(abs(x - y) for x, y in zip(old["tgt"], new["tgt"], strict=True)), abs(old["delta"] - new["delta"]))
+    return max(abs(x - y) for x, y in zip(old, new, strict=True))
+
+
+class _ZoneLeftQ(Exception):
+    """A zone's Q path failed in a round: the fit restarts with that zone on the old path."""
+
+    def __init__(self, j: int):
+        super().__init__(j)
+        self.j = j
+
+
 def fit_zones(zones: list, k: float = K_TEXTURE) -> tuple[list, list]:
     """Every zone's fit as the page computes it on a tap (kit-media.js fitZones): zones = dicts
     with mean, target (None: no shade), hi (lHi) and sample (zone_sample with the other zones'
     masks in zone order). A zone whose sample no other zone touches is fitted alone; the others
     are fitted against their neighbours at the neighbours' final fits - the same parameters the
     frame is drawn with - in FIT_SWEEPS rounds until no fit moves by FIT_SWEEP_TOL. Returns the
-    fits and, per zone, the neighbour fits its own fit was solved against."""
+    fits and, per zone, the neighbour fits its own fit was solved against.
+
+    Each zone has one mode for the whole fit: variant Q when its skeinShape is valid. A zone whose Q path fails
+    in any round leaves Q at once and the fit restarts without it, so a round never compares a Q fit with an old
+    one. Any other failure recomputes every zone on the old path, bit for bit as without a shape.
+    """
+    mode = [valid_shape(z.get("shape")) for z in zones]
+    if not any(mode):
+        return _fit_zones_once(zones, k, mode)
+    try:
+        while any(mode):
+            try:
+                return _fit_zones_once(zones, k, mode)
+            except _ZoneLeftQ as e:
+                mode[e.j] = False
+        return _fit_zones_once(zones, k, mode)
+    except Exception:
+        # last line of defence: whatever failed in the Q machinery, every zone is fitted on the old path, bit for bit
+        # as a kit without skeinShape
+        return _fit_zones_once(zones, k, [False] * len(zones))
+
+
+def _fit_zones_once(zones: list, k: float, mode: list) -> tuple[list, list]:
     n = len(zones)
     fits: list = [None] * n
     used: list = [None] * n
+
+    def fit_one(j: int, others) -> object:
+        on_q = mode[j]
+        fit = zone_fit(zones[j]["target"], zones[j]["mean"], zones[j]["sample"], k, others,
+                       dev95=_own_hi(zones[j]) if on_q else None, shape=zones[j].get("shape") if on_q else None)
+        if on_q and fit is not None and not isinstance(fit, dict):
+            raise _ZoneLeftQ(j)
+        return fit
 
     def others_of(j: int) -> list:
         return [(zones[i]["mean"], zones[i]["target"] if zones[i]["target"] is not None else zones[i]["mean"], zones[i].get("hi"), fits[i]) for i in range(n) if i != j]
@@ -438,16 +647,16 @@ def fit_zones(zones: list, k: float = K_TEXTURE) -> tuple[list, list]:
     live = [j for j in range(n) if zones[j]["target"] is not None]
     for j in live:
         if not touched(j):
-            fits[j] = zone_fit(zones[j]["target"], zones[j]["mean"], zones[j]["sample"], k)
+            fits[j] = fit_one(j, ())
             used[j] = []
     coupled = [j for j in live if touched(j)]
     for _ in range(FIT_SWEEPS):
         moved = 0.0
         for j in coupled:
             others = others_of(j)
-            new = zone_fit(zones[j]["target"], zones[j]["mean"], zones[j]["sample"], k, others)
+            new = fit_one(j, others)
             old = fits[j]
-            moved = max(moved, float("inf") if (old is None) != (new is None) else (max(abs(x - y) for x, y in zip(old, new, strict=True)) if old else 0.0))
+            moved = max(moved, _fit_move(old, new))
             fits[j], used[j] = new, [o[3] for o in others]
         if moved < FIT_SWEEP_TOL:
             break

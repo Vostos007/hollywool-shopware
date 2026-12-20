@@ -1,0 +1,137 @@
+{% sw_extends '@Storefront/storefront/component/product/card/price-unit.html.twig' %}
+
+{# native-badge-1009 (owner 2026-10-09, refined same day): the price and
+   discount blocks are native Storefront (parent()). The ONE permitted overlay
+   (docs/kb/STOREFRONT_PRICE_OVERLAYS.md): hollywool_card_sale_basis() resolves
+   the basis of the DISPLAYED offer — its own list price, or the list price of
+   a loaded variant selling at exactly the displayed unit price. Badge and
+   struck former price share one honest-percent guard (the same rounded
+   expression as badges.html.twig's hwBadgePercent): a sub-half-percent basis
+   (€10.00 → €9.96) renders NEITHER mark, so the pair is never split. While
+   the guard passes, the panel strikes the former price and announces "Sale
+   price" — next to «From» on families too (Directive 98/6/EC art. 6a).
+   Availability is never consulted. The card's VAT wording (D8) remains the
+   only other shop-specific block. #}
+{% set hwSaleBasis = hollywool_card_sale_basis(product) %}
+{% set hwBadgePercent = (hwSaleBasis ? hwSaleBasis.listPrice.percentage : 0)|default(0)|round(0, 'common') %}
+{% set hwPromoPreview = product.getExtension('promotionPreview') %}
+
+{% block component_product_box_price_purchase_unit %}
+    {# sockyarn-kg-1010 (PR #1698 P2 4249225352): the content line reads the
+       SAME displayed reference object as the €/kg block below — a family
+       whose cheapest variant packs differently must not print the parent
+       row's «Content: 0.1 kg» beside the displayed offer's €/kg. #}
+    {% set hwDisplayedReference = real.referencePrice|default(referencePrice) %}
+    {% if hwDisplayedReference and hwDisplayedReference.unitName %}
+        <span class="product-unit-label">
+            {{ 'listing.boxUnitLabel'|trans|sw_sanitize }}
+        </span>
+        <span class="price-unit-content">
+            {{ hwDisplayedReference.purchaseUnit }} {{ hwDisplayedReference.unitName }}
+        </span>
+    {% endif %}
+{% endblock %}
+
+{% block component_product_box_price_reference_unit %}
+    {# sockyarn-kg-1010 (owner 2026-10-12): the €/kg line must show the basis
+       of the price in sale — the offer the card displays — exactly like the
+       PDP. The core captures the unit basis from the parent's own row BEFORE
+       the family-cheapest swap, so a promoted family printed the regular
+       basis (€70/kg) next to the €5.95 sale price. Re-take the basis from the
+       displayed offer (post-swap `real`); when that offer carries no
+       reference price, the native capture stands. The purchase-unit block
+       above rebinds from the SAME object (PR #1698 P2 4249225352), so the
+       whole unit line describes one offer. #}
+    {% set hwDisplayedReference = real.referencePrice|default(referencePrice) %}
+    {% if hwDisplayedReference is not null %}
+        <span class="price-unit-reference">
+            ({{ hwDisplayedReference.price|currency }} / {{ hwDisplayedReference.referenceUnit }} {{ hwDisplayedReference.unitName }})
+        </span>
+    {% endif %}
+{% endblock %}
+
+{% block component_product_box_main_price %}
+    {# PR #1688 thread: a failed lazy resolution (promotion exists but does not
+       apply to this card) reads neutral zeros here — fall back to the native
+       branch instead of rendering a €0.00 promotion price. Reference-unit
+       products fall back too (CI contract native-badge-1009: ONE overlay per
+       card; a preview would contradict the native €/kg line). #}
+    {% if hwPromoPreview and hwPromoPreview.previewPrice and not product.calculatedPrice.referencePrice %}
+        {# promotion-bridge-1009: presentation-only preview — the canonical
+           product price stays native (ASTRA_REVIEW F05/F08), the panel shows
+           the preview pair (struck base price + promotion price). #}
+        <span class="product-price with-list-price">
+            {{ hwPromoPreview.previewPrice|currency }}
+
+            <span class="list-price">
+                <span class="visually-hidden list-price-label">{{ 'listing.regularPriceLabel'|trans|sw_sanitize }}</span>
+
+                <span class="list-price-price">{{ hwPromoPreview.originalPrice|currency }}</span>
+            </span>
+        </span>
+    {% elseif hwBadgePercent > 0 %}
+        <span class="product-price with-list-price">
+            {{ price.unitPrice|currency }}
+
+            <span class="list-price">
+                {% block component_product_box_main_price_before %}
+                    {% sw_include '@Storefront/storefront/component/product/list-price-affix.html.twig' with {
+                        position: 'before'
+                    } %}
+                {% endblock %}
+
+                <span class="visually-hidden list-price-label">{{ 'listing.regularPriceLabel'|trans|sw_sanitize }}</span>
+
+                <span class="list-price-price">{{ hwSaleBasis.listPrice.price|currency }}</span>
+
+                {% block component_product_box_main_price_after %}
+                    {% sw_include '@Storefront/storefront/component/product/list-price-affix.html.twig' with {
+                        position: 'after'
+                    } %}
+                {% endblock %}
+
+                <span class="list-price-percentage">{{ 'detail.listPricePercentage'|trans({'%price%': hwSaleBasis.listPrice.percentage|round(0, 'common') })|sw_sanitize }}</span>
+            </span>
+        </span>
+    {% elseif hwSaleBasis %}
+        {# Honest-percent guard (PR #1664 thread): the basis exists but rounds
+           below half a percent — native would still strike the former price,
+           so the panel prints the plain price instead of deferring. #}
+        <span class="product-price">{{ price.unitPrice|currency }}</span>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block component_product_box_price_label %}
+    {# Same reference-unit guard as main_price: the label must not announce a
+       promo sale next to the native price panel. #}
+    {% if hwPromoPreview and hwPromoPreview.previewPrice and not product.calculatedPrice.referencePrice %}
+        <span class="visually-hidden product-price-label">
+            {{ 'listing.listPriceLabel'|trans|sw_sanitize }}
+        </span>
+    {% elseif hwBadgePercent > 0 %}
+        <span class="visually-hidden product-price-label">
+            {{ 'listing.listPriceLabel'|trans|sw_sanitize }}
+        </span>
+    {% elseif hwSaleBasis %}
+        {# Same honest-percent guard: no honest badge means no sale claim. #}
+        <span class="visually-hidden product-price-label">
+            {{ 'listing.regularPriceLabel'|trans|sw_sanitize }}
+        </span>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block component_product_box_price_tax_info %}
+    {% if context.taxState == 'gross' %}
+        {% set hwTaxText = 'hollywool.tax.inclVat'|trans()|sw_sanitize %}
+    {% else %}
+        {% set hwTaxText = 'hollywool.tax.exclVat'|trans()|sw_sanitize %}
+    {% endif %}
+
+    <span class="product-price-tax-link fs-6">
+        {{ hwTaxText }}
+    </span>
+{% endblock %}

@@ -1,0 +1,27 @@
+{# Rendered by @Storefront/storefront/component/captcha/base.html.twig for every
+   form that includes it, as long as hwJsProof is active in
+   core.basicInformation.activeCaptchasV2. Nothing here is visible or focusable:
+   a customer never learns this exists, and a screen reader never reads it. #}
+{% block component_captcha_hw_js_proof %}
+    {% set hwNonce = 'now'|date('U') ~ '-' ~ random(100000, 999999) %}
+    {% set hwProofId = 'hw-js-proof-%s'|format(random(100000, 999999)) %}
+
+    <input type="hidden"
+           name="{{ constant('Hollywool\\Perf\\Storefront\\Captcha\\JsProofCaptcha::NONCE_PARAMETER') }}"
+           value="{{ hwNonce }}">
+    <input type="hidden"
+           id="{{ hwProofId }}"
+           name="{{ constant('Hollywool\\Perf\\Storefront\\Captcha\\JsProofCaptcha::PROOF_PARAMETER') }}"
+           value="">
+
+    {# Inline on purpose: the answer has to exist before the customer can submit,
+       and the storefront bundle is deferred. The site sends no CSP header, so an
+       inline script needs no nonce — check that again before adding one. #}
+    <script>
+        (function () {
+            var field = document.getElementById('{{ hwProofId }}');
+            if (!field) { return; }
+            field.value = '{{ hwNonce }}'.split('').reverse().join('');
+        })();
+    </script>
+{% endblock %}

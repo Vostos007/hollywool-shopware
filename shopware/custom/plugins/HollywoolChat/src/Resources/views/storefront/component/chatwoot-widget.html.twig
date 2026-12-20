@@ -1,0 +1,167 @@
+<style data-hollywool-chatwoot-position>
+    body .hollywool-chatwoot-launcher {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 2147483000;
+        display: grid;
+        width: 64px;
+        height: 64px;
+        padding: 0;
+        place-items: center;
+        color: #fff;
+        background: #1f93ff;
+        border: 0;
+        border-radius: 50%;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        cursor: pointer;
+    }
+
+    body .hollywool-chatwoot-launcher:focus-visible {
+        outline: 3px solid #fff;
+        outline-offset: 3px;
+    }
+
+    body .hollywool-chatwoot-launcher svg {
+        display: block;
+        width: 28px;
+        height: 28px;
+    }
+
+    @media (min-width: 768px) {
+        body .hollywool-chatwoot-launcher,
+        body .woot-widget-bubble.woot-elements--right {
+            bottom: 76px !important;
+        }
+
+        body .woot-widget-holder.woot-elements--right {
+            bottom: 160px !important;
+        }
+    }
+
+    /* F5: на мобиле cookie-баннер накрывал пузырь. Пока контейнер баннера в
+       DOM, оба пузыря подняты над ним; после dismiss контейнер уходит из DOM,
+       :has перестаёт матчится — пузыри возвращаются на место. */
+    @media (max-width: 767.98px) {
+        body:has(.cookie-permission-container) .hollywool-chatwoot-launcher,
+        body:has(.cookie-permission-container) .woot-widget-bubble.woot-elements--right {
+            bottom: 232px !important;
+        }
+    }
+</style>
+<button
+    type="button"
+    class="hollywool-chatwoot-launcher"
+    data-hollywool-chatwoot-launcher
+    aria-label="{{ launcherLabel|striptags|e('html_attr') }}"
+    title="{{ launcherLabel|striptags|e('html_attr') }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path fill="currentColor" d="M4 4h16v12H7l-3 3V4zm2 2v8.17L6.17 14H18V6H6z"/>
+    </svg>
+</button>
+<script data-hollywool-chatwoot-widget>
+    (function () {
+        'use strict';
+
+        var baseUrl = '{{ baseUrl|e('js') }}'.replace(/\/+$/, '');
+        var websiteToken = '{{ websiteToken|e('js') }}';
+        var widgetLocale = '{{ locale|e('js') }}';
+        var welcomeTitle = '{{ welcomeTitle|e('js') }}';
+        var welcomeDescription = '{{ welcomeDescription|e('js') }}';
+        var availableMessage = '{{ availableMessage|e('js') }}';
+        var unavailableMessage = '{{ unavailableMessage|e('js') }}';
+        var loaded = false;
+        var launcher = document.querySelector('[data-hollywool-chatwoot-launcher]');
+        var openOnReady = false;
+
+        // Чат по-прежнему поднимается без согласия на куки (решение владельца
+        // 06.09): поддержка — рабочая функция магазина, а не аналитика, куки
+        // чата объявлены технически необходимыми в ChatwootCookieCollectListener.
+        // Но SDK (~2 МБ) больше не грузится на каждом хите: он уходит с
+        // критического пути и поднимается по первому намерению посетителя.
+        function loadWidget() {
+            if (loaded) {
+                return;
+            }
+
+            loaded = true;
+            window.chatwootSettings = {
+                position: 'right',
+                type: 'standard',
+                locale: widgetLocale,
+                welcomeTitle: welcomeTitle,
+                welcomeDescription: welcomeDescription,
+                availableMessage: availableMessage,
+                unavailableMessage: unavailableMessage
+            };
+
+            var script = document.createElement('script');
+            script.src = baseUrl + '/packs/js/sdk.js';
+            script.async = true;
+            script.defer = true;
+            script.onload = function () {
+                window.chatwootSDK.run({ websiteToken: websiteToken, baseUrl: baseUrl });
+            };
+            script.onerror = function () {
+                loaded = false;
+                if (launcher) {
+                    launcher.disabled = false;
+                    launcher.removeAttribute('aria-busy');
+                }
+            };
+            document.head.appendChild(script);
+
+            window.addEventListener('chatwoot:ready', function () {
+                window.$chatwoot.setLocale(widgetLocale);
+                if (launcher) {
+                    launcher.remove();
+                }
+                if (openOnReady && typeof window.$chatwoot.toggle === 'function') {
+                    window.$chatwoot.toggle('open');
+                }
+            }, { once: true });
+        }
+
+        // Намерение общаться = первый жест посетителя: нажатие, касание,
+        // клавиша или первый скролл. Триггеры одноразовые: жест, сработавший
+        // первым, снимает остальные и запасной таймаут; долгое бездействие
+        // закрывает таймаут, чтобы чат был доступен и без жестов.
+        var intentFired = false;
+        var fallbackTimer = null;
+
+        function loadOnIntent() {
+            if (intentFired) {
+                return;
+            }
+            intentFired = true;
+            document.removeEventListener('pointerdown', loadOnIntent, true);
+            document.removeEventListener('touchstart', loadOnIntent, true);
+            document.removeEventListener('keydown', loadOnIntent, true);
+            document.removeEventListener('scroll', loadOnIntent, true);
+            if (fallbackTimer) {
+                clearTimeout(fallbackTimer);
+                fallbackTimer = null;
+            }
+            loadWidget();
+        }
+
+        document.addEventListener('pointerdown', loadOnIntent, { once: true, capture: true, passive: true });
+        document.addEventListener('touchstart', loadOnIntent, { once: true, capture: true, passive: true });
+        document.addEventListener('keydown', loadOnIntent, { once: true, capture: true });
+        document.addEventListener('scroll', loadOnIntent, { once: true, capture: true, passive: true });
+        fallbackTimer = setTimeout(loadOnIntent, 7000);
+
+        // Лончер — всегда видимый лёгкий пузырь-плейсхолдер: клик грузит SDK и
+        // открывает чат по готовности; на ready SDK-пузырь заменяет плейсхолдер.
+        function loadAndOpen() {
+            openOnReady = true;
+            launcher.disabled = true;
+            launcher.setAttribute('aria-busy', 'true');
+            loadWidget();
+        }
+
+        if (launcher) {
+            launcher.addEventListener('click', loadAndOpen);
+        }
+    }());
+</script>

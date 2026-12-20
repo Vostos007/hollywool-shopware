@@ -1,0 +1,94 @@
+<?php declare(strict_types=1);
+
+namespace Hollywool\KnittingKits\StoreApi\Controller;
+
+use Hollywool\KnittingKits\Cart\KitCustomFieldPayloadSanitizerProcessor;
+use Hollywool\KnittingKits\Service\KitAtomicAddService;
+use Hollywool\KnittingKits\Service\KnittingKitsConfig;
+use Shopware\Core\Framework\Uuid\Uuid;
+use Shopware\Core\System\SalesChannel\SalesChannelContext;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Store API entry for atomic kit add. Hidden until wave 7: with storefrontVisible
+ * off, the route answers 404 before touching the cart.
+ */
+#[Route(defaults: ['_routeScope' => ['store-api']])]
+final class KitCartController extends AbstractController
+{
+    public function __construct(
+        private readonly KitAtomicAddService $kitAdd,
+        private readonly KnittingKitsConfig $config,
+    ) {
+    }
+
+    #[Route(
+        path: '/store-api/hollywool/kit/add',
+        name: 'store-api.hollywool.kit.add',
+        methods: ['POST'],
+    )]
+    public function add(Request $request, SalesChannelContext $context): Response
+    {
+        if (!$this->config->storefrontVisible($context->getSalesChannelId())) {
+            // Wave 7 opens the kit page; until then the route does not exist for shoppers.
+            return new JsonResponse(
+                ['success' => false, 'reason' => 'storefront_not_visible'],
+                Response::HTTP_NOT_FOUND,
+            );
+        }
+
+        $payload = json_decode((string) $request->getContent(), true);
+        if (!\is_array($payload)) {
+            return new JsonResponse(['success' => false, 'reason' => 'invalid_json'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $recipeKey = (string) ($payload['recipeKey'] ?? '');
+        $idempotencyKey = (string) ($payload['idempotencyKey'] ?? '');
+        $revision = $payload['revision'] ?? null;
+        $roles = $payload['roleVariants'] ?? [];
+        if ($recipeKey === '' || !\is_array($roles) || !\is_int($revision)) {
+            return new JsonResponse(['success' => false, 'reason' => 'invalid_payload'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $roleVariants = [];
+        foreach ($roles as $role => $variantId) {
+            if (!\is_string($role) || !\is_string($variantId)) {
+                continue;
+            }
+            $roleVariants[$role] = $variantId;
+        }
+
+        $patternProductId = isset($payload['includePatternProductId'])
+            ? (string) $payload['includePatternProductId']
+            : null;
+        if ($patternProductId !== null && $patternProductId !== '' && !Uuid::isValid($patternProductId)) {
+            return new JsonResponse(['success' => false, 'reason' => 'invalid_pattern_id'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $result = $this->kitAdd->add(
+            $context,
+            $recipeKey,
+            $roleVariants,
+            $patternProductId !== '' ? $patternProductId : null,
+            $idempotencyKey,
+            $revision,
+        );
+
+        $cart = $result['cart'];
+        KitCustomFieldPayloadSanitizerProcessor::sanitizeCart($cart);
+        $status = $result['success'] ? Response::HTTP_OK : Response::HTTP_CONFLICT;
+
+        return new JsonResponse(
+            [
+                'success' => $result['success'],
+                'reason' => $result['reason'],
+                'cart' => $cart,
+            ],
+            $status,
+        );
+    }
+}

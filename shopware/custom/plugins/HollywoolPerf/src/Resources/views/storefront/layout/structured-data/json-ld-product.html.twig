@@ -1,0 +1,467 @@
+{% set hwProduct = page.product %}
+{% set hwDigitalType = constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL') %}
+{% set hwIsDigitalProduct = hwProduct.type == hwDigitalType %}
+
+{% set hwAvailability = 'https://schema.org/OutOfStock' %}
+{% if not hwProduct.active %}
+    {% set hwAvailability = 'https://schema.org/LimitedAvailability' %}
+{% elseif hwProduct.releaseDate and hwProduct.releaseDate|date('U') > 'now'|date('U') %}
+    {% set hwAvailability = 'https://schema.org/PreOrder' %}
+{% elseif hwProduct.stock >= hwProduct.minPurchase or (hwIsDigitalProduct and not hwProduct.isCloseout) %}
+    {% set hwAvailability = 'https://schema.org/InStock' %}
+{% elseif hwProduct.isCloseout and hwProduct.stock < hwProduct.minPurchase %}
+    {% set hwAvailability = 'https://schema.org/OutOfStock' %}
+{% elseif hwProduct.stock < hwProduct.minPurchase and hwProduct.restockTime %}
+    {% set hwAvailability = 'https://schema.org/LimitedAvailability' %}
+{% endif %}
+
+{% set hwImages = [] %}
+{% if hwProduct.media %}
+    {% for productMedia in hwProduct.media %}
+        {% if productMedia.media and productMedia.media.url and (not productMedia.media.mediaType or productMedia.media.mediaType.name != 'VIDEO') %}
+            {% set hwImages = hwImages|merge([productMedia.media.url]) %}
+        {% endif %}
+    {% endfor %}
+{% endif %}
+{% if hwImages|length == 0 and hwProduct.cover and hwProduct.cover.media and hwProduct.cover.media.url %}
+    {% set hwImages = [hwProduct.cover.media.url] %}
+{% endif %}
+
+{# Fallback placeholder for products without any media #}
+{% if hwImages|length == 0 %}
+    {% set hwImages = [absolute_url(asset('/assets/icon/default/placeholder.svg', 'theme'))] %}
+{% endif %}
+
+{# Products imported without a long description still need one here, otherwise
+   Google reads the offer as description-less. #}
+{# Блоки описания (<p>, <h3>…) разделяются пробелом до срезки тегов, иначе
+   «…полотно.</p><h3>На какой…» склеивается в «полотно.На какой». #}
+{% set hwDescription = (hwProduct.translated.description|replace({'</p>': '</p> ', '</h2>': '</h2> ', '</h3>': '</h3> ', '</h4>': '</h4> ', '</li>': '</li> ', '</summary>': '</summary> ', '</dt>': '</dt> ', '</dd>': '</dd> ', '</div>': '</div> ', '</td>': '</td> ', '<br>': ' ', '<br/>': ' ', '<br />': ' '})|striptags|replace({"\n": ' ', "\r": ' ', "\t": ' '})|split(' ')|filter(w => w is not empty)|join(' ')) %}
+{% if hwDescription is empty %}
+    {% set hwDescription = hwProduct.translated.metaDescription|default('')|striptags|trim %}
+{% endif %}
+{% if hwDescription is empty %}
+    {% set hwDescription = hwProduct.translated.name %}
+{% endif %}
+
+{% set hwPropertyGroups = {} %}
+{% for option in hwProduct.properties %}
+    {% set groupName = option.group.translated.name ?? option.group.name ?? '' %}
+    {% set optionName = option.translated.name ?? option.name ?? '' %}
+
+    {% if groupName and optionName %}
+        {% set currentValues = hwPropertyGroups[groupName] ?? [] %}
+        {% if optionName not in currentValues %}
+            {% set hwPropertyGroups = hwPropertyGroups|merge({ (groupName): currentValues|merge([optionName]) }) %}
+        {% endif %}
+    {% endif %}
+{% endfor %}
+
+{% if hwPropertyGroups is empty and hwProduct.sortedProperties|length > 0 %}
+    {% for group in hwProduct.sortedProperties %}
+        {% set values = group.options|map(option => "#{option.translated.name}") %}
+        {% set hwPropertyGroups = hwPropertyGroups|merge({ (group.translated.name): values }) %}
+    {% endfor %}
+{% endif %}
+
+{# Collapse whitespace/case variants of the same option value ("165m" vs "165 m")
+   before joining, so structured data never echoes "165m, 165 m". #}
+{% set hwDedupedPropertyGroups = {} %}
+{% for groupName, values in hwPropertyGroups %}
+    {% set hwKeptValues = [] %}
+    {% set hwKeptKeys = [] %}
+    {% for value in values %}
+        {% set hwValueKey = value|trim|lower|replace({' ': ''}) %}
+        {% if hwValueKey not in hwKeptKeys %}
+            {% set hwKeptValues = hwKeptValues|merge([value]) %}
+            {% set hwKeptKeys = hwKeptKeys|merge([hwValueKey]) %}
+        {% endif %}
+    {% endfor %}
+    {% set hwDedupedPropertyGroups = hwDedupedPropertyGroups|merge({ (groupName): hwKeptValues }) %}
+{% endfor %}
+{% set hwPropertyGroups = hwDedupedPropertyGroups %}
+
+{% set hwAdditionalProperties = [] %}
+{% set hwMaterial = '' %}
+{% set hwColor = '' %}
+{% set hwColorGroupIds = [] %}
+{% set hwCoverUrlByCoverId = {} %}
+{% if page.extensions.hollywoolProductGroupVariants is defined %}
+    {% set hwColorGroupIds = page.extensions.hollywoolProductGroupVariants.get('colorGroupIds') ?? [] %}
+    {# coverId => media url, resolved by a separate light product_media read in
+       ProductGroupJsonLdSubscriber: in the partial variant selection the cover
+       association hydrates with url=null (live 2026-11), so the map is the
+       reliable source of the variant image. #}
+    {% set hwCoverUrlByCoverId = page.extensions.hollywoolProductGroupVariants.get('coverUrlByCoverId') ?? {} %}
+{% endif %}
+{% for option in hwProduct.options|default([]) %}
+    {% if option.group.id in hwColorGroupIds or option.group.displayType == 'color' %}
+        {% set hwColor = hollywool_variant_color_label(option.translated.name ?? option.name ?? '', hwProduct.translated.name) %}
+    {% endif %}
+{% endfor %}
+{% if not hwColor %}
+    {% for option in hwProduct.properties %}
+        {% if option.group.id in hwColorGroupIds or option.group.displayType == 'color' %}
+            {% set hwColor = option.translated.name ?? option.name ?? '' %}
+        {% endif %}
+    {% endfor %}
+{% endif %}
+{% for groupName, values in hwPropertyGroups %}
+    {% set groupNameLower = groupName|lower %}
+    {% set joinedValues = values|join(', ') %}
+    {% set hwAdditionalProperties = hwAdditionalProperties|merge([{
+        '@type': 'PropertyValue',
+        name: groupName,
+        value: joinedValues
+    }]) %}
+    {% if groupNameLower in ['composition', 'material'] and not hwMaterial %}
+        {% set hwMaterial = joinedValues %}
+    {% endif %}
+    {% if groupNameLower in ['color', 'colour', 'shade'] and not hwColor %}
+        {% set hwColor = joinedValues %}
+    {% endif %}
+{% endfor %}
+
+{# Delivery bounds come from the same rate snapshot that feeds the buy widget's
+   visible estimate, so the markup and the on-page promise cannot drift apart.
+   product.deliveryTime is unset across this catalogue, which is why the old
+   condition here left shippingDetails off every page. #}
+{% set hwPromise = hollywool_delivery_promise(context) %}
+
+{# P2 (SEO audit 12.11): shipping / return conditions are identical for every
+   variant of the line, so each node is published ONCE with a stable @id and
+   every other offer references it by {"@id": ...} — JSON-LD resolves node
+   references within the same script, and repeating both blocks per variant
+   cost ~950 chars x 460 members (~440 KB) on the Anchor family. The full node
+   rides on the first hasVariant member; base URL follows the family @id. #}
+{% set hwNodeIdBase = seoUrl('frontend.detail.page', { productId: hwProduct.parentId ? hwProduct.parentId : hwProduct.id }) %}
+{% set hwShippingDetailsId = hwNodeIdBase ~ '#shipping-details' %}
+{% set hwReturnPolicyId = hwNodeIdBase ~ '#return-policy' %}
+
+{# A file goes by no post (owner 07.12, V109-PLAN.md; review round 3, finding 4): no
+   OfferShippingDetails on the offer or on any variant offer of a digital product. #}
+{% set hwShippingDetails = null %}
+{% if hwPromise.countryIso is defined and not hwIsDigitalProduct %}
+    {% set hwShippingDetails = {
+        '@type': 'OfferShippingDetails',
+        '@id': hwShippingDetailsId,
+        shippingDestination: {
+            '@type': 'DefinedRegion',
+            addressCountry: hwPromise.countryIso
+        },
+        deliveryTime: {
+            '@type': 'ShippingDeliveryTime',
+            handlingTime: {
+                '@type': 'QuantitativeValue',
+                minValue: hwPromise.handlingMin,
+                maxValue: hwPromise.handlingMax,
+                unitCode: 'DAY'
+            },
+            transitTime: {
+                '@type': 'QuantitativeValue',
+                minValue: hwPromise.transitMin,
+                maxValue: hwPromise.transitMax,
+                unitCode: 'DAY'
+            }
+        }
+    } %}
+{% endif %}
+
+{% set hwOfferShippingDetails = hwShippingDetails %}
+{% set hwShippingEstimate = hollywool_shipping_estimate(hwProduct, context) %}
+{% if hwOfferShippingDetails and hwShippingEstimate.available|default(false) %}
+    {% set hwOfferShippingDetails = hwOfferShippingDetails|merge({
+        shippingRate: {
+            '@type': 'MonetaryAmount',
+            value: hwShippingEstimate.price,
+            currency: hwShippingEstimate.currency
+        }
+    }) %}
+{% endif %}
+
+{% set hwReturnPolicy = null %}
+{% set hwRevocationPageId = config('core.basicInformation.revocationPage') %}
+{# Public SEO address of the withdrawal page (/right-of-rescission). seoUrl is
+   the placeholder Shopware resolves per domain at the end of the response, so
+   it already carries host and locale prefix; path('frontend.cms.page') would
+   publish the internal /widgets/cms/... route instead. #}
+{% set hwReturnLink = hwRevocationPageId ? seoUrl('frontend.cms.page.full', { id: hwRevocationPageId }) : '' %}
+{% if hwRevocationPageId %}
+    {# Mirrors the published Returns page: 14-day EU withdrawal window, goods
+       sent back by post, buyer carries return postage unless the item was
+       faulty or wrongly sent. Do not restate these without changing that page. #}
+    {% set hwReturnPolicy = {
+        '@type': 'MerchantReturnPolicy',
+        '@id': hwReturnPolicyId,
+        applicableCountry: hwPromise.countryIso|default('FR'),
+        returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+        merchantReturnDays: config('HollywoolPerf.config.merchantReturnDays') ?? hollywool_config_default('merchantReturnDays'),
+        returnMethod: 'https://schema.org/ReturnByMail',
+        returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+        merchantReturnLink: hwReturnLink
+    } %}
+{% endif %}
+
+{% set hwCanonicalProductId = hwProduct.parentId ? hwProduct.parentId : hwProduct.id %}
+{% set hwProductUrl = seoUrl('frontend.detail.page', { productId: hwCanonicalProductId }) %}
+{% set hwParentUrl = hwProduct.parentId ? seoUrl('frontend.detail.page', { productId: hwProduct.parentId }) : hwProductUrl %}
+{# EU-SEO-03 (owner 2026-10-07): the page stays parent-canonical, but schema
+   members must identify the variant that can actually be opened and bought:
+   the selected product's own child-selection URL, not the family URL. #}
+{% set hwSelfUrl = seoUrl('frontend.detail.page', { productId: hwProduct.id }) %}
+{% set hwSeller = {
+    '@type': 'Organization',
+    '@id': app.request.schemeAndHttpHost ~ '/#organization',
+    name: config('core.basicInformation.shopName')
+} %}
+
+{% set hwCalculatedPrice = hwProduct.calculatedPrice %}
+{% if hwProduct.calculatedPrices|length == 1 %}
+    {% set hwCalculatedPrice = hwProduct.calculatedPrices.first %}
+{% endif %}
+
+{% set hwOffer = {
+    '@type': 'Offer',
+    url: hwSelfUrl,
+    priceCurrency: context.currency.isoCode,
+    price: hwCalculatedPrice.unitPrice,
+    availability: hwAvailability,
+    itemCondition: 'https://schema.org/NewCondition',
+    seller: hwSeller
+} %}
+{% if hwOfferShippingDetails %}
+    {% set hwOffer = hwOffer|merge({ shippingDetails: hwOfferShippingDetails }) %}
+{% endif %}
+{% if hwReturnPolicy %}
+    {% set hwOffer = hwOffer|merge({ hasMerchantReturnPolicy: hwReturnPolicy }) %}
+{% endif %}
+
+{# image repeats on the selected product on purpose: Google validates each
+   member of hasVariant as a standalone Product, and treats a variant without
+   an image as a critical error that blocks the rich result. The description
+   lives on the ProductGroup only (see the group block below). #}
+{% set hwVariantProduct = {
+    '@type': 'Product',
+    '@id': hwProduct.parentId ? hwProductUrl ~ '#variant-' ~ hwProduct.id : hwProductUrl ~ '#product',
+    name: hwProduct.translated.name,
+    sku: hwProduct.productNumber,
+    productID: hwProduct.id,
+    url: hwSelfUrl,
+    image: hwImages,
+    description: hwDescription,
+    offers: hwOffer
+} %}
+
+{# gtin is published only when the EAN is a checksum-valid GS1 code; anything
+   else (internal article, fabricated series, truncated value) is omitted
+   entirely — legal per schema.org and what clears the GSC invalid-GTIN flag. #}
+{% set hwGtin = hollywool_gtin(hwProduct.ean) %}
+{% if hwGtin %}
+    {% set hwVariantProduct = hwVariantProduct|merge(hwGtin) %}
+{% endif %}
+{% if hwProduct.manufacturerNumber %}
+    {% set hwVariantProduct = hwVariantProduct|merge({ mpn: hwProduct.manufacturerNumber }) %}
+{% else %}
+    {% set hwVariantProduct = hwVariantProduct|merge({ mpn: hwProduct.productNumber }) %}
+{% endif %}
+{% if hwAdditionalProperties %}
+    {% set hwVariantProduct = hwVariantProduct|merge({ additionalProperty: hwAdditionalProperties }) %}
+{% endif %}
+{% if hwMaterial %}
+    {% set hwVariantProduct = hwVariantProduct|merge({ material: hwMaterial }) %}
+{% endif %}
+{% if hwColor %}
+    {% set hwVariantProduct = hwVariantProduct|merge({ color: hwColor }) %}
+{% endif %}
+
+{# Compact representation of every active variant in the line. Each member
+   carries its own identity (EU-SEO-03, owner 2026-10-07): the child-selection
+   url on the Product AND its Offer, its own cover image when the variant has
+   one (line-level image otherwise — Google validates every nested Product
+   standalone and treats a variant without an image as a critical error), and
+   its own non-colour option axes (needle size, length …) as additionalProperty,
+   so a Flight variant no longer shares one undifferentiated size with the
+   whole family. Colour stays in the dedicated color property and is not
+   duplicated into additionalProperty. The description is NOT repeated here:
+   it is published once on the ProductGroup and schema.org Products inside
+   hasVariant inherit its meaning through the group — repeating a ~1 KB text
+   60 times added ~56 KB to the page JSON-LD (weight audit 2026-11). #}
+{% set hwGroupVariants = [] %}
+{% if page.extensions.hollywoolProductGroupVariants is defined %}
+    {# P2 (SEO audit 12.11): hasVariant is capped at 250 members, in-stock
+       first. Google discovers every variant through its own child-selection
+       URL anyway, while the family script is pretty-printed and a member
+       costs ~1.3 KB even after the @id dedup — 460 members ≈ 600 KB pushed
+       <title> and <h1> past the ~1 MB prefix external scanners read. 250
+       members keep the script ≈ 330 KB (under a third of that budget); the
+       cut eats the sold-out tail first because the sort lifts in-stock
+       members. Small families never hit the branch and keep the native
+       productNumber order. #}
+    {# Review fix (Codex P1): the variant this page renders outranks the cut.
+       A child PDP publishes ONLY this ProductGroup script, so when the cap
+       dropped the selected variant (sold-out tail, or past slot 250 among
+       the in-stock members) the variant's own URL lost its Product/Offer.
+       On the parent URL page.product.id matches no member and the sort below
+       degrades to the pure stock-first order. #}
+    {% set hwMaxGroupVariants = 250 %}
+    {% set hwGroupVariantElements = page.extensions.hollywoolProductGroupVariants.get('elements') %}
+    {% if hwGroupVariantElements|length > hwMaxGroupVariants %}
+        {% set hwGroupVariantElements = hwGroupVariantElements|sort(
+            (a, b) => (a.id == hwProduct.id ? 0 : (a.stock >= a.minPurchase ? 1 : 2)) - (b.id == hwProduct.id ? 0 : (b.stock >= b.minPurchase ? 1 : 2))
+        )|slice(0, hwMaxGroupVariants) %}
+    {% endif %}
+    {% for variant in hwGroupVariantElements %}
+        {% set vUrl = seoUrl('frontend.detail.page', { productId: variant.id }) %}
+        {% set vImages = hwImages %}
+        {% if variant.coverId and (hwCoverUrlByCoverId[variant.coverId] ?? null) %}
+            {% set vImages = [hwCoverUrlByCoverId[variant.coverId]] %}
+        {% elseif variant.cover and variant.cover.media and variant.cover.media.url %}
+            {% set vImages = [variant.cover.media.url] %}
+        {% endif %}
+        {% set vSizeProperties = [] %}
+        {% for vOption in variant.options|default([]) %}
+            {% set vGroupName = vOption.group.translated.name ?? vOption.group.name ?? '' %}
+            {% set vOptionName = vOption.translated.name ?? vOption.name ?? '' %}
+            {% if vGroupName and vOptionName and vOption.group.id not in hwColorGroupIds %}
+                {% set vSizeProperties = vSizeProperties|merge([{
+                    '@type': 'PropertyValue',
+                    name: vGroupName,
+                    value: vOptionName
+                }]) %}
+            {% endif %}
+        {% endfor %}
+        {% set vColor = '' %}
+        {% for option in variant.options %}
+            {% if option.group.id in hwColorGroupIds or option.group.displayType == 'color' %}
+                {% set vColor = hollywool_variant_color_label(option.translated.name ?? option.name ?? '', variant.translated.name) %}
+            {% endif %}
+        {% endfor %}
+        {% set vAvailability = 'https://schema.org/OutOfStock' %}
+        {% if not variant.active %}
+            {% set vAvailability = 'https://schema.org/LimitedAvailability' %}
+        {% elseif variant.releaseDate and variant.releaseDate|date('U') > 'now'|date('U') %}
+            {% set vAvailability = 'https://schema.org/PreOrder' %}
+        {% elseif variant.stock >= variant.minPurchase %}
+            {% set vAvailability = 'https://schema.org/InStock' %}
+        {% elseif variant.isCloseout and variant.stock < variant.minPurchase %}
+            {% set vAvailability = 'https://schema.org/OutOfStock' %}
+        {% elseif variant.stock < variant.minPurchase and variant.restockTime %}
+            {% set vAvailability = 'https://schema.org/LimitedAvailability' %}
+        {% endif %}
+        {% set vOffer = {
+            '@type': 'Offer',
+            url: vUrl,
+            priceCurrency: context.currency.isoCode,
+            price: variant.calculatedPrice.unitPrice,
+            availability: vAvailability
+        } %}
+        {% if hwShippingDetails %}
+            {# full node on the first member, @id reference everywhere else #}
+            {% set vOffer = vOffer|merge({ shippingDetails: loop.index0 == 0 ? hwShippingDetails : { '@id': hwShippingDetailsId } }) %}
+        {% endif %}
+        {% if hwReturnPolicy %}
+            {% set vOffer = vOffer|merge({ hasMerchantReturnPolicy: loop.index0 == 0 ? hwReturnPolicy : { '@id': hwReturnPolicyId } }) %}
+        {% endif %}
+        {% set vProduct = {
+            '@type': 'Product',
+            '@id': hwParentUrl ~ '#variant-' ~ variant.id,
+            name: variant.translated.name,
+            sku: variant.productNumber,
+            url: vUrl,
+            image: vImages,
+            offers: vOffer
+        } %}
+        {% set vGtin = hollywool_gtin(variant.ean) %}
+        {% if vGtin %}
+            {% set vProduct = vProduct|merge(vGtin) %}
+        {% endif %}
+        {% if vColor %}
+            {% set vProduct = vProduct|merge({ color: vColor }) %}
+        {% endif %}
+        {% if vSizeProperties %}
+            {% set vProduct = vProduct|merge({ additionalProperty: vSizeProperties }) %}
+        {% endif %}
+        {% set hwGroupVariants = hwGroupVariants|merge([vProduct]) %}
+    {% endfor %}
+{% endif %}
+
+{% set hwProductJsonLd = hwVariantProduct|merge({
+    '@context': 'https://schema.org',
+    description: hwDescription,
+    image: hwImages
+}) %}
+
+{# Group display name: the variant colour is stripped by the same
+   family-prefix logic the H1 and meta title use (_parent-name.html.twig),
+   so the group reads "Sandnes Garn Peer Gynt" instead of the selected
+   variant's "... - 1032 light grey mottled". Products without variants
+   never enter this block and keep their full name. #}
+{% set hwGroupName = hwProduct.translated.name %}
+{% if hwProduct.parentId %}
+    {% set hwGroupName -%}
+        {% sw_include '@HollywoolPerf/storefront/page/product-detail/_parent-name.html.twig' with { hwRawOutput: true, product: hwProduct, familyVariants: page.extensions.hollywoolProductGroupVariants|default(null) } only %}
+    {%- endset %}
+    {% set hwGroupName = hwGroupName|trim %}
+{% endif %}
+
+{% if hwProduct.manufacturer %}
+    {% set hwProductJsonLd = hwProductJsonLd|merge({
+        brand: {
+            '@type': 'Brand',
+            name: hwProduct.manufacturer.translated.name
+        }
+    }) %}
+{% endif %}
+
+{% if hwProduct.parentId %}
+    {% set hwProductJsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'ProductGroup',
+        '@id': hwParentUrl ~ '#productgroup',
+        name: hwGroupName,
+        productGroupID: hwProduct.parentId,
+        url: hwParentUrl,
+        description: hwDescription,
+        image: hwImages,
+        hasVariant: hwGroupVariants|length > 0 ? hwGroupVariants : [hwVariantProduct]
+    } %}
+    {% if hwGroupVariants|length > 0 %}
+        {# variesBy is derived from the real Shopware option groups (see
+           ProductGroupJsonLdSubscriber). When the axis cannot be proven the
+           list is empty and variesBy is omitted entirely, rather than falsely
+           declaring color for lines that vary by size, material or sales unit. #}
+        {% set hwGroupVariesBy = page.extensions.hollywoolProductGroupVariants.get('variesBy') ?? [] %}
+        {% if hwGroupVariesBy|length > 0 %}
+            {% set hwProductJsonLd = hwProductJsonLd|merge({ variesBy: hwGroupVariesBy }) %}
+        {% endif %}
+    {% endif %}
+    {% if hwProduct.manufacturer %}
+        {% set hwProductJsonLd = hwProductJsonLd|merge({
+            brand: {
+                '@type': 'Brand',
+                name: hwProduct.manufacturer.translated.name
+            }
+        }) %}
+    {% endif %}
+    {% if hwAdditionalProperties %}
+        {% set hwProductJsonLd = hwProductJsonLd|merge({ additionalProperty: hwAdditionalProperties }) %}
+    {% endif %}
+    {% if hwMaterial %}
+        {% set hwProductJsonLd = hwProductJsonLd|merge({ material: hwMaterial }) %}
+    {% endif %}
+    {% if hwColor %}
+        {% set hwProductJsonLd = hwProductJsonLd|merge({ color: hwColor }) %}
+    {% endif %}
+{% endif %}
+
+<script type="application/ld+json">
+{# ludtwig-ignore twig-json-encode-escape-js #}
+{{ hwProductJsonLd|json_encode(jsonLdFlags)|raw }}
+</script>
+{% set hwBookJsonLd = hwProduct.customFields.hollywool_book_jsonld ?? null %}
+{% if hwBookJsonLd %}
+<script type="application/ld+json">
+{# ludtwig-ignore twig-json-encode-escape-js #}
+{{ hwBookJsonLd|raw }}
+</script>
+{% endif %}

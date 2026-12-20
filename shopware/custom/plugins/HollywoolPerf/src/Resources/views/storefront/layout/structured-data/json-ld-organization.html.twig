@@ -1,0 +1,67 @@
+{% sw_extends '@Storefront/storefront/layout/structured-data/json-ld-organization.html.twig' %}
+
+{% block layout_structured_data_organization %}
+    {% set basicConfig = config('core.basicInformation') %}
+    {% set hwHost = app.request.schemeAndHttpHost %}
+    {% set hwRevocationPageId = basicConfig.revocationPage %}
+
+    {% set orgData = {
+        '@context': 'https://schema.org',
+        '@type': 'Organization',
+        '@id': hwHost ~ '/#organization',
+        name: basicConfig.shopName,
+        legalName: config('HollywoolPerf.config.organizationLegalName') ?? hollywool_config_default('organizationLegalName'),
+        url: hwHost ~ '/',
+        address: {
+            '@type': 'PostalAddress',
+            streetAddress: '2 rue Coysevox',
+            addressLocality: 'Lyon',
+            postalCode: '69001',
+            addressCountry: 'FR'
+        },
+        contactPoint: {
+            '@type': 'ContactPoint',
+            contactType: 'customer service',
+            email: config('core.basicInformation.email') ?: 'info@hollywool.eu',
+            availableLanguage: ['de', 'en', 'fr', 'ru']
+        },
+        sameAs: [
+            config('HollywoolPerf.config.organizationFacebookUrl') ?? hollywool_config_default('organizationFacebookUrl'),
+            config('HollywoolPerf.config.organizationInstagramUrl') ?? hollywool_config_default('organizationInstagramUrl'),
+            config('HollywoolPerf.config.organizationPinterestUrl') ?? hollywool_config_default('organizationPinterestUrl')
+        ]
+    } %}
+
+    {% set logoUrl = theme_config('sw-logo-desktop') %}
+    {% if logoUrl %}
+        {% set orgData = orgData|merge({
+            logo: {
+                '@type': 'ImageObject',
+                url: logoUrl
+            }
+        }) %}
+    {% endif %}
+
+    {% if hwRevocationPageId %}
+        {# Same terms as hwReturnPolicy in json-ld-product.html.twig and the
+           published Returns page; change all three together. #}
+        {% set orgData = orgData|merge({
+            hasMerchantReturnPolicy: {
+                '@type': 'MerchantReturnPolicy',
+                applicableCountry: hollywool_delivery_promise(context).countryIso|default('FR'),
+                returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+                merchantReturnDays: config('HollywoolPerf.config.merchantReturnDays') ?? hollywool_config_default('merchantReturnDays'),
+                returnMethod: 'https://schema.org/ReturnByMail',
+                returnFees: 'https://schema.org/ReturnFeesCustomerResponsibility',
+                merchantReturnLink: seoUrl('frontend.cms.page.full', { id: hwRevocationPageId })
+            }
+        }) %}
+    {% endif %}
+
+    {% block layout_structured_data_organization_script %}
+        <script type="application/ld+json">
+        {# ludtwig-ignore twig-json-encode-escape-js #}
+        {{ orgData|json_encode(jsonLdFlags)|raw }}
+        </script>
+    {% endblock %}
+{% endblock %}

@@ -26,9 +26,10 @@
     {# Shopware 6.7's partial listing projection exposes states even when type is omitted. #}
     {% set hwIsDigital = product.type == constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL')
         or product.states|default([]) == ['is-download'] %}
-    {% if hwIsDigital %}
+    {% set hwExactSku = app.request|default(null) and product.id == app.request.attributes.get('hollywool_exact_sku') %}
+    {% if hwExactSku or hwIsDigital %}
         <div class="product-action hw-product-card-detail-action">
-            <a href="{{ seoUrl('frontend.detail.page', { productId: product.parentId ?: product.id }) }}"
+            <a href="{{ seoUrl('frontend.detail.page', { productId: hwExactSku ? product.id : (product.parentId ?: product.id) }) }}"
                class="btn btn-light btn-detail hw-product-card-detail-link d-flex align-items-center justify-content-center w-100"
                title="{{ product.translated.name }}">
                 {{ 'listing.boxProductDetails'|trans|sw_sanitize }}

@@ -1,0 +1,1400 @@
+// V4 home (Figma "Homepage V4", 25:2; owner 12.2026). The page is a Shopping Experience of standard
+// blocks seeded by Sf01SeedV109DemoCommand::seedHome (stand; the production layout writer is not
+// part of this change). Block CSS classes are the contract between the seed, the Twig special
+// cases of this theme and this partial:
+//   hw-home-v4 (the section), hw-home-v4-title, -slider, -kits-head, -kits,
+//   -panel--needles | --hooks | --fibre | --finishing, -explore-head, -explore-pills, -explore,
+//   -explore-more.
+// Values are the design's (structure.md, tokens.md and the Figma reference code): frames 1440 and
+// 390. The V109 home partial (redesign/_home.scss) stays as it is: production's current home page
+// keeps its blocks until its layout is written anew.
+//
+// Colours: the design's own, as --hwh-v4-* roles on the section (no V4 value equals a shared
+// --hwt-* role of the V109 palette). Headings are Tinos in the design: not self-hosted here (the
+// speed gate allows not one request more), the metric-compatible system serif stands in.
+//
+// HollywoolPerf's old home rules (base.scss «html body.is-act-home.is-act-home .cms-section …») and
+// wave 2's page surface outrank plain theme selectors; every rule is nested under a prefix of four.
+// Tab, craft department and arrow of the slider: 44 px, radius 8, card on a hairline.
+@mixin hwh-v4-control {
+    align-items: center;
+    background: var(--hwh-v4-card);
+    border: 1px solid var(--hwh-v4-control-line);
+    border-radius: 8px;
+    color: var(--hwh-v4-green);
+    display: inline-flex;
+    font-size: 12.5px;
+    font-weight: 700;
+    justify-content: center;
+    line-height: 16px;
+    min-height: 44px;
+    white-space: nowrap;
+
+    &:hover,
+    &:focus-visible {
+        color: var(--hwh-v4-green);
+    }
+}
+
+html body.is-act-home.is-act-home.is-act-home.is-act-home {
+// ---------------------------------------------------------------- tokens
+
+.hw-home-v4 {
+    --hwh-v4-ink: #25251e;
+    --hwh-v4-text: #59594e;
+    --hwh-v4-green: #444d34;
+    --hwh-v4-on-green: #fff;
+    --hwh-v4-chip-ink: #323b26;
+    --hwh-v4-card: #fffdf8;
+    --hwh-v4-line: #deded2;
+    --hwh-v4-well: #fbfaf7;
+    --hwh-v4-divider: #e8e7dd;
+    --hwh-v4-chip-bg: #f0efe7ed;
+    --hwh-v4-chip-line: #dfe0d5;
+    --hwh-v4-control-line: #d5d8ca;
+    --hwh-v4-pill-line: #c9cdbd;
+    --hwh-v4-more-line: #8e9580;
+    --hwh-v4-hero: #ede5d8;
+    --hwh-v4-serif: Tinos, "Times New Roman", Times, "Liberation Serif", serif;
+    // Picture box of a card, width / height of the design's three card sizes.
+    --hwh-v4-figure: 1.44;
+}
+
+// ---------------------------------------------------------------- frame and resets
+
+// Page-wide resets apply only when the page carries a V4 section: the current V109 home keeps its look
+// until its layout is replaced.
+&:has(.hw-home-v4) {
+    .cms-page,
+    .cms-sections,
+    .container-main {
+        max-width: none;
+        padding-inline: 0;
+    }
+
+    .cms-breadcrumb {
+        display: none;
+    }
+}
+
+// The frame is the section itself, as the V109 home partial does it (Storefront 6.7 wraps a CMS
+// page in main.content-main > .container-main, no .container): 1280 at 1440 (80 px to each side),
+// 364 at 390 (13 px). A wrapping row: every block spans it, the two tinted panels of a row take a
+// column each (needles | hooks, fibre | finishing).
+.hw-home-v4.pos-0 {
+    padding-top: 0;
+}
+
+&:has(.hw-home-v4) {
+    // Perf and wave 2 paint every page surface white: the design's own page shows through.
+    :is(.content-main, .cms-page, .cms-section, .cms-section-default, .cms-block, .cms-block-container) {
+        background: transparent;
+    }
+}
+
+.hw-home-v4.pos-0 > .cms-section-default.boxed {
+    align-items: stretch;
+    border: 0;
+    border-radius: 0;
+    column-gap: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    height: auto;
+    margin: 0 auto;
+    max-width: none;
+    overflow: visible;
+    padding: 0;
+    row-gap: 0;
+    width: min(1280px, calc(100% - 26px));
+}
+
+// :where keeps this at the weight of the prefix, after Perf's rule of the same weight for
+// .cms-block: a component rule that names one more class sets its own padding or margin.
+:where(.hw-home-v4.pos-0 > .cms-section-default > .cms-block) {
+    color: var(--hwh-v4-ink);
+    flex: 1 0 100%;
+    margin: 0;
+    max-width: none;
+    min-width: 0;
+    padding: 0;
+}
+
+// Resets keep exactly the weight of the prefix (:where adds nothing), so every rule of a
+// component below, which names one more class, has the last word.
+:where(.hw-home-v4.pos-0 > .cms-section-default) {
+    :where(.cms-block-container) {
+        margin: 0;
+        max-width: none;
+        padding: 0;
+    }
+
+    :where(.cms-block-container-row) {
+        --bs-gutter-x: 0;
+        --bs-gutter-y: 0;
+
+        margin: 0;
+    }
+
+    :where(.cms-block-container-row > [class*="col-"]) {
+        padding: 0;
+    }
+
+    :where(.cms-element-text, .cms-element-image-slider, .cms-element-product-slider) {
+        margin: 0;
+        padding: 0;
+    }
+
+    // Shopware's native overflow:auto makes compact text slots show scrollbars.
+    :where(.cms-element-text) {
+        overflow: visible;
+    }
+
+    // Perf's old home rules colour, size and track every paragraph and link.
+    :where(p, a, span, strong, h1, h2, h3) {
+        color: inherit;
+        letter-spacing: normal;
+        text-shadow: none;
+    }
+
+    :where(p) {
+        font-size: inherit;
+        line-height: inherit;
+        margin: 0;
+    }
+
+    :where(h1, h2, h3) {
+        font-family: var(--hwh-v4-serif);
+        font-weight: 400;
+        margin: 0;
+        padding: 0;
+        text-wrap: wrap;
+    }
+
+    :where(a) {
+        text-decoration: none;
+    }
+
+    :where(a:hover) {
+        color: inherit;
+    }
+}
+
+// Eyebrow of the design (Manrope 780, 11 px, tracked, upper case, brand green).
+.hw-home-v4 .hw-v4-eyebrow {
+    color: var(--hwh-v4-green);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.43px;
+    line-height: 15.95px;
+    text-transform: uppercase;
+}
+
+// A slot the block does not use still renders its empty wrapper: it must not take a grid cell.
+:is(.hw-home-v4-slider, .hw-home-v4-panel) [data-cms-element-id=""] {
+    display: none;
+}
+
+// Perf sets the body font on every element with !important (base.scss «body :where(*)»), so the
+// serif of the design's headings needs the same weight to win. The only !important of this
+// partial; card titles (h3) stay in the body font.
+.hw-home-v4 :is(h1, h2, .hw-v4-slide-title) {
+    font-family: var(--hwh-v4-serif) !important;
+}
+
+// Head of a section: eyebrow, h2 and paragraph on the left, the link row on the right, bottom-aligned.
+.hw-v4-links {
+    align-items: center;
+    display: flex;
+    gap: 15px;
+
+    a {
+        color: var(--hwh-v4-green);
+        display: inline-flex;
+        align-items: center;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 18.85px;
+        min-height: var(--hwt-touch);
+        text-decoration: underline;
+    }
+}
+
+// ---------------------------------------------------------------- title (h1 outside the slider)
+
+.hw-home-v4-title {
+    padding-top: 8px;
+
+    .cms-element-text {
+        align-items: start;
+        column-gap: 24px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    h1 {
+        font-size: 37px;
+        grid-column: 1;
+        line-height: 42px;
+    }
+
+    .hw-v4-sub {
+        color: var(--hwh-v4-text);
+        font-size: 13px;
+        grid-column: 1;
+        line-height: 18px;
+        margin-top: 6px;
+    }
+
+    // The three craft department buttons over the slider are off (owner 15.12: "убери лишние
+    // кнопки" - a plain slider, the arrows are its only control). The links stay in the CMS text,
+    // so switching them back on is this one line.
+    .hw-v4-crafts {
+        display: none;
+        gap: 10px;
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        margin-top: 4px;
+
+        a {
+            @include hwh-v4-control;
+
+            flex: 0 0 auto;
+            width: 173.33px;
+        }
+    }
+}
+
+// ---------------------------------------------------------------- slider
+
+// One image-text-row block: the native image-slider in its first slot, the copy of the four
+// slides in the next four text slots. The columns dissolve; the text elements are read into the
+// slides by cms-element-image-slider.html.twig and are not shown here.
+.hw-home-v4-slider {
+    padding-bottom: 17px;
+    padding-top: 16px;
+
+    // Block, not a flex column: before the slider script runs, Chrome sizes a flex item from its
+    // intrinsic height, which counts the slide at a narrower width (about 280 px taller at 1350),
+    // and the page jumps up when tiny-slider starts (CLS 0.08 on PSI desktop).
+    .cms-block-container-row {
+        display: block;
+    }
+
+    .cms-block-container-row > [class*="col-"] {
+        display: contents;
+    }
+
+    .cms-element-text {
+        display: none;
+    }
+
+    // Row 1: the slides. Row 2: the tabs on the left, the core arrows on the right.
+    // The core's overflow stays (hidden): the next slide must not show in the page margin.
+    .base-slider {
+        column-gap: 15px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        row-gap: 17px;
+    }
+
+    // tiny-slider wraps the container in .tns-outer once it runs: that wrapper is the grid item.
+    .base-slider > :is(.image-slider-container, .tns-outer) {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    .image-slider-container {
+        height: auto;
+    }
+
+    .hw-v4-tabs {
+        align-items: center;
+        display: flex;
+        gap: 9px;
+        grid-column: 1;
+        grid-row: 2;
+    }
+
+    .hw-v4-tab {
+        @include hwh-v4-control;
+
+        flex: 0 1 165px;
+    }
+
+    .hw-v4-tab[aria-current="true"] {
+        background: var(--hwh-v4-green);
+        border-color: var(--hwh-v4-green);
+        color: var(--hwh-v4-on-green);
+    }
+
+    .image-slider-controls-container {
+        display: flex;
+        grid-column: 2;
+        grid-row: 2;
+        justify-self: end;
+    }
+
+    .base-slider-controls {
+        display: flex;
+        gap: 14px;
+        margin: 0;
+    }
+
+    .base-slider-controls :is(.base-slider-controls-prev, .base-slider-controls-next) {
+        @include hwh-v4-control;
+
+        height: 44px;
+        line-height: 1;
+        position: static;
+        transform: none;
+        width: 44px;
+
+        &[disabled] {
+            color: var(--hwh-v4-green);
+            opacity: 0.48;
+        }
+    }
+
+    .base-slider-controls .icon svg {
+        height: 16px;
+        width: 16px;
+    }
+
+    // The slide is the panel of the design: copy on the left, picture on the right (688 of 1280).
+    .hw-v4-slide {
+        background: var(--hwh-v4-hero);
+        border-radius: 15px;
+        column-gap: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 53.75%;
+        min-height: clamp(240px, 22.29vw, 321px);
+        overflow: hidden;
+    }
+
+    // Without JavaScript the core shows the first slide only; the tabs stay plain links.
+    .base-slider:not(.js-slider-initialized) .hw-v4-slide.is-not-first {
+        display: none;
+    }
+
+    .hw-v4-slide-copy {
+        display: flex;
+        flex-direction: column;
+        padding: 31px 40px 28px;
+    }
+
+    .hw-v4-slide-copy .hw-v4-eyebrow {
+        letter-spacing: 1.55px;
+        line-height: 15px;
+    }
+
+    .hw-v4-slide-title {
+        font-family: var(--hwh-v4-serif);
+        font-size: clamp(30px, 3.472vw, 50px);
+        line-height: clamp(31px, 3.5417vw, 51px);
+        margin-top: 20px;
+    }
+
+    .hw-v4-slide-body {
+        color: var(--hwh-v4-text);
+        font-size: 15px;
+        line-height: 22px;
+        margin-top: 16px;
+    }
+
+    // The call to action sits on the bottom line of the panel, whatever the headline's height.
+    .hw-v4-slide-cta {
+        display: flex;
+        margin-top: auto;
+        padding-top: 21px;
+
+        a {
+            align-items: center;
+            background: var(--hwh-v4-green);
+            border: 1px solid var(--hwh-v4-green);
+            border-radius: 8px;
+            color: var(--hwh-v4-on-green);
+            display: inline-flex;
+            font-size: 13px;
+            font-weight: 700;
+            justify-content: center;
+            line-height: 16px;
+            min-height: 44px;
+            min-width: 194px;
+        }
+    }
+
+    // The picture is placed, not laid out: its own ratio never sets the height of the panel.
+    .hw-v4-slide-media {
+        min-width: 0;
+        overflow: hidden;
+        position: relative;
+    }
+
+    // Keep portrait assets out of the track's intrinsic size calculation.
+    .hw-v4-photo-pair {
+        align-items: center;
+        display: flex;
+        gap: 6px;
+        inset: 0;
+        justify-content: center;
+        position: absolute;
+    }
+
+    .hw-v4-real-photo {
+        border-radius: 10px;
+        height: auto;
+        max-height: 90%;
+        max-width: 45%;
+        object-fit: contain;
+        width: auto;
+    }
+
+    // Off-screen lazy images can otherwise be fetched before the slider initializes.
+    .base-slider:not(.js-slider-initialized) .is-not-first .hw-v4-real-photo,
+    .image-slider-item-container[aria-hidden="true"] .hw-v4-real-photo[loading="lazy"] {
+        display: none;
+    }
+
+    @media (min-width: 701px) {
+        .image-slider-item-container:not(.tns-slide-active) .is-not-first .hw-v4-real-photo {
+            display: none;
+        }
+    }
+
+    @media (max-width: 700px) {
+        .hw-v4-real-photo {
+            max-width: 90%;
+
+            + .hw-v4-real-photo {
+                display: none;
+            }
+        }
+
+        .hw-v4-photo-pair.hw-pair-load .hw-v4-real-photo {
+            transition: opacity .3s ease;
+
+            + .hw-v4-real-photo {
+                display: block;
+                opacity: 0;
+                position: absolute;
+            }
+        }
+
+        .hw-v4-photo-pair.hw-pair-second .hw-v4-real-photo {
+            opacity: 0;
+
+            + .hw-v4-real-photo {
+                opacity: 1;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .hw-v4-photo-pair.hw-pair-load .hw-v4-real-photo {
+                transition: none;
+            }
+        }
+    }
+
+    // Every slide shows the whole object (owner 16.12): the picture is fitted, never cut, on the
+    // panel's own colour, with no matte or frame, about 90% of the column and centred.
+    .hw-v4-slide-image {
+        background: transparent;
+        display: block;
+        height: 90%;
+        inset: 5%;
+        object-fit: contain;
+        position: absolute;
+        width: 90%;
+    }
+}
+
+// ---------------------------------------------------------------- section heads (kits, keep exploring)
+
+:is(.hw-home-v4-kits-head, .hw-home-v4-explore-head) {
+    padding-top: 32px;
+
+    .cms-element-text {
+        align-items: end;
+        column-gap: 15px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    :is(.hw-v4-eyebrow, h2, .hw-v4-lead) {
+        grid-column: 1;
+    }
+
+    h2 {
+        font-size: 43.2px;
+        letter-spacing: -1.8576px;
+        line-height: 44.928px;
+    }
+
+    .hw-v4-lead {
+        color: var(--hwh-v4-text);
+        font-size: 14px;
+        line-height: 20.3px;
+        margin-top: 5px;
+    }
+
+    .hw-v4-links {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+    }
+}
+
+// ---------------------------------------------------------------- cards
+
+// The card of the design (Figma "Link" frame): picture well, chip, brand, title, sub-line; the
+// whole card is the link (component/product/card/hw-v4-card.html.twig).
+.hw-v4-card {
+    --hwh-v4-figure: 1.44;
+
+    background: var(--hwh-v4-card);
+    border: 1px solid var(--hwh-v4-line);
+    border-radius: 10px;
+    color: var(--hwh-v4-ink);
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+
+    .hw-v4-card-media {
+        aspect-ratio: var(--hwh-v4-figure);
+        background: var(--hwh-v4-well);
+        display: block;
+        overflow: hidden;
+        position: relative;
+    }
+
+    .hw-v4-card-image {
+        display: block;
+        height: 100%;
+        object-fit: cover;
+        width: 100%;
+    }
+
+    // A product shot stands in its well with a 7 px margin, a photo fills the well.
+    &--contain .hw-v4-card-image {
+        object-fit: contain;
+        padding: 7px;
+    }
+
+    .hw-v4-chip {
+        background: var(--hwh-v4-chip-bg);
+        border: 1px solid var(--hwh-v4-chip-line);
+        border-radius: 24px;
+        color: var(--hwh-v4-chip-ink);
+        font-size: 11px;
+        font-weight: 750;
+        left: 8px;
+        line-height: 13.2px;
+        padding: 5px 8px;
+        position: absolute;
+        top: 8px;
+    }
+
+    .hw-v4-card-body {
+        border-top: 1px solid var(--hwh-v4-divider);
+        display: flex;
+        flex-direction: column;
+        padding: 9px 11px 11px;
+    }
+
+    .hw-v4-brand {
+        color: var(--hwh-v4-green);
+        font-size: 10px;
+        font-weight: 770;
+        letter-spacing: 0.75px;
+        line-height: 14.5px;
+        text-transform: uppercase;
+    }
+
+    .hw-v4-title {
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 17.25px;
+        margin-top: 3px;
+    }
+
+    .hw-v4-line {
+        color: var(--hwh-v4-text);
+        font-size: 12px;
+        line-height: 15.6px;
+        margin-top: 1px;
+    }
+
+    // Wide cards (kit cards, "Keep exploring"): 17 px title.
+    &--wide {
+        --hwh-v4-figure: 1.22;
+
+        .hw-v4-title {
+            font-size: 17px;
+            line-height: 19.55px;
+        }
+    }
+}
+
+// ---------------------------------------------------------------- start with a project
+
+.hw-home-v4-kits {
+    margin-top: 12px;
+
+    .cms-block-container-row {
+        column-gap: 12px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .cms-block-container-row > [class*="col-"] {
+        display: flex;
+        flex-direction: column;
+        max-width: none;
+        min-width: 0;
+        padding: 0;
+        width: auto;
+    }
+
+    .cms-element-product-box {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+    }
+
+    // Keep portrait project covers intact in a stable frame at every breakpoint.
+    .hw-v4-card {
+        --hwh-v4-figure: 3 / 4;
+
+        flex: 1 1 auto;
+    }
+
+    .hw-v4-card-image {
+        object-fit: contain;
+    }
+}
+
+// ---------------------------------------------------------------- tinted panels
+
+// One image-text-row block per panel: the head is the text element of the first slot, each card a
+// product-box of the next slots. The block itself is the tinted, rounded panel.
+.hw-home-v4-panel {
+    --hwh-v4-tint: #edf0e7;
+
+    background: var(--hwh-v4-tint);
+    border: 1px solid var(--hwh-v4-line);
+    border-radius: 12px;
+    flex: 1 1 calc(50% - 7.5px);
+    margin-top: 32px;
+    min-width: 0;
+    padding: 16px;
+
+    .cms-block-container-row {
+        column-gap: 12px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 10px;
+    }
+
+    .cms-block-container-row > [class*="col-"] {
+        display: contents;
+    }
+
+    .cms-block-container-row > [class*="col-"]:first-child > [data-cms-element-id]:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .cms-element-text {
+        align-items: end;
+        column-gap: 15px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    :is(.hw-v4-eyebrow, h2, .hw-v4-lead) {
+        grid-column: 1;
+    }
+
+    h2 {
+        font-size: 38.16px;
+        letter-spacing: -1.6409px;
+        line-height: 39.686px;
+    }
+
+    .hw-v4-lead {
+        color: var(--hwh-v4-text);
+        font-size: 12px;
+        line-height: 17.4px;
+        margin-top: 5px;
+    }
+
+    .hw-v4-links {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+
+        a {
+            white-space: nowrap;
+        }
+    }
+
+    .cms-element-product-box {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    .hw-v4-card {
+        flex: 1 1 auto;
+    }
+}
+
+// Cards of one row are as high as the row (owner 15.12): the grid cell stretches, so the box and
+// its card fill it; a long shop name stops after three lines instead of stretching the row.
+.hw-home-v4-kits .cms-element-product-box {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.hw-home-v4 .hw-v4-title {
+    -webkit-box-orient: vertical;
+    display: -webkit-box;
+    hyphens: auto;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+    overflow-wrap: break-word;
+}
+
+// The two panels of a row are as high as the design's (412 and 379), a few pixels more than
+// their content; a row shorter than both would let the cards hang.
+@media (min-width: 992px) {
+    .hw-home-v4-panel--needles,
+    .hw-home-v4-panel--hooks {
+        min-height: 412px;
+    }
+
+    .hw-home-v4-panel--fibre,
+    .hw-home-v4-panel--finishing {
+        min-height: 379px;
+    }
+}
+
+// Rows of the design: the cards stretch to them (a few pixels more than their content).
+.hw-home-v4-panel--needles .hw-v4-card,
+.hw-home-v4-panel--hooks .hw-v4-card {
+    min-height: 284px;
+}
+
+.hw-home-v4-panel--fibre .hw-v4-card {
+    min-height: 251px;
+}
+
+.hw-home-v4-panel--hooks {
+    --hwh-v4-tint: #f1e9e3;
+}
+
+.hw-home-v4-panel--fibre {
+    --hwh-v4-tint: #ede8df;
+
+    flex: 0 0 42%;
+}
+
+.hw-home-v4-panel--finishing {
+    --hwh-v4-tint: #eef0e7;
+
+    flex: 1 1 0;
+
+    .hw-v4-card {
+        min-height: 235px;
+    }
+
+    .cms-block-container-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+// ---------------------------------------------------------------- keep exploring
+
+.hw-home-v4-explore-pills {
+    margin-top: 9px;
+}
+
+// Plain links to the listings (the filled one is the current view), no filtering on the page.
+.hw-v4-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+
+    a {
+        border: 1px solid var(--hwh-v4-pill-line);
+        border-radius: 25px;
+        color: var(--hwh-v4-green);
+        display: inline-flex;
+        align-items: center;
+        font-size: 13px;
+        font-weight: 720;
+        justify-content: center;
+        line-height: 18.85px;
+        min-height: var(--hwt-touch);
+        padding: 6px 13px;
+    }
+
+    .is-active {
+        background: var(--hwh-v4-green);
+        border-color: var(--hwh-v4-green);
+        color: var(--hwh-v4-on-green);
+    }
+}
+
+.hw-home-v4-explore {
+    margin-top: 13px;
+}
+
+// One product block per pill (owner 15.12: the pills switch the grid in place). Before the script
+// runs only the first block shows; the script marks the current one and hides the others.
+.hw-home-v4-explore ~ .hw-home-v4-explore:not(.is-hw-v4-current) {
+    display: none;
+}
+
+// Eight cards, the rest after "Show more products".
+.hw-home-v4-explore:not(.is-hw-v4-expanded) .hw-v4-grid > :nth-child(n + 9) {
+    display: none;
+}
+
+// Seven slides move by fractions of a pixel: an inactive one (inert, set by the script) is hidden
+// once the slide has moved, so no sliver of its picture shows at the panel's edge.
+.hw-home-v4-slider .image-slider-item-container[inert] {
+    transition: visibility 0s linear 0.45s;
+    visibility: hidden;
+}
+
+// A craft department slide has a hidden tab: its button in the title block is the control.
+.hw-home-v4-slider .hw-v4-tab[data-hw-v4-craft] {
+    display: none;
+}
+
+.hw-home-v4-title .hw-v4-crafts a[aria-current="true"] {
+    background: var(--hwh-v4-green);
+    border-color: var(--hwh-v4-green);
+    color: var(--hwh-v4-on-green);
+}
+
+// A plain slider (owner 15.12): no theme tabs under the panel, the arrows sit on its sides at mid
+// height, the chevron in the middle of its circle. The tabs stay in the markup, hidden: the craft
+// buttons of the title block are their controls.
+.hw-home-v4-slider {
+    .base-slider .hw-v4-tabs {
+        display: none;
+    }
+
+    .base-slider {
+        display: block;
+        position: relative;
+    }
+
+    .base-slider .image-slider-controls-container {
+        bottom: 0;
+        height: 100%;
+        left: 0;
+        pointer-events: none;
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: 100%;
+    }
+
+    .base-slider-controls {
+        align-items: center;
+        display: flex;
+        height: 100%;
+        justify-content: space-between;
+        padding: 0 14px;
+        width: 100%;
+    }
+
+    .base-slider-controls :is(.base-slider-controls-prev, .base-slider-controls-next) {
+        border-radius: 50%;
+        box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+        padding: 0;
+        pointer-events: auto;
+    }
+
+    .base-slider-controls .icon {
+        align-items: center;
+        display: flex;
+        height: 16px;
+        justify-content: center;
+        margin: 0;
+        top: 0;
+        width: 16px;
+    }
+
+    .base-slider-controls .icon svg {
+        display: block;
+        top: 0;
+    }
+}
+
+// One row, one height (owner 15.12): the two panels of a row give their cards the same picture
+// height and the same card height, whatever the number of cards per panel.
+.hw-home-v4-panel {
+    --hwh-v4-panel-media: 150px;
+
+    .hw-v4-card-media {
+        aspect-ratio: auto;
+        height: var(--hwh-v4-panel-media);
+    }
+
+    .hw-v4-card-body {
+        flex: 1 1 auto;
+    }
+}
+
+.hw-home-v4-panel--needles,
+.hw-home-v4-panel--hooks {
+    --hwh-v4-panel-media: 172px;
+}
+
+.hw-home-v4-panel--finishing .hw-v4-card {
+    min-height: 251px;
+}
+
+// Tablet: three buttons of 173 px leave the heading too little room ("Handarbei/tsbedarf" at 768
+// in German); the buttons take their own row under the heading.
+@media (min-width: 701px) and (max-width: 1199px) {
+    .hw-home-v4-title .hw-v4-crafts {
+        grid-column: 1 / -1;
+        grid-row: auto;
+        margin-top: 12px;
+    }
+}
+
+// The left arrow sits over the copy's margin: the copy starts after it.
+@media (min-width: 701px) {
+    .hw-home-v4-slider .hw-v4-slide-copy {
+        padding-left: 76px;
+    }
+}
+
+.hw-home-v4-slider .base-slider .tns-nav {
+    display: none;
+}
+
+.hw-home-v4-slider .tns-ovh {
+    touch-action: pan-y pinch-zoom;
+}
+
+@media (max-width: 700px) {
+    .hw-home-v4-slider .base-slider {
+        // Reserve the pagination row before the slider initializes.
+        padding-bottom: 40px;
+
+        .image-slider-controls-container {
+            display: none;
+        }
+
+        // Let the next panel follow the finger. Clip the subpixel seam at rest.
+        .tns-ovh {
+            clip-path: inset(0 1px);
+        }
+
+        .image-slider-item-container[inert] {
+            visibility: visible;
+        }
+
+        .tns-nav {
+            display: flex;
+            margin: 0;
+            width: max-content;
+        }
+
+        .tns-nav button {
+            background: transparent;
+            box-shadow: none;
+            display: grid;
+            height: 40px;
+            margin: 0;
+            padding: 0;
+            place-items: center;
+            width: 28px;
+        }
+
+        .tns-nav button::after {
+            background: var(--hwh-v4-green);
+            border-radius: 6px;
+            content: '';
+            height: 7px;
+            opacity: .4;
+            width: 7px;
+        }
+
+        .tns-nav button.tns-nav-active::after {
+            opacity: 1;
+            width: 18px;
+        }
+
+        .tns-nav button:focus-visible {
+            outline: 2px solid var(--hwh-v4-green);
+        }
+    }
+
+    .hw-home-v4-panel,
+    .hw-home-v4-panel--needles,
+    .hw-home-v4-panel--hooks {
+        --hwh-v4-panel-media: 128px;
+    }
+
+    // Every panel card of the phone is one height, the tallest copy (three title lines) included.
+    .hw-home-v4-panel .cms-block-container-row .hw-v4-card {
+        min-height: 240px;
+    }
+}
+
+.hw-v4-grid {
+    column-gap: 12px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 12px;
+}
+
+.hw-v4-more {
+    display: flex;
+    justify-content: center;
+}
+
+// Rows of the design are 337.16 px.
+.hw-v4-grid .hw-v4-card {
+    min-height: 337px;
+}
+
+.hw-home-v4-explore-more {
+    padding: 24px 0 16px;
+
+    a {
+        border: 1px solid var(--hwh-v4-more-line);
+        border-radius: 7px;
+        color: var(--hwh-v4-green);
+        display: inline-flex;
+        align-items: center;
+        font-size: 13px;
+        font-weight: 740;
+        justify-content: center;
+        line-height: 18.85px;
+        min-height: var(--hwt-touch);
+        padding: 8px 15px;
+    }
+}
+
+// ---------------------------------------------------------------- between the two frames (701–991)
+
+// The design has no tablet frame: a panel, like a phone, takes the whole width; cards of the
+// grids take two columns.
+@media (max-width: 991px) {
+    // Every block takes a whole row here, so the section needs no flex: as a flex line the
+    // slider block is measured too tall before its script runs and the page jumps (CLS 0.016).
+    .hw-home-v4.pos-0 > .cms-section-default.boxed {
+        display: block;
+    }
+
+    .hw-home-v4-panel,
+    .hw-home-v4-panel--fibre {
+        flex: 1 0 100%;
+    }
+
+    .hw-v4-grid {
+        column-gap: 8px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 8px;
+    }
+
+    .hw-v4-grid .hw-v4-card {
+        --hwh-v4-figure: 1.35;
+        min-height: 0;
+    }
+
+    .hw-home-v4-kits .hw-v4-card,
+    .hw-home-v4-panel .hw-v4-card {
+        min-height: 0;
+    }
+}
+
+// ---------------------------------------------------------------- phone (390)
+
+@media (max-width: 700px) {
+    .hw-home-v4-kits .cms-block-container-row {
+        column-gap: 8px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 8px;
+    }
+
+    .hw-home-v4-kits .cms-block-container-row > [class*="col-"]:first-child {
+        grid-column: 1 / -1;
+    }
+    .hw-home-v4-title {
+        padding-top: 5px;
+
+        h1 {
+            font-size: 30px;
+            line-height: 35px;
+        }
+
+        .hw-v4-sub {
+            font-size: 11.8px;
+            line-height: 16px;
+        }
+
+        .hw-v4-crafts {
+            gap: 6px;
+            grid-column: 1 / -1;
+            grid-row: auto;
+            margin-top: 9px;
+
+            a {
+                flex: 1 1 0;
+                font-size: 11.5px;
+                min-width: 0;
+                padding: 0 4px;
+                text-align: center;
+                // 320 px: "Книги и журналы" wraps inside its button instead of leaving it.
+                white-space: normal;
+                width: auto;
+            }
+        }
+    }
+
+    .hw-home-v4-slider {
+        padding-bottom: 13px;
+        padding-top: 0;
+
+        // Tabs above the panel, two by two; no arrows on the phone.
+        .base-slider {
+            grid-template-columns: minmax(0, 1fr);
+            row-gap: 12px;
+        }
+
+        .hw-v4-tabs {
+            display: grid;
+            gap: 5px 10px;
+            grid-column: 1 / -1;
+            grid-row: 1;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            margin-top: 9px;
+        }
+
+        .hw-v4-tab {
+            flex: 1 1 auto;
+            font-size: 11.5px;
+        }
+
+        .base-slider > :is(.image-slider-container, .tns-outer) {
+            grid-row: 2;
+        }
+
+        .image-slider-controls-container {
+            display: none;
+        }
+
+        .hw-v4-slide {
+            grid-template-columns: minmax(0, 1fr) 44.5%;
+            min-height: 296px;
+        }
+
+        .hw-v4-slide-copy {
+            padding: 19px 14px 20px;
+        }
+
+        .hw-v4-slide-copy .hw-v4-eyebrow {
+            font-size: 10.3px;
+        }
+
+        .hw-v4-slide-title {
+            font-size: clamp(20px, 6.538vw, 25.5px);
+            line-height: clamp(24px, 7.692vw, 30px);
+            margin-top: 16px;
+        }
+
+        .hw-v4-slide-body {
+            font-size: 11.5px;
+            line-height: 17px;
+            margin-top: 15px;
+        }
+
+        .hw-v4-slide-cta {
+            padding-top: 20px;
+
+            a {
+                font-size: 11.4px;
+                min-width: 166px;
+            }
+        }
+    }
+
+    :is(.hw-home-v4-kits-head, .hw-home-v4-explore-head) {
+        padding-top: 22px;
+
+        h2 {
+            font-size: 30px;
+            letter-spacing: -1.29px;
+            line-height: 31.2px;
+        }
+
+        .hw-v4-lead {
+            font-size: 12px;
+            line-height: 17.4px;
+        }
+    }
+
+    .hw-home-v4-kits-head .hw-v4-links {
+        padding-right: 72px;
+    }
+
+    .hw-v4-links {
+        align-items: flex-end;
+        flex-direction: column;
+        gap: 0;
+
+        a {
+            font-size: 11px;
+            line-height: 13.75px;
+            text-align: right;
+        }
+    }
+
+    // Card of the phone frame: 8 px padding, 15 px title, 11 px sub-line, chip at 5 px.
+    .hw-v4-card {
+        .hw-v4-card-body {
+            padding: 7px 8px 9px;
+        }
+
+        .hw-v4-chip {
+            font-size: 10px;
+            left: 5px;
+            line-height: 12px;
+            padding: 4px 6px;
+            top: 5px;
+        }
+
+        .hw-v4-line {
+            font-size: 11px;
+            line-height: 14.3px;
+        }
+
+        &--wide .hw-v4-title {
+            font-size: 15px;
+            line-height: 17.25px;
+        }
+    }
+
+    .hw-home-v4-kits {
+        margin-top: 8px;
+
+        .hw-v4-card {
+            min-height: 207px;
+        }
+
+        .cms-block-container-row > [class*="col-"]:first-child .hw-v4-card {
+            min-height: 262px;
+        }
+    }
+
+    .hw-home-v4-panel {
+        margin-top: 22px;
+        padding: 11px;
+
+        h2 {
+            font-size: 30px;
+            letter-spacing: -1.29px;
+            line-height: 31.2px;
+        }
+
+        .cms-block-container-row {
+            column-gap: 8px;
+            row-gap: 7px;
+        }
+
+        .hw-v4-card {
+            --hwh-v4-figure: 1.42;
+            min-height: 192px;
+        }
+    }
+
+    .hw-home-v4-panel--hooks {
+        min-height: 315px;
+
+        .hw-v4-card {
+            min-height: 209px;
+        }
+    }
+
+    .hw-home-v4-panel--needles {
+        min-height: 298px;
+    }
+
+    .hw-home-v4-panel--fibre {
+        min-height: 299px;
+    }
+
+    .hw-home-v4-panel--hooks,
+    .hw-home-v4-panel--finishing {
+        margin-top: 11px;
+    }
+
+    // Three narrow cards: 13 px title.
+    .hw-home-v4-panel--finishing {
+        min-height: 285px;
+
+        .hw-v4-title {
+            font-size: 13px;
+            line-height: 14.95px;
+        }
+
+        .hw-v4-card {
+            min-height: 178px;
+        }
+    }
+
+    .hw-home-v4-explore-pills {
+        margin-top: 8px;
+    }
+
+    .hw-v4-pills a {
+        font-size: 12px;
+        line-height: 17.4px;
+    }
+}
+
+@media (max-width: 370px) {
+    .hw-home-v4-slider .hw-v4-slide {
+        .hw-v4-slide-title {
+            font-size: 18px;
+            hyphens: auto;
+        }
+
+        .hw-v4-slide-cta a {
+            min-width: 0;
+            padding: 4px;
+            text-align: center;
+            white-space: normal;
+            width: 100%;
+        }
+    }
+}
+}
+
+// Department introduction, independent of the rotating navigation thumbnails.
+.hw-department-photos .hw-v4-photo-pair {
+    align-items: center;
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    min-height: 320px;
+
+    .hw-v4-real-photo {
+        border-radius: 10px;
+        height: clamp(0px, 50vw, 300px);
+        max-width: calc(50% - 4px);
+        object-fit: contain;
+        width: auto;
+    }
+}

@@ -1,0 +1,113 @@
+{% sw_extends '@Storefront/storefront/layout/footer/footer.html.twig' %}
+
+{# V109 footer (owner 06.12): the mockup's footer#foot replaces the old one — a linen band with
+   the wordmark and tagline, one row of shop links, and the language and shop/currency line.
+   The links are Shopware data: the service menu of the sales channel, with HollywoolPerf's
+   returns page after its first item (the V109 order «Доставка, Возврат и обмен, …»).
+   The newsletter block and the hotline column of the old footer are not part of V109.
+
+   Below the band stays what the shop needs on every page and the mockup has no place for:
+   the withdrawal link (EU withdrawal function, HollywoolPerf returns), the VAT notice, the
+   copyright and the shipping note.
+
+   sf-05b (ADR-034): copyright parity with what the live footer shows today, the Shopware icon
+   plus the localized "Realised with Shopware" line (public GET, 04.12.2026), from the theme's
+   own snippet. data-hw-theme marks this block as rendered by HollywoolTheme for the local
+   render test. The shipping note is a sibling of .footer-copyright, not a child: the sf-05b
+   parity tests pin the copyright text of that div.
+
+   The footer is an ESI fragment (no header languages here): the language button opens the
+   header's native language menu through HollywoolPerf JS ([data-hw-footer-language]).
+   Styles: app/storefront/src/scss/redesign/_footer.scss. Guard: tests/scripts/test_redesign_header.py. #}
+{% block layout_footer_inner_container %}
+    {% set returnsAvailable = hw_returns_available() %}
+    <div class="hw-footer">
+        <div class="hwt-frame">
+            <div class="hw-footer-main">
+                <div class="hw-footer-brand">
+                    <a class="hw-footer-logo"
+                       href="{{ path('frontend.home.page') }}"
+                       title="{{ 'header.logoLink'|trans|striptags }}">
+                        <img src="{{ asset('bundles/hollywooltheme/assets/hw-wordmark.svg') }}"
+                             alt="{{ 'header.logoLink'|trans|striptags }}"
+                             width="116"
+                             height="30"
+                             loading="lazy"
+                             decoding="async">
+                    </a>
+                    <p class="hw-footer-tagline">{{ 'hollywoolTheme.redesign.footer.tagline'|trans|sw_sanitize }}</p>
+                </div>
+
+                <nav class="hw-footer-links" aria-label="{{ 'hollywoolTheme.redesign.footer.linksLabel'|trans|striptags }}">
+                    {% for serviceMenuItem in footer.serviceMenu %}
+                        <a href="{{ serviceMenuItem.seoUrl }}"
+                           {% if serviceMenuItem.shouldOpenInNewTab %}target="_blank" rel="noopener"{% endif %}>
+                            {{- serviceMenuItem.translated.name -}}
+                        </a>
+                        {% if loop.first and returnsAvailable %}
+                            <a href="{{ path('frontend.hollywool.returns.guest') }}">
+                                {{- 'hollywool.returns.footer.returnsLink'|trans|sw_sanitize -}}
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        {% if returnsAvailable %}
+                            <a href="{{ path('frontend.hollywool.returns.guest') }}">
+                                {{- 'hollywool.returns.footer.returnsLink'|trans|sw_sanitize -}}
+                            </a>
+                        {% endif %}
+                    {% endfor %}
+                </nav>
+            </div>
+
+            <div class="hw-footer-line">
+                {% set languageName = context.languageInfo.name %}
+                {% set marketName = 'hollywoolTheme.redesign.footer.marketName'|trans|striptags ~ ' · ' ~ context.currency.isoCode %}
+                <div class="hw-footer-preferences"
+                     role="group"
+                     aria-label="{{ 'hollywoolTheme.redesign.footer.preferencesLabel'|trans|striptags }}">
+                    <button type="button"
+                            class="hw-footer-pref hw-footer-language"
+                            data-hw-footer-language="true"
+                            aria-label="{{ 'hollywoolTheme.redesign.footer.languageLabel'|trans({ '%language%': languageName })|striptags }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true">
+                            <circle cx="12" cy="12" r="8"/>
+                            <ellipse cx="12" cy="12" rx="3.5" ry="8"/>
+                            <path d="M4 12h16"/>
+                        </svg>
+                        <span lang="{{ context.languageInfo.localeCode|lower|split('-')[0] }}">{{ languageName }}</span>
+                    </button>
+                    <span class="hw-footer-pref hw-footer-market"
+                          aria-label="{{ 'hollywoolTheme.redesign.footer.marketLabel'|trans({ '%market%': marketName })|striptags }}">
+                        <span aria-hidden="true">{{ marketName }}</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% block layout_footer_bottom %}
+        <div class="footer-bottom hw-footer-legal">
+            <div class="hwt-frame">
+                {% if returnsAvailable %}
+                    <a class="hw-footer-withdrawal" href="{{ path('frontend.hollywool.returns.guest.withdrawal') }}">
+                        {{- 'hollywool.returns.footer.withdrawLink'|trans|sw_sanitize -}}
+                    </a>
+                {% endif %}
+
+                {% block layout_footer_vat %}
+                    {{ parent() }}
+                {% endblock %}
+
+                {% block layout_footer_copyright %}
+                    <div class="footer-copyright" data-hw-theme="footer-copyright">
+                        {% sw_icon 'shopware' style { size: 'xs' } %}
+                        {{ 'hollywoolTheme.footer.copyright'|trans|sw_sanitize }}
+                    </div>
+                    <p class="hw-footer-shipping-note">
+                        {{ 'hollywoolTheme.redesign.footer.shippingNote'|trans|sw_sanitize }}
+                    </p>
+                {% endblock %}
+            </div>
+        </div>
+    {% endblock %}
+{% endblock %}

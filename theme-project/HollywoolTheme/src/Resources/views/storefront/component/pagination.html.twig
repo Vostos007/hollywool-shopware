@@ -1,0 +1,89 @@
+{% sw_extends '@Storefront/storefront/component/pagination.html.twig' %}
+
+{# V109 pager (mockup .listing-pagination): numbered steps with "…" gaps and
+   word links for previous/next. The "1" and last steps always render, so the
+   core first/last double arrows are not needed.
+
+   JS contract (listing-pagination.plugin.js) is preserved: the links stay
+   `a.page-link` inside `ul.pagination`, with data-page and data-focus-id,
+   rendered under .pagination-nav[data-pagination-location].
+
+   hrefs keep the active filter query and change only the page (gbrain L070:
+   rendered pager links must not drop the filter state). The widget-internal
+   parameters of the AJAX render are excluded from the fallback href. #}
+
+{% block component_pagination %}
+    {% set hwQueryParts = [] %}
+    {% for key, value in app.request.query.all|filter((v, k) => k not in [pageParameter, 'slots', 'no-aggregations', 'preventCache']) %}
+        {% if value is iterable %}
+            {% for item in value %}
+                {% set hwQueryParts = hwQueryParts|merge([key|url_encode ~ '%5B%5D=' ~ item|url_encode]) %}
+            {% endfor %}
+        {% elseif value is not null and value is not empty %}
+            {% set hwQueryParts = hwQueryParts|merge([key|url_encode ~ '=' ~ value|url_encode]) %}
+        {% endif %}
+    {% endfor %}
+    {% set hwQueryPrefix = hwQueryParts|length ? '?' ~ hwQueryParts|join('&') ~ '&' : '?' %}
+
+    {# Steps: 1, current-1, current, current+1, last — unique, ascending, with a
+       "…" gap whenever the step distance is greater than one. The reduce step
+       re-sequences the keys so positional indexing below is safe after sort. #}
+    {% set hwPageSteps = [1, currentPage - 1, currentPage, currentPage + 1, totalPages]
+        |filter(p => p >= 1 and p <= totalPages)
+        |sort
+        |reduce((acc, p) => p in acc ? acc : acc|merge([p]), []) %}
+
+    <ul class="pagination">
+        {% block component_pagination_loop %}
+            {% for hwPage in hwPageSteps %}
+                {% if not loop.first and hwPage - hwPageSteps[loop.index0 - 1] > 1 %}
+                    <li class="page-item page-gap" aria-hidden="true"><span class="page-gap">…</span></li>
+                {% endif %}
+
+                <li class="page-item{% if currentPage == hwPage %} active{% endif %}"{% if currentPage == hwPage %} aria-current="page"{% endif %}>
+                    {% if currentPage == hwPage %}
+                        <span class="listing-page-current" aria-label="{{ 'general.pagination.page'|trans|striptags }} {{ hwPage }}">{{ hwPage }}</span>
+                    {% else %}
+                        <a href="{{ href ? hwQueryPrefix ~ pageParameter ~ '=' ~ hwPage : '#' }}"
+                           class="page-link"
+                           data-page="{{ hwPage }}"
+                           data-focus-id="{{ hwPage }}"
+                           aria-label="{{ 'general.pagination.page'|trans|striptags }} {{ hwPage }}">
+                            <span class="visually-hidden">{{ 'general.pagination.page'|trans|sw_sanitize }}</span>
+                            {{ hwPage }}
+                        </a>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        {% endblock %}
+
+        {% block component_pagination_prev %}
+            {% set prevPageNumber = currentPage <= 1 ? 1 : (currentPage - 1) %}
+            <li class="page-item page-prev{% if currentPage == 1 %} disabled{% endif %}">
+                <a href="{{ href ? hwQueryPrefix ~ pageParameter ~ '=' ~ prevPageNumber : '#' }}"
+                   class="page-link"
+                   data-page="{{ prevPageNumber }}"
+                   data-focus-id="prev"
+                   aria-label="{{ 'general.pagination.prev'|trans|striptags }}"{% if currentPage == 1 %} tabindex="-1" aria-disabled="true"{% endif %}>
+                    {{ 'general.pagination.prev'|trans|striptags }}
+                </a>
+            </li>
+        {% endblock %}
+
+        {% block component_pagination_next %}
+            {% set nextPageNumber = currentPage == totalPages ? totalPages : (currentPage + 1) %}
+            <li class="page-item page-next{% if currentPage == totalPages %} disabled{% endif %}">
+                <a href="{{ href ? hwQueryPrefix ~ pageParameter ~ '=' ~ nextPageNumber : '#' }}"
+                   class="page-link"
+                   data-page="{{ nextPageNumber }}"
+                   data-focus-id="next"
+                   aria-label="{{ 'general.pagination.next'|trans|striptags }}"{% if currentPage == totalPages %} tabindex="-1" aria-disabled="true"{% endif %}>
+                    {{ 'general.pagination.next'|trans|striptags }}
+                </a>
+            </li>
+        {% endblock %}
+
+        {% block component_pagination_first %}{% endblock %}
+        {% block component_pagination_last %}{% endblock %}
+    </ul>
+{% endblock %}

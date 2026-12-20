@@ -1,0 +1,15 @@
+{# Local responsive originals. Keep the second (decorative) view out of the phone's request queue. #}
+<div class="hw-v4-photo-pair">
+    {% for position in [1, 2] %}
+        {% set base = 'bundles/hollywooltheme/home-real/' ~ pair ~ '-' ~ position ~ '-' %}
+        {% set wide = pair == 'buttons' or (pair == 'crafts' and position == 1) %}
+        {% set priority = firstSlide and position == 1 %}
+        <img class="hw-v4-real-photo" alt="{{ position == 1 ? label : '' }}"
+             width="720" height="{{ wide ? 900 : 1080 }}"
+             src="{{ asset(base ~ '480.webp') }}"
+             srcset="{{ asset(base ~ '256.webp') }} 256w, {{ asset(base ~ '480.webp') }} 480w,
+                     {% if pair == 'yarn' %}{{ asset(base ~ '540.webp') }} 540w, {% endif %}{{ asset(base ~ '720.webp') }} 720w"
+             sizes="(max-width: 700px) 40vw, {{ wide ? '240px' : '210px' }}"
+             loading="{{ priority ? 'eager' : 'lazy' }}"{% if priority %} fetchpriority="high"{% endif %}>
+    {% endfor %}
+</div>

@@ -1,0 +1,513 @@
+// V109 header shell (owner 06.12): the mockup's header.hw-shell one to one. The markup is the
+// theme's views/storefront/layout/header/hw-header-v109.html.twig (native Storefront widgets:
+// search-widget, account, cart, wishlist, language, offcanvas menu trigger). HollywoolPerf's
+// mobile header rules and wave 2's search pill restyle the same native selectors: this file
+// loads after them (redesign.scss is last in theme.json "style"), so equal specificity wins and
+// the corners wave 2 pinned with !important are re-pinned here with !important.
+//
+// Values: the mockup's computed styles at 390 and 1440 (shell.css, style.css); only --hwt-*
+// roles from wave2/_root.scss. Guard: test redesign header; measure:
+// scripts/redesign/v109_geometry.py header.
+
+// Linen shell, ink-brown text, one hairline at the bottom.
+.header-main {
+    background: var(--hwt-surface-shell);
+    border-bottom: 1px solid var(--hwt-line-soft);
+    color: var(--hwt-text-nav);
+}
+
+// The frame of the mockup (.wrap) instead of Bootstrap's 1400px container.
+.header-main > .container {
+    @include hwt-frame;
+}
+
+// Desktop (≥ md): logo | «Каталог» | search | actions, one 74 px row. HollywoolPerf pinned the
+// native .header-row to display:flex !important (phone) and min-height:112px (desktop): the
+// V109 row is a grid, so both are re-pinned here with one class more and matching !important.
+.header-main .hw-header-row {
+    align-items: center;
+    display: grid !important;
+    gap: clamp(12px, 2.1vw, 32px);
+    grid-template-areas: "logo menu search actions";
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    min-height: 74px;
+    padding: 0;
+}
+
+.hw-header-logo {
+    grid-area: logo;
+}
+
+.hw-header-catalog {
+    grid-area: menu;
+}
+
+.hw-header-search {
+    grid-area: search;
+    min-width: 0;
+}
+
+.hw-header-actions {
+    grid-area: actions;
+    justify-self: end;
+    min-width: 0;
+
+    > .row {
+        flex-wrap: nowrap;
+        gap: 2px;
+    }
+}
+
+// The wordmark (mockup a.hw-shell-logo): a 44px link, the picture 146px wide (128 on phones).
+.hw-wordmark-link {
+    align-items: center;
+    color: var(--hwt-text-nav);
+    display: flex;
+    height: var(--hwt-touch);
+}
+
+// The aspect ratio is the wordmark's viewBox: the picture keeps it before the SVG has loaded.
+.hw-wordmark {
+    aspect-ratio: 2187 / 561;
+    display: block;
+    height: auto;
+    width: 146px;
+}
+
+// «☰ Каталог» (mockup .hw-shell-menu): transparent, milk on hover.
+.header-main .hw-catalog-btn {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--hwt-radius-sm);
+    color: var(--hwt-text-nav);
+    display: flex;
+    font-size: var(--hwt-text-ui);
+    font-weight: var(--hwt-weight-ui);
+    gap: var(--hwt-space-2);
+    justify-content: center;
+    line-height: var(--hwt-leading-body);
+    min-height: var(--hwt-touch);
+    min-width: var(--hwt-touch);
+    padding: 0 10px;
+    white-space: nowrap;
+
+    .icon {
+        color: var(--hwt-text-nav);
+        height: 21px;
+        width: 21px;
+    }
+
+    &:hover,
+    &:focus-visible,
+    &.show {
+        background: var(--hwt-surface-page);
+        color: var(--hwt-text-nav);
+    }
+}
+
+// Storefront offsets inline SVGs for running text. These controls have a centered icon slot.
+.header-main :is(.hw-catalog-btn, .header-search-btn, .header-actions-btn) .icon {
+    display: grid;
+    place-items: center;
+
+    svg {
+        top: 0;
+    }
+}
+
+// The desktop disclosure shares the masthead frame. The mobile trigger stays native.
+.header-main .hw-catalog-btn--desktop,
+.header-main .hw-desktop-catalog {
+    display: none;
+}
+
+@media (min-width: 761px) {
+    .header-main .hw-header-row {
+        position: relative;
+    }
+
+    .hw-header-catalog--mega .hw-catalog-btn--drawer {
+        display: none;
+    }
+
+    .hw-header-catalog--mega .hw-catalog-btn--desktop {
+        display: flex;
+    }
+
+    .header-main .hw-desktop-catalog.show {
+        background: var(--hwt-surface-page);
+        border: 1px solid var(--hwt-line-soft);
+        border-radius: 0 0 var(--hwt-radius-tile) var(--hwt-radius-tile);
+        box-shadow: var(--hwt-shadow-subtle);
+        display: grid;
+        grid-template-columns: clamp(11rem, 19.5vw, 14rem) minmax(0, 1fr);
+        max-height: calc(100dvh - var(--hwt-shell-height) - var(--bs-dropdown-spacer, 0px));
+        overscroll-behavior: contain;
+    }
+}
+
+.hw-desktop-catalog {
+    --bs-border-color: var(--hwt-line-soft);
+
+    :is([role='tab'], a) {
+        min-height: var(--hwt-touch);
+    }
+
+    :is([role='tab'], .hw-catalog-emphasis) {
+        font-weight: var(--hwt-weight-ui);
+    }
+
+    [role='tab'] {
+        background: transparent;
+        border-radius: var(--hwt-radius-sm);
+        color: var(--hwt-text);
+        padding-inline: var(--hwt-space-3);
+
+        &:hover,
+        &.active {
+            background: var(--hwt-surface-shell);
+        }
+
+        &.active {
+            box-shadow: inset 3px 0 var(--hwt-active-indicator);
+        }
+    }
+
+    :is(.icon, .hw-catalog-heading a, a:hover) {
+        color: var(--hwt-primary);
+    }
+
+    :is(h3, .h3) {
+        color: var(--hwt-text-soft);
+        font-size: var(--hwt-text-xs);
+    }
+}
+
+// Search (mockup form.hw-shell-search): the form is the milk field, 480px at most and centred
+// in its column; the input and the magnifier sit inside without boxes of their own. The field
+// keeps the strong border role (DESIGN.md: a field boundary needs 3:1; the mockup's hairline
+// has 1.15:1 against the linen shell). #searchCollapse is the native mobile toggle target: the
+// V109 row keeps the field on screen from md and on the home page at every width (mockup
+// .hw-shell-home); below md elsewhere it folds behind the magnifier (.hw-header-action-search).
+@media (min-width: 768px) {
+    .header-main .hw-header-search #searchCollapse.collapse:not(.show) {
+        display: block;
+    }
+}
+
+body.is-act-home .header-main .hw-header-search #searchCollapse.collapse:not(.show) {
+    display: block;
+}
+
+// The magnifier exists for the folded field only: phones, not on the home page.
+.header-main .hw-header-action-search {
+    display: none;
+}
+
+.header-main .hw-header-search .header-search {
+    margin: 0 auto;
+    max-width: 480px;
+    width: 100%;
+}
+
+.header-main .hw-header-search .header-search-form {
+    align-items: center;
+    background: var(--hwt-surface-page);
+    border: 1px solid var(--hwt-line);
+    border-radius: var(--hwt-radius-sm);
+    color: var(--hwt-text-nav);
+    display: flex;
+    min-height: var(--hwt-control-height);
+
+    // V109: the focus ring sits on the whole field, not on the bare input.
+    &:focus-within {
+        outline: var(--hwt-focus) solid 2px;
+        outline-offset: 1px;
+    }
+}
+
+.header-main .hw-header-search .input-group {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    flex-wrap: nowrap;
+    width: 100%;
+}
+
+.header-main .hw-header-search .form-control {
+    background: transparent;
+    border: 0;
+    border-radius: 0 !important;
+    box-shadow: none;
+    color: var(--hwt-text);
+    font-size: var(--hwt-text-base);
+    line-height: var(--hwt-leading-body);
+    min-height: 0;
+    padding: 10px 0 10px 13px;
+
+    &:focus-visible {
+        outline: none;
+    }
+}
+
+.header-main .hw-header-search .header-search-btn {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: var(--hwt-radius-sm) !important;
+    color: var(--hwt-text-nav);
+    display: flex;
+    flex: 0 0 auto;
+    font-weight: var(--hwt-weight-body);
+    height: var(--hwt-touch);
+    justify-content: center;
+    line-height: var(--hwt-leading-body);
+    margin: 0;
+    min-height: var(--hwt-touch);
+    min-width: var(--hwt-touch);
+    padding: 1px 6px;
+    width: var(--hwt-touch);
+    z-index: auto;
+
+    .icon {
+        color: var(--hwt-text-nav);
+        height: 22px;
+        width: 22px;
+    }
+
+    &:focus-visible {
+        outline: var(--hwt-focus) solid 2px;
+        outline-offset: -4px;
+    }
+}
+
+// The field never collapses in the V109 row, so the native close button has nothing to close.
+.header-main .hw-header-search .header-close-btn {
+    display: none !important;
+}
+
+// Icon actions (mockup a.iconbtn): 44px squares, radius 8, linen hover, body type.
+.header-main .hw-header-actions .header-actions-btn {
+    align-items: center;
+    border: 0;
+    border-radius: var(--hwt-radius-sm);
+    color: var(--hwt-text-nav);
+    display: flex;
+    font-size: var(--hwt-text-base);
+    font-weight: var(--hwt-weight-body);
+    height: var(--hwt-touch);
+    justify-content: center;
+    line-height: var(--hwt-leading-body);
+    min-width: var(--hwt-touch);
+    padding: 0;
+    width: var(--hwt-touch);
+
+    .icon {
+        height: 22px;
+        width: 22px;
+    }
+
+    &:hover {
+        background: var(--hwt-surface-page);
+    }
+}
+
+// Cart: icon only (no sum) with the count badge in the primary colour (mockup .shell-bag-count).
+.header-main .hw-header-actions .header-cart-total {
+    display: none;
+}
+
+.header-main .hw-header-actions .header-cart-badge,
+.header-main .hw-header-actions .header-wishlist-badge {
+    background: var(--hwt-primary) !important;
+    border-radius: var(--hwt-radius-chip);
+    color: var(--hwt-on-primary);
+    font-size: var(--hwt-text-2xs);
+    line-height: 1;
+    min-height: 17px;
+    min-width: 17px;
+    padding: 1px 3px;
+}
+
+// Language (mockup summary#header-language-trigger): globe, name; 14px, 800; the dropdown
+// stays native.
+.header-main .hw-header-language .top-bar-nav-btn {
+    align-items: center;
+    border: 0;
+    border-radius: var(--hwt-radius-sm);
+    color: var(--hwt-text-nav);
+    display: flex;
+    font-size: var(--hwt-text-xs);
+    font-weight: var(--hwt-weight-label);
+    gap: 0.45rem;
+    line-height: var(--hwt-leading-body);
+    min-height: var(--hwt-touch);
+    padding: 0 0.55rem;
+
+    &:hover {
+        background: var(--hwt-surface-page);
+    }
+
+    // V109's trigger has no dropdown caret.
+    &::after {
+        content: none;
+    }
+}
+
+.header-main .hw-header-language .top-bar-nav-text {
+    font-size: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+}
+
+.hw-lang-globe {
+    display: inline-flex;
+
+    svg {
+        height: 19px;
+        width: 19px;
+    }
+}
+
+// The code duplicate is decorative; it becomes the phone label (see below).
+.hw-lang-code {
+    display: none;
+}
+
+// Phone (< md): ☰ | logo centred | magnifier, language code, cart in one 60 px row (mockup
+// .hw-shell at ≤760px); the magnifier unfolds the search into the next full-width row. The
+// home page keeps the field open in that second row (mockup .hw-shell-home). Favorites and
+// account leave the row: the menu drawer carries them (see the end).
+@media (max-width: 767.98px) {
+    // Perf's phone block re-pins padding/min-height on .header-main .header-row (0,2,0):
+    // every rule below carries the .header-main prefix to win.
+    .header-main .hw-header-row {
+        gap: 0 4px;
+        grid-template-areas: "menu logo actions" "search search search";
+        grid-template-columns: var(--hwt-touch) minmax(0, 1fr) auto;
+        grid-template-rows: minmax(60px, auto) auto;
+        min-height: 60px;
+        padding: 0;
+    }
+
+    .header-main .hw-header-action-search {
+        display: block;
+    }
+
+    // The unfolded field sits under the row with the home page's spacing.
+    .header-main .hw-header-search #searchCollapse {
+        padding-bottom: 0.55rem;
+    }
+
+    body.is-act-home .header-main .hw-header-row {
+        gap: 3px 4px;
+        grid-template-rows: minmax(54px, auto) auto;
+        padding: 0 0 0.55rem;
+    }
+
+    body.is-act-home .header-main .hw-header-search #searchCollapse {
+        padding-bottom: 0;
+    }
+
+    body.is-act-home .header-main .hw-header-action-search {
+        display: none;
+    }
+
+    .hw-header-catalog {
+        justify-self: start;
+    }
+
+    .header-main .hw-catalog-btn {
+        padding: 0;
+    }
+
+    .hw-catalog-btn-label {
+        display: none;
+    }
+
+    .hw-header-logo {
+        justify-self: center;
+    }
+
+    .hw-wordmark {
+        width: 128px;
+    }
+
+    .hw-header-actions > .row {
+        gap: 0;
+    }
+
+    // Perf parks the submit button absolutely on the left of the field below 768; the V109
+    // field keeps the magnifier in flow on the right.
+    .header-main .hw-header-search .header-search-btn {
+        left: auto;
+        position: relative;
+        right: auto;
+    }
+
+    .header-main .hw-header-search .header-search {
+        margin: 0 !important;
+        max-width: none;
+    }
+
+    // Perf clipped the trigger to the flag-only 38 px; the V109 label is wider.
+    .header-main .hw-header-language .top-bar-nav-btn {
+        gap: 0.15rem;
+        max-width: none;
+        min-width: var(--hwt-touch);
+        padding: 0 0.22rem;
+    }
+
+    .header-main .hw-header-language .hw-lang-name {
+        display: none;
+    }
+
+    .header-main .hw-header-language .hw-lang-code {
+        color: var(--hwt-text-nav);
+        display: inline;
+    }
+
+    .hw-header-action-wishlist,
+    .hw-header-action-account {
+        display: none;
+    }
+}
+
+// Menu drawer service links (mockup mega-menu.js services): the account and favourites the
+// phone header row leaves out. 44px rows, body type, ink-brown.
+.hw-offcanvas-services {
+    border-bottom: 1px solid var(--hwt-line-soft);
+    display: flex;
+    flex-direction: column;
+    padding: var(--hwt-space-1) 0;
+}
+
+.hw-offcanvas-service {
+    align-items: center;
+    color: var(--hwt-text-nav);
+    display: flex;
+    font-size: var(--hwt-text-base);
+    gap: var(--hwt-space-3);
+    min-height: var(--hwt-touch);
+    padding: 0 var(--hwt-space-4);
+
+    &:hover,
+    &:focus-visible {
+        background: var(--hwt-surface-shell);
+        color: var(--hwt-text-nav);
+    }
+}
+
+// Checkout shell (mockup header.hw-shell-checkout, checkout-review.css): logo left, language
+// and cart right, one 54 px row at every width. layout/header/header-minimal.html.twig asks
+// for it on the checkout pages.
+.header-main .hw-header-row.hw-header-row--checkout {
+    gap: 0.6rem;
+    grid-template-areas: "logo actions";
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: minmax(54px, auto);
+    min-height: 54px;
+    padding: 0;
+}
+

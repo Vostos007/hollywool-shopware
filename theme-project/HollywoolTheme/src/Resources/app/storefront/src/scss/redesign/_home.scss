@@ -1,0 +1,1064 @@
+// V109 home screen (mockup #home). The page is a Shopping Experience of standard blocks, seeded
+// by Sf01SeedV109DemoCommand::seedHome (stand) and by shopctl (production); the block CSS
+// classes are the contract between the two:
+//   hw-home-hero, hw-home-feature, hw-home-sections-head, hw-home-sections, hw-home-guide,
+//   hw-home-gift-head, hw-home-gift, hw-home-arrivals-head, hw-home-arrivals,
+//   hw-home-projects-head, hw-home-projects, hw-home-service.
+// Layout lives here, content in the CMS. Values are the mockup's computed styles at 390 and 1440
+// (home-merch.css, layout-rhythm.css, community-studio.css; breakpoint 700px).
+//
+// Colours: only the shared roles (--hwt-*). The home hues of the mockup (hairline, shortcut and
+// door photo wells, title and sub copy) are roles of the shared layer since round 2
+// (abstract/_tokens.scss: line-faint, surface-bright, surface-photo, surface-editorial,
+// text-olive-title); hues no pair measures joined the nearest role.
+
+// HollywoolPerf's old home rules (base.scss «html body.is-act-home.is-act-home .cms-section …») and
+// wave 2's page surface (three is-act-home) outrank plain theme selectors; every rule of
+// this partial is nested under a prefix of four.
+html body.is-act-home.is-act-home.is-act-home.is-act-home {
+.hw-home {
+    --hwh-pad: 32px;
+    --hwh-gap: 10.4px;
+    --hwh-arrival-new-bg: #f1e7db;
+    --hwh-arrival-new-fg: #5d4434;
+    --hwh-arrival-shade-bg: #e6edf2;
+    --hwh-arrival-shade-fg: #34495b;
+}
+
+@media (max-width: 700px) {
+    .hw-home {
+        --hwh-pad: 14.4px;
+        --hwh-gap: 8px;
+    }
+}
+
+// ---------------------------------------------------------------- frame and resets
+
+// The page container of the storefront is not the mockup's .wrap: the section is the frame.
+.container-main,
+.cms-page,
+.cms-sections {
+    max-width: none;
+    padding-inline: 0;
+}
+
+.cms-breadcrumb {
+    display: none;
+}
+
+// The section is the frame, and a grid of six tracks: the catalog doors (two tracks each, three
+// on a phone) are grid items of it; every other block spans all six. The resets use :where() so
+// the block rules below keep the last word.
+.hw-home.pos-0 > .cms-section-default.boxed {
+    @include hwt-frame;
+
+    border: 0;
+    border-radius: 0;
+    column-gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    height: auto;
+    overflow: visible;
+    padding: 0;
+
+    @media (max-width: 700px) {
+        column-gap: 6.4px;
+    }
+}
+
+.hw-home > .cms-section-default {
+    > :where(.cms-block) {
+        grid-column: 1 / -1;
+        margin: 0;
+        max-width: none;
+        min-width: 0;
+        padding: 0;
+    }
+
+    :where(.cms-block-container) {
+        margin: 0;
+        max-width: none;
+        padding: 0;
+    }
+
+    :where(.cms-block-container-row) {
+        --bs-gutter-x: 0;
+        --bs-gutter-y: 0;
+
+        margin: 0;
+    }
+
+    :where(.cms-block-container-row > [class*="col-"]) {
+        padding: 0;
+    }
+
+    :where(.cms-element-text, .cms-element-image, .cms-element-product-box) {
+        margin: 0;
+        padding: 0;
+    }
+
+    // Shopware's native overflow:auto makes compact text slots show scrollbars.
+    :where(.cms-element-text) {
+        overflow: visible;
+    }
+
+    // Perf's old home rules colour, size and track every paragraph and link.
+    :where(p, a, span, strong) {
+        color: inherit;
+        letter-spacing: var(--hwt-tracking-body);
+    }
+
+    :where(p) {
+        font-size: var(--hwt-text-base);
+        line-height: var(--hwt-leading-body);
+        margin: 0;
+    }
+
+    :where(h1, h2, h3) {
+        margin: 0;
+        padding: 0;
+        text-wrap: wrap;
+    }
+
+    :where(.cms-image-container, .cms-image-link) {
+        display: block;
+        height: 100%;
+        min-height: 0;
+    }
+
+    :where(img.cms-image) {
+        display: block;
+        height: 100%;
+        max-width: none;
+        width: 100%;
+    }
+}
+
+.cms-section.hw-home.pos-0 {
+    padding-top: 0;
+}
+
+// Mockup's .eyebrow: 0.78rem / 800, tracked, muted, upper case.
+.hw-home .hw-home-eyebrow {
+    color: var(--hwt-text-soft);
+    font-size: var(--hwt-text-2xs);
+    font-weight: var(--hwt-weight-label);
+    letter-spacing: var(--hwt-tracking-eyebrow);
+    line-height: var(--hwt-leading-body);
+    margin: 0 0 7.2px;
+    text-transform: uppercase;
+}
+
+// ---------------------------------------------------------------- hero (section.home-start)
+
+.hw-home .hw-home-hero {
+    margin: 0.65rem 0 0.85rem;
+    padding: 1.35rem 0;
+
+    :is(h1, .h1) {
+        font-size: clamp(2rem, 4.2vw, 3.8rem);
+        font-weight: 620;
+        letter-spacing: -0.028em;
+        line-height: 1.13;
+        margin: 0.1rem 0 0.65rem;
+        max-width: 28ch;
+        text-wrap: balance;
+    }
+
+    @media (max-width: 700px) {
+        margin: 0.45rem 0 0.65rem;
+        padding: 0.3rem 0;
+
+        :is(h1, .h1) {
+            font-size: clamp(1.9rem, 8vw, 2.9rem);
+            font-weight: 650;
+            letter-spacing: -0.026em;
+            line-height: 1.12;
+            margin-bottom: 0.5rem;
+        }
+
+    }
+}
+
+// Anchor Bootstrap’s stretched heading link to its tile.
+.hw-home :is(.hw-home-feature .cms-block-container-row > [class*="col-"]:nth-child(n + 2),
+             .hw-home-sections .cms-block-container-row > [class*="col-"]) {
+    position: relative;
+
+    .cms-element-text {
+        position: static;
+    }
+}
+
+// ---------------------------------------------------------------- season card and shortcuts
+
+// One image-text-row block: column 1 is the season card (copy | photo), columns 2 and 3 are the
+// shortcuts (photo | copy). The card spans both rows next to them (.home-feature).
+.hw-home .hw-home-feature {
+    margin-bottom: 2rem;
+
+    .cms-block-container-row {
+        column-gap: var(--hwh-gap);
+        display: grid;
+        grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr);
+        row-gap: 8.8px;
+    }
+
+    .cms-block-container-row > [class*="col-"] {
+        display: grid;
+        max-width: none;
+        min-width: 0;
+        width: auto;
+    }
+
+    // Season card (.home-campaign).
+    .cms-block-container-row > [class*="col-"]:nth-child(1) {
+        background: var(--hwt-surface-shell);
+        border-radius: 14.4px;
+        grid-row: 1 / span 2;
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        overflow: hidden;
+
+        > :nth-child(1) {
+            padding: var(--hwh-pad) 0 var(--hwh-pad) var(--hwh-pad);
+        }
+
+        // The photo: white studio backing, the whole picture; the copy sets the card height.
+        > :nth-child(2) {
+            background: var(--hwt-surface-raised);
+            position: relative;
+
+            img.cms-image {
+                inset: 0;
+                object-fit: contain;
+                position: absolute;
+            }
+        }
+
+        :is(h2, .h2) {
+            font-size: clamp(1.35rem, 6vw, 1.85rem);
+            font-weight: 630;
+            letter-spacing: -0.027em;
+            line-height: 1.16;
+            margin: 4px 0 7.2px;
+            text-wrap: balance;
+        }
+
+        .hw-home-lead {
+            color: var(--hwt-text-soft);
+            font-size: 0.92rem;
+            line-height: var(--hwt-leading-body);
+            margin: 0 0 10.4px;
+            max-width: 17.4rem;
+        }
+
+        .hw-home-btn {
+            align-items: center;
+            border: 1px solid var(--hwt-text-soft);
+            border-radius: var(--hwt-radius-sm);
+            color: var(--hwt-text);
+            display: inline-flex;
+            font-size: var(--hwt-text-base);
+            font-weight: var(--hwt-weight-button);
+            justify-content: center;
+            line-height: 20px;
+            min-height: var(--hwt-touch);
+            padding: 10px 18px;
+            text-decoration: none;
+        }
+
+        .hw-home-btn:hover,
+        .hw-home-btn:focus-visible {
+            background: var(--hwt-surface-page);
+        }
+    }
+
+    @media (min-width: 701px) {
+        .cms-block-container-row > [class*="col-"]:nth-child(1) :is(h2, .h2) {
+            font-size: 2.75rem;
+        }
+    }
+
+    // Shortcuts (.home-shortcut): photo | title and line.
+    .cms-block-container-row > [class*="col-"]:nth-child(n + 2) {
+        align-items: center;
+        background: var(--hwt-surface-bright);
+        border: 1px solid var(--hwt-line-faint);
+        border-radius: 12.8px;
+        column-gap: 10.4px;
+        grid-column: 2;
+        grid-template-columns: 67px minmax(0, 1fr);
+        padding: 10.4px;
+
+        > :nth-child(1) {
+            aspect-ratio: 1 / 1;
+            background: var(--hwt-surface-photo);
+            border-radius: 7.2px;
+            overflow: hidden;
+        }
+
+        :is(h3, .h3) {
+            font-size: var(--hwt-text-base);
+            font-weight: 700;
+            line-height: 1.23;
+        }
+
+        :is(h3, .h3) + p {
+            color: var(--hwt-text-soft);
+            font-size: 0.86rem;
+            line-height: 1.23;
+            margin-top: 3.5px;
+        }
+    }
+
+    .cms-block-container-row > [class*="col-"]:nth-child(3) {
+        grid-row: 2;
+    }
+
+    @media (max-width: 700px) {
+        margin-bottom: 1rem;
+
+        .cms-block-container-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .cms-block-container-row > [class*="col-"]:nth-child(1) {
+            grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+            grid-row: auto;
+            min-height: 9.7rem;
+        }
+
+        .cms-block-container-row > [class*="col-"]:nth-child(n + 2),
+        .hw-home-lead {
+            display: none;
+        }
+    }
+}
+
+.hw-home :is(.hw-home-sections-head, .hw-home-gift-head, .hw-home-arrivals-head) {
+    .cms-element-text {
+        align-items: baseline;
+        column-gap: 12.8px;
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10.4px;
+    }
+
+    :is(h2, .h2) {
+        flex: 1 1 10rem;
+        font-size: 2.15rem;
+        font-weight: 630;
+        letter-spacing: -0.027em;
+        line-height: 1.16;
+        min-width: 0;
+    }
+
+    p {
+        flex: 0 0 auto;
+    }
+
+    @media (max-width: 700px) {
+        .cms-element-text {
+            margin-bottom: 5.6px;
+        }
+
+        :is(h2, .h2) {
+            font-size: 1.35rem;
+        }
+    }
+}
+
+// Underlined text links in editorial headings and guides.
+.hw-home :is(.hw-home-sections-head, .hw-home-gift-head, .hw-home-arrivals-head, .hw-home-guide, .hw-home-service) p a {
+    align-items: center;
+    color: var(--hwt-text);
+    display: inline-flex;
+    min-height: var(--hwt-touch);
+    text-decoration: underline;
+}
+
+// ---------------------------------------------------------------- catalog doors (.home-categories)
+
+// Both door blocks dissolve into the page grid: six doors, three to a row (two on a phone).
+.hw-home .hw-home-sections,
+.hw-home .hw-home-sections .cms-block-container,
+.hw-home .hw-home-sections .cms-block-container-row {
+    display: contents;
+}
+
+.hw-home .hw-home-sections {
+    .cms-block-container-row > [class*="col-"] {
+        align-items: center;
+        background: var(--hwt-surface-raised);
+        border: 1px solid var(--hwt-line-faint);
+        border-radius: var(--hwt-radius-photo);
+        column-gap: 8.48px;
+        display: grid;
+        grid-column: span 2;
+        grid-template-columns: 52px minmax(0, 1fr);
+        margin-bottom: 8px;
+        max-width: none;
+        min-height: 67px;
+        padding: 6.08px;
+        width: auto;
+
+        // The copy sets the door height; the photo fills its cell.
+        > :nth-child(1) {
+            align-self: stretch;
+            background: var(--hwt-surface-photo);
+            border-radius: 6.88px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        img.cms-image {
+            inset: 0;
+            object-fit: cover;
+            position: absolute;
+        }
+
+        :is(h3, .h3) {
+            color: var(--hwt-text-olive-title);
+            font-size: var(--hwt-text-base);
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        :is(h3, .h3) + p {
+            color: var(--hwt-text-soft);
+            font-size: 0.875rem;
+            line-height: 1.3;
+            margin-top: 2.24px;
+        }
+    }
+
+    @media (max-width: 700px) {
+        .cms-block-container-row > [class*="col-"] {
+            column-gap: 6.08px;
+            grid-column: span 3;
+            grid-template-columns: 39.2px minmax(0, 1fr);
+            margin-bottom: 6.4px;
+            min-height: 56px;
+
+            :is(h3, .h3) {
+                font-size: 0.92rem;
+                line-height: 1.2;
+            }
+
+            :is(h3, .h3) + p {
+                display: none;
+            }
+        }
+    }
+}
+
+.hw-home .hw-home-guide {
+    margin-top: 4px;
+
+}
+
+// ---------------------------------------------------------------- gift shelf (.home-gift-shelf)
+
+.hw-home .hw-home-gift-head {
+    margin-top: 36px;
+}
+
+.hw-home .hw-home-gift .cms-block-container-row {
+    column-gap: 24px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hw-home .hw-home-gift .cms-block-container-row > [class*="col-"] {
+    max-width: none;
+    width: auto;
+}
+
+// Stretch the CMS element as well as the card so every footer reaches the same row edge.
+.hw-home .hw-home-gift :is(.cms-element-product-box, .card.product-box) {
+    height: 100%;
+}
+
+.hw-home .hw-home-gift .card.product-box {
+    .product-badges,
+    .product-rating,
+    .hw-product-card-stock,
+    .product-cheapest-price:not(:has(*)) {
+        display: none;
+    }
+
+    .card-body {
+        display: flex;
+        flex-direction: column;
+        gap: 6.08px;
+        height: 100%;
+        padding-bottom: 13px;
+    }
+
+    .product-info {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        gap: 6.08px;
+    }
+
+    .hw-product-card-brand {
+        color: var(--hwt-text-muted);
+        font-size: 0.76rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        line-height: 1.32;
+        margin: 0;
+        text-transform: uppercase;
+    }
+
+    .hw-product-card-title {
+        font-size: 1.07rem;
+        font-weight: 750;
+        letter-spacing: -0.035em;
+        line-height: 1.24;
+        margin: 0;
+    }
+
+    .hw-product-card-title .product-name {
+        color: inherit;
+        font: inherit;
+        height: auto;
+        letter-spacing: inherit;
+        line-height: inherit;
+        min-height: 0;
+    }
+
+    .hw-shelf-meta {
+        align-items: center;
+        color: var(--hwt-text-muted);
+        column-gap: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        font-size: 0.76rem;
+        line-height: 1.55;
+        row-gap: 5px;
+    }
+
+    .hw-shelf-tag {
+        // Mockup .way-tag (#eeebe0 on #4a4336): no pair measures it, so it takes the nearest
+        // shared roles (surface-photo, ΔE 1.5; text-soft), as round 2 did for other home hues.
+        background: var(--hwt-surface-photo);
+        border-radius: 6px;
+        color: var(--hwt-text-soft);
+        font-size: 0.78rem;
+        font-weight: 780;
+        line-height: 1.35;
+        padding: 5px 9px;
+    }
+
+    // Price row and link row (mockup .cardfoot, 72.8px).
+    .hw-v109-tile-foot {
+        align-content: end;
+        display: grid;
+        gap: 0;
+        justify-items: start;
+        margin-top: auto;
+        min-height: 72.8px;
+        padding-top: 0;
+    }
+
+    .hw-product-card-buy-row {
+        min-height: 28.8px;
+    }
+
+    // Shopware renders the localized "From" as inline text before the amount.
+    .product-price-wrapper {
+        display: block;
+
+        .product-price {
+            display: inline;
+        }
+    }
+
+    .hw-shelf-price {
+        align-items: baseline;
+        display: flex;
+        gap: 0.3em;
+
+        .product-price {
+            margin: 0;
+            padding: 0;
+        }
+    }
+
+    .hw-shelf-from,
+    .hw-shelf-price .product-price {
+        color: var(--hwt-text);
+        font-size: 1.16rem;
+        font-weight: 800;
+        line-height: 1.55;
+    }
+
+    .hw-shelf-link {
+        align-items: center;
+        color: var(--hwt-text);
+        display: inline-flex;
+        font-size: 0.8rem;
+        font-weight: 800;
+        line-height: 1.27;
+        min-height: var(--hwt-touch);
+        padding: 2.4px 0;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+}
+
+@media (max-width: 700px) {
+    .hw-home .hw-home-gift .cms-block-container-row {
+        gap: 12px;
+        grid-auto-columns: 90%;
+        grid-auto-flow: column;
+        grid-template-columns: none;
+        overflow-x: auto;
+    }
+
+    // Keep the mockup's compact starting view, then show the actual destination on demand.
+    // Older engines without :has keep the gifts visible, so the link still works.
+    .hw-home:not(:has(#gift-ideas:target)) :is(.hw-home-gift-head, .hw-home-gift) {
+        display: none;
+    }
+}
+
+// ---------------------------------------------------------------- arrivals ribbon (.arrival-feature)
+
+// Head and cards are two blocks that read as one linen panel.
+// Perf and wave 2 paint every block and container with the page surface; the prefix of this
+// partial outranks both without !important.
+.hw-home .hw-home-arrivals-head,
+.hw-home .hw-home-arrivals {
+    background: var(--hwt-surface-shell);
+    padding-inline: 20px;
+
+    .cms-block-container {
+        background: transparent;
+    }
+}
+
+.hw-home .hw-home-arrivals-head {
+    border-top: 1px solid var(--hwt-line-soft);
+    border-radius: 16.8px 16.8px 0 0;
+    margin-top: 32px;
+    padding-top: 20px;
+
+    .cms-element-text {
+        margin-bottom: 4px;
+    }
+
+    :is(h2, .h2) {
+        flex: 0 1 auto;
+        font-size: 2rem;
+        line-height: 1.13;
+    }
+}
+
+.hw-home .hw-home-arrivals {
+    border-radius: 0 0 16.8px 16.8px;
+    // The blocks' margins do not collapse, so 32px here added to the projects head's 48px top
+    // margin (as on the phone, below). Mockup: panel padding 20 + rail foot 5.12 + 48; the stand
+    // has 20 + 48. Surfaced once the geometry hid the demo caption "Пример ленты…" (circle 4).
+    margin-bottom: 0;
+    padding-bottom: 20px;
+
+    .cms-block-container-row,
+    .hw-arrivals-track {
+        align-items: stretch;
+        column-gap: 8px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .hw-arrivals-track {
+        grid-auto-columns: calc((100% - 16px) / 3);
+        grid-auto-flow: column;
+        grid-template-columns: none;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+
+    .hw-arrivals-item {
+        display: flex;
+        flex-direction: column;
+        scroll-snap-align: start;
+    }
+
+    .cms-block-container-row > [class*="col-"] {
+        display: flex;
+        flex-direction: column;
+        max-width: none;
+        width: auto;
+    }
+
+    .cms-element-product-box {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        height: 100%;
+    }
+
+    // Arrival card (.arrival-card): photo left, colored badge, name and brand/price on the right.
+    .card.product-box {
+        --bs-card-bg: var(--hwt-surface-page);
+
+        background: var(--hwt-surface-page);
+        border: 1px solid var(--hwt-line-soft);
+        border-radius: 12.8px;
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden;
+        padding: 0;
+
+        .card-body {
+            color: var(--hwt-text);
+            column-gap: 0;
+            display: grid;
+            flex: 1 1 auto;
+            grid-template-columns: 157px minmax(0, 1fr);
+            grid-template-rows: 1fr auto auto auto 1fr;
+            height: 100%;
+            padding: 0;
+            row-gap: 0;
+        }
+
+        .product-image-wrapper {
+            aspect-ratio: 1 / 1;
+            background: var(--hwt-photo-matte);
+            border: 0;
+            border-radius: 0;
+            grid-column: 1;
+            grid-row: 1 / span 5;
+        }
+
+        .product-image-wrapper .product-image {
+            object-fit: contain;
+        }
+
+        .product-badges {
+            align-self: end;
+            display: flex;
+            grid-column: 2;
+            grid-row: 2;
+            height: auto;
+            inset: auto;
+            justify-self: start;
+            left: auto;
+            margin: 8px 8px 0;
+            padding: 0;
+            position: static;
+        }
+
+        .product-badges .badge {
+            background: var(--hwt-surface-page);
+            border: 1px solid var(--hwt-line-soft);
+            border-radius: var(--hwt-radius-chip);
+            color: var(--hwt-text);
+            font-size: 0.72rem;
+            font-weight: 650;
+            height: auto;
+            line-height: 1.5;
+            margin: 0;
+            min-height: 0;
+            min-width: 0;
+            padding: 3px 7px 4px;
+            white-space: nowrap;
+            width: auto;
+        }
+
+        &[data-arrival="new"] .product-badges .badge {
+            background: var(--hwh-arrival-new-bg);
+            border-color: transparent;
+            color: var(--hwh-arrival-new-fg);
+        }
+
+        &[data-arrival="shade"] .product-badges .badge {
+            background: var(--hwh-arrival-shade-bg);
+            border-color: transparent;
+            color: var(--hwh-arrival-shade-fg);
+        }
+
+        .product-name.hw-product-card-title {
+            color: var(--hwt-text);
+            font-size: 0.875rem;
+            font-weight: 750;
+            grid-column: 2;
+            grid-row: 3;
+            letter-spacing: -0.035em;
+            line-height: 1.22;
+            margin: 3.84px 8px 0;
+        }
+
+        .hw-product-card-brand {
+            color: var(--hwt-olive);
+            display: flex;
+            font-size: 0.81rem;
+            font-weight: var(--hwt-weight-body);
+            gap: 4px;
+            grid-column: 2;
+            grid-row: 4;
+            letter-spacing: var(--hwt-tracking-body);
+            line-height: 1.25;
+            margin: 3.84px 8px 8px;
+            min-width: 0;
+            text-transform: none;
+        }
+
+        .hw-arrival-brand-text {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .hw-arrival-price {
+            flex: none;
+            white-space: nowrap;
+        }
+    }
+}
+
+// A phone shows the ribbon as a swipe row of tall cards (.arrival-track, @700px).
+@media (max-width: 700px) {
+    .hw-home .hw-home-arrivals-head,
+    .hw-home .hw-home-arrivals {
+        padding-inline: 10.4px;
+    }
+
+    .hw-home .hw-home-arrivals-head {
+        margin-top: 16px;
+        padding-top: 10.4px;
+
+        :is(h2, .h2) {
+            font-size: 1.24rem;
+        }
+    }
+
+    // The projects head brings its own 16px top margin; the mockup has one gap between them.
+    .hw-home .hw-home-arrivals {
+        margin-bottom: 0;
+        padding-bottom: 10.4px;
+
+        .cms-block-container-row,
+        .hw-arrivals-track {
+            grid-auto-columns: min(43%, 10rem);
+            grid-auto-flow: column;
+            grid-template-columns: none;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+        }
+
+        .cms-block-container-row > [class*="col-"] {
+            scroll-snap-align: start;
+        }
+
+        .card.product-box .card-body {
+            grid-template-columns: minmax(0, 1fr);
+            grid-template-rows: auto auto 1fr auto;
+        }
+
+        .card.product-box .product-image-wrapper {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        .card.product-box .product-badges,
+        .card.product-box .product-name.hw-product-card-title,
+        .card.product-box .hw-product-card-brand {
+            grid-column: 1;
+        }
+
+        .card.product-box .product-badges {
+            grid-row: 2;
+        }
+
+        .card.product-box .product-name.hw-product-card-title {
+            grid-row: 3;
+        }
+
+        .card.product-box .hw-product-card-brand {
+            grid-row: 4;
+        }
+    }
+}
+
+// Step buttons under the swipe row (mockup .arrival-rail-foot / .arrival-step). Perf's bindRail shows
+// them only while the row overflows; the row is empty and takes no height otherwise.
+.hw-home .hw-home-arrivals .hw-rail-foot {
+    display: flex;
+    justify-content: flex-end;
+
+    .hw-rail-controls {
+        display: flex;
+        gap: 3.2px;
+        margin-top: 5.12px;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    .hw-rail-step {
+        background: var(--hwt-surface-page);
+        border: 1px solid var(--hwt-line);
+        border-radius: 8px;
+        color: var(--hwt-text);
+        display: grid;
+        height: 44px;
+        min-width: 44px;
+        padding: 0;
+        place-items: center;
+
+        &[aria-disabled="true"] {
+            cursor: default;
+            opacity: 0.48;
+        }
+
+        svg {
+            height: 16.8px;
+            width: 16.8px;
+        }
+    }
+}
+
+// ---------------------------------------------------------------- projects (.home-project-shelf)
+
+.hw-home .hw-home-projects-head {
+    margin-top: 48px;
+
+    :is(h2, .h2) {
+        font-size: 2.15rem;
+        font-weight: 630;
+        letter-spacing: -0.027em;
+        line-height: 1.16;
+        margin-bottom: 10.4px;
+    }
+
+    @media (max-width: 700px) {
+        margin-top: 16px;
+
+        :is(h2, .h2) {
+            font-size: 1.35rem;
+            margin-bottom: 5.6px;
+        }
+    }
+}
+
+.hw-home .hw-home-projects {
+    .cms-block-container-row {
+        column-gap: 12.8px;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 6.7px;
+    }
+
+    // The third column of the row block is not used.
+    .cms-block-container-row > [class*="col-"]:nth-child(n + 3) {
+        display: none;
+    }
+
+    .cms-block-container-row > [class*="col-"] {
+        background: var(--hwt-surface-raised);
+        border: 1px solid var(--hwt-line-faint);
+        border-radius: 12px;
+        display: grid;
+        grid-template-columns: 36.5% minmax(0, 1fr);
+        max-width: none;
+        overflow: hidden;
+        width: auto;
+
+        > :nth-child(1) {
+            background: var(--hwt-surface-editorial);
+        }
+
+        img.cms-image {
+            aspect-ratio: 3 / 4;
+            height: auto;
+            object-fit: contain;
+        }
+
+        > :nth-child(2) .cms-element-text {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            height: 100%;
+            padding: 12px;
+        }
+
+        :is(h3, .h3) {
+            color: var(--hwt-text-olive-title);
+            font-size: 1.04rem;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+
+        :is(h3, .h3) + p {
+            color: var(--hwt-text-soft);
+            font-size: 0.875rem;
+            line-height: 1.4;
+            margin: 4.48px 0;
+        }
+
+        p:last-child {
+            grid-row: 3;
+        }
+
+        p:last-child a {
+            align-items: center;
+            display: inline-flex;
+            color: var(--hwt-text-olive-title);
+            font-size: 0.8rem;
+            font-weight: 800;
+            text-decoration: underline;
+        }
+    }
+
+    @media (max-width: 700px) {
+        .cms-block-container-row {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .cms-block-container-row > [class*="col-"] {
+            grid-template-columns: 88px minmax(0, 1fr);
+
+            > :nth-child(2) .cms-element-text {
+                padding: 8.32px;
+            }
+
+            h3 + p:not(:last-child) {
+                display: none;
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------- service links (.home-service)
+
+.hw-home .hw-home-service {
+    border-top: 1px solid var(--hwt-line-faint);
+    margin-top: 48px;
+    padding-top: 7.2px;
+
+    p {
+        column-gap: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        row-gap: 3.2px;
+    }
+
+
+    @media (max-width: 700px) {
+        margin-top: 16px;
+
+        p a:not(:last-child) {
+            display: none;
+        }
+    }
+}
+}

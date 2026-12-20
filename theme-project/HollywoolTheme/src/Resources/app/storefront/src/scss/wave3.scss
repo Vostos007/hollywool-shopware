@@ -1,0 +1,9 @@
+// Wave 3 of the storefront redesign (OWNER-DECISIONS-20261203 Q13 p.3): catalog, filters, search,
+// product tile, gifts, arrivals. Only the native listing DOM and CSS: the theme carries no JS or
+// PHP (the visual-release broker admits neither under HollywoolTheme/). The category pages for
+// arrivals and gifts are the existing promo categories (docs/kb/NAVIGATION_MAP.md, `new-arrivals`,
+// `gift-sets`): they share this listing. Guard: tests/scripts/test_wave3_catalog.py.
+@import "wave3/listing";
+@import "wave3/tile";
+@import "wave3/filter";
+@import "wave3/pagination";

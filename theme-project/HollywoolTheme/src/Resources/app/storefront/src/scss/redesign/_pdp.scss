@@ -1,0 +1,2498 @@
+// V109 (owner 06.12, lane pdpcat): the yarn product card, geometry of the mockup (#yarn?shade=20).
+// Measured, not guessed: every size below is the mockup's computed style at 390 and 1440
+// (scripts/redesign/v109_geometry.py pdp). Colours come from the --hwt-* roles; the photo well
+// of the mockup is the shared role surface-photo (#efede7). The markup stays Shopware 6.7 + HollywoolPerf: native CMS blocks laid on a grid,
+// the native buy form, the native configurator. The V109 pieces the storefront had no markup for
+// (colour mode tabs, shade heading, quick colours, delivery strip, details tabs) are built by
+// HollywoolPerf's browser script (V109 PDP module) and styled here under .hw-pdp-*.
+// Guard: tests/scripts/test_redesign_pdp.py.
+
+$hw-v109-pdp: "html body.is-ctl-product";
+
+// ------------------------------------------------------------------ frame, breadcrumbs
+
+// The mockup's .wrap: the shared layer frames the crumbs (.cms-breadcrumb.container) and drops the
+// vertical padding of .container-main; the CMS sections of the card take the frame here.
+#{$hw-v109-pdp} .cms-page section.cms-section-default {
+    @include hwt-frame;
+}
+
+// The mockup's crumbs margin collapses out of <main>, so <main> itself starts at the crumbs.
+#{$hw-v109-pdp} main.content-main {
+    margin-top: 18.4px;
+}
+
+#{$hw-v109-pdp} .cms-breadcrumb.container {
+    margin-block: 0;
+}
+
+@media (max-width: 700px) {
+    #{$hw-v109-pdp} main.content-main {
+        margin-top: 10.4px;
+    }
+}
+
+#{$hw-v109-pdp} nav[aria-label="breadcrumb"] {
+    margin: 0;
+    color: var(--hwt-text-soft);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    letter-spacing: 0.015em;
+}
+
+#{$hw-v109-pdp} .breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 3.2px 8px;
+    margin: 0;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    font-size: inherit;
+    line-height: inherit;
+
+    .breadcrumb-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        color: var(--hwt-text-soft);
+
+        // The mockup separates crumbs with a plain slash that stays with the crumb before it:
+        // on a phone the product name wraps to its own line without a leading slash.
+        + .breadcrumb-item::before {
+            content: none;
+        }
+
+        &:not(:last-child)::after {
+            content: "/";
+            color: var(--hwt-text-soft);
+        }
+
+        &[aria-current="page"] {
+            color: var(--hwt-text);
+            font-weight: 600;
+        }
+    }
+
+    a,
+    a.breadcrumb-link,
+    a.breadcrumb-link.is-active {
+        color: inherit;
+        font-weight: inherit;
+        font-size: inherit;
+        line-height: inherit;
+        padding: 0;
+        text-decoration: none;
+        display: block;
+
+        &:hover {
+            text-decoration: underline;
+        }
+    }
+}
+
+// On a phone the mockup's product name takes its own crumb line («Главная / Каталог / Пряжа /»,
+// then the name); the stand's trail can be shorter, so the break is set, not left to the width.
+@media (max-width: 700px) {
+    #{$hw-v109-pdp} .breadcrumb .breadcrumb-item:last-child {
+        flex-basis: 100%;
+    }
+}
+
+// ------------------------------------------------------------------ the two columns
+
+// The CMS section that holds the product heading and the gallery-buybox becomes the V109
+// .pdp-family grid: media left spanning two rows, title and buy stack right. The other blocks
+// (details, cross selling) stay in the section flow below the grid.
+#{$hw-v109-pdp} section.cms-section-default {
+    margin-top: 28px;
+    padding: 0;
+}
+
+#{$hw-v109-pdp} section.cms-section-default > .cms-block,
+#{$hw-v109-pdp} section.cms-section-default > .cms-block > .cms-block-container,
+#{$hw-v109-pdp} .cms-section-default .cms-block-container-row {
+    margin: 0;
+    padding: 0;
+}
+
+#{$hw-v109-pdp} .cms-section-default .cms-block-container-row > [class*="col"] {
+    padding: 0;
+}
+
+@media (min-width: 992px) {
+    #{$hw-v109-pdp} section.cms-section-default:has(> .cms-block-product-heading) {
+        display: grid;
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+        grid-template-areas:
+            "media title"
+            "media buy"
+            "details details"
+            "cross cross";
+        grid-template-rows: auto 1fr;
+        column-gap: clamp(20px, 4vw, 47px);
+        row-gap: 12px;
+        align-items: start;
+
+        > .cms-block-product-heading {
+            grid-area: title;
+            min-width: 0;
+        }
+
+        > .cms-block-gallery-buybox,
+        > .cms-block-gallery-buybox > .cms-block-container,
+        > .cms-block-gallery-buybox > .cms-block-container > .cms-block-container-row {
+            display: contents;
+        }
+
+        .product-detail-media {
+            grid-area: media;
+            width: auto;
+            max-width: 100%;
+            min-width: 0;
+            // Bound the native sticky gallery to the media and buy rows, above the details.
+            align-self: stretch;
+        }
+
+        .product-detail-buy {
+            grid-area: buy;
+            width: auto;
+            max-width: 100%;
+            min-width: 0;
+        }
+
+        > .cms-block-product-description-reviews {
+            grid-area: details;
+        }
+
+        > .cms-block-cross-selling {
+            grid-area: cross;
+        }
+    }
+}
+
+@media (max-width: 991.98px) {
+    #{$hw-v109-pdp} section.cms-section-default:has(> .cms-block-product-heading) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 10px;
+    }
+
+    #{$hw-v109-pdp} .cms-block-gallery-buybox .cms-block-container-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        row-gap: 10px;
+    }
+
+    #{$hw-v109-pdp} .cms-block-gallery-buybox .product-detail-media,
+    #{$hw-v109-pdp} .cms-block-gallery-buybox .product-detail-buy {
+        width: auto;
+        max-width: 100%;
+    }
+}
+
+// ------------------------------------------------------------------ title block
+
+#{$hw-v109-pdp} .cms-block-product-heading {
+    .cms-block-container-row {
+        display: block;
+    }
+
+    .product-heading-name-container {
+        width: auto;
+        max-width: 100%;
+    }
+
+    // The brand is the eyebrow of the mockup; the separate logo/name strip is not drawn.
+    .product-heading-manufacturer-logo-container {
+        display: none;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-eyebrow {
+    margin: 0 0 6px;
+    color: var(--hwt-olive);
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    line-height: 1.55;
+    text-transform: uppercase;
+}
+
+#{$hw-v109-pdp} .product-heading-name-container .product-detail-name {
+    margin: 0;
+    color: var(--hwt-text);
+    font-size: clamp(1.95rem, 4vw, 3.6rem);
+    font-weight: 650;
+    letter-spacing: -0.04em;
+    line-height: 1.04;
+    overflow-wrap: anywhere;
+}
+
+#{$hw-v109-pdp} .product-heading-name-container .hw-product-key-facts-line {
+    margin: 6px 0 0;
+    color: var(--hwt-text-soft);
+    font-size: 0.96rem;
+    line-height: 1.36;
+}
+
+// ------------------------------------------------------------------ photo stage
+
+#{$hw-v109-pdp} .product-detail-media .gallery-slider {
+    margin: 0;
+}
+
+#{$hw-v109-pdp} .product-detail-media .gallery-slider-item,
+#{$hw-v109-pdp} .product-detail-media .gallery-slider-item.is-contain {
+    // The item carries an inline min-height from the gallery config; the frame follows the photo.
+    min-height: 0 !important;
+    aspect-ratio: 1.17 / 1;
+    border-radius: var(--hwt-radius-sm);
+    background: var(--hwt-surface-photo);
+    overflow: hidden;
+}
+
+#{$hw-v109-pdp} .product-detail-media .gallery-slider-image:not(.zoom-modal *) {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    object-fit: contain;
+}
+
+@media (max-width: 991.98px) {
+    #{$hw-v109-pdp} .product-detail-media .gallery-slider-item {
+        aspect-ratio: 1.24 / 1;
+    }
+}
+
+// Slider dots are replaced by the thumbnail rail of the native gallery.
+#{$hw-v109-pdp} .product-detail-media .base-slider-dots {
+    display: none;
+}
+
+#{$hw-v109-pdp} .hw-pdp-media-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    min-height: 44px;
+    margin: 7px 0 0;
+    color: var(--hwt-text-soft);
+    font-size: 0.85rem;
+    line-height: 1.55;
+
+    &:empty {
+        display: none;
+    }
+}
+
+// main.js fills the caption after the first paint from the configurator's current-colour name,
+// which the server already renders; while that name has text the empty caption keeps its line,
+// so the buy column under the photo does not jump down by it.
+#{$hw-v109-pdp}:has([data-hw-pdp-selected-colour-name]:not(:empty)) .hw-pdp-media-caption:empty {
+    display: flex;
+}
+
+// ------------------------------------------------------------------ buy stack
+
+// One column: price, colour mode, shade heading and quick colours, stock, counter + button,
+// delivery strip; the full palette (native configurator) opens below the strip.
+#{$hw-v109-pdp} .hw-pdp-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    position: relative;
+
+    > * {
+        order: 50;
+        margin-block: 0;
+    }
+
+    > .product-detail-price-container { order: 1; }
+    // The base price (Grundpreis, data-hw-product-reference-price) belongs right under the
+    // price: with the default order 50 it fell below the delivery and returns rows.
+    > .product-detail-price-unit { order: 1; }
+    > .product-detail-tax-container { order: 2; }
+    > .hw-pdp-shade { order: 4; margin-top: 9px; }
+    > .hw-pdp-palette { order: 4; margin-top: 8px; }
+    > .hollywool-stock-status,
+    > .hw-digital-note { order: 5; margin-top: 7.2px; }
+    > .product-detail-form-container { order: 6; margin-top: 7.2px; }
+    > .hollywool-shipping-estimate { order: 7; margin-top: 15.2px; }
+    > .hw-ship { order: 7; }
+    > .product-detail-configurator-container { order: 8; margin-top: 9px; }
+    > .hw-pdp-returns { order: 9; }
+    > .product-detail-delivery-information { display: none; }
+    > .product-detail-ordernumber-container { order: 90; }
+    // The native «add to favourites» sits on the colour-mode row's right edge (the mockup has
+    // favourites in the header only).
+    > .product-wishlist { position: absolute; top: 37.5px; right: 0; display: flex; align-items: center; min-height: 44px; margin: 0; }
+}
+
+// Price row (V109 .pdp-price-row).
+#{$hw-v109-pdp} .product-detail-price-container {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 28.5px;
+    padding: 0;
+    margin: 0;
+
+    .product-detail-price {
+        margin: 0;
+        color: var(--hwt-text);
+        font-size: 1.65rem;
+        font-weight: 800;
+        line-height: 1.08;
+    }
+}
+
+// The legal tax line sits on the price row's right edge, on the same baseline.
+#{$hw-v109-pdp} .hw-pdp-stack > .product-detail-tax-container {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 28.5px;
+    display: flex;
+    align-items: center;
+
+    .product-detail-tax,
+    .product-detail-tax-link {
+        margin: 0;
+        padding: 0;
+        color: var(--hwt-text-soft);
+        font-size: 0.82rem;
+        line-height: 1.3;
+    }
+
+    // Touch target >= 44 px on phones without shifting the price-row baseline.
+    @media (max-width: 767.98px) {
+        .product-detail-tax-link {
+            display: inline-flex;
+            align-items: center;
+            min-height: var(--hwt-touch);
+        }
+    }
+}
+
+// Colour mode tabs (V109 .yarn-purchase-mode).
+#{$hw-v109-pdp} .hw-pdp-mode {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 6px;
+
+    .hw-pdp-mode__tab {
+        min-height: 44px;
+        padding: 6px 9px;
+        border: 0;
+        border-radius: 6px;
+        background: none;
+        color: var(--hwt-text-soft);
+        font: inherit;
+        font-size: 0.92rem;
+        font-weight: 620;
+        letter-spacing: 0.015em;
+        line-height: 1.55;
+        cursor: pointer;
+
+        &[aria-pressed="true"] {
+            background: var(--hwt-surface-shell);
+            color: var(--hwt-text);
+            font-weight: 750;
+        }
+
+        &:hover:not([aria-pressed="true"]) {
+            color: var(--hwt-text);
+        }
+    }
+}
+
+// Shade block (V109 .shade-selector): rule, heading with the current shade, quick colours.
+#{$hw-v109-pdp} .hw-pdp-shade {
+    display: grid;
+    gap: 7.2px;
+    padding-top: 7.68px;
+    border-top: 1px solid var(--hwt-line-soft);
+}
+
+#{$hw-v109-pdp} .hw-pdp-shade__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px 13px;
+    min-height: 46px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-shade__kicker {
+    display: block;
+    margin: 0 0 2px;
+    color: var(--hwt-text-soft);
+    font-size: 0.81rem;
+    font-weight: 600;
+    line-height: 1.55;
+}
+
+#{$hw-v109-pdp} .hw-pdp-shade__name {
+    display: block;
+    color: var(--hwt-text);
+    font-size: 1.04rem;
+    font-weight: 710;
+    line-height: 1.3;
+
+    span {
+        display: inline-block;
+        margin-left: 0.16rem;
+        color: var(--hwt-text-soft);
+        font-size: 0.82rem;
+        font-weight: 590;
+        line-height: 1.3;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-shade__all {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 2px;
+    padding: 8px 12px;
+    border: 1px solid var(--hwt-line-control);
+    border-radius: 6px;
+    background: var(--hwt-surface-raised);
+    color: var(--hwt-olive);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.25;
+    cursor: pointer;
+
+    &:hover {
+        background: var(--hwt-surface-soft);
+    }
+
+    svg {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 16px;
+        transition: transform 0.15s ease;
+    }
+
+    &[aria-expanded="true"] svg {
+        transform: rotate(180deg);
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-shade__quick {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(44px, 1fr));
+    gap: 6px;
+}
+
+@media (max-width: 740px) {
+    #{$hw-v109-pdp} .hw-pdp-shade__quick {
+        grid-template-columns: repeat(6, minmax(44px, 1fr));
+        gap: 4px;
+        overflow-x: auto;
+    }
+
+    #{$hw-v109-pdp} .hw-pdp-shade__head {
+        gap: 0 9px;
+        min-height: 38px;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-quick {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto;
+    align-items: start;
+    justify-items: center;
+    gap: 2px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 3px;
+    border: 1px solid var(--hwl-pdp-tile-line);
+    border-radius: var(--hwt-radius-pref);
+    background: var(--hwt-surface-raised);
+    color: var(--hwt-text-soft);
+    font: inherit;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    text-align: center;
+    cursor: pointer;
+
+    .hw-pdp-quick__thumb {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: clamp(40px, 10.5vw, 54px);
+        border-radius: 4px;
+        background: var(--hwt-photo-well);
+        overflow: hidden;
+
+        img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+    }
+
+    .hw-pdp-quick__check {
+        position: absolute;
+        right: 3px;
+        bottom: 3px;
+        display: none;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border: 1px solid var(--hwt-on-buy);
+        border-radius: 50%;
+        background: var(--hwt-olive);
+        color: var(--hwt-on-buy);
+        font-size: 0.7rem;
+        font-weight: 850;
+        line-height: 1;
+    }
+
+    .hw-pdp-quick__code {
+        display: block;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    &[aria-pressed="true"] {
+        border-color: var(--hwt-olive);
+        box-shadow: inset 0 0 0 1px var(--hwt-olive);
+        color: var(--hwt-text);
+        font-weight: 800;
+
+        .hw-pdp-quick__check {
+            display: grid;
+        }
+    }
+}
+
+// Stock line (V109 .pdp-stock): one quiet line, the native status stripped of its card.
+#{$hw-v109-pdp} .hw-pdp-stack > .hollywool-stock-status {
+    display: flex;
+    align-items: center;
+    min-height: 36.7px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--hwt-text-soft);
+    font-size: 0.9rem;
+    line-height: 1.55;
+
+    // In stock the count is the line (mockup "Можно добавить: N"), so the "In stock" label goes
+    // while a count follows it (a colour preview from a sold-out page has none yet); sold out and
+    // expected restock keep their line, as the mockup says "Нет в наличии".
+    .hollywool-stock-status__line--instock:has(+ .hollywool-stock-status__meta:not([hidden])),
+    .hollywool-stock-status__dot {
+        display: none;
+    }
+
+    .hollywool-stock-status__line {
+        margin: 0 0.5em 0 0;
+        color: inherit;
+        font-size: inherit;
+        font-weight: inherit;
+        line-height: inherit;
+    }
+
+    .hollywool-stock-status__meta {
+        margin: 0;
+        color: inherit;
+        font-size: inherit;
+        line-height: inherit;
+    }
+}
+
+// Counter + button (V109 .purchase-dock): one row, 52px.
+#{$hw-v109-pdp} .product-detail-form-container {
+    padding: 0;
+}
+
+#{$hw-v109-pdp} .buy-widget .buy-widget-container {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0;
+    --bs-gutter-x: 0;
+    --bs-gutter-y: 0;
+
+    > * {
+        margin-top: 0;
+    }
+
+    > fieldset {
+        flex: 0 0 auto;
+        width: auto;
+        margin: 0;
+        padding: 0;
+        border: 0;
+    }
+
+    > .col-8,
+    > .col-12 {
+        flex: 1 1 auto;
+        width: auto;
+        padding: 0;
+    }
+}
+
+#{$hw-v109-pdp} .product-detail-quantity-group {
+    display: inline-flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    width: 121px;
+    height: 52px;
+    border: 1px solid var(--hwt-line-soft);
+    border-radius: var(--hwt-radius-sm);
+    overflow: hidden;
+
+    // phone: the count field is a touch target (44px) beside two 44px buttons, so the frame has
+    // to hold all three plus its 1px border, or overflow clips the plus button
+    @media (max-width: 700px) {
+        width: calc(var(--hwt-touch) * 3 + 2px);
+    }
+
+    .btn-minus,
+    .btn-plus {
+        flex: 0 0 44px;
+        width: 44px;
+        min-height: 50px;
+        height: 50px;
+        margin: 0;
+        padding: 1px 6px;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        color: var(--hwt-text);
+        font-size: 1.2rem;
+        font-weight: 800;
+        line-height: 1.55;
+    }
+
+    .quantity-selector-group-input {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 50px;
+        min-height: 50px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        color: var(--hwt-text);
+        font-size: 1rem;
+        font-weight: 800;
+        line-height: 1.55;
+        text-align: center;
+
+        @media (max-width: 700px) {
+            min-width: var(--hwt-touch);
+        }
+    }
+}
+
+#{$hw-v109-pdp} .product-detail-buy .btn-buy {
+    width: 100%;
+    min-height: 52px;
+    padding: 10px 18px;
+    border-radius: var(--hwt-radius-sm);
+    font-size: 1.05rem;
+    font-weight: 780;
+    line-height: 1.25;
+}
+
+// Delivery strip (V109 .ship-compact): icon, title, price, rail. Built from the native estimate.
+#{$hw-v109-pdp} .hw-pdp-stack > .hollywool-shipping-estimate {
+    margin-bottom: 1.6px;
+    padding: 7.2px 0;
+    border: 0;
+}
+
+#{$hw-v109-pdp} .hw-pdp-stack .hollywool-shipping-estimate__line {
+    margin: 0;
+    color: var(--hwt-text);
+    font-size: 0.95rem;
+    font-weight: 650;
+    line-height: 1.22;
+}
+
+#{$hw-v109-pdp} .hw-pdp-stack .hollywool-shipping-estimate__meta {
+    margin: 0;
+    color: var(--hwt-text-soft);
+    font-size: 0.84rem;
+    line-height: 1.3;
+}
+
+// Palette (native configurator): hidden until «all shades» opens it, below the strip. Only
+// while HollywoolPerf main.js is about to build the photo palette (hw-palette-pending on the root,
+// set in the page head and dropped at load) or once it has (is-hw-palette-ready), review M6 07.12:
+// a page whose script never ran shows the native choice.
+// The whole configurator hides only when the colour group is its one group (review round 2,
+// 07.12): a product with a second axis (needle size, length) keeps that group visible, and the
+// palette rules below hide just the colour group. Without :has() support the container stays and
+// only the colour group hides.
+#{$hw-v109-pdp} .hw-pdp-stack > .product-detail-configurator-container {
+    padding: 0;
+    border: 0;
+}
+
+#{$hw-v109-pdp} .hw-pdp-stack.is-hw-palette-ready:not(.is-hw-palette-open) > .product-detail-configurator-container:not(:has(.product-detail-configurator-group ~ .product-detail-configurator-group)),
+html.hw-palette-pending body.is-ctl-product .hw-pdp-stack.has-hw-palette:not(.is-hw-palette-open) > .product-detail-configurator-container:not(:has(.product-detail-configurator-group ~ .product-detail-configurator-group)) {
+    display: none;
+}
+
+// ------------------------------------------------------------------ details band
+
+#{$hw-v109-pdp} .cms-block-product-description-reviews {
+    margin-block: 27px;
+}
+
+#{$hw-v109-pdp} .cms-block-cross-selling {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 420px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-tabs {
+    border-top: 1px solid color-mix(in srgb, var(--hwt-text) 18%, transparent);
+}
+
+#{$hw-v109-pdp} .hw-pdp-tabs__list {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 22.4px;
+    border-bottom: 1px solid color-mix(in srgb, var(--hwt-text) 18%, transparent);
+}
+
+#{$hw-v109-pdp} .hw-pdp-tabs__tab {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    min-height: 44px;
+    min-width: var(--hwt-touch);
+    padding: 4px 4px 3.2px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--hwt-text-soft);
+    font: inherit;
+    font-size: 0.91rem;
+    font-weight: 600;
+    line-height: 1.55;
+    cursor: pointer;
+
+    &[aria-selected="true"] {
+        border-bottom-color: var(--hwt-text);
+        color: var(--hwt-text);
+        font-weight: 700;
+    }
+}
+
+@media (max-width: 740px) {
+    #{$hw-v109-pdp} .cms-block-product-description-reviews {
+        margin-block: 16px;
+    }
+
+    #{$hw-v109-pdp} .hw-pdp-tabs__list {
+        display: none;
+    }
+
+    #{$hw-v109-pdp} .hw-pdp-tabs > details {
+        border-bottom: 1px solid var(--hwt-line-soft);
+    }
+
+    #{$hw-v109-pdp} .hw-pdp-tabs > details > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 44px;
+        padding: 10px 0;
+        list-style: none;
+        font-size: 0.94rem;
+        font-weight: 750;
+        color: var(--hwt-text);
+        cursor: pointer;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::after {
+            content: "+";
+            color: var(--hwt-olive);
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+    }
+
+    #{$hw-v109-pdp} .hw-pdp-tabs > details[open] > summary::after {
+        content: "\2212";
+    }
+}
+
+@media (min-width: 741px) {
+    #{$hw-v109-pdp} .hw-pdp-tabs > details > summary {
+        display: none;
+    }
+
+    #{$hw-v109-pdp} .hw-pdp-tabs > details {
+        border: 0;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-media-caption__zoom {
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--hwt-text);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 650;
+    cursor: pointer;
+    // A real button under the photo: the tap target is 44 px high on a phone.
+    @media (max-width: 767.98px) {
+        min-height: var(--hwt-touch);
+    }
+}
+
+// The wishlist heart beside the buy button is a real button: 44 px high on a phone.
+@media (max-width: 767.98px) {
+    #{$hw-v109-pdp} .product-wishlist-action {
+        min-height: var(--hwt-touch);
+    }
+}
+
+#{$hw-v109-pdp} .product-heading-name-container .product-detail-name {
+    min-height: 0;
+}
+
+#{$hw-v109-pdp} .product-detail-media .gallery-slider-item-container {
+    min-height: 0 !important;
+    background: none !important;
+    border-radius: 0 !important;
+}
+
+#{$hw-v109-pdp} .product-detail-media .cms-element-image-gallery {
+    padding: 0;
+    background: none;
+    border-radius: 0;
+}
+
+#{$hw-v109-pdp} .product-detail-media .gallery-slider-item-container .gallery-slider-image {
+    min-height: 0;
+}
+
+// The spec strip of the buy box repeats the details tabs and the key facts line.
+#{$hw-v109-pdp} .product-detail-buy .hw-product-specs {
+    display: none;
+}
+
+#{$hw-v109-pdp} .product-detail-price-container .hw-pdp-price-unit {
+    color: var(--hwt-text-soft);
+    font-size: 0.86rem;
+    font-weight: 550;
+    // The mockup's unit is an inline <small>: line height 1.08, box = the font's content area
+    // (19px). Here it is a flex item, so the same box comes from 2px of padding.
+    line-height: 1.08;
+    padding-block: 2.07px;
+}
+
+// The wave 4 gallery pins its slides to a fixed height (28rem, then clamp(...) below lg) with
+// the same :not(.zoom-modal *) guard; the frame of the mockup is a ratio box instead. The
+// mobile colour picker sheet (html.is-hw-mobile-colour-picker-active) keeps its own, higher rule.
+$hw-v109-gallery: "html body.is-ctl-product .cms-block-gallery-buybox .product-detail-media";
+
+#{$hw-v109-gallery} .gallery-slider:not(.zoom-modal *),
+#{$hw-v109-gallery} .gallery-slider-container:not(.zoom-modal *),
+#{$hw-v109-gallery} .gallery-slider-item-container:not(.zoom-modal *) {
+    height: auto;
+    min-height: 0;
+}
+
+#{$hw-v109-gallery} .gallery-slider-item:not(.zoom-modal *) {
+    height: auto;
+    min-height: 0 !important;
+    aspect-ratio: 1.17 / 1;
+}
+
+#{$hw-v109-gallery} .gallery-slider-image:not(.zoom-modal *) {
+    height: 100%;
+    min-height: 0;
+}
+
+@media (max-width: 991.98px) {
+    #{$hw-v109-gallery} .gallery-slider-item:not(.zoom-modal *) {
+        aspect-ratio: 1.24 / 1;
+    }
+}
+
+#{$hw-v109-gallery} .gallery-slider-row,
+#{$hw-v109-gallery} .gallery-slider-row.row {
+    margin-inline: 0;
+    --bs-gutter-x: 0;
+}
+
+#{$hw-v109-gallery} .gallery-slider-col,
+#{$hw-v109-gallery} .gallery-slider-thumbnails-col {
+    padding-inline: 0;
+}
+
+#{$hw-v109-gallery} .gallery-slider {
+    margin-inline: 0;
+}
+
+// hollywool.eu sets the gallery element to arrows outside the photo: Shopware then pads the slider
+// and each slide by the arrow width on both sides (`.has-nav-outside`), and on a 390 phone the
+// photo shrinks to 199px. The mockup has no gallery arrows (the controls are hidden below), so the
+// photo keeps the full column either way; the arrows' place is not reserved.
+#{$hw-v109-gallery} .gallery-slider.has-nav-outside:not(.zoom-modal *),
+#{$hw-v109-gallery} .gallery-slider.has-nav-outside .gallery-slider-item-container:not(.zoom-modal *) {
+    padding-inline: 0;
+}
+
+#{$hw-v109-pdp} .hw-pdp-tabs .hw-product-detail-section__body {
+    font-size: 1rem;
+    line-height: 1.55;
+}
+
+// ================================================================== round 2 (owner 06.12)
+// Every mockup feature of the yarn card, built by HollywoolPerf's V109 module (round 2): the
+// delivery scale, the returns note, the photo palette, the «several colours» plan, the add-on
+// rail and chooser, the analogues block and the project tab. Colours the --hwt-* set has no role
+// for live in --hwl-pdp-* below, mixed from the roles (to the shared layer: the mockup's rail
+// greens and the selected-tile tint).
+
+#{$hw-v109-pdp} {
+    --hwl-pdp-rail: color-mix(in srgb, var(--hwt-olive) 17%, var(--hwt-surface-page)); // в общий слой
+    --hwl-pdp-earned: color-mix(in srgb, var(--hwt-olive) 78%, var(--hwt-surface-page)); // в общий слой
+    --hwl-pdp-dot-line: color-mix(in srgb, var(--hwt-olive) 50%, var(--hwt-surface-page)); // в общий слой
+    --hwl-pdp-picked: color-mix(in srgb, var(--hwt-olive) 10%, var(--hwt-surface-raised)); // в общий слой
+    --hwl-pdp-tile-line: color-mix(in srgb, var(--hwt-text) 50%, var(--hwt-surface-page)); // в общий слой
+}
+
+// ------------------------------------------------------------------ delivery strip and scale
+
+#{$hw-v109-pdp} .hw-pdp-stack > .hollywool-shipping-estimate.is-hw-ship-source {
+    display: none;
+}
+
+#{$hw-v109-pdp} .hw-ship {
+    display: grid;
+    gap: 0;
+    margin: 8px 0 1.6px;
+    position: relative;
+}
+
+#{$hw-v109-pdp} .hw-ship__toggle {
+    display: grid;
+    grid-template-columns: 21.6px minmax(0, 1fr) auto 9.6px;
+    align-items: center;
+    gap: 8.8px;
+    width: 100%;
+    padding: 7.2px 0 0;
+    border: 0;
+    border-radius: 5.6px;
+    background: none;
+    color: var(--hwt-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+#{$hw-v109-pdp} .hw-ship__icon svg {
+    width: 21.6px;
+    height: 21.6px;
+    color: var(--hwt-olive);
+}
+
+#{$hw-v109-pdp} .hw-ship__text {
+    display: grid;
+    gap: 1.6px;
+    min-width: 0;
+}
+
+#{$hw-v109-pdp} .hw-ship__title {
+    font-size: 0.95rem;
+    font-weight: 650;
+    line-height: 1.22;
+}
+
+#{$hw-v109-pdp} .hw-ship__caption {
+    color: var(--hwt-text-soft);
+    font-size: 0.84rem;
+    line-height: 1.3;
+}
+
+#{$hw-v109-pdp} .hw-ship__price {
+    color: var(--hwt-olive);
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.55;
+    white-space: nowrap;
+}
+
+#{$hw-v109-pdp} .hw-ship__chevron svg {
+    display: block;
+    width: 9.6px;
+    height: 9.6px;
+}
+
+#{$hw-v109-pdp} .hw-ship__rail {
+    position: relative;
+    display: block;
+    height: 4px;
+    margin: 14.4px 9.5px 4px 30.4px;
+    border-radius: 4px;
+    background: var(--hwl-pdp-rail);
+}
+
+#{$hw-v109-pdp} .hw-ship__forecast,
+#{$hw-v109-pdp} .hw-ship__earned {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: 4px;
+}
+
+#{$hw-v109-pdp} .hw-ship__forecast {
+    width: var(--hw-ship-forecast, 0%);
+    background: repeating-linear-gradient(90deg, var(--hwl-pdp-earned) 0 3px, transparent 3px 5px);
+}
+
+#{$hw-v109-pdp} .hw-ship__earned {
+    width: var(--hw-ship-earned, 0%);
+    background: var(--hwl-pdp-earned);
+}
+
+#{$hw-v109-pdp} .hw-ship__dot {
+    position: absolute;
+    top: 50%;
+    left: var(--hw-ship-dot);
+    display: grid;
+    place-items: center;
+    width: 11px;
+    height: 11px;
+    border: 1px solid var(--hwl-pdp-dot-line);
+    border-radius: 50%;
+    background: var(--hwt-surface-page);
+    color: var(--hwt-on-buy);
+    font-size: 0.48rem;
+    font-weight: 750;
+    line-height: 1;
+    transform: translate(-50%, -50%);
+
+    &[data-step="earned"] {
+        border-color: var(--hwl-pdp-earned);
+        background: var(--hwl-pdp-earned);
+    }
+
+    &[data-step="preview"] {
+        border-color: var(--hwl-pdp-earned);
+    }
+}
+
+#{$hw-v109-pdp} .hw-ship__labels {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 8.8px;
+    min-height: 25.3px;
+    margin: 7.8px 3.5px 7.5px 30.4px;
+    color: var(--hwt-text-soft);
+    font-size: 0.79rem;
+    line-height: 1.25;
+}
+
+// Notes (delivery, returns): a small card under the trigger, as the mockup's .pdp-service-note.
+#{$hw-v109-pdp} .hw-pdp-note {
+    position: absolute;
+    z-index: 30;
+    left: 0;
+    width: min(342px, 100%);
+    margin-top: 4px;
+    padding: 12px;
+    border: 1px solid var(--hwt-line-soft);
+    border-radius: 8px;
+    background: var(--hwt-surface-page);
+    box-shadow: var(--hwt-shadow-subtle);
+    color: var(--hwt-text);
+    font-size: 0.9rem;
+    line-height: 1.45;
+}
+
+#{$hw-v109-pdp} .hw-ship .hw-pdp-note {
+    bottom: 100%;
+}
+
+#{$hw-v109-pdp} .hw-pdp-note__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-note__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.3;
+}
+
+#{$hw-v109-pdp} .hw-pdp-note__close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -10px -10px -10px 0;
+    border: 0;
+    background: none;
+    color: var(--hwt-text);
+
+    svg {
+        width: 22px;
+        height: 22px;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-note__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+
+    strong {
+        color: var(--hwt-olive);
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-note__meta,
+#{$hw-v109-pdp} .hw-pdp-note__text {
+    margin: 4px 0 8px;
+    color: var(--hwt-text-soft);
+    font-size: 0.85rem;
+}
+
+#{$hw-v109-pdp} .hw-pdp-note__track {
+    height: 5.8px;
+    margin: 6px 0;
+    border-radius: 20px;
+    background: var(--hwl-pdp-rail);
+    overflow: hidden;
+
+    span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--hwl-pdp-earned);
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-note__steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4.8px;
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+    font-size: 0.875rem;
+    line-height: 1.22;
+
+    li {
+        display: grid;
+    }
+
+    b {
+        font-weight: 600;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-note__next {
+    margin: 6px 0;
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: var(--hwl-pdp-picked);
+    font-weight: 700;
+}
+
+#{$hw-v109-pdp} .hw-pdp-note__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--hwt-text);
+    font-weight: 650;
+}
+
+// ------------------------------------------------------------------ returns row
+
+#{$hw-v109-pdp} .hw-pdp-returns {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px 18px;
+    margin-top: 8.8px;
+    padding-top: 5px;
+    border-top: 1px solid var(--hwt-line-soft);
+    color: var(--hwt-text-soft);
+    font-size: 0.85rem;
+    line-height: 1.55;
+}
+
+#{$hw-v109-pdp} .hw-pdp-returns__toggle {
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: var(--hwt-text-soft);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+
+    &[aria-expanded="true"] {
+        background: var(--hwt-surface-shell);
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-returns .hw-pdp-note {
+    top: 100%;
+}
+
+// ------------------------------------------------------------------ photo palette
+
+// The group the palette replaced, only once the palette is in the page (review round 2, 07.12):
+// main.js marks it together with is-hw-palette-ready, so a build that stops halfway hides nothing.
+#{$hw-v109-pdp} .hw-pdp-stack.has-hw-palette.is-hw-palette-ready > .product-detail-configurator-container .is-hw-palette-source {
+    display: none;
+}
+
+// The colour group main.js turns into the palette is hidden from the first paint while the
+// script is due (hw-palette-pending) and after it built the palette (is-hw-palette-ready); a page
+// whose script never ran gets it back at load.
+#{$hw-v109-pdp} .hw-pdp-stack.has-hw-palette.is-hw-palette-ready > .product-detail-configurator-container form > .product-detail-configurator-group:first-child,
+html.hw-palette-pending body.is-ctl-product .hw-pdp-stack.has-hw-palette > .product-detail-configurator-container form > .product-detail-configurator-group:first-child {
+    display: none;
+}
+
+#{$hw-v109-pdp} .hw-pdp-stack:not(.is-hw-palette-open) > .hw-pdp-palette {
+    display: none;
+}
+
+#{$hw-v109-pdp} .hw-pdp-palette {
+    margin-top: 8px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-palette__title {
+    margin: 0 0 7.7px;
+    color: var(--hwt-olive);
+    font-size: 1rem;
+    font-weight: 800;
+    line-height: 1.55;
+}
+
+#{$hw-v109-pdp} .hw-pdp-search {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 48px;
+    margin: 0 0 9.6px;
+    padding: 0 10px;
+    border: 1px solid var(--hwt-line-control);
+    border-radius: 8px;
+    background: var(--hwt-surface-page);
+
+    svg {
+        flex: 0 0 18px;
+        width: 18px;
+        height: 18px;
+        color: var(--hwt-text-soft);
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-search__input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    color: var(--hwt-text);
+    font: inherit;
+    outline: 0;
+}
+
+#{$hw-v109-pdp} .hw-pdp-search:focus-within {
+    outline: 2px solid var(--hwt-focus);
+    outline-offset: 2px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-palette__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 0 0 8px;
+
+    .hw-pdp-search {
+        flex: 1 1 160px;
+        margin: 0;
+        min-height: 44px;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-stock-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin: 0;
+    color: var(--hwt-text);
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+
+    input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--hwt-olive);
+        cursor: pointer;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-palette__empty {
+    margin: 6px 0;
+    color: var(--hwt-text-soft);
+    font-size: 0.85rem;
+}
+
+#{$hw-v109-pdp} .hw-pdp-palette__scroll {
+    max-height: min(30vh, 290px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 2px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-palette__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+    gap: 6px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-tile.is-hw-out {
+    opacity: 0.72;
+}
+
+#{$hw-v109-pdp} .hw-pdp-tile__name {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--hwt-text-soft);
+    font-size: 0.68rem;
+    line-height: 1.25;
+    text-align: center;
+}
+
+#{$hw-v109-pdp} .hw-pdp-tile__oos {
+    display: block;
+    color: var(--hwt-text-soft);
+    font-size: 0.64rem;
+    line-height: 1.15;
+    text-align: center;
+}
+
+// Mobile bottom-sheet <dialog> for full shade palette (<= 740px)
+body.is-hw-sheet-open {
+    overflow: hidden;
+}
+
+#{$hw-v109-pdp} dialog.hw-pdp-sheet {
+    position: fixed;
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 14px 14px 0 0;
+    background: var(--hwt-surface-page);
+    color: var(--hwt-text);
+    box-shadow: var(--hwt-shadow-subtle);
+
+    &::backdrop {
+        background: color-mix(in srgb, var(--hwt-text) 45%, transparent);
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__flex {
+    display: flex;
+    flex-direction: column;
+    max-height: 92dvh;
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px 8px;
+    border-bottom: 1px solid var(--hwt-line-soft);
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__eyebrow {
+    display: block;
+    color: var(--hwt-text-soft);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__title {
+    display: block;
+    font-size: 1.25rem;
+    font-weight: 750;
+    line-height: 1.2;
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__close {
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid var(--hwt-line-soft);
+    border-radius: 8px;
+    background: var(--hwt-surface-raised);
+    color: var(--hwt-text);
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__preview {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--hwt-line-soft);
+    background: var(--hwt-surface-raised);
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__photo {
+    margin: 0;
+    height: clamp(128px, 22dvh, 213px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--hwt-photo-well);
+    border-radius: 6px;
+    overflow: hidden;
+
+    img {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: 100%;
+        min-height: 0;
+        object-fit: contain;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 10px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__picked {
+    font-size: 0.95rem;
+    font-weight: 750;
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__meta {
+    color: var(--hwt-olive);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 8px 14px 0;
+
+    .hw-pdp-palette__scroll {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        padding-bottom: 10px;
+    }
+
+    .hw-pdp-palette__grid {
+        grid-template-columns: repeat(auto-fill, minmax(clamp(54px, 16vw, 84px), 1fr));
+    }
+
+    .hw-pdp-tile {
+        min-height: 48px;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-sheet__foot {
+    padding: 8px 14px max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--hwt-line-soft);
+    background: var(--hwt-surface-page);
+
+    .hw-pdp-sheet__done {
+        width: 100%;
+        min-height: 44px;
+    }
+}
+
+// Mobile sticky CTA refinement (price + shade + CTA, safe-area)
+@media (max-width: 740px) {
+    #{$hw-v109-pdp} .sticky-atc:not([hidden]) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(140px, 1.05fr);
+        gap: 8px;
+        align-items: center;
+        padding: 6px 14px max(6px, env(safe-area-inset-bottom));
+        background: var(--hwt-surface-page);
+        border-top: 1px solid var(--hwt-line-soft);
+    }
+
+    #{$hw-v109-pdp} .sticky-atc__meta {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    #{$hw-v109-pdp} .sticky-atc__shade {
+        color: var(--hwt-text-soft);
+        font-size: 0.72rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    #{$hw-v109-pdp} .sticky-atc__btn {
+        min-height: 44px;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-tile {
+    display: grid;
+    align-content: start;
+    gap: 3.7px;
+    padding: 3px 3px 3.8px;
+    border: 1px solid var(--hwl-pdp-tile-line);
+    border-radius: 7px;
+    background: var(--hwt-surface-raised);
+    color: var(--hwt-text);
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+        border-color: var(--hwt-olive);
+        background: var(--hwl-pdp-picked);
+        box-shadow: inset 0 0 0 1px var(--hwt-olive);
+    }
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-tile__photo {
+    position: relative;
+    display: block;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    background: var(--hwt-photo-well);
+    overflow: hidden;
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-tile__check,
+#{$hw-v109-pdp} .hw-pdp-pick__check {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    display: none;
+    place-items: center;
+    width: 21px;
+    height: 21px;
+    border: 1px solid var(--hwt-on-buy);
+    border-radius: 50%;
+    background: var(--hwt-olive);
+    color: var(--hwt-on-buy);
+    font-size: 0.8rem;
+    font-weight: 850;
+    line-height: 1;
+}
+
+#{$hw-v109-pdp} [aria-pressed="true"] > .hw-pdp-tile__photo > .hw-pdp-tile__check,
+#{$hw-v109-pdp} .hw-pdp-pick[aria-pressed="true"] > .hw-pdp-pick__check {
+    display: grid;
+}
+
+#{$hw-v109-pdp} .hw-pdp-tile__code {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-height: 2.4em;
+    font-size: 0.78rem;
+    font-weight: 750;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: break-word;
+    word-break: normal;
+    hyphens: auto;
+}
+
+@media (max-width: 700px) {
+    #{$hw-v109-pdp} .hw-pdp-palette__grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+}
+
+// ------------------------------------------------------------------ several colours
+
+// The plan replaces the single-shade pieces; the picker replaces the photo.
+body.is-hw-multi.is-ctl-product .hw-pdp-stack > :is(.hw-pdp-shade, .hollywool-stock-status, .product-detail-form-container, .hw-pdp-palette, .product-detail-configurator-container),
+body.is-hw-multi.is-ctl-product .product-detail-media > :not(.hw-pdp-multi-picker),
+body:not(.is-hw-multi).is-ctl-product .hw-pdp-multi-picker,
+body:not(.is-hw-multi).is-ctl-product .hw-pdp-stack > .hw-pdp-plan {
+    display: none !important;
+}
+
+#{$hw-v109-pdp} .hw-pdp-multi-picker__title {
+    margin: 0 0 5px;
+    font-size: clamp(1.9rem, 3.2vw, 2.88rem);
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
+}
+
+#{$hw-v109-pdp} .hw-pdp-multi-picker__lead {
+    margin: 0 0 24px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-multi-picker__bar {
+    margin-bottom: 8px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-multi-picker__label {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 650;
+}
+
+#{$hw-v109-pdp} .hw-pdp-multi-picker__tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+
+    .hw-pdp-search {
+        margin: 0;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-multi-picker__jump {
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1px solid var(--hwt-line-control);
+    border-radius: 8px;
+    background: none;
+    color: var(--hwt-text);
+    font: inherit;
+    font-weight: 750;
+}
+
+#{$hw-v109-pdp} .hw-pdp-multi-picker__count {
+    margin: 12px 0 6px;
+    color: var(--hwt-text-soft);
+    font-size: 0.9rem;
+}
+
+#{$hw-v109-pdp} .hw-pdp-multi-picker__list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-pick {
+    position: relative;
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    min-height: 84px;
+    padding: 5px;
+    border: 1px solid var(--hwl-pdp-tile-line);
+    border-radius: 8px;
+    background: var(--hwt-surface-raised);
+    color: var(--hwt-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &[aria-pressed="true"] {
+        border-color: var(--hwt-olive);
+        background: var(--hwl-pdp-picked);
+        box-shadow: inset 0 0 0 1px var(--hwt-olive);
+    }
+
+    &[aria-disabled="true"] {
+        cursor: not-allowed;
+    }
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-pick__photo {
+    display: block;
+    width: 72px;
+    height: 72px;
+    border-radius: 4px;
+    background: var(--hwt-photo-well);
+    overflow: hidden;
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-pick__text {
+    display: grid;
+    line-height: 1.3;
+}
+
+#{$hw-v109-pdp} .hw-pdp-pick__code {
+    font-size: 0.9rem;
+}
+
+#{$hw-v109-pdp} .hw-pdp-pick__name {
+    font-weight: 750;
+}
+
+#{$hw-v109-pdp} .hw-pdp-pick__stock {
+    font-size: 0.875rem;
+
+    &.is-out {
+        color: var(--hwt-accent-fill);
+        font-weight: 700;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan {
+    margin-top: 16px;
+    padding: 20px;
+    border: 1px solid var(--hwt-line-soft);
+    border-radius: 11px;
+    background: var(--hwt-surface-page);
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__title {
+    margin: 0;
+    font-size: 1.85rem;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__badge {
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: var(--hwt-surface-shell);
+    font-size: 0.8rem;
+    font-weight: 750;
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__thumbs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0;
+    padding: 0 0 14px;
+    border-bottom: 1px solid var(--hwt-line-soft);
+    list-style: none;
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__thumb {
+    width: 163px;
+    max-width: calc(50% - 4px);
+    border-radius: 6px;
+    background: var(--hwt-surface-shell);
+    overflow: hidden;
+
+    img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: cover;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__thumb-cap {
+    display: grid;
+    padding: 6px 8px;
+    font-size: 0.9rem;
+    line-height: 1.3;
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__rows-head {
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--hwt-line-soft);
+    font-weight: 750;
+    cursor: pointer;
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 0;
+
+    small {
+        display: block;
+        color: var(--hwt-text-soft);
+        font-weight: 700;
+    }
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__qty {
+    display: inline-grid;
+    grid-template-columns: 36px 36px 36px;
+    align-items: center;
+    height: 46px;
+    border: 1px solid var(--hwt-line-soft);
+    border-radius: 8px;
+    text-align: center;
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__step {
+    height: 44px;
+    border: 0;
+    background: none;
+    color: var(--hwt-text);
+    font-weight: 800;
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__value {
+    font-weight: 800;
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__remove,
+#{$hw-v109-pdp} .hw-pdp-plan__clear {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--hwt-text);
+    font: inherit;
+    font-size: 0.875rem;
+    text-decoration: underline;
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__total {
+    margin: 16px 0 8px;
+    color: var(--hwt-text-soft);
+    font-size: 0.95rem;
+}
+
+#{$hw-v109-pdp} .hw-pdp-plan__add {
+    width: 100%;
+    min-height: 52px;
+    border-radius: var(--hwt-radius-sm);
+    background: var(--hwt-buy);
+    color: var(--hwt-on-buy);
+    font-weight: 780;
+}
+
+@media (max-width: 700px) {
+    #{$hw-v109-pdp} .hw-pdp-multi-picker__list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #{$hw-v109-pdp} .hw-pdp-plan {
+        padding: 14px;
+    }
+
+    #{$hw-v109-pdp} .hw-pdp-plan__row {
+        grid-template-columns: minmax(0, 1fr) auto;
+
+        .hw-pdp-plan__remove {
+            grid-column: 2;
+        }
+    }
+}
+
+// ------------------------------------------------------------------ gallery
+
+// The mockup shows one framed photo per shade; the other photos open from «Фото целиком» (zoom).
+// Thumbnails stay laid out but unseen: Shopware's gallery leaves .is-loading on the row until the
+// thumbnail slider has loaded, and display:none would keep their lazy images (and the row) waiting.
+#{$hw-v109-pdp} .product-detail-media .gallery-slider-thumbnails-col {
+    position: absolute;
+    width: 100%;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+#{$hw-v109-pdp} .product-detail-media .gallery-slider-controls {
+    display: none;
+}
+
+// ------------------------------------------------------------------ details tabs content
+
+#{$hw-v109-pdp} .hw-pdp-tabs .hw-product-detail-section--project > .hw-product-detail-section {
+    margin: 0;
+    padding: 0;
+}
+
+#{$hw-v109-pdp} .hwk-yarn-kit {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    align-items: center;
+    gap: 20.8px;
+    max-width: 992px;
+    margin-top: 11px;
+    padding: 16px;
+    border: 1px solid var(--hwt-line-soft);
+    border-radius: 11.2px;
+    background: var(--hwt-surface-page);
+}
+
+#{$hw-v109-pdp} .hwk-yarn-kit__img {
+    display: block;
+    width: 224px;
+    height: auto;
+    aspect-ratio: 3 / 4;
+    border-radius: 7.2px;
+    object-fit: contain;
+}
+
+#{$hw-v109-pdp} .hwk-yarn-kit__kicker {
+    margin: 0 0 4px;
+    color: var(--hwt-text-soft);
+    font-size: 0.8rem;
+    font-weight: 650;
+}
+
+#{$hw-v109-pdp} .hwk-yarn-kit__title {
+    margin: 0;
+    font-size: 1.52rem;
+    font-weight: 750;
+    letter-spacing: -0.035em;
+    line-height: 1.18;
+}
+
+#{$hw-v109-pdp} .hwk-yarn-kit__lead {
+    margin: 6px 0 0;
+    color: var(--hwt-text-soft);
+}
+
+#{$hw-v109-pdp} .hwk-yarn-kit__facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px 13.6px;
+    margin: 12px 0;
+
+    dt {
+        color: var(--hwt-text-soft);
+        font-size: 0.8rem;
+        font-weight: 400;
+    }
+
+    dd {
+        margin: 0;
+        font-size: 0.9rem;
+        font-weight: 700;
+    }
+}
+
+#{$hw-v109-pdp} .hwk-yarn-kit__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin: 0;
+}
+
+#{$hw-v109-pdp} .hwk-yarn-kit__cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    background: var(--hwt-buy);
+    color: var(--hwt-on-buy);
+    font-weight: 780;
+}
+
+#{$hw-v109-pdp} .hwk-yarn-kit__pdf {
+    color: var(--hwt-text);
+    font-size: 0.875rem;
+}
+
+@media (max-width: 700px) {
+    #{$hw-v109-pdp} .hwk-yarn-kit {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #{$hw-v109-pdp} .hwk-yarn-kit__img {
+        width: 100%;
+        max-width: 360px;
+        margin-inline: auto;
+    }
+}
+
+// ------------------------------------------------------------------ add-ons rail and chooser
+
+#{$hw-v109-pdp} .hw-addons,
+#{$hw-v109-pdp} .hw-cross-analogs {
+    margin-block: 34px;
+}
+
+#{$hw-v109-pdp} .hw-addons__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+#{$hw-v109-pdp} .hw-addons__title,
+#{$hw-v109-pdp} .hw-cross-analogs__title {
+    margin: 0;
+    color: var(--hwt-text);
+    font-size: 1.55rem;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+    line-height: 1.2;
+}
+
+#{$hw-v109-pdp} .hw-rail-nav {
+    display: flex;
+    gap: 8px;
+
+    &[hidden] {
+        display: none;
+    }
+}
+
+#{$hw-v109-pdp} .hw-rail-nav__btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 1px 6px;
+    border: 1px solid var(--hwt-line-soft);
+    border-radius: 50%;
+    background: var(--hwt-surface-page);
+    color: var(--hwt-text);
+
+    svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    &:disabled {
+        opacity: 0.45;
+    }
+}
+
+#{$hw-v109-pdp} .hw-addons__choose {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 9px;
+    padding: 10px 18px;
+    border: 1px solid var(--hwt-line-control);
+    border-radius: 8px;
+    background: none;
+    color: var(--hwt-text-nav);
+    font: inherit;
+    font-weight: 780;
+    line-height: 1.25;
+}
+
+#{$hw-v109-pdp} .hw-addons__rail {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 12px) / 2);
+    gap: 12px;
+    margin: 0 -3px;
+    padding: 3px 3px 8px;
+    list-style: none;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+#{$hw-v109-pdp} .hw-addon-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--hwt-line-soft);
+    border-radius: 10px;
+    background: var(--hwt-surface-page);
+    scroll-snap-align: start;
+}
+
+#{$hw-v109-pdp} .hw-addon-card__photo {
+    display: block;
+    height: 162px;
+    background: var(--hwt-photo-well);
+    overflow: hidden;
+}
+
+#{$hw-v109-pdp} .hw-addon-card__img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+#{$hw-v109-pdp} .hw-addon-card__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 750;
+    letter-spacing: -0.035em;
+    line-height: 1.3;
+
+    a {
+        color: var(--hwt-text);
+        text-decoration: none;
+    }
+}
+
+#{$hw-v109-pdp} .hw-addon-card__text {
+    margin: 0;
+    color: var(--hwt-text-soft);
+    font-size: 0.88rem;
+    line-height: 1.4;
+}
+
+#{$hw-v109-pdp} .hw-addon-card__link {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    min-height: 44px;
+    color: var(--hwt-text);
+    font-size: 0.875rem;
+    font-weight: 650;
+}
+
+#{$hw-v109-pdp} .hw-cross-analogs {
+    padding-top: 16px;
+    border-top: 1px solid var(--hwt-line-soft);
+}
+
+#{$hw-v109-pdp} .hw-cross-analogs__title {
+    margin-bottom: 6.4px;
+}
+
+#{$hw-v109-pdp} .hw-cross-analogs__empty {
+    max-width: 650px;
+    margin: 0 0 8.8px;
+}
+
+#{$hw-v109-pdp} .hw-cross-analogs__link {
+    color: var(--hwt-text);
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog {
+    width: min(640px, calc(100vw - 24px));
+    max-height: min(88dvh, 760px);
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: var(--hwt-surface-page);
+    color: var(--hwt-text);
+
+    &::backdrop {
+        background: color-mix(in srgb, var(--hwt-text) 50%, transparent);
+    }
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__form {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-height: inherit;
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__head,
+#{$hw-v109-pdp} .hw-addon-dialog__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px 12px 20px;
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__head {
+    border-bottom: 1px solid var(--hwt-line-soft);
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__foot {
+    border-top: 1px solid var(--hwt-line-soft);
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__title {
+    margin: 0;
+    font-size: 1.4rem;
+    font-weight: 650;
+    letter-spacing: -0.035em;
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: var(--hwt-text);
+
+    svg {
+        width: 22px;
+        height: 22px;
+    }
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__body {
+    padding: 16px;
+    overflow-y: auto;
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__product {
+    display: grid;
+    gap: 6px;
+    margin: 0 0 16px;
+    padding: 8px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--hwt-surface-raised);
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__product-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    float: none;
+    width: auto;
+    margin: 0 0 6px;
+    padding: 6px 0 0;
+    border-top: 1px solid var(--hwt-line-soft);
+    font-size: 1.05rem;
+    font-weight: 650;
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 6px;
+    background: var(--hwt-photo-well);
+    object-fit: contain;
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__variant {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 9px;
+    border: 1px solid var(--hwt-line-soft);
+    border-radius: 7px;
+    font-weight: 650;
+    cursor: pointer;
+
+    &.is-sold-out {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__price {
+    color: var(--hwt-text-soft);
+    font-weight: 400;
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__summary {
+    margin: 0;
+    font-weight: 700;
+}
+
+#{$hw-v109-pdp} .hw-addon-dialog__submit {
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    background: var(--hwt-buy);
+    color: var(--hwt-on-buy);
+    font-weight: 780;
+
+    &:disabled {
+        opacity: 0.6;
+    }
+}
+
+@media (max-width: 700px) {
+    #{$hw-v109-pdp} .hw-addons,
+    #{$hw-v109-pdp} .hw-cross-analogs {
+        margin-block: 18px;
+    }
+
+    #{$hw-v109-pdp} .hw-addons__title,
+    #{$hw-v109-pdp} .hw-cross-analogs__title {
+        font-size: 1.16rem;
+    }
+
+    #{$hw-v109-pdp} .hw-addons__rail {
+        grid-auto-columns: 100%;
+    }
+
+    #{$hw-v109-pdp} .hw-addon-card {
+        padding: 10px;
+    }
+
+    #{$hw-v109-pdp} .hw-addon-card__photo {
+        height: 126px;
+    }
+}
+
+// ------------------------------------------------------------------ facts table (tab 1)
+
+// The mockup's facts list: one column of rows, 992px wide, label 0.625 : value 1, value bold.
+// Overrides HollywoolPerf's inline two-column layout (properties.html.twig) on this screen only.
+#{$hw-v109-pdp} .hw-pdp-tabs .hw-product-detail-section__body {
+    padding-bottom: 0;
+}
+
+#{$hw-v109-pdp} .hw-pdp-tabs .hw-product-properties {
+    max-width: 992px;
+    padding-top: 9.6px;
+}
+
+#{$hw-v109-pdp} .hw-pdp-tabs .hw-product-properties__table {
+    margin: 0;
+}
+
+#{$hw-v109-pdp} .hw-pdp-tabs .hw-product-properties__table tbody {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-top: 1px solid var(--hwt-line-soft);
+}
+
+#{$hw-v109-pdp} .hw-pdp-tabs .hw-product-properties__row {
+    display: grid;
+    grid-template-columns: minmax(9.5rem, 0.625fr) minmax(0, 1fr);
+    gap: 8px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--hwt-line-soft);
+}
+
+#{$hw-v109-pdp} .hw-pdp-tabs .hw-product-properties__label {
+    color: var(--hwt-text);
+}
+
+#{$hw-v109-pdp} .hw-pdp-tabs .hw-product-properties__value {
+    font-weight: 750;
+    text-align: left;
+}
+
+// The native wishlist link sits in the service row next to «Возврат» (Perf moves the node).
+#{$hw-v109-pdp} .hw-pdp-returns .product-wishlist {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin: 0 0 0 auto;
+}
+
+// ------------------------------------------------------------------ band spacing
+
+// The CMS section is a grid (row gap 12px), so block margins never collapse; the mockup's bands
+// sit 27px (tabs) and 34px / 18px (add-ons) apart. The block paddings are dropped and the gaps set
+// to land on those distances.
+// The 20px comes from the CMS layout's block margins, written inline by Shopware; !important is
+// the only way over an inline style without editing the layout in the database.
+#{$hw-v109-pdp} .cms-block-product-description-reviews > .cms-block-container {
+    padding-block: 0 !important;
+}
+
+#{$hw-v109-pdp} .hw-product-detail-sections.hw-pdp-tabs {
+    margin-top: 11.5px;
+}
+
+#{$hw-v109-pdp} .cms-block-cross-selling .hw-addons:first-child,
+#{$hw-v109-pdp} .cms-block-cross-selling .cms-element-cross-selling > .hw-addons:first-child {
+    margin-top: 22px;
+}
+
+@media (max-width: 700px) {
+    #{$hw-v109-pdp} .cms-block-product-description-reviews .product-detail-tabs {
+        margin-bottom: 0;
+    }
+
+    #{$hw-v109-pdp} .cms-block-cross-selling .hw-addons:first-child,
+    #{$hw-v109-pdp} .cms-block-cross-selling .cms-element-cross-selling > .hw-addons:first-child {
+        margin-top: 6px;
+    }
+}
+
+// Server skeletons of the blocks main.js builds (HollywoolPerf buy-widget.html.twig) hold their
+// place on the product page only; elsewhere the buy widget (CMS buy box) has no builder.
+body:not(.is-ctl-product) [data-hw-ssr-placeholder] {
+    display: none;
+}
+
+#{$hw-v109-pdp} [data-hw-ssr-placeholder] {
+    visibility: hidden;
+}

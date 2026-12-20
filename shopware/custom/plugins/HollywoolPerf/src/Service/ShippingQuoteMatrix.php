@@ -15,6 +15,10 @@ namespace Hollywool\Perf\Service;
  */
 class ShippingQuoteMatrix
 {
+    // Match the inclusive comparisons in DeliveryCalculator (FloatComparator).
+    // Keep this pure matcher usable without the Shopware kernel.
+    public const WEIGHT_EPSILON = 1e-8;
+
     /**
      * First row whose country and weight band match, or null. Mirrors the
      * selection the delivery calculator applies to shipping_method_price rows:
@@ -57,12 +61,12 @@ class ShippingQuoteMatrix
     {
         $start = (float) ($band['start_kg'] ?? 0.0);
         $end = $band['end_kg'] ?? null;
-        if ($weight < $start) {
+        if ($start - $weight >= self::WEIGHT_EPSILON) {
             return false;
         }
         if ($end === null || $end === '') {
             return true;
         }
-        return $weight <= (float) $end;
+        return $weight - (float) $end < self::WEIGHT_EPSILON;
     }
 }

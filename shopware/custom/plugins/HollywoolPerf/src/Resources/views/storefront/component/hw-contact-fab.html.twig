@@ -1,0 +1,17 @@
+{# Кнопка контакта «отовсюду» — решение владельца 29.09: чат выключен,
+   контактная форма становится ЕДИНСТВЕННЫМ каналом. Плавающий пузырь
+   внизу справа на каждой странице витрины, JS-free: обычная <a> на
+   контактную страницу (нативная форма, капча и flash-подтверждение
+   работают как есть). Визуальный слот — проверенный лончер чата
+   (HollywoolChat chatwoot-widget.html.twig): тот же inset 20px, тот же
+   подъём над cookie-баннером на мобиле (фикс F5), z — из шкалы --hw-z-*. #}
+{% set hwContactLocale = context.languageInfo.localeCode|split('-')|first|lower %}
+{% set hwContactHref = path('frontend.cms.page.full', { id: config('core.basicInformation.contactPage') }) %}
+<a href="{{ hwContactHref }}"
+   class="hw-contact-fab"
+   aria-label="{{ 'hollywool.contactFab.ariaLabel'|trans|striptags }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path fill="currentColor" d="M4 5h16a1 1 0 0 1 1 1v.4l-9 5.4-9-5.4V6a1 1 0 0 1 1-1zm-1 3.5 8.5 5.1a1 1 0 0 0 1 0L21 8.5V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8.5z"/>
+    </svg>
+    <span class="visually-hidden">{{ 'hollywool.contactFab.label'|trans|striptags }}</span>
+</a>

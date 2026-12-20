@@ -1,0 +1,33 @@
+{% sw_extends '@Storefront/storefront/page/search/index.html.twig' %}
+
+{% block page_search_headline -%}
+    {{ parent() }}{# Exact, DE EU zero-result navigation only. No ranking changes or redirects. #}
+    {%- if app.request is defined and app.request
+        and app.request.host|default('')|lower == 'hollywool.eu'
+        and app.request.locale|default('')|lower|replace({'_': '-'}) in ['de', 'de-de']
+        and app.request.attributes.get('_route') == 'frontend.search.page'
+        and page.listing is defined and page.listing
+        and page.listing.total is same as(0)
+        and page.listing.elements is iterable and page.listing.elements|length == 0 %}
+        {%- set query = app.request.query.all() -%}
+        {%- if query.p|default('1') in ['1', 1] -%}
+            {%- set presets = {
+                'babywolle': {
+                    path: '/de/Wolle/Beliebt/Babygarne/',
+                    label: 'Zur Kategorie Babygarne'
+                },
+                'stricknadelsets': {
+                    path: '/de/Nadeln-Haken-Zubehoer/Nach-Typ/Stricknadel-Sets/',
+                    label: 'Zur Kategorie Stricknadel-Sets'
+                }
+            } -%}
+            {%- set hint = presets[page.searchTerm|default('')|lower|trim]|default(null) -%}
+            {%- if hint -%}
+                <div class="text-center mb-4">
+                    <a class="btn btn-outline-primary d-inline-flex align-items-center" style="min-height: 44px"
+                       href="{{ hint.path }}" data-hw-native-category-hint>{{ hint.label }}</a>
+                </div>
+            {%- endif -%}
+        {% endif %}
+    {%- endif -%}
+{%- endblock %}

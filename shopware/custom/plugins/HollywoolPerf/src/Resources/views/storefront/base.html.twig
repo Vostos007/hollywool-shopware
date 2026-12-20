@@ -1,0 +1,17 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{# Кнопка контакта на КАЖДОЙ странице (WP-CONTACT, решение владельца 29.09):
+   чат выключен, контактная форма — единственный канал. base_body_script
+   существует на всех маршрутах витрины; parent() сохраняет штатные скрипты. #}
+{% block base_body_script %}
+    {{ parent() }}
+    {# Owner 02.10: no contact button on product pages and in the purchase flow,
+       where it covers the buy button and does not help. #}
+    {% set hwRoute = app.request.attributes.get('_route')|default('') %}
+    {% set hwPurchaseRoute = hwRoute starts with 'frontend.detail.'
+        or hwRoute starts with 'frontend.checkout.'
+        or hwRoute == 'frontend.account.edit-order.page' %}
+    {% if not hwPurchaseRoute %}
+        {% sw_include '@HollywoolPerf/storefront/component/hw-contact-fab.html.twig' %}
+    {% endif %}
+{% endblock %}
