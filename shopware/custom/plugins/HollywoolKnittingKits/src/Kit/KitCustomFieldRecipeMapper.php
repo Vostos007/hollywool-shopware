@@ -390,6 +390,45 @@ final class KitCustomFieldRecipeMapper
     }
 
     /**
+     * Source of one yarn role of one existing recipe, taken from compile()
+     * itself — the exact path sync uses, so every check that makes sync refuse the custom
+     * fields refuses the shade refresh too (Codex rounds 1-3: no hand-copied subset):
+     * the compiled quantity (the skein count the role would carry) plus the source option
+     * product IDs, so the refresher can compare the saved role against the draft.
+     *
+     * $verifiedSource is built from the recipe's own stored source (download id + PDF sha), so
+     * a pattern whose custom fields now describe another PDF compiles to another recipe_key and
+     * is skipped. Returns null unless compile() is `ready`, contains this recipe_key and the
+     * role is a yarn role.
+     *
+     * @param array<string, mixed> $customFields
+     * @param array<string, mixed> $verifiedSource same shape as compile()
+     *
+     * @return array{quantity: int, optionProductIds: list<string>}|null
+     */
+    public function yarnRoleSourceOptions(array $customFields, array $verifiedSource, string $recipeKey, string $roleKey): ?array
+    {
+        $compiled = $this->compile($customFields, $verifiedSource);
+        if ($compiled['status'] !== 'ready') {
+            return null;
+        }
+        foreach ($compiled['recipes'] as $recipe) {
+            if ($recipe['recipe_key'] !== $recipeKey) {
+                continue;
+            }
+            foreach ($recipe['roles'] as $role) {
+                if ($role['key'] === $roleKey) {
+                    return $role['kind'] === 'yarn'
+                        ? ['quantity' => (int) $role['quantity'], 'optionProductIds' => $role['optionProductIds']]
+                        : null;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param list<string> $problems
      *
      * @return list<string>

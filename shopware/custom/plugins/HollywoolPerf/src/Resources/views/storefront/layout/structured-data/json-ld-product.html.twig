@@ -1,3 +1,28 @@
+{% macro cap_name(raw, fallback) %}{% autoescape false %}
+    {%- set s = (raw|default('') ~ '')|replace({"\r": ' ', "\n": ' ', "\t": ' ', "\x0B": ' ', "\x0C": ' ', "\xc2\xa0": ' ', "\xe2\x80\xaf": ' '})|split(' ')|filter(w => w is not empty)|join(' ') -%}
+    {%- if s is empty -%}
+        {%- set s = (fallback|default('') ~ '')|replace({"\r": ' ', "\n": ' ', "\t": ' ', "\x0B": ' ', "\x0C": ' ', "\xc2\xa0": ' ', "\xe2\x80\xaf": ' '})|split(' ')|filter(w => w is not empty)|join(' ') -%}
+    {%- endif -%}
+    {%- if s|length > 150 -%}
+        {%- set cut = s|slice(0, 150) -%}
+        {%- if s|slice(150, 1) != ' ' and ' ' in cut -%}
+            {%- set prefix = cut|split(' ')|slice(0, -1)|join(' ') -%}
+            {%- if prefix|length >= 60 -%}
+                {%- set cut = prefix -%}
+            {%- endif -%}
+        {%- endif -%}
+        {# ASCII-only mask: PHP trim() is byte-based, so multibyte chars like –/— would corrupt UTF-8 (e.g. Cyrillic р). #}
+        {%- set cut = cut|trim(' -/,;:') -%}
+        {%- for _ in 1..150 -%}
+            {%- if cut ends with '–' or cut ends with '—' -%}
+                {%- set cut = cut|slice(0, -1)|trim(' -/,;:') -%}
+            {%- endif -%}
+        {%- endfor -%}
+        {%- set s = cut is not empty ? cut : s|slice(0, 150)|trim -%}
+    {%- endif -%}
+    {{- s -}}
+{% endautoescape %}{% endmacro %}
+
 {% set hwProduct = page.product %}
 {% set hwDigitalType = constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_DIGITAL') %}
 {% set hwIsDigitalProduct = hwProduct.type == hwDigitalType %}
@@ -240,10 +265,12 @@
    member of hasVariant as a standalone Product, and treats a variant without
    an image as a critical error that blocks the rich result. The description
    lives on the ProductGroup only (see the group block below). #}
+{% set hwVariantName %}{{ _self.cap_name(hwProduct.translated.name, hwProduct.productNumber) }}{% endset %}
+{% set hwVariantName = hwVariantName|trim %}
 {% set hwVariantProduct = {
     '@type': 'Product',
     '@id': hwProduct.parentId ? hwProductUrl ~ '#variant-' ~ hwProduct.id : hwProductUrl ~ '#product',
-    name: hwProduct.translated.name,
+    name: hwVariantName,
     sku: hwProduct.productNumber,
     productID: hwProduct.id,
     url: hwSelfUrl,
@@ -362,10 +389,12 @@
         {% if hwReturnPolicy %}
             {% set vOffer = vOffer|merge({ hasMerchantReturnPolicy: loop.index0 == 0 ? hwReturnPolicy : { '@id': hwReturnPolicyId } }) %}
         {% endif %}
+        {% set vName %}{{ _self.cap_name(variant.translated.name, variant.productNumber) }}{% endset %}
+        {% set vName = vName|trim %}
         {% set vProduct = {
             '@type': 'Product',
             '@id': hwParentUrl ~ '#variant-' ~ variant.id,
-            name: variant.translated.name,
+            name: vName,
             sku: variant.productNumber,
             url: vUrl,
             image: vImages,
@@ -403,6 +432,8 @@
     {%- endset %}
     {% set hwGroupName = hwGroupName|trim %}
 {% endif %}
+{% set hwGroupNameCapped %}{{ _self.cap_name(hwGroupName, hwProduct.productNumber) }}{% endset %}
+{% set hwGroupName = hwGroupNameCapped|trim %}
 
 {% if hwProduct.manufacturer %}
     {% set hwProductJsonLd = hwProductJsonLd|merge({

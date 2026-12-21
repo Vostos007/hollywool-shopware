@@ -6,6 +6,7 @@ use Doctrine\DBAL\Connection;
 use Hollywool\KnittingKits\Import\PatternImportPreflight;
 use Hollywool\KnittingKits\Kit\KitCustomFieldRecipeMapper;
 use Hollywool\KnittingKits\Kit\KitCustomFieldSchema;
+use Hollywool\KnittingKits\Kit\KitOptionVariantExpander;
 use Hollywool\KnittingKits\Kit\NeedleDimensionResolver;
 use Hollywool\KnittingKits\Kit\NeedleMatcher;
 use League\Flysystem\FilesystemOperator;
@@ -38,6 +39,7 @@ final class SyncCustomFieldRecipesCommand extends Command
         private readonly FilesystemOperator $privateFilesystem,
         private readonly PatternImportPreflight $preflight,
         private readonly KitCustomFieldRecipeMapper $mapper,
+        private readonly KitOptionVariantExpander $expander = new KitOptionVariantExpander(),
     ) {
         parent::__construct();
     }
@@ -534,10 +536,8 @@ final class SyncCustomFieldRecipesCommand extends Command
     }
 
     /**
-     * Resolve product IDs to live sellable leaf variants:
-     * - missing UUID -> omitted
-     * - parent product (child_count > 0) -> only its effectively active live children (COALESCE(child.active, parent.active) = 1)
-     * - leaf product -> only if active = 1 or (active IS NULL and parent.active = 1)
+     * Delegates to the shared KitOptionVariantExpander (kept as the sync-internal seam
+     * so the resolution semantics live in exactly one class).
      *
      * @param list<string> $productIds
      *
@@ -545,41 +545,6 @@ final class SyncCustomFieldRecipesCommand extends Command
      */
     private function expandOptionProductIds(Connection $conn, array $productIds): array
     {
-        $expanded = [];
-        foreach ($productIds as $pid) {
-            $product = $conn->fetchAssociative(
-                'SELECT LOWER(HEX(p.id)) AS id, p.active, p.child_count, parent.active AS parent_active
-                 FROM product p
-                 LEFT JOIN product parent ON parent.id = p.parent_id AND parent.version_id = p.version_id
-                 WHERE p.id = UNHEX(:pid) AND p.version_id = UNHEX(:ver)
-                 LIMIT 1',
-                ['pid' => $pid, 'ver' => Defaults::LIVE_VERSION],
-            );
-            if ($product === false) {
-                continue;
-            }
-            if ((int) ($product['child_count'] ?? 0) > 0) {
-                $children = $conn->fetchFirstColumn(
-                    'SELECT LOWER(HEX(c.id))
-                     FROM product c
-                     JOIN product parent ON parent.id = c.parent_id AND parent.version_id = c.version_id
-                     WHERE c.parent_id = UNHEX(:pid) AND c.version_id = UNHEX(:ver)
-                       AND COALESCE(c.active, parent.active) = 1',
-                    ['pid' => $pid, 'ver' => Defaults::LIVE_VERSION],
-                );
-                foreach ($children as $cid) {
-                    $expanded[] = (string) $cid;
-                }
-            } else {
-                $effectiveActive = $product['active'] !== null
-                    ? (int) $product['active'] === 1
-                    : (int) ($product['parent_active'] ?? 0) === 1;
-                if ($effectiveActive) {
-                    $expanded[] = (string) $product['id'];
-                }
-            }
-        }
-
-        return array_values(array_unique($expanded));
+        return $this->expander->expand($conn, $productIds);
     }
 }

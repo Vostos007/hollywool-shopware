@@ -1,7 +1,9 @@
-"""Обёртка над PHP-самотестом плагина engage (каркас клуба, срез 2).
+"""Обёртка над PHP-самотестами плагина engage (каркас клуба, срез 2).
 
 Нет php или ненулевой код — pytest.fail, не skip: красный самотест — это красный CI.
-Самотест полностью самодостаточен: заглушки фреймворка он несёт сам (FrameworkStubs.php).
+Самотесты полностью самодостаточны: заглушки фреймворка они несут сами (FrameworkStubs.php).
+Самотесты, исключённые из открытого снимка через .github/repo-split.conf, могут отсутствовать;
+проверка полноты списка берёт исключения из того же конфа.
 """
 
 from __future__ import annotations
@@ -25,12 +27,6 @@ NAMES = [
     "EngageWheel",
     "EngageWallet",
     "EngageStreak",
-]
-# Closed file: absent in the open snapshot, shipped only with the private tree. In the
-# private tree it runs like the others and a red run is a failure; in the open snapshot
-# the wrapper prints "skipped: closed file" and that is not a failure.
-CLOSED_NAMES = [
-    "LoyaltyAwardAdapter",
     "EngageGameSession",
     "EngageGameRules",
     "EngageJumps",
@@ -42,14 +38,24 @@ CLOSED_NAMES = [
 ]
 
 
-@pytest.mark.parametrize("name", NAMES + CLOSED_NAMES)
+def _excluded_unit_selftests() -> set[str]:
+    """Unit-самотесты, исключённые из открытого снимка (.github/repo-split.conf)."""
+    conf = ROOT / ".github/repo-split.conf"
+    if not conf.is_file():
+        return set()
+    prefix = "EXCLUDE=shopware/custom/plugins/HollywoolEngage/tests/Unit/"
+    return {
+        line[len(prefix) :].strip()
+        for line in conf.read_text(encoding="utf-8").splitlines()
+        if line.startswith(prefix)
+    }
+
+
+@pytest.mark.parametrize("name", NAMES)
 def test_engage_php_selftest(name: str) -> None:
     if shutil.which("php") is None:
         pytest.fail("PHP is required for the engage self-tests (php missing is a FAIL, not a skip)")
     script = UNIT / f"{name}SelfTest.php"
-    if name in CLOSED_NAMES and not script.is_file():
-        # The closed file is absent in the open snapshot: skipping it is not a failure.
-        pytest.skip("skipped: closed file")
     assert script.is_file(), f"missing self-test {script}"
     completed = subprocess.run(
         ["php", str(script)],
@@ -65,10 +71,12 @@ def test_engage_php_selftest(name: str) -> None:
 
 def test_every_engage_selftest_is_listed() -> None:
     listed = {f"{name}SelfTest.php" for name in NAMES}
-    closed = {f"{name}SelfTest.php" for name in CLOSED_NAMES}
     present = {p.name for p in UNIT.glob("*SelfTest.php")}
-    # A closed file may be absent in the open snapshot; every open file must be there.
-    assert present == listed | (closed & present), f"unlisted/missing self-tests: {present ^ (listed | closed)}"
+    # Исключённые из снимка самотесты могут отсутствовать; каждый открытый обязан быть.
+    excluded = _excluded_unit_selftests()
+    assert present - excluded == listed, (
+        f"unlisted/missing self-tests: {(present - excluded) ^ listed}"
+    )
 
 
 def test_php_lint_engage_php() -> None:

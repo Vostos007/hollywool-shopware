@@ -247,6 +247,7 @@ namespace {
     require_once $root . '/src/Kit/DraftReadiness.php';
     require_once $root . '/src/Kit/KitCustomFieldSchema.php';
     require_once $root . '/src/Kit/KitCustomFieldRecipeMapper.php';
+    require_once $root . '/src/Kit/KitOptionVariantExpander.php';
     require_once $root . '/src/Kit/NeedleMatcher.php';
     require_once $root . '/src/Command/SyncCustomFieldRecipesCommand.php';
     require_once $root . '/src/Command/PublishCommand.php';

@@ -1,0 +1,16 @@
+{
+ "width": 200,
+ "height": 200,
+ "oklab": [
+  0.47913715114284294,
+  -0.03654836287486046,
+  -0.038812722764610515
+ ],
+ "pixels": 30967,
+ "path": "chroma",
+ "coverage": 0.947,
+ "stability": 0.0077,
+ "confidence": "high",
+ "reason": "",
+ "needs_review": false
+}
