@@ -1,0 +1,164 @@
+<?xml version="1.0" ?>
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+    <!-- Repository wiring rule: every service whose class lives in this plugin and
+         whose constructor takes an EntityRepository parameter binds that parameter
+         with an explicit argument type="service" whose id ends in .repository. The
+         container cannot autowire the EntityRepository type, too many services share
+         it; arguments map onto constructor parameters by order. -->
+    <services>
+        <defaults autowire="true" autoconfigure="true" />
+
+        <service id="Hollywool\Engage\Service\EngageConfig" />
+        <service id="Hollywool\Engage\Service\ProfileStore" />
+        <service id="Hollywool\Engage\Service\CoinService" />
+        <service id="Hollywool\Engage\Service\EnergyService" />
+        <service id="Hollywool\Engage\Service\CalendarService" />
+        <service id="Hollywool\Engage\Service\OriginGuard" />
+        <service id="Hollywool\Engage\Service\ManualTaskPlan" />
+        <service id="Hollywool\Engage\Service\TaskCatalog" />
+        <service id="Hollywool\Engage\Service\TaskService" />
+
+        <!-- Task events (paid order, review, newsletter) and the birthday task (S3-B). -->
+        <service id="Hollywool\Engage\Subscriber\TaskEventSubscriber">
+            <tag name="kernel.event_subscriber" />
+        </service>
+
+        <service id="Hollywool\Engage\ScheduledTask\EngageBirthdayTask">
+            <tag name="shopware.scheduled.task" />
+        </service>
+
+        <service id="Hollywool\Engage\ScheduledTask\EngageBirthdayTaskHandler">
+            <argument type="service" id="scheduled_task.repository" />
+            <argument type="service" id="logger" />
+            <argument type="service" id="Hollywool\Engage\Service\TaskService" />
+            <tag name="messenger.message_handler" />
+        </service>
+
+        <service id="Hollywool\Engage\Service\GameRulesRegistry">
+            <argument type="tagged_iterator" tag="hollywool.engage.game_rules"/>
+        </service>
+        <service id="Hollywool\Engage\Service\Game\PairsGame">
+            <tag name="hollywool.engage.game_rules"/>
+        </service>
+        <service id="Hollywool\Engage\Service\Game\JumpsRules">
+            <tag name="hollywool.engage.game_rules"/>
+        </service>
+        <service id="Hollywool\Engage\Service\Game\Match3Rules">
+            <tag name="hollywool.engage.game_rules"/>
+        </service>
+        <service id="Hollywool\Engage\Service\Game\CatchRules">
+            <tag name="hollywool.engage.game_rules"/>
+        </service>
+        <service id="Hollywool\Engage\Service\Game\QuizRules">
+            <tag name="hollywool.engage.game_rules"/>
+        </service>
+        <service id="Hollywool\Engage\Service\GameSessionService" />
+        <service id="Hollywool\Engage\Service\RatingService">
+            <argument type="service" id="Hollywool\Engage\Service\EngageConfig" />
+            <argument type="service" id="Doctrine\DBAL\Connection" />
+            <argument type="service" id="customer.repository" />
+        </service>
+        <service id="Hollywool\Engage\Storefront\Twig\EngageTwigExtension">
+            <tag name="twig.extension"/>
+        </service>
+
+        <!-- Seed award port: PointsLedger decorates the concrete award service so
+             every accepted point lands in engage_points_day; after merging with
+             the real adapter, point $inner at that adapter service (never name
+             the closed plugin here). -->
+        <service id="Hollywool\Engage\Award\RefusingAwardPort" />
+        <service id="Hollywool\Engage\Award\PointsLedger">
+            <argument key="$inner" type="service" id="Hollywool\Engage\Award\RefusingAwardPort" />
+        </service>
+        <service id="Hollywool\Engage\Award\DayStreakLedger">
+            <argument key="$inner" type="service" id="Hollywool\Engage\Award\PointsLedger" />
+        </service>
+        <service id="Hollywool\Engage\Award\AwardPort"
+                 alias="Hollywool\Engage\Award\DayStreakLedger"/>
+        <service id="Hollywool\Engage\Service\StreakService" />
+        <service id="Hollywool\Engage\Service\ChallengeService" />
+
+        <!-- Personal promotion prizes for calendar doors: money feature, the flag
+             stays off until the owner switches it on for the sales channel. -->
+        <service id="Hollywool\Engage\Award\PromotionPrizeIssuer">
+            <argument type="service" id="promotion.repository"/>
+        </service>
+
+        <service id="Hollywool\Engage\Command\EngagePrizeRollbackCommand" public="true">
+            <argument type="service" id="promotion.repository"/>
+            <argument type="service" id="Hollywool\Engage\Service\EngageConfig"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <tag name="console.command" />
+        </service>
+
+        <service id="Hollywool\Engage\Storefront\Controller\ClubController" public="true">
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <!-- Individual codes for wheel code sectors: one code of a promotion the
+             owner created in the administration, the flag stays off by default. -->
+        <service id="Hollywool\Engage\Award\CodePrizeIssuer">
+            <argument type="service" id="promotion.repository"/>
+            <argument type="service" id="promotion_individual_code.repository"/>
+        </service>
+
+        <!-- Staff mail about physical wheel prizes; an empty address sends nothing. -->
+        <service id="Hollywool\Engage\Service\PhysicalPrizeNotifier">
+            <argument type="service" id="customer.repository"/>
+        </service>
+
+        <service id="Hollywool\Engage\Service\WheelService" />
+
+        <service id="Hollywool\Engage\Command\EngagePrizesListCommand" public="true">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <tag name="console.command" />
+        </service>
+
+        <service id="Hollywool\Engage\Storefront\Controller\CalendarController" public="true">
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Engage\Storefront\Controller\TaskController" public="true">
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Engage\Storefront\Controller\WheelController" public="true">
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Engage\Storefront\Controller\WalletController" public="true">
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Engage\Storefront\Controller\GameController" public="true">
+            <argument key="$twig" type="service" id="twig"/>
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Engage\Storefront\Controller\RatingController" public="true">
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Engage\Storefront\Controller\ChallengesController" public="true">
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+    </services>
+</container>

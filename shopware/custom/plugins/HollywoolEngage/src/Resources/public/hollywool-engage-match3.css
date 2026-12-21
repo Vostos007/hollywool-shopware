@@ -1,0 +1,152 @@
+/* Match three game page: responsive stage, top HUD with score and time bar,
+   and scaled Phaser canvas. Follows the club block palette. */
+.hw-match3__head {
+    margin-bottom: 8px;
+}
+
+.hw-match3__intro {
+    margin: 8px 0 16px;
+}
+
+.hw-match3__stage {
+    max-width: 480px;
+}
+
+.hw-match3__hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 14px;
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 1px solid #e0d2b4;
+    border-radius: 6px;
+    background: #fff7e0;
+}
+
+.hw-match3__score {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 110px;
+    font-weight: 600;
+}
+
+.hw-match3__gain {
+    color: #2e7d32;
+    font-weight: 700;
+}
+
+.hw-match3__timer {
+    flex: 1 1 140px;
+    min-width: 120px;
+}
+
+.hw-match3__time-label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.9em;
+    font-weight: 600;
+}
+
+.hw-match3__time-track {
+    width: 100%;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #e9dec7;
+}
+
+.hw-match3__time-fill {
+    width: 100%;
+    height: 100%;
+    background: #2e7d32;
+    transition: width 0.1s linear;
+}
+
+.hw-match3__board {
+    margin: 0 0 12px;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.hw-match3__board canvas {
+    display: block;
+    min-width: 384px;
+    max-width: 100%;
+    height: auto !important;
+    touch-action: pan-x pan-y;
+    user-select: none;
+}
+
+.hw-match3__announce {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.hw-match3__result {
+    min-height: 1.2em;
+    margin: 12px 0 0;
+    font-weight: 600;
+}
+
+.hw-match3__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.hw-match3__play,
+.hw-match3__retry,
+.hw-match3__again {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 6px 14px;
+    border: 1px solid #b8860b;
+    border-radius: 4px;
+    background: #fff7e0;
+    color: #222;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.hw-match3__play:hover,
+.hw-match3__retry:hover,
+.hw-match3__again:hover {
+    background: #ffefc2;
+}
+
+.hw-match3__play:focus-visible,
+.hw-match3__retry:focus-visible,
+.hw-match3__again:focus-visible {
+    outline: 3px solid #1d6fa5;
+    outline-offset: 2px;
+}
+
+.hw-match3__board canvas:focus-visible {
+    outline: 3px solid #1d6fa5;
+    outline-offset: 2px;
+}
+
+@media (max-width: 479.98px) {
+    .hw-match3.container {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hw-match3__time-fill,
+    .hw-match3__board canvas {
+        transition: none;
+    }
+}

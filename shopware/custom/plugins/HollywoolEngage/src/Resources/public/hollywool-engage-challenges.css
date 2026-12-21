@@ -1,0 +1,15 @@
+.hw-engage-challenges__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.hw-engage-challenges__item {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.hw-engage-challenges__status {
+    margin-inline-start: auto;
+}

@@ -1,0 +1,49 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{# The pairs game page: heading, intro and the game stage. The stage carries the
+   route addresses and every message as data attributes; the engine and the game
+   script load on this page only, with defer, in this order. The page is never
+   indexed. #}
+{% block base_content %}
+    <div class="hw-pairs container">
+        <header class="hw-pairs__head">
+            <h1 class="hw-pairs__title">{{ 'hollywool.engage.games.title'|trans|sw_sanitize }}</h1>
+            <p class="hw-pairs__intro">{{ 'hollywool.engage.games.intro'|trans|sw_sanitize }}</p>
+        </header>
+
+        <section class="hw-pairs__stage"
+                 data-hw-engage-pairs="true"
+                 data-start="{{ path('frontend.hollywool.engage.games.start', {game: 'pairs'}) }}"
+                 data-finish="{{ path('frontend.hollywool.engage.games.finish', {game: 'pairs'}) }}"
+                 data-text-card-closed="{{ 'hollywool.engage.games.cardClosed'|trans }}"
+                 data-text-card-open="{{ 'hollywool.engage.games.cardOpen'|trans }}"
+                 data-text-card-found="{{ 'hollywool.engage.games.cardFound'|trans }}"
+                 data-text-announce="{{ 'hollywool.engage.games.announce'|trans }}"
+                 data-text-result-points="{{ 'hollywool.engage.games.resultPoints'|trans }}"
+                 data-text-result-zero="{{ 'hollywool.engage.games.resultZero'|trans }}"
+                 data-text-wait="{{ 'hollywool.engage.games.wait'|trans }}"
+                 data-text-engine-missing="{{ 'hollywool.engage.games.engineMissing'|trans }}"
+                 data-text-not-configured="{{ 'hollywool.engage.games.notConfigured'|trans }}"
+                 data-text-no-energy="{{ 'hollywool.engage.game.pairs.noEnergy'|trans }}"
+                 data-text-limit="{{ 'hollywool.engage.games.limit'|trans }}"
+                 data-text-too-fast="{{ 'hollywool.engage.games.tooFast'|trans }}"
+                 data-text-expired="{{ 'hollywool.engage.games.expired'|trans }}"
+                 data-text-unknown-session="{{ 'hollywool.engage.games.unknownSession'|trans }}"
+                 data-text-already-accepted="{{ 'hollywool.engage.games.alreadyAccepted'|trans }}"
+                 data-text-bad-journal="{{ 'hollywool.engage.games.badJournal'|trans }}"
+                 data-text-bad-request="{{ 'hollywool.engage.games.badRequest'|trans }}"
+                 data-text-awarding-off="{{ 'hollywool.engage.games.awardingOff'|trans }}"
+                 data-text-origin="{{ 'hollywool.engage.games.originDenied'|trans }}"
+                 data-text-error="{{ 'hollywool.engage.games.error'|trans }}">
+            <div class="hw-pairs__board" data-hw-engage-pairs-board role="group"
+                 aria-label="{{ 'hollywool.engage.games.boardLabel'|trans }}"></div>
+            <ul class="hw-pairs__cards hw-focusable-hidden" data-hw-engage-pairs-cards
+                aria-label="{{ 'hollywool.engage.games.cardsLabel'|trans }}"></ul>
+            <p class="hw-pairs__result" aria-live="polite" data-hw-engage-pairs-result></p>
+            <button type="button" class="hw-pairs__again" data-hw-engage-pairs-again hidden>{{ 'hollywool.engage.games.playAgain'|trans }}</button>
+        </section>
+    </div>
+    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-pairs.css') }}">
+    <script src="{{ asset('bundles/hollywoolengage/vendor/phaser.min.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-pairs.js') }}" defer></script>
+{% endblock %}

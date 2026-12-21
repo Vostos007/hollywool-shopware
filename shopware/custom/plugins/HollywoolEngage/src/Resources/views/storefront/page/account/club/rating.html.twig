@@ -1,0 +1,44 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{# Full weekly rating page of the club (up to 50 places). Never indexed or cached. #}
+{% block base_content %}
+    {% set rating = rating ?? hw_engage_rating(context) %}
+    <div class="hw-rating container">
+        <p class="hw-rating__back">
+            <a href="{{ path('frontend.hollywool.engage.club') }}">{{ 'hollywool.engage.rating.back'|trans|sw_sanitize }}</a>
+        </p>
+
+        <header class="hw-rating__head">
+            <h1 class="hw-rating__title">{{ 'hollywool.engage.rating.pageTitle'|trans|sw_sanitize }}</h1>
+            <p class="hw-rating__intro">{{ 'hollywool.engage.rating.intro'|trans|sw_sanitize }}</p>
+            {% if rating.from is not null and rating.to is not null %}
+            <p class="hw-engage-rating__week">{{ 'hollywool.engage.rating.week'|trans|format(rating.from, rating.to)|sw_sanitize }}</p>
+            {% endif %}
+        </header>
+
+        <p class="hw-engage-rating__me">
+            {% if rating.me is not null %}
+                {{ 'hollywool.engage.rating.me'|trans|format(rating.me.rank, rating.me.points)|sw_sanitize }}
+            {% else %}
+                {{ 'hollywool.engage.rating.noPoints'|trans|sw_sanitize }}
+            {% endif %}
+        </p>
+
+        {% if rating.top is not empty %}
+        <table class="hw-engage-rating__table">
+            <tbody>
+                {% for entry in rating.top %}
+                <tr class="hw-engage-rating__row{% if entry.me %} is-me{% endif %}">
+                    <td class="hw-engage-rating__rank">{{ entry.rank }}</td>
+                    <td class="hw-engage-rating__name">{{ entry.name }}{% if entry.me %} ({{ 'hollywool.engage.rating.you'|trans|sw_sanitize }}){% endif %}</td>
+                    <td class="hw-engage-rating__points">{{ 'hollywool.engage.rating.points'|trans({'%d': entry.points})|sw_sanitize }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="hw-engage-rating__empty">{{ 'hollywool.engage.rating.empty'|trans|sw_sanitize }}</p>
+        {% endif %}
+    </div>
+    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-rating.css') }}">
+{% endblock %}

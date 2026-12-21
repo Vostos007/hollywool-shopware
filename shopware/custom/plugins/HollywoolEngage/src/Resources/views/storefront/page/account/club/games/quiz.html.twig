@@ -1,0 +1,58 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{# The quiz game page: heading, intro, start trigger, active question stage
+   with timer bar and four option buttons, result line and play again trigger.
+   Uses the shared request helper and quiz script only (deferred, in order),
+   with no game engine. The page is never indexed. #}
+{% block base_content %}
+    <div class="hw-quiz container">
+        <header class="hw-quiz__head">
+            <h1 class="hw-quiz__title">{{ 'hollywool.engage.game.quiz.title'|trans|sw_sanitize }}</h1>
+            <p class="hw-quiz__intro">{{ 'hollywool.engage.game.quiz.intro'|trans|sw_sanitize }}</p>
+        </header>
+
+        <section class="hw-quiz__stage"
+                 data-hw-engage-game="quiz"
+                 data-start="{{ path('frontend.hollywool.engage.games.start', {game: 'quiz'}) }}"
+                 data-finish="{{ path('frontend.hollywool.engage.games.finish', {game: 'quiz'}) }}"
+                 data-text-play="{{ 'hollywool.engage.game.quiz.play'|trans }}"
+                 data-text-play-again="{{ 'hollywool.engage.game.quiz.playAgain'|trans }}"
+                 data-text-question-of="{{ 'hollywool.engage.game.quiz.questionOf'|trans }}"
+                 data-text-seconds-left="{{ 'hollywool.engage.game.quiz.secondsLeft'|trans }}"
+                 data-text-result="{{ 'hollywool.engage.game.quiz.result'|trans }}"
+                 data-text-result-points="{{ 'hollywool.engage.game.quiz.resultPoints'|trans }}"
+                 data-text-result-zero="{{ 'hollywool.engage.game.quiz.resultZero'|trans }}"
+                 data-text-not-configured="{{ 'hollywool.engage.game.quiz.notConfigured'|trans }}"
+                 data-text-no-energy="{{ 'hollywool.engage.game.quiz.noEnergy'|trans }}"
+                 data-text-limit="{{ 'hollywool.engage.game.quiz.limit'|trans }}"
+                 data-text-too-fast="{{ 'hollywool.engage.game.quiz.tooFast'|trans }}"
+                 data-text-expired="{{ 'hollywool.engage.game.quiz.expired'|trans }}"
+                 data-text-unknown-session="{{ 'hollywool.engage.game.quiz.unknownSession'|trans }}"
+                 data-text-already-accepted="{{ 'hollywool.engage.game.quiz.alreadyAccepted'|trans }}"
+                 data-text-bad-journal="{{ 'hollywool.engage.game.quiz.badJournal'|trans }}"
+                 data-text-bad-request="{{ 'hollywool.engage.game.quiz.badRequest'|trans }}"
+                 data-text-awarding-off="{{ 'hollywool.engage.game.quiz.awardingOff'|trans }}"
+                 data-text-origin-denied="{{ 'hollywool.engage.game.quiz.originDenied'|trans }}"
+                 data-text-error="{{ 'hollywool.engage.game.quiz.error'|trans }}">
+            <button type="button" class="hw-quiz__play" data-hw-engage-quiz-play>{{ 'hollywool.engage.game.quiz.play'|trans }}</button>
+
+            <div class="hw-quiz__card" data-hw-engage-quiz-card hidden>
+                <p class="hw-quiz__progress" data-hw-engage-quiz-progress aria-live="polite" aria-atomic="true"></p>
+                <div class="hw-quiz__timer-row">
+                    <div class="hw-quiz__timer" aria-hidden="true">
+                        <div class="hw-quiz__timer-bar" data-hw-engage-quiz-bar></div>
+                    </div>
+                    <span class="hw-quiz__timer-left" role="timer" data-hw-engage-quiz-left></span>
+                </div>
+                <h2 class="hw-quiz__question" data-hw-engage-quiz-question tabindex="-1"></h2>
+                <div class="hw-quiz__options" data-hw-engage-quiz-options></div>
+            </div>
+
+            <p class="hw-quiz__result" aria-live="polite" data-hw-engage-quiz-result></p>
+            <button type="button" class="hw-quiz__again" data-hw-engage-quiz-again hidden>{{ 'hollywool.engage.game.quiz.playAgain'|trans }}</button>
+        </section>
+    </div>
+    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-quiz.css') }}">
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-api.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-quiz.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,212 @@
+/* Calendar doors on the club page: a 6 by 4 grid with four door states and a
+   visible focus so the keyboard stays usable. */
+.hw-club__calendar-streak {
+    margin: 8px 0 12px;
+}
+
+.hw-engage-calendar__grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hw-engage-calendar__door {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 64px;
+    padding: 8px 4px;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    border-radius: 6px;
+    background: #fff;
+    font: inherit;
+    cursor: default;
+}
+
+.hw-engage-calendar__door[disabled] {
+    cursor: default;
+    opacity: 1;
+}
+
+.hw-engage-calendar__day {
+    font-weight: 700;
+}
+
+.hw-engage-calendar__state {
+    font-size: 12px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.hw-engage-calendar__door.is-locked {
+    background: #f2f2f2;
+    color: rgba(0, 0, 0, 0.45);
+}
+
+.hw-engage-calendar__door.is-missed {
+    background: #fafafa;
+    color: rgba(0, 0, 0, 0.45);
+    border-style: dashed;
+}
+
+.hw-engage-calendar__door.is-opened {
+    background: #eef7ee;
+}
+
+.hw-engage-calendar__door.is-today {
+    background: #fff7e0;
+    border-color: #b8860b;
+    color: inherit;
+    cursor: pointer;
+}
+
+.hw-engage-calendar__door.is-today:not([disabled]):hover {
+    background: #ffefc2;
+}
+
+.hw-engage-calendar__door:focus-visible {
+    outline: 3px solid #1d6fa5;
+    outline-offset: 2px;
+}
+
+.hw-engage-calendar__result {
+    min-height: 1.2em;
+    margin: 12px 0 0;
+    font-weight: 600;
+}
+
+/* Club task cards: name, text, points, state and the answer row of the word
+   task. The states mirror the door states so the block reads as one family. */
+.hw-engage-tasks__list {
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 8px;
+}
+
+.hw-engage-tasks__card {
+    padding: 12px;
+    border: 1px solid rgba(0, 0, 0, 0.2);
+    border-radius: 6px;
+    background: #fff;
+}
+
+.hw-engage-tasks__card.is-done {
+    background: #eef7ee;
+}
+
+.hw-engage-tasks__card.is-claimable {
+    background: #fff7e0;
+    border-color: #b8860b;
+}
+
+.hw-engage-tasks__name {
+    margin: 0 0 4px;
+    font-size: 1em;
+}
+
+.hw-engage-tasks__text {
+    margin: 0 0 4px;
+}
+
+.hw-engage-tasks__points {
+    margin: 0 0 4px;
+    font-weight: 600;
+}
+
+.hw-engage-tasks__state {
+    margin: 0;
+}
+
+.hw-engage-tasks__claim {
+    margin-right: 6px;
+    padding: 4px 10px;
+    border: 1px solid #b8860b;
+    border-radius: 4px;
+    background: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.hw-engage-tasks__claim:hover {
+    background: #ffefc2;
+}
+
+.hw-engage-tasks__claim:focus-visible {
+    outline: 3px solid #1d6fa5;
+    outline-offset: 2px;
+}
+
+.hw-engage-tasks__answer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 8px 0 0;
+}
+
+.hw-engage-tasks__answer-input {
+    min-width: 0;
+    flex: 1 1 120px;
+    padding: 4px 8px;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+    font: inherit;
+}
+
+.hw-engage-tasks__answer-button {
+    padding: 4px 10px;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+    background: #fafafa;
+    font: inherit;
+    cursor: pointer;
+}
+
+.hw-engage-tasks__result {
+    min-height: 1.2em;
+    margin: 12px 0 0;
+    font-weight: 600;
+}
+
+/* Manual task actions: link, window and copy buttons plus the manual copy field. */
+.hw-engage-tasks__manual {
+    display: inline-block;
+    padding: 4px 10px;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+    background: #fafafa;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.hw-engage-tasks__manual:hover {
+    background: #ffefc2;
+}
+
+.hw-engage-tasks__manual:focus-visible {
+    outline: 3px solid #1d6fa5;
+    outline-offset: 2px;
+}
+
+.hw-engage-tasks__manual-value {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    padding: 4px 8px;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    border-radius: 4px;
+    font: inherit;
+}
+
+.hw-engage-tasks__claimline {
+    margin: 8px 0 0;
+}

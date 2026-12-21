@@ -1,0 +1,16 @@
+{% sw_extends '@Storefront/storefront/page/account/sidebar.html.twig' %}
+
+{# One more entry in the account menu, only for a confirmed customer and only when the
+   club flag is on. Active on the club page and the routes that follow it. #}
+{% block page_account_sidebar_link_orders %}
+    {{ parent() }}
+    {% if hw_engage_club(context) and context.customer and not context.customer.guest %}
+        {% set hwEngageActive = activeRoute starts with 'frontend.hollywool.engage.' %}
+        <a href="{{ path('frontend.hollywool.engage.club') }}"
+           title="{{ 'hollywool.engage.account.title'|trans|striptags }}"
+           class="list-group-item list-group-item-action account-aside-item{% if hwEngageActive %} is-active{% endif %}"
+           {% if hwEngageActive %}aria-current="page"{% endif %}>
+            {{ 'hollywool.engage.account.title'|trans|sw_sanitize }}
+        </a>
+    {% endif %}
+{% endblock %}

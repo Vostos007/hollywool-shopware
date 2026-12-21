@@ -1,0 +1,26 @@
+{
+    "name": "hollywool/engage",
+    "description": "Member club skeleton: account entry, gated club page and the participation profile (tasks, calendar and games plug in later).",
+    "type": "shopware-platform-plugin",
+    "license": "proprietary",
+    "require": {
+        "shopware/core": "~6.7.0",
+        "shopware/storefront": "~6.7.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Hollywool\\Engage\\": "src/"
+        }
+    },
+    "extra": {
+        "shopware-plugin-class": "Hollywool\\Engage\\HollywoolEngage",
+        "label": {
+            "en-GB": "Hollywool member club",
+            "de-DE": "Hollywool Mitgliederklub"
+        },
+        "description": {
+            "en-GB": "The account club entry and page. Every surface is off until its flag is switched on per sales channel.",
+            "de-DE": "Klub-Einstieg und -Seite im Konto. Jede Fläche bleibt aus, bis ihr Schalter pro Verkaufskanal eingeschaltet wird."
+        }
+    }
+}

@@ -1,0 +1,21 @@
+/* Club account page: the games list of the club blocks. The card styles moved
+   here from the pairs stylesheet in order S6-B2: the club page loads this file,
+   the pairs page does not. */
+.hw-club__games-list {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.hw-club__games-card {
+    display: inline-block;
+    margin: 8px 0 0;
+    padding: 6px 14px;
+    border: 1px solid #b8860b;
+    border-radius: 4px;
+    background: #fff7e0;
+}
+
+.hw-club__games-card:hover {
+    background: #ffefc2;
+}

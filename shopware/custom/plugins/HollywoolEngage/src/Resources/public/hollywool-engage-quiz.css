@@ -1,0 +1,136 @@
+/* Quiz game page: responsive single-column stage suitable down to 390px
+   viewport width without horizontal overflow. Palette matches the club area. */
+.hw-quiz {
+    box-sizing: border-box;
+}
+
+.hw-quiz__head {
+    margin-bottom: 12px;
+}
+
+.hw-quiz__intro {
+    margin: 8px 0 16px;
+}
+
+.hw-quiz__stage {
+    max-width: 560px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.hw-quiz__play,
+.hw-quiz__again {
+    min-height: 44px;
+    margin: 8px 0 0;
+    padding: 10px 18px;
+    border: 1px solid #b8860b;
+    border-radius: 6px;
+    background: #fff7e0;
+    color: #222;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.hw-quiz__play:hover,
+.hw-quiz__again:hover {
+    background: #ffefc2;
+}
+
+.hw-quiz__play:focus-visible,
+.hw-quiz__again:focus-visible,
+.hw-quiz__option:focus-visible {
+    outline: 3px solid #1d6fa5;
+    outline-offset: 2px;
+}
+
+.hw-quiz__card {
+    padding: 16px;
+    border: 1px solid #d6c8a8;
+    border-radius: 8px;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.hw-quiz__progress {
+    margin: 0 0 8px;
+    font-size: 0.95rem;
+    color: #555;
+}
+
+.hw-quiz__timer-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+}
+
+.hw-quiz__timer {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 8px;
+    border-radius: 4px;
+    background: #e6dfd3;
+    overflow: hidden;
+}
+
+.hw-quiz__timer-bar {
+    width: 100%;
+    height: 100%;
+    background: #1d6fa5;
+}
+
+.hw-quiz__timer-left {
+    flex: 0 0 auto;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    color: #555;
+    white-space: nowrap;
+}
+
+.hw-quiz__question {
+    margin: 0 0 14px;
+    font-size: 1.15rem;
+    line-height: 1.35;
+    overflow-wrap: break-word;
+}
+
+.hw-quiz__options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.hw-quiz__option {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid #b8860b;
+    border-radius: 6px;
+    background: #fff7e0;
+    color: #222;
+    font: inherit;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: break-word;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.hw-quiz__option:hover:not(:disabled) {
+    background: #ffefc2;
+}
+
+.hw-quiz__option:disabled,
+.hw-quiz__play:disabled,
+.hw-quiz__again:disabled {
+    opacity: 0.65;
+    cursor: default;
+}
+
+.hw-quiz__result {
+    min-height: 1.2em;
+    margin: 14px 0 0;
+    font-weight: 600;
+}

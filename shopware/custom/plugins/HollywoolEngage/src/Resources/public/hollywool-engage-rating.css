@@ -1,0 +1,109 @@
+/* Weekly rating block on the club page and the full rating table page.
+   Shares the palette and border conventions of the calendar and task blocks. */
+.hw-club__rating {
+    margin: 24px 0 0;
+}
+
+.hw-rating__back {
+    margin: 0 0 12px;
+}
+
+.hw-rating__back a:focus-visible,
+.hw-engage-rating__link:focus-visible {
+    outline: 3px solid #1d6fa5;
+    outline-offset: 2px;
+}
+
+.hw-rating__intro {
+    margin: 8px 0 12px;
+}
+
+.hw-engage-rating__week {
+    margin: 8px 0 12px;
+    color: rgba(0, 0, 0, 0.7);
+}
+
+.hw-engage-rating__list {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+    max-width: 560px;
+}
+
+.hw-engage-rating__list .hw-engage-rating__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border: 1px solid rgba(0, 0, 0, 0.15);
+    border-radius: 6px;
+    background: #fff;
+    margin-bottom: 6px;
+}
+
+.hw-engage-rating__list .hw-engage-rating__row.is-me {
+    background: #fff7e0;
+    border-color: #b8860b;
+    font-weight: 600;
+}
+
+.hw-engage-rating__list .hw-engage-rating__rank {
+    min-width: 2em;
+    font-weight: 700;
+}
+
+.hw-engage-rating__list .hw-engage-rating__name {
+    flex: 1 1 auto;
+}
+
+.hw-engage-rating__list .hw-engage-rating__points {
+    font-weight: 600;
+}
+
+.hw-engage-rating__table {
+    width: 100%;
+    max-width: 640px;
+    border-collapse: collapse;
+    margin: 12px 0 0;
+}
+
+.hw-engage-rating__table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.hw-engage-rating__table .hw-engage-rating__row.is-me td {
+    background: #fff7e0;
+    font-weight: 600;
+}
+
+.hw-engage-rating__table .hw-engage-rating__rank {
+    width: 3em;
+    font-weight: 700;
+}
+
+.hw-engage-rating__table .hw-engage-rating__points {
+    text-align: right;
+    font-weight: 600;
+}
+
+.hw-engage-rating__me {
+    margin: 12px 0;
+    font-weight: 600;
+}
+
+.hw-engage-rating__more {
+    margin: 12px 0 0;
+}
+
+.hw-engage-rating__link {
+    display: inline-block;
+    padding: 6px 14px;
+    border: 1px solid #b8860b;
+    border-radius: 4px;
+    background: #fff7e0;
+}
+
+.hw-engage-rating__link:hover {
+    background: #ffefc2;
+}

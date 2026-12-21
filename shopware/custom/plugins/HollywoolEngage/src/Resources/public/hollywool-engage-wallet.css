@@ -1,0 +1,8 @@
+.hw-club__wallet {
+    margin-block: var(--hw-space-6, 1.5rem);
+}
+.hw-club__wallet progress {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+}

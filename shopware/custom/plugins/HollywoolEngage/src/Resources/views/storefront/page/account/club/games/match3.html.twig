@@ -1,0 +1,73 @@
+{% sw_extends '@Storefront/storefront/base.html.twig' %}
+
+{# Match three game page: heading, intro, HUD, Phaser 3 board and result. The
+   stage carries route URLs, default duration and translated messages as data
+   attributes; scripts load on this page only, with defer, in exact order. #}
+{% block base_content %}
+    <div class="hw-match3 container">
+        <header class="hw-match3__head">
+            <h1 class="hw-match3__title">{{ 'hollywool.engage.game.match3.title'|trans|sw_sanitize }}</h1>
+            <p class="hw-match3__intro">{{ 'hollywool.engage.game.match3.intro'|trans|sw_sanitize }}</p>
+        </header>
+
+        <section class="hw-match3__stage"
+                 data-hw-engage-game="match3"
+                 data-start="{{ path('frontend.hollywool.engage.games.start', {game: 'match3'}) }}"
+                 data-finish="{{ path('frontend.hollywool.engage.games.finish', {game: 'match3'}) }}"
+                 data-duration="60000"
+                 data-text-play="{{ 'hollywool.engage.game.match3.play'|trans }}"
+                 data-text-play-again="{{ 'hollywool.engage.game.match3.playAgain'|trans }}"
+                 data-text-hud-units="{{ 'hollywool.engage.game.match3.hudUnits'|trans }}"
+                 data-text-hud-time="{{ 'hollywool.engage.game.match3.hudTime'|trans }}"
+                 data-text-result="{{ 'hollywool.engage.game.match3.result'|trans }}"
+                 data-text-result-points="{{ 'hollywool.engage.game.match3.resultPoints'|trans }}"
+                 data-text-result-zero="{{ 'hollywool.engage.game.match3.resultZero'|trans }}"
+                 data-text-not-configured="{{ 'hollywool.engage.game.match3.notConfigured'|trans }}"
+                 data-text-no-energy="{{ 'hollywool.engage.game.match3.noEnergy'|trans }}"
+                 data-text-limit="{{ 'hollywool.engage.game.match3.limit'|trans }}"
+                 data-text-too-fast="{{ 'hollywool.engage.game.match3.tooFast'|trans }}"
+                 data-text-expired="{{ 'hollywool.engage.game.match3.expired'|trans }}"
+                 data-text-unknown-session="{{ 'hollywool.engage.game.match3.unknownSession'|trans }}"
+                 data-text-already-accepted="{{ 'hollywool.engage.game.match3.alreadyAccepted'|trans }}"
+                 data-text-bad-journal="{{ 'hollywool.engage.game.match3.badJournal'|trans }}"
+                 data-text-bad-request="{{ 'hollywool.engage.game.match3.badRequest'|trans }}"
+                 data-text-awarding-off="{{ 'hollywool.engage.game.match3.awardingOff'|trans }}"
+                 data-text-origin-denied="{{ 'hollywool.engage.game.match3.originDenied'|trans }}"
+                 data-text-error="{{ 'hollywool.engage.game.match3.error'|trans }}"
+                 data-text-cell-status="{{ 'hollywool.engage.game.match3.cellStatus'|trans }}"
+                 data-text-cell-selected="{{ 'hollywool.engage.game.match3.cellSelected'|trans }}"
+                 data-text-tile1="{{ 'hollywool.engage.game.match3.tile1'|trans }}"
+                 data-text-tile2="{{ 'hollywool.engage.game.match3.tile2'|trans }}"
+                 data-text-tile3="{{ 'hollywool.engage.game.match3.tile3'|trans }}"
+                 data-text-tile4="{{ 'hollywool.engage.game.match3.tile4'|trans }}"
+                 data-text-tile5="{{ 'hollywool.engage.game.match3.tile5'|trans }}"
+                 data-text-tile6="{{ 'hollywool.engage.game.match3.tile6'|trans }}">
+            <div class="hw-match3__hud">
+                <div class="hw-match3__score">
+                    <span class="hw-match3__units" data-hw-engage-match3-units>{{ 'hollywool.engage.game.match3.hudUnits'|trans({'%d': 0}) }}</span>
+                    <span class="hw-match3__gain" data-hw-engage-match3-gain aria-live="polite"></span>
+                </div>
+                <div class="hw-match3__timer">
+                    <span class="hw-match3__time-label" data-hw-engage-match3-time>{{ 'hollywool.engage.game.match3.hudTime'|trans({'%d': 0}) }}</span>
+                    <div class="hw-match3__time-track" aria-hidden="true">
+                        <div class="hw-match3__time-fill" data-hw-engage-match3-time-fill></div>
+                    </div>
+                </div>
+                <button type="button" class="hw-match3__play" data-hw-engage-match3-play>{{ 'hollywool.engage.game.match3.play'|trans }}</button>
+            </div>
+            <div class="hw-match3__board" data-hw-engage-match3-board role="group"
+                 aria-label="{{ 'hollywool.engage.game.match3.boardLabel'|trans }}"></div>
+            <p class="hw-match3__announce" aria-live="polite" data-hw-engage-match3-announce></p>
+            <p class="hw-match3__result" aria-live="polite" data-hw-engage-match3-result></p>
+            <div class="hw-match3__actions">
+                <button type="button" class="hw-match3__retry" data-hw-engage-match3-retry hidden>{{ 'hollywool.engage.game.match3.play'|trans }}</button>
+                <button type="button" class="hw-match3__again" data-hw-engage-match3-again hidden>{{ 'hollywool.engage.game.match3.playAgain'|trans }}</button>
+            </div>
+        </section>
+    </div>
+    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-match3.css') }}">
+    <script src="{{ asset('bundles/hollywoolengage/vendor/phaser.min.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-match3-engine.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-api.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-match3.js') }}" defer></script>
+{% endblock %}
