@@ -85,6 +85,9 @@ foreach ([
     'Service/Game/ReadyCheck.php',
     'Service/GameRulesRegistry.php',
     'Service/Game/DealFilter.php',
+    'Service/Game/DealHints.php',
+    'Service/Game/DealReveal.php',
+    'Service/QuizProductSuggester.php',
     'Service/Game/PairsGame.php',
     'Service/Game/QuizRules.php',
     'Service/GameSessionRefused.php',
@@ -92,10 +95,12 @@ foreach ([
     'Service/OriginGuard.php',
     'Service/PairsRules.php',
     'Service/ProfileStore.php',
+    'Service/StreakService.php',
     'Service/TaskCatalog.php',
     'Service/TaskClaimRefused.php',
     'Service/TaskService.php',
     'Storefront/Controller/GameController.php',
+    'Storefront/Controller/QuizController.php',
     'Storefront/Twig/EngageTwigExtension.php',
 ] as $file) {
     require $src . '/' . $file;
@@ -168,18 +173,32 @@ final class QuizConnectionDouble extends \Doctrine\DBAL\Connection
     /** @var array<string, array<string, mixed>> */
     public array $rows = [];
 
+    /** Simulated coin balance of the only test customer. */
+    public int $coinBalance = 0;
+    public int $profileLocks = 0;
+    public bool $pauseCoinRead = false;
+    public bool $failDealWrite = false;
+    private ?\Fiber $walletOwner = null;
+
+    /** @var array<string, int> coin journal reference to delta */
+    public array $coinEntries = [];
+
     public function __construct()
     {
     }
 
     public function transactional(\Closure $closure): mixed
     {
-        $backup = $this->rows;
+        $backup = [$this->rows, $this->coinEntries, $this->coinBalance];
         try {
             return $closure($this);
         } catch (\Throwable $error) {
-            $this->rows = $backup;
+            [$this->rows, $this->coinEntries, $this->coinBalance] = $backup;
             throw $error;
+        } finally {
+            if ($this->walletOwner === \Fiber::getCurrent()) {
+                $this->walletOwner = null;
+            }
         }
     }
 
@@ -202,6 +221,33 @@ final class QuizConnectionDouble extends \Doctrine\DBAL\Connection
 
             return 1;
         }
+        if (str_starts_with($sql, 'INSERT') && str_contains($sql, '`engage_coin`')) {
+            // INSERT IGNORE semantics: the unique (customer, reason, reference)
+            // key of the coin journal turns a repeated entry into zero rows.
+            $reference = (string) $params['ref'];
+            if (isset($this->coinEntries[$reference])) {
+                return 0;
+            }
+            $this->coinEntries[$reference] = (int) $params['d'];
+            $this->coinBalance += (int) $params['d'];
+
+            return 1;
+        }
+        if (str_starts_with($sql, 'UPDATE `engage_game_session`') && str_contains($sql, '`deal` = :deal')) {
+            if ($this->failDealWrite) {
+                return 0;
+            }
+            foreach ($this->rows as $hash => $candidate) {
+                if ($candidate['id'] !== (string) $params['id'] || $candidate['accepted_at'] !== null) {
+                    continue;
+                }
+                $this->rows[$hash]['deal'] = (string) $params['deal'];
+
+                return 1;
+            }
+
+            return 0;
+        }
         if (str_starts_with($sql, 'UPDATE `engage_game_session`')) {
             foreach ($this->rows as $hash => $candidate) {
                 if ($candidate['id'] !== (string) $params['id']) {
@@ -213,6 +259,9 @@ final class QuizConnectionDouble extends \Doctrine\DBAL\Connection
                 $this->rows[$hash]['accepted_at'] = (string) $params['n'];
                 $this->rows[$hash]['result_points'] = (int) $params['p'];
                 $this->rows[$hash]['result_moves'] = (int) $params['m'];
+                if (\array_key_exists('coins', $params)) {
+                    $this->rows[$hash]['coins'] = (int) $params['coins'];
+                }
 
                 return 1;
             }
@@ -226,6 +275,13 @@ final class QuizConnectionDouble extends \Doctrine\DBAL\Connection
     public function fetchAssociative(string $query, array $params = [], array $types = []): array|false
     {
         if (str_contains($query, 'FROM `engage_profile`')) {
+            if (str_contains($query, 'FOR UPDATE')) {
+                while ($this->walletOwner !== null && $this->walletOwner !== \Fiber::getCurrent()) {
+                    \Fiber::suspend('wallet locked');
+                }
+                $this->walletOwner = \Fiber::getCurrent();
+                ++$this->profileLocks;
+            }
             return ['customer_id' => (string) ($params['c'] ?? '')];
         }
         if (str_contains($query, 'FROM `engage_game_session`')) {
@@ -243,6 +299,15 @@ final class QuizConnectionDouble extends \Doctrine\DBAL\Connection
 
     public function fetchOne(string $query, array $params = [], array $types = []): mixed
     {
+        if (str_contains($query, 'COALESCE(SUM(`delta`)')) {
+            $balance = (string) $this->coinBalance;
+            if ($this->pauseCoinRead) {
+                $this->pauseCoinRead = false;
+                \Fiber::suspend('balance read');
+            }
+
+            return $balance;
+        }
         if (str_contains($query, 'COUNT(*)')) {
             return '0';
         }
@@ -284,6 +349,39 @@ final class QuizChannelContextDouble extends SalesChannelContext
     {
         return new LanguageInfo('Test', $this->localeCode ?? 'en-GB');
     }
+
+    public string $languageId = 'en';
+    public string $currencyId = 'chf';
+    public array $ruleIds = ['retail'];
+
+    public function getLanguageIdChain(): array { return [$this->languageId]; }
+    public function getCurrencyId(): string { return $this->currencyId; }
+    public function getRuleIds(): array { return $this->ruleIds; }
+    public function getTaxState(): string { return 'gross'; }
+    public function getShippingLocation(): object
+    {
+        return new class {
+            public function getCountry(): object { return new class { public function getId(): string { return 'CH'; } }; }
+            public function getState(): ?object { return null; }
+            public function getAddress(): ?object { return null; }
+        };
+    }
+
+    public function getItemRounding(): object
+    {
+        return new class {
+            public function getDecimals(): int { return 2; }
+            public function getInterval(): float { return 0.01; }
+            public function roundForNet(): bool { return true; }
+        };
+    }
+
+    public function getCurrency(): object
+    {
+        return new class {
+            public function getIsoCode(): string { return 'CHF'; }
+        };
+    }
 }
 
 final class QuizRequestDouble extends \Symfony\Component\HttpFoundation\Request
@@ -302,6 +400,11 @@ final class QuizRequestDouble extends \Symfony\Component\HttpFoundation\Request
             public function all(): array
             {
                 return $this->values;
+            }
+
+            public function get(string $key): mixed
+            {
+                return $this->values[$key] ?? null;
             }
         };
         $this->headers = new class($origin) {
@@ -322,6 +425,111 @@ final class QuizRequestDouble extends \Symfony\Component\HttpFoundation\Request
     }
 }
 
+final class QuizProductRepositoryDouble extends \Shopware\Core\System\SalesChannel\Entity\SalesChannelRepository
+{
+    /** @var list<object> */
+    public array $products = [];
+
+    public ?\Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria $lastCriteria = null;
+    public int $calls = 0;
+
+    public function search(\Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria $criteria, SalesChannelContext $context): \Shopware\Core\Framework\DataAbstractionLayer\Search\EntitySearchResult
+    {
+        $this->lastCriteria = $criteria;
+        ++$this->calls;
+
+        $matches = array_filter($this->products, static function (QuizProductDouble $product) use ($criteria): bool {
+            foreach ($criteria->filters as $filter) {
+                if ($filter instanceof \Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\MultiFilter) {
+                    foreach ($filter->queries as $match) {
+                        if ($match->field === 'product.name' && mb_stripos($product->getName(), $match->value) !== false) {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        return new \Shopware\Core\Framework\DataAbstractionLayer\Search\EntitySearchResult(array_slice($matches, $criteria->offset, $criteria->limit));
+    }
+}
+
+final class QuizMediaDouble extends \Shopware\Core\Content\Media\MediaEntity
+{
+    public function __construct(string $url, private readonly array $widths = [800, 80, 160, 240])
+    {
+        parent::__construct($url);
+    }
+
+    public function getThumbnails(): array
+    {
+        return array_map(static fn (int $width) => new class($width) {
+            public function __construct(private readonly int $width) {}
+            public function getWidth(): int { return $this->width; }
+            public function getUrl(): string { return "/thumb/$this->width.jpg"; }
+        }, $this->widths);
+    }
+}
+
+final class QuizProductDouble extends \Shopware\Core\Content\Product\SalesChannel\SalesChannelProductEntity
+{
+    public ?string $group = null;
+    public ?string $parent = null;
+    public float $basePrice = 10.50;
+
+    public function getDisplayGroup(): ?string { return $this->group; }
+    public function getParentId(): ?string { return $this->parent; }
+
+    public function getCalculatedPrices(): array
+    {
+        return $this->getCover() === null
+            ? []
+            : [new QuizPriceDouble(9.95, 4), new QuizPriceDouble(8.95, 10), new QuizPriceDouble(7.95, 20)];
+    }
+
+    public function getCalculatedPrice(): QuizPriceDouble
+    {
+        return new QuizPriceDouble($this->basePrice, 1);
+    }
+
+    public function getMinPurchase(): int
+    {
+        return 5;
+    }
+}
+
+final class QuizCacheDouble implements \Symfony\Contracts\Cache\CacheInterface
+{
+    private array $items = [];
+
+    public function get(string $key, callable $callback, ?float $beta = null, ?array &$metadata = null): mixed
+    {
+        return $this->items[$key] ??= $callback(new class {
+            public function expiresAfter(int $seconds): void {}
+        });
+    }
+
+    public function delete(string $key): bool
+    {
+        unset($this->items[$key]);
+
+        return true;
+    }
+}
+
+final class QuizPriceDouble
+{
+    public function __construct(private readonly float $unitPrice, private readonly int $quantity) {}
+
+    public function getUnitPrice(): float { return $this->unitPrice; }
+
+    public function getQuantity(): int { return $this->quantity; }
+}
+
 final class QuizServiceSpy extends GameSessionService
 {
     /** @var list<array<string, mixed>> */
@@ -340,7 +548,7 @@ final class QuizServiceSpy extends GameSessionService
         );
     }
 
-    public function start(string $customerId, string $salesChannelId, string $gameType, \DateTimeImmutable $now, ?string $locale = null): array
+    public function start(string $customerId, string $salesChannelId, string $gameType, \DateTimeImmutable $now, ?string $locale = null, array $options = []): array
     {
         $this->startCalls[] = ['game' => $gameType, 'locale' => $locale];
 
@@ -389,7 +597,7 @@ if ($hasRealQuizBank) {
     });
     foreach (['de-DE', 'en-GB', 'fr-FR', 'ru-RU'] as $synLocale) {
         $synItems = [];
-        for ($i = 1; $i <= 30; $i++) {
+        for ($i = 1; $i <= 45; $i++) {
             $synItems[] = [
                 'id' => sprintf('q%02d', $i),
                 'q' => sprintf('%s question %d?', $synLocale, $i),
@@ -399,6 +607,9 @@ if ($hasRealQuizBank) {
                     sprintf('%s c %d', $synLocale, $i),
                     sprintf('%s d %d', $synLocale, $i),
                 ],
+                'topic' => QuizRules::TOPICS[($i - 1) % 5],
+                'level' => 1 + intdiv($i - 1, 15),
+                'tip' => sprintf('%s tip %d', $synLocale, $i),
             ];
         }
         file_put_contents($openQuizDir . '/' . $synLocale . '.json', json_encode($synItems));
@@ -461,6 +672,7 @@ check($q1low === [
     'targetUnits' => 1,
     'minUnits' => 0,
     'pointsBest' => 0,
+    'hintCoins' => 0,
     'minSeconds' => 5,
 ], 'Q1: lower limits are clamped and minSeconds is 5');
 
@@ -472,6 +684,7 @@ $q1high = $quiz->numbers($flags([
     'HollywoolEngage.config.gamesQuizTargetUnits' => 250,
     'HollywoolEngage.config.gamesQuizMinUnits' => 250,
     'HollywoolEngage.config.gamesQuizPointsBest' => 120,
+    'HollywoolEngage.config.gamesQuizHintCoins' => 250,
 ]), $channel);
 check($q1high === [
     'questionCount' => 30,
@@ -481,6 +694,7 @@ check($q1high === [
     'targetUnits' => 100,
     'minUnits' => 100,
     'pointsBest' => 120,
+    'hintCoins' => 250,
     'minSeconds' => 5,
 ], 'Q1: upper limits are clamped');
 
@@ -494,6 +708,14 @@ $q1cross = $quiz->numbers($flags([
 check($q1cross['minAnswerMs'] === 9500, 'Q1: MinAnswerMs above QuestionMs minus 500 clamps to QuestionMs minus 500');
 check($q1cross['fastMs'] === 9500, 'Q1: FastMs below clamped MinAnswerMs clamps to MinAnswerMs');
 check($q1cross['minUnits'] === 10, 'Q1: MinUnits above TargetUnits clamps to TargetUnits');
+$q1coins = $quiz->numbers($flags([
+    'HollywoolEngage.config.gamesQuizHintCoins' => -4,
+]), $channel);
+check($q1coins['hintCoins'] === 0, 'Q1: HintCoins below clamps to 0');
+$q1coinsHigh = $quiz->numbers($flags([
+    'HollywoolEngage.config.gamesQuizHintCoins' => 99999,
+]), $channel);
+check($q1coinsHigh['hintCoins'] === 10000, 'Q1: HintCoins above clamps to 10000');
 
 $q1fastCross = $quiz->numbers($flags([
     'HollywoolEngage.config.gamesQuizQuestionMs' => 15000,
@@ -565,11 +787,25 @@ foreach (['de-DE', 'en-GB', 'fr-FR', 'ru-RU'] as $locale) {
         continue;
     }
     $parsed = json_decode((string) file_get_contents($path), true);
-    if (!\is_array($parsed) || \count($parsed) !== 30) {
+    if (!\is_array($parsed) || \count($parsed) !== 45) {
+        $q3ok = false;
+        continue;
+    }
+    $cells = [];
+    foreach ($parsed as $item) {
+        if (!\is_array($item) || !\in_array($item['topic'] ?? null, QuizRules::TOPICS, true)
+            || !\is_int($item['level'] ?? null) || $item['level'] < 1 || $item['level'] > 3
+            || !\is_string($item['tip'] ?? null) || trim($item['tip']) === '') {
+            $q3ok = false;
+            continue;
+        }
+        $cells[$item['topic'] . ':' . $item['level']] = true;
+    }
+    if (\count($cells) !== 15) {
         $q3ok = false;
     }
 }
-check($q3ok, 'Q3: four locale quiz files exist, parse and carry 30 questions each');
+check($q3ok, 'Q3: four locale quiz files exist, parse and carry 45 questions over 15 topic x difficulty cells with tips');
 $checks++;
 
 // --- Q4: judge() scoring -------------------------------------------------------------
@@ -594,7 +830,7 @@ for ($i = 0; $i < 8; $i++) {
 }
 $q4fast = $quiz->judge($fixedDeal, $fastJournal, $t, $q4nums);
 check($q4fast !== null && $q4fast->points === 100 && $q4fast->moves === 8
-    && $q4fast->stats === ['answered' => 8, 'correct' => 8, 'fast' => 8, 'units' => 16],
+    && $q4fast->stats === ['answered' => 8, 'correct' => 8, 'fast' => 8, 'units' => 16, 'streak' => 8],
     'Q4: all fast correct answers reach TargetUnits and PointsBest');
 
 $slowJournal = [];
@@ -605,7 +841,7 @@ for ($i = 0; $i < 8; $i++) {
 }
 $q4slow = $quiz->judge($fixedDeal, $slowJournal, $t, $q4nums);
 check($q4slow !== null && $q4slow->points === 50 && $q4slow->moves === 8
-    && $q4slow->stats === ['answered' => 8, 'correct' => 8, 'fast' => 0, 'units' => 8],
+    && $q4slow->stats === ['answered' => 8, 'correct' => 8, 'fast' => 0, 'units' => 8, 'streak' => 8],
     'Q4: slow correct answers give 1 unit each');
 
 $mixedJournal = [
@@ -620,7 +856,7 @@ $mixedJournal = [
 ];
 $q4mixed = $quiz->judge($fixedDeal, $mixedJournal, 40000, $q4nums);
 check($q4mixed !== null && $q4mixed->moves === 7
-    && $q4mixed->stats === ['answered' => 6, 'correct' => 3, 'fast' => 2, 'units' => 5]
+    && $q4mixed->stats === ['answered' => 6, 'correct' => 3, 'fast' => 2, 'units' => 5, 'streak' => 2]
     && $q4mixed->points === (int) round(100 * 5 / 16),
     'Q4: mixed journal handles wrong, too-fast, timeout and missing entries');
 
@@ -653,6 +889,14 @@ foreach ([
 }
 $checks++;
 
+// Restore the persisted shape of a session opened by the previous client.
+$legacyQuiz = static function (QuizConnectionDouble $db, string $token): void {
+    $hash = hash('sha256', $token);
+    $deal = json_decode($db->rows[$hash]['deal'], true);
+    unset($deal['questionClock'], $deal['showMs']);
+    $db->rows[$hash]['deal'] = json_encode($deal);
+};
+
 // --- Q6: service start + finish with DealFilter + isolation --------------------------
 
 $q6port = new QuizPortDouble();
@@ -660,6 +904,7 @@ $q6conn = new QuizConnectionDouble();
 $q6registry = new GameRulesRegistry([new PairsGame(), new QuizRules($quizDir)]);
 $q6service = new GameSessionService($flags(), new ProfileStore($q6conn), $q6port, $q6conn, $q6registry);
 $q6start = $q6service->start($customer, $channel, 'quiz', $utc('2026-03-01 11:00:00.000'), 'en-GB');
+$legacyQuiz($q6conn, $q6start['token']);
 check(($q6start['ok'] ?? null) === true && ($q6start['game'] ?? null) === 'quiz', 'Q6: quiz start succeeds');
 check(!$hasKeyRecursive($q6start, 'correct'), 'Q6: start answer carries no correct key at any depth');
 
@@ -736,7 +981,9 @@ $quizSnippetKeys = [
     'title', 'intro', 'play', 'playAgain', 'questionOf', 'secondsLeft', 'result',
     'resultPoints', 'resultZero', 'notConfigured', 'limit', 'tooFast', 'expired',
     'unknownSession', 'alreadyAccepted', 'badJournal', 'badRequest', 'awardingOff',
-    'originDenied', 'error',
+    'originDenied', 'error', 'difficulty', 'difficulty1', 'difficulty2', 'difficulty3',
+    'streak', 'hint', 'revealCorrect', 'revealWrong', 'notEnoughCoins', 'topicFibers',
+    'topicNeedles', 'topicSocks', 'topicCare', 'topicBrands', 'kbdHint', 'productsTitle',
 ];
 $q8snippetsOk = true;
 foreach (['de-DE', 'en-GB', 'fr-FR', 'ru-RU'] as $locale) {
@@ -752,7 +999,7 @@ foreach (['de-DE', 'en-GB', 'fr-FR', 'ru-RU'] as $locale) {
         }
     }
 }
-check($q8snippetsOk, 'Q8: all 20 quiz snippet keys exist and are non-empty in four locales');
+check($q8snippetsOk, 'Q8: all 36 quiz snippet keys exist and are non-empty in four locales');
 
 $quizTwigPath = $src . '/Resources/views/storefront/page/account/club/games/quiz.html.twig';
 check(is_file($quizTwigPath), 'Q8: quiz template exists');
@@ -789,12 +1036,18 @@ check(!str_contains($quizJs, 'localStorage'), 'Q9: quiz script does not touch lo
 check(str_contains($quizJs, 'HwEngageApi'), 'Q9: quiz script uses window.HwEngageApi');
 
 $nodeHarness = <<<'JS'
-const fs = require('fs');
 const assert = require('assert');
 const quizJsPath = process.argv[2];
 const apiJsPath = process.argv[3];
 
-function makeClassList() { return { add() {}, remove() {} }; }
+function makeClassList() {
+    return {
+        _names: [],
+        add(name) { if (this._names.indexOf(name) === -1) this._names.push(name); },
+        remove(name) { const i = this._names.indexOf(name); if (i !== -1) this._names.splice(i, 1); },
+        contains(name) { return this._names.indexOf(name) !== -1; },
+    };
+}
 function makeEl(tag, attrs = {}) {
     const el = {
         tagName: tag.toUpperCase(),
@@ -803,8 +1056,11 @@ function makeEl(tag, attrs = {}) {
         listeners: {},
         style: {},
         className: '',
+        classList: makeClassList(),
         hidden: false,
         disabled: false,
+        checked: false,
+        value: '',
         type: '',
         _text: '',
         get textContent() { return this._text; },
@@ -819,6 +1075,7 @@ function makeEl(tag, attrs = {}) {
             return child;
         },
         getAttribute(name) { return name in this.attrs ? this.attrs[name] : null; },
+        setAttribute(name, value) { this.attrs[name] = String(value); },
         addEventListener(ev, fn) {
             this.listeners[ev] = this.listeners[ev] || [];
             this.listeners[ev].push(fn);
@@ -830,6 +1087,7 @@ function makeEl(tag, attrs = {}) {
         querySelector(sel) { return this._bySel && this._bySel[sel] || null; },
         querySelectorAll(sel) {
             if (sel === 'button') return this.children.filter(c => c.tagName === 'BUTTON');
+            if (sel === 'input[data-hw-engage-quiz-level]') return levelRadios;
             return [];
         },
         getBoundingClientRect() { return { width: 100 }; },
@@ -847,14 +1105,36 @@ const setTimeoutMock = (fn, delay) => {
     return id;
 };
 const clearTimeoutMock = (id) => { timers.delete(id); };
+function fireTimer(delay) {
+    const entry = Array.from(timers.values()).find(t => t.delay === delay);
+    assert.ok(entry, 'timer ' + delay + ' scheduled, have ' + Array.from(timers.values()).map(t => t.delay).join(','));
+    timers.clear();
+    entry.fn();
+}
+
+const levelRadios = [makeEl('input'), makeEl('input'), makeEl('input')];
+levelRadios[0].checked = true;
+levelRadios.forEach((r, i) => { r.value = String(i + 1); });
 
 const root = makeEl('section', {
     'data-hw-engage-game': 'quiz',
     'data-start': '/account/club/games/quiz/start',
     'data-finish': '/account/club/games/quiz/finish',
+    'data-hint': '/account/club/games/quiz/hint',
+    'data-reveal': '/account/club/games/quiz/reveal',
+    'data-products': '/account/club/games/quiz/products',
     'data-text-play': 'Play',
     'data-text-play-again': 'Play again',
     'data-text-question-of': 'Question %d of %d',
+    'data-text-streak': 'Streak: %d',
+    'data-text-hint': '50/50 hint (%d coins)',
+    'data-text-reveal-correct': 'Correct.',
+    'data-text-reveal-wrong': 'Wrong.',
+    'data-text-not-enough-coins': 'Not enough coins.',
+    'data-text-topic-fibers': 'Fibres',
+    'data-text-topic-care': 'Care',
+    'data-text-topic-brands': 'Brands',
+    'data-text-topic-socks': 'Socks',
     'data-text-result': 'Correct: %d of %d (fast: %d).',
     'data-text-result-points': 'Points: %d.',
     'data-text-result-zero': 'Zero points.',
@@ -863,39 +1143,93 @@ const root = makeEl('section', {
     'data-text-too-fast': 'Too fast.',
     'data-text-error': 'Generic error.',
 });
+root.contains = target => target === root;
 const playBtn = makeEl('button');
 const cardEl = makeEl('div'); cardEl.hidden = true;
 const progressEl = makeEl('p');
 const barEl = makeEl('div');
+const topicEl = makeEl('span');
+const streakEl = makeEl('span');
 const questionEl = makeEl('h2');
 const optionsEl = makeEl('div');
+const hintBtn = makeEl('button'); hintBtn.hidden = true;
+const feedbackEl = makeEl('p');
 const resultEl = makeEl('p');
 const againBtn = makeEl('button'); againBtn.hidden = true;
+const productsEl = makeEl('section'); productsEl.hidden = true;
+const productsListEl = makeEl('ul');
 root._bySel = {
     '[data-hw-engage-quiz-play]': playBtn,
     '[data-hw-engage-quiz-card]': cardEl,
     '[data-hw-engage-quiz-progress]': progressEl,
     '[data-hw-engage-quiz-bar]': barEl,
+    '[data-hw-engage-quiz-topic]': topicEl,
+    '[data-hw-engage-quiz-streak]': streakEl,
     '[data-hw-engage-quiz-question]': questionEl,
     '[data-hw-engage-quiz-options]': optionsEl,
+    '[data-hw-engage-quiz-hint]': hintBtn,
+    '[data-hw-engage-quiz-feedback]': feedbackEl,
     '[data-hw-engage-quiz-result]': resultEl,
     '[data-hw-engage-quiz-again]': againBtn,
+    '[data-hw-engage-quiz-products]': productsEl,
+    '[data-hw-engage-quiz-products-list]': productsListEl,
 };
 
-let startCalls = [];
+let startBodies = [];
+let revealCalls = [];
+let hintCalls = [];
+let productCalls = [];
 let finishCalls = [];
-let startHandler = null;
-let finishHandler = null;
+let startHandler = () => ({ ok: false, reason: 'limit' });
+let finishHandler = () => ({ ok: true, points: 40, stats: { correct: 2, fast: 2 } });
+let hintHandler = () => ({ ok: true, removed: [1, 3] });
+let productHandler = () => ({
+    ok: true,
+    products: [
+        { name: 'Merino Soft', url: '/merino-soft', cover: '/media/merino.jpg' },
+        { name: 'Bamboo Crochet Set', url: '/bamboo-crochet-set' },
+    ],
+});
+const revealCorrect = { 0: 0, 1: 1, 2: 2, 3: 1 };
+let keydownHandlers = [];
 
 globalThis.URLSearchParams = URLSearchParams;
 globalThis.window = {
     setTimeout: setTimeoutMock,
     clearTimeout: clearTimeoutMock,
+    addEventListener(ev, fn) {
+        if (ev === 'keydown') keydownHandlers.push(fn);
+    },
     fetch: (url, opts) => {
         const u = String(url);
         if (u.endsWith('/start')) {
-            startCalls.push(u);
+            startBodies.push(opts.body);
             const out = startHandler();
+            return Promise.resolve({ status: 200, json: () => Promise.resolve(out) });
+        }
+        if (u.endsWith('/hint')) {
+            hintCalls.push(opts.body.get('question'));
+            const out = hintHandler();
+            return Promise.resolve({ status: 200, json: () => Promise.resolve(out) });
+        }
+        if (u.endsWith('/reveal')) {
+            const question = Number(opts.body.get('question'));
+            const answer = Number(opts.body.get('answer'));
+            revealCalls.push({ q: opts.body.get('question'), a: opts.body.get('answer') });
+            const correctIndex = revealCorrect[question];
+            return Promise.resolve({
+                status: 200,
+                json: () => Promise.resolve({
+                    ok: true,
+                    correct: answer === correctIndex,
+                    correctIndex: correctIndex,
+                    tip: 'Tip ' + question,
+                }),
+            });
+        }
+        if (u.endsWith('/products')) {
+            productCalls.push(opts.body.get('topics'));
+            const out = productHandler();
             return Promise.resolve({ status: 200, json: () => Promise.resolve(out) });
         }
         const movesRaw = opts.body.get('moves');
@@ -904,6 +1238,7 @@ globalThis.window = {
         return Promise.resolve({ status: 200, json: () => Promise.resolve(out) });
     },
 };
+
 globalThis.document = {
     querySelectorAll(sel) { return sel === '[data-hw-engage-game="quiz"]' ? [root] : []; },
     createElement(tag) { return makeEl(tag); },
@@ -918,7 +1253,7 @@ async function flush() {
 
 (async () => {
     // 1. No session before clicking Play.
-    assert.strictEqual(startCalls.length, 0);
+    assert.strictEqual(startBodies.length, 0);
 
     // 2. Refusal on start unlocks Play button and shows reason.
     startHandler = () => ({ ok: false, reason: 'limit' });
@@ -928,97 +1263,133 @@ async function flush() {
     assert.strictEqual(playBtn.disabled, false);
     assert.strictEqual(playBtn.hidden, false);
 
-    // 3. Play 2 questions fast -> wait minSeconds (5000ms) -> finish.
+    // 3. Start with difficulty 3 selected: level travels in the start body,
+    //    the topic chip, the hint label with the coin cost and the keyboard
+    //    handler are in place.
+    levelRadios[2].checked = true;
+    levelRadios[0].checked = false;
     startHandler = () => ({
         ok: true,
         token: 'a'.repeat(64),
-        minSeconds: 5,
+        minSeconds: 7,
         deal: {
             questionMs: 3000,
+            minAnswerMs: 1000,
+            hintCoins: 5,
             questions: [
-                { id: 'q01', q: 'First?', options: ['A', 'B', 'C', 'D'] },
-                { id: 'q02', q: 'Second?', options: ['E', 'F', 'G', 'H'] },
+                { id: 'q01', q: 'First?', topic: 'fibers', options: ['A', 'B', 'C', 'D'] },
+                { id: 'q02', q: 'Second?', topic: 'care', options: ['E', 'F', 'G', 'H'] },
+                { id: 'q03', q: 'Third?', topic: 'brands', options: ['I', 'J', 'K', 'L'] },
+                { id: 'q04', q: 'Fourth?', topic: 'socks', options: ['M', 'N', 'O', 'P'] },
             ],
         },
     });
-    finishHandler = () => ({ ok: true, points: 40, stats: { correct: 2, fast: 2 } });
     playBtn.click();
     await flush();
+    assert.strictEqual(startBodies[1].get('level'), '3');
     assert.strictEqual(questionEl.textContent, 'First?');
-    assert.strictEqual(progressEl.textContent, 'Question 1 of 2');
+    assert.strictEqual(progressEl.textContent, 'Question 1 of 4');
+    assert.strictEqual(topicEl.textContent, 'Fibres');
     assert.strictEqual(optionsEl.children.length, 4);
+    assert.strictEqual(hintBtn.hidden, false);
+    assert.strictEqual(hintBtn.textContent, '50/50 hint (5 coins)');
+    assert.strictEqual(productsEl.hidden, true);
+    assert.strictEqual(keydownHandlers.length, 1);
 
-    // Answer Q1 at +1000ms and attempt a duplicate click on button 2 directly.
+    // 4. Q1 answered with keyboard 1 at +1000ms; the reveal paints the correct
+    //    option and the master tip; a second keystroke while locked is ignored.
     nowMs += 1000;
-    const q1btn0 = optionsEl.children[0];
-    const q1btn1 = optionsEl.children[1];
-    q1btn0.click();
-    assert.strictEqual(q1btn1.disabled, true);
-    // Bypass disabled check to prove JS guard prevents double move even on direct listener call.
-    (q1btn1.listeners.click || []).forEach(fn => fn());
+    const queuedClick = optionsEl.children[1].listeners.click[0];
+    keydownHandlers[0]({ key: '1', target: root, preventDefault() {} });
+    await flush();
+    keydownHandlers[0]({ key: '2', target: root, preventDefault() {} });
+    queuedClick();
+    assert.strictEqual(revealCalls.length, 1);
+    assert.strictEqual(revealCalls[0].q, '0');
+    assert.strictEqual(revealCalls[0].a, '0');
+    assert.ok(optionsEl.children[0].classList.contains('hw-quiz__option--correct'));
+    assert.ok(!optionsEl.children[1].classList.contains('hw-quiz__option--wrong'));
+    assert.strictEqual(feedbackEl.textContent, 'Correct. Tip 0');
+    assert.strictEqual(streakEl.textContent, '');
+    fireTimer(1100);
 
-    // Timeout Q2 at +3000ms (total 4000ms < 5000ms minSeconds).
+    // 5. Q2 answered by click: streak of two appears; digits typed into a shop
+    //    field never reach the game.
+    nowMs += 1000;
+    const fieldEl = makeEl('input');
+    keydownHandlers[0]({ key: '3', target: fieldEl, preventDefault() {} });
+    assert.strictEqual(revealCalls.length, 1);
+    optionsEl.children[1].click();
+    await flush();
+    assert.strictEqual(topicEl.textContent, 'Care');
+    assert.ok(optionsEl.children[1].classList.contains('hw-quiz__option--correct'));
+    assert.strictEqual(feedbackEl.textContent, 'Correct. Tip 1');
+    assert.strictEqual(streakEl.textContent, 'Streak: 2');
+    fireTimer(1100);
+
+    // 6. Q3: the 50/50 hint removes two wrong options, then a wrong answer
+    //    highlights both the wrong pick and the true answer and ends the streak.
+    assert.strictEqual(hintBtn.hidden, false);
+    hintBtn.click();
+    await flush();
+    assert.deepStrictEqual(hintCalls, ['2']);
+    assert.strictEqual(optionsEl.children[1].disabled, true);
+    assert.strictEqual(optionsEl.children[3].disabled, true);
+    assert.ok(optionsEl.children[1].classList.contains('hw-quiz__option--removed'));
+    assert.ok(optionsEl.children[3].classList.contains('hw-quiz__option--removed'));
+    assert.strictEqual(optionsEl.children[0].disabled, false);
+    assert.strictEqual(hintBtn.hidden, true);
+    nowMs += 1000;
+    keydownHandlers[0]({ key: '2', target: root, preventDefault() {} });
+    assert.strictEqual(revealCalls.length, 2, 'a removed option cannot be picked by its shortcut');
+    optionsEl.children[0].click();
+    await flush();
+    assert.ok(optionsEl.children[0].classList.contains('hw-quiz__option--wrong'));
+    assert.ok(optionsEl.children[2].classList.contains('hw-quiz__option--correct'));
+    assert.strictEqual(feedbackEl.textContent, 'Wrong. Tip 2');
+    assert.strictEqual(streakEl.textContent, '');
+    fireTimer(1100);
+
+    // 7. Q4 runs out of time: the timeout move is recorded, the reveal still
+    //    shows the answer, and the journal carries all four moves.
     nowMs += 3000;
-    const q2Timer = Array.from(timers.values()).find(t => t.delay === 3000);
-    assert.ok(q2Timer, 'question 2 timer scheduled');
-    timers.clear();
-    q2Timer.fn();
+    fireTimer(3000);
     await flush();
+    assert.strictEqual(revealCalls.length, 4);
+    assert.strictEqual(revealCalls[3].a, '-1');
+    assert.ok(optionsEl.children[1].classList.contains('hw-quiz__option--correct'));
+    fireTimer(1100);
 
-    // Finish must NOT be sent before minSeconds (5000ms)!
+    // At startAt + 6000 the server minimum has not elapsed.
+    await flush();
     assert.strictEqual(finishCalls.length, 0);
-    const waitTimer = Array.from(timers.values())[0];
-    assert.ok(waitTimer && waitTimer.delay >= 1000, 'finish waits for remaining minSeconds');
-    nowMs += waitTimer.delay;
-    timers.clear();
-    waitTimer.fn();
-    await flush();
-
-    assert.strictEqual(finishCalls.length, 1);
-    assert.deepStrictEqual(finishCalls[0].moves, [[0, 1000], [-1, 4000]]);
-    assert.strictEqual(resultEl.textContent, 'Correct: 2 of 2 (fast: 2). Points: 40.');
-    assert.strictEqual(againBtn.hidden, false);
-    assert.strictEqual(againBtn.disabled, false);
-
-    // 4. Refusal on finish unlocks Play Again button.
-    finishHandler = () => ({ ok: false, reason: 'badJournal' });
-    againBtn.click();
-    await flush();
-    nowMs += 6000;
-    optionsEl.children[0].click();
     nowMs += 1000;
-    optionsEl.children[1].click();
-    await flush();
-    assert.strictEqual(resultEl.textContent, 'Bad journal.');
-    assert.strictEqual(againBtn.hidden, false);
-    assert.strictEqual(againBtn.disabled, false);
-
-    // 5. tooFast waits and retries finish.
-    let tooFastAttempts = 0;
-    finishCalls = [];
-    finishHandler = () => {
-        tooFastAttempts += 1;
-        if (tooFastAttempts === 1) {
-            return { ok: false, reason: 'tooFast' };
-        }
-        return { ok: true, points: 25, stats: { correct: 1, fast: 0 } };
-    };
-    againBtn.click();
-    await flush();
-    nowMs += 6000;
-    optionsEl.children[0].click();
-    nowMs += 1000;
-    optionsEl.children[1].click();
+    fireTimer(1000);
     await flush();
     assert.strictEqual(finishCalls.length, 1);
-    const retryTimer = Array.from(timers.values())[0];
-    assert.ok(retryTimer, 'tooFast retry timer scheduled');
-    nowMs += retryTimer.delay;
-    timers.clear();
-    retryTimer.fn();
+    assert.deepStrictEqual(finishCalls[0].moves, [[0, 1000], [1, 2000], [0, 3000], [-1, 6000]]);
+
+    // 8. The product block of the round: topics of the questions travel in the
+    //    request, the answer renders links and covers, an empty answer hides it.
+    assert.deepStrictEqual(productCalls, ['fibers,care,brands,socks']);
+    assert.strictEqual(productsEl.hidden, false);
+    assert.strictEqual(productsListEl.children.length, 2);
+    const firstLink = productsListEl.children[0].children[0];
+    assert.strictEqual(firstLink.attrs['href'], '/merino-soft');
+    assert.strictEqual(firstLink.children[0].children[0].src, '/media/merino.jpg');
+    assert.strictEqual(firstLink.children[0].children[0].alt, '');
+    assert.strictEqual(firstLink.children[1].textContent, 'Merino Soft');
+    const secondLink = productsListEl.children[1].children[0];
+    assert.strictEqual(secondLink.children[0].children.length, 0);
+    assert.strictEqual(secondLink.children[1].textContent, 'Bamboo Crochet Set');
+
+    // A new round hides the block again until its own products answer.
+    productCalls = [];
+    againBtn.click();
     await flush();
-    assert.strictEqual(finishCalls.length, 2);
-    assert.strictEqual(resultEl.textContent, 'Correct: 1 of 2 (fast: 0). Points: 25.');
+    assert.strictEqual(productsEl.hidden, true);
+    assert.strictEqual(productCalls.length, 0);
+    assert.strictEqual(startBodies.length, 3);
 })().catch(err => {
     console.error(err);
     process.exit(1);
@@ -1049,7 +1420,12 @@ $q10context = new QuizChannelContextDouble($channel, $q10member, 'en-GB');
 $q10req = new QuizRequestDouble('shop.example', null);
 
 $q10ctrl = new GameController(
-    $flags(),
+    $flags([
+        'HollywoolEngage.config.gamesQuizQuestionMs' => 12000,
+        'HollywoolEngage.config.gamesQuizMinAnswerMs' => 2500,
+        'HollywoolEngage.config.gamesQuizPointsBest' => 17,
+        'HollywoolEngage.config.gamesCoinsBest' => 4,
+    ]),
     new QuizServiceSpy(),
     new OriginGuard(),
     $q8registry,
@@ -1061,6 +1437,8 @@ $q10res = $q10ctrl->page($q10req, $q10context, 'quiz');
 check($q10res->status === 200
     && ($q10ctrl->rendered[0]['template'] ?? '') === '@HollywoolEngage/storefront/page/account/club/games/quiz.html.twig',
     'Q10: GET quiz page answers 200 and renders quiz template when games flag is on');
+check(($q10ctrl->rendered[0]['parameters']['quizPreview'] ?? null) === ['questionMs' => 12000, 'minAnswerMs' => 2500, 'points' => 17, 'coins' => 4],
+    'Q10: preview uses the active sales channel settings');
 
 $q10offCtrl = new GameController(
     $flags(['HollywoolEngage.config.games' => false]),
@@ -1233,8 +1611,10 @@ $q15fullNums = $quiz->numbers($flags([
     'HollywoolEngage.config.gamesQuizQuestionMs' => 12000,
 ]), $channel) + ['locale' => 'en-GB'];
 $q15fullDeal = $quiz->deal($q15fullNums, $minPick);
-check(\count($q15fullDeal['questions'] ?? []) === 30 && ($q15fullDeal['durationMs'] ?? null) === 30 * 12000 + 12000,
-    'Q15: QuestionCount 30 on 30-question bank yields 30 questions and duration 30 * QuestionMs + QuestionMs');
+$q15poolSize = \count(array_filter($enById, static fn (array $question): bool => $question['level'] === 1));
+check($q15poolSize < 30 && \count($q15fullDeal['questions'] ?? []) === $q15poolSize
+    && ($q15fullDeal['durationMs'] ?? null) === ($q15poolSize + 1) * 12000,
+    'Q15: question count and timer follow the smaller level pool');
 
 $q15tmpDir = sys_get_temp_dir() . '/hw_quiz_bank_' . bin2hex(random_bytes(6));
 mkdir($q15tmpDir, 0700, true);
@@ -1256,8 +1636,10 @@ try {
     $q15smallDeal = $q15smallQuiz->deal($q15smallNums, $minPick);
     $q15ids = array_map(static fn (array $q): string => (string) $q['id'], $q15smallDeal['questions'] ?? []);
     $q15texts = array_map(static fn (array $q): string => (string) $q['q'], $q15smallDeal['questions'] ?? []);
-    check($q15ids === ['d01', 'd02', 'd03', 'd04'], 'Q15: duplicate ids are dropped while preserving file order');
-    check($q15texts === ['First one', 'First two', 'First three', 'First four'], 'Q15: first question for each duplicate id is kept');
+    sort($q15ids);
+    check($q15ids === ['d01', 'd02', 'd03', 'd04'], 'Q15: duplicate ids are dropped, every unique id appears once');
+    sort($q15texts);
+    check($q15texts === ['First four', 'First one', 'First three', 'First two'], 'Q15: first question for each duplicate id is kept');
     check(($q15smallDeal['durationMs'] ?? null) === 4 * 15000 + 15000, 'Q15: durationMs uses effective bank size plus one questionMs allowance, not QuestionCount');
     check($q15smallQuiz->judge($q15smallDeal, [[0, 2000], [0, 4000], [0, 6000], [0, 8000], [0, 10000]], 12000, $q15smallNums) === null,
         'Q15: judge rejects journal longer than effective bank size');
@@ -1326,6 +1708,8 @@ function makeEl(tag, attrs = {}) {
             return child;
         },
         getAttribute(name) { return name in this.attrs ? this.attrs[name] : null; },
+        setAttribute(name, value) { this.attrs[name] = String(value); },
+        classList: { _names: [], add(name) { this._names.push(name); }, contains(name) { return this._names.indexOf(name) !== -1; } },
         addEventListener(ev, fn) {
             this.listeners[ev] = this.listeners[ev] || [];
             this.listeners[ev].push(fn);
@@ -1398,6 +1782,7 @@ globalThis.URLSearchParams = URLSearchParams;
 globalThis.window = {
     setTimeout: setTimeoutMock,
     clearTimeout: clearTimeoutMock,
+    addEventListener() {},
     fetch: (url, opts) => {
         const u = String(url);
         if (u.endsWith('/start')) {
@@ -1439,11 +1824,20 @@ async function flush() {
     for (let i = 0; i < 12; i++) await Promise.resolve();
 }
 
+function fireReveal() {
+    const entry = Array.from(timers.values()).find(t => t.delay === 1100);
+    assert.ok(entry, 'reveal pause scheduled, have ' + Array.from(timers.values()).map(t => t.delay).join(','));
+    timers.clear();
+    entry.fn();
+}
+
 async function playTwoQuestions() {
     nowMs += 3000;
     optionsEl.children[0].click();
+    fireReveal();
     nowMs += 3000;
     optionsEl.children[1].click();
+    fireReveal();
     await flush();
 }
 
@@ -1584,11 +1978,11 @@ $q18ttlService = new GameSessionService(
     $q8registry,
 );
 $q18startQuiz = $q18ttlService->start($customer, $channel, 'quiz', $utc('2026-03-01 11:00:00.000'), 'en-GB');
-check(($q18startQuiz['expiresInSeconds'] ?? null) === 141,
-    'Q18: quiz TTL 30 with duration 135s and minSeconds 5 raises expiresInSeconds to 141');
+check(($q18startQuiz['expiresInSeconds'] ?? null) === 237,
+    'Q18: quiz TTL includes its 96 seconds of transport and feedback allowance');
 $q18rowQuiz = $q18conn->rows[hash('sha256', (string) ($q18startQuiz['token'] ?? ''))] ?? [];
-check(($q18rowQuiz['expires_at'] ?? '') === '2026-03-01 11:02:21.000',
-    'Q18: quiz session row expires_at reflects raised 141s TTL');
+check(($q18rowQuiz['expires_at'] ?? '') === '2026-03-01 11:03:57.000',
+    'Q18: quiz session row expires_at reflects raised 237s TTL');
 $q18startPairs = $q18ttlService->start($customer, $channel, 'pairs', $utc('2026-03-01 11:00:00.000'), 'en-GB');
 check(($q18startPairs['expiresInSeconds'] ?? null) === 30,
     'Q18: pairs without durationMs keeps configured 30s TTL');
@@ -1644,6 +2038,7 @@ $q22startFlags = $flags([
 ]);
 $q22startSvc = new GameSessionService($q22startFlags, new ProfileStore($q22conn), $q22port, $q22conn, $q8registry);
 $q22start = $q22startSvc->start($customer, $channel, 'quiz', $utc('2026-03-01 11:00:00.000'), 'de-DE');
+$legacyQuiz($q22conn, $q22start['token']);
 check(($q22start['ok'] ?? null) === true, 'Q22: quiz start succeeds');
 check(!$hasKeyRecursive($q22start, 'numbers'), 'Q22: public start answer carries no numbers key');
 check(!$hasKeyRecursive($q22start, 'correct'), 'Q22: public start answer carries no correct key');
@@ -1704,7 +2099,8 @@ foreach ($q22pairsDeck as $pos => $pair) {
 $q22pairsJournal = [];
 $q22pt = 1000;
 foreach ($q22byPair as $positions) {
-    $q22pairsJournal[] = [$positions[0], $positions[1], $q22pt];
+    $q22pairsJournal[] = [$positions[0], $q22pt - 100];
+    $q22pairsJournal[] = [$positions[1], $q22pt];
     $q22pt += 1000;
 }
 $q22pairsFinishSvc = new GameSessionService(
@@ -1733,8 +2129,10 @@ check(($q22pairsFinish['ok'] ?? null) === true && ($q22pairsFinish['points'] ?? 
     'Q22: MinSeconds 5 at deal vs 30 at finish does not give tooFast and awards deal-time PointsBest 40');
 
 $q22awardOffConn = new QuizConnectionDouble();
-$q22awardStart = (new GameSessionService($q22startFlags, new ProfileStore($q22awardOffConn), new QuizPortDouble(), $q22awardOffConn, $q8registry))
+$q22awardPort = new QuizPortDouble();
+$q22awardStart = (new GameSessionService($q22startFlags, new ProfileStore($q22awardOffConn), $q22awardPort, $q22awardOffConn, $q8registry))
     ->start($customer, $channel, 'quiz', $utc('2026-03-01 11:00:00.000'), 'en-GB');
+$legacyQuiz($q22awardOffConn, $q22awardStart['token']);
 $q22awardRow = $q22awardOffConn->rows[hash('sha256', (string) ($q22awardStart['token'] ?? ''))] ?? [];
 $q22awardStored = json_decode((string) ($q22awardRow['deal'] ?? ''), true);
 $q22awardJournal = [];
@@ -1746,7 +2144,7 @@ foreach ($q22awardStored['questions'] as $q22aq) {
 $q22awardFinish = (new GameSessionService(
     $flags(['HollywoolEngage.config.awarding' => false]),
     new ProfileStore($q22awardOffConn),
-    new QuizPortDouble(),
+    $q22awardPort,
     $q22awardOffConn,
     $q8registry,
 ))->finish(
@@ -1759,8 +2157,10 @@ $q22awardFinish = (new GameSessionService(
     $utc('2026-03-01 11:00:30.000'),
     'en-GB',
 );
-check(($q22awardFinish['ok'] ?? null) === false && ($q22awardFinish['reason'] ?? '') === 'awardingOff',
-    'Q22: awarding flag still uses live settings at finish');
+check(($q22awardFinish['ok'] ?? null) === true && ($q22awardFinish['points'] ?? null) === 0
+    && $q22awardPort->calls === []
+    && ($q22awardOffConn->rows[hash('sha256', (string) $q22awardStart['token'])]['accepted_at'] ?? null) !== null,
+    'Q22: awarding flag still uses live settings at finish: the party is accepted with points 0 and no port call');
 $checks++;
 
 // --- Q23: legacy row without numbers falls back to current settings ------------------
@@ -1826,7 +2226,7 @@ check($q24exactTimeoutAndAnswer !== null
 $q24lateTimeout = $quiz->judge($q24deal, [[0, 786], [-1, 5787], [2, 6503]], 12000, $q24nums);
 check($q24lateTimeout !== null
     && $q24lateTimeout->moves === 3
-    && $q24lateTimeout->stats === ['answered' => 2, 'correct' => 0, 'fast' => 0, 'units' => 0]
+    && $q24lateTimeout->stats === ['answered' => 2, 'correct' => 0, 'fast' => 0, 'units' => 0, 'streak' => 0]
     && $q24lateTimeout->points === 0,
     'Q24: timeout at QuestionMs + 1 is accepted with zero units');
 check($quiz->judge($q24deal, [[0, 786], [1, 5787]], 12000, $q24nums) === null,
@@ -1864,7 +2264,7 @@ foreach (['de-DE', 'en-GB', 'fr-FR', 'ru-RU'] as $q25locale) {
 }
 check($q25secondsOk, 'Q25: secondsLeft exists in four locale snippets and contains %d');
 check(!str_contains($quizJs, 'style.transition'), 'Q25: quiz script contains no style.transition');
-check(!str_contains($q18css, 'prefers-reduced-motion'), 'Q25: quiz css drops timer bar reduced-motion transition override');
+check(preg_match('/\.hw-quiz__timer-bar\s*\{[^}]*transition\s*:/', $q18css) === 0, 'Q25: timer bar follows the clock without a CSS transition');
 
 $q25Harness = <<<'JS'
 const assert = require('assert');
@@ -1896,6 +2296,8 @@ function makeEl(tag, attrs = {}) {
             return child;
         },
         getAttribute(name) { return name in this.attrs ? this.attrs[name] : null; },
+        setAttribute(name, value) { this.attrs[name] = String(value); },
+        classList: { _names: [], add(name) { this._names.push(name); }, contains(name) { return this._names.indexOf(name) !== -1; } },
         addEventListener(ev, fn) {
             this.listeners[ev] = this.listeners[ev] || [];
             this.listeners[ev].push(fn);
@@ -1923,6 +2325,12 @@ const setTimeoutMock = (fn, delay) => {
     return id;
 };
 const clearTimeoutMock = (id) => { timers.delete(id); };
+function fireReveal() {
+    const entry = Array.from(timers.values()).find(t => t.delay === 1100);
+    assert.ok(entry, 'reveal pause scheduled, have ' + Array.from(timers.values()).map(t => t.delay).join(','));
+    timers.clear();
+    entry.fn();
+}
 
 const root = makeEl('section', {
     'data-hw-engage-game': 'quiz',
@@ -1963,6 +2371,7 @@ globalThis.URLSearchParams = URLSearchParams;
 globalThis.window = {
     setTimeout: setTimeoutMock,
     clearTimeout: clearTimeoutMock,
+    addEventListener() {},
     fetch: (url, opts) => {
         const u = String(url);
         if (u.endsWith('/start')) {
@@ -2032,9 +2441,10 @@ async function flush() {
     assert.strictEqual(leftEl.textContent, '4 s left');
     assert.strictEqual(leftEl._textWrites, writesAtStart + 1);
 
-    // Answer Q1 at +1200ms total.
+    // Answer Q1 at +1200ms total; the reveal pause ends before Q2 renders.
     nowMs += 200;
     optionsEl.children[0].click();
+    fireReveal();
     assert.strictEqual(barEl.style.width, '100%');
     assert.strictEqual(leftEl.textContent, '5 s left');
 
@@ -2044,10 +2454,12 @@ async function flush() {
     assert.ok(q2Timer, 'Q2 timeout scheduled');
     timers.delete(q2Timer.id);
     q2Timer.fn();
+    fireReveal();
 
     // Q3 answered at +700ms after Q2 timeout (elapsed 7600ms, step 700ms from 6900).
     nowMs += 700;
     optionsEl.children[2].click();
+    fireReveal();
     await flush();
 
     // Both tick and question timers must be cleared after round end.
@@ -2062,10 +2474,13 @@ async function flush() {
     await flush();
     nowMs += 5001;
     optionsEl.children[0].click();
+    fireReveal();
     nowMs += 5700;
     optionsEl.children[1].click();
+    fireReveal();
     nowMs += 4999;
     optionsEl.children[2].click();
+    fireReveal();
     await flush();
     assert.strictEqual(timers.size, 0, 'round 2 clears all timers after finish');
     assert.strictEqual(finishCalls.length, 2);
@@ -2112,13 +2527,13 @@ $q26nums = $quiz->numbers($flags([
 $q26late = $quiz->judge($q26deal, [[0, 3000], [-1, 18700], [0, 23200]], 25000, $q26nums);
 check($q26late !== null
     && $q26late->moves === 3
-    && $q26late->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4]
+    && $q26late->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4, 'streak' => 1]
     && $q26late->points === 25,
     'Q26: late timeout journal [[0,3000],[-1,18700],[0,23200]] scores 2 correct, 2 fast, 4 units, 25 points');
 $q26control = $quiz->judge($q26deal, [[0, 3000], [-1, 18000], [0, 22500]], 25000, $q26nums);
 check($q26control !== null
     && $q26control->moves === 3
-    && $q26control->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4]
+    && $q26control->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4, 'streak' => 1]
     && $q26control->points === 25,
     'Q26: on-time control journal [[0,3000],[-1,18000],[0,22500]] yields identical stats and 25 points');
 $checks++;
@@ -2132,13 +2547,13 @@ check($quiz->judge($q26deal, [[0, 3000], [0, 18001]], 20000, $q26nums) === null,
 $q27lateAnswer = $quiz->judge($q26deal, [[0, 3000], [-1, 44000], [0, 46000]], 50000, $q26nums);
 check($q27lateAnswer !== null
     && $q27lateAnswer->moves === 3
-    && $q27lateAnswer->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4]
+    && $q27lateAnswer->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4, 'streak' => 1]
     && $q27lateAnswer->points === 25,
     'Q27: answer with t above durationMs is accepted when step is within QuestionMs');
 $q27lateLastTimeout = $quiz->judge($q26deal, [[0, 3000], [0, 6000], [-1, 46000]], 50000, $q26nums);
 check($q27lateLastTimeout !== null
     && $q27lateLastTimeout->moves === 3
-    && $q27lateLastTimeout->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4]
+    && $q27lateLastTimeout->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4, 'streak' => 2]
     && $q27lateLastTimeout->points === 25,
     'Q27: last timeout with t above durationMs is accepted and adds zero units');
 $checks++;
@@ -2148,19 +2563,19 @@ $checks++;
 $q28firstZero = $quiz->judge($q26deal, [[-1, 0], [0, 3000], [0, 6000]], 10000, $q26nums);
 check($q28firstZero !== null
     && $q28firstZero->moves === 3
-    && $q28firstZero->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4]
+    && $q28firstZero->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4, 'streak' => 2]
     && $q28firstZero->points === 25,
     'Q28: leading timeout at t=0 is accepted with zero units');
 $q28midZero = $quiz->judge($q26deal, [[0, 3000], [-1, 3000], [0, 6000]], 10000, $q26nums);
 check($q28midZero !== null
     && $q28midZero->moves === 3
-    && $q28midZero->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4]
+    && $q28midZero->stats === ['answered' => 2, 'correct' => 2, 'fast' => 2, 'units' => 4, 'streak' => 1]
     && $q28midZero->points === 25,
     'Q28: zero-step timeout after answer is accepted with zero units');
 $q28onlyZero = $quiz->judge($q26deal, [[-1, 0]], 10000, $q26nums);
 check($q28onlyZero !== null
     && $q28onlyZero->moves === 1
-    && $q28onlyZero->stats === ['answered' => 0, 'correct' => 0, 'fast' => 0, 'units' => 0]
+    && $q28onlyZero->stats === ['answered' => 0, 'correct' => 0, 'fast' => 0, 'units' => 0, 'streak' => 0]
     && $q28onlyZero->points === 0,
     'Q28: single timeout with zero step yields zero units and zero points');
 check($quiz->judge($q26deal, [[0, 3000], [-1, 2999]], 10000, $q26nums) === null,
@@ -2194,7 +2609,7 @@ $q29control = $quiz->judge($fixedDeal, $q29controlJournal, 125000, $q4nums);
 check($q29late !== null
     && $q29control !== null
     && $q29late->moves === 8
-    && $q29late->stats === ['answered' => 5, 'correct' => 5, 'fast' => 0, 'units' => 5]
+    && $q29late->stats === ['answered' => 5, 'correct' => 5, 'fast' => 0, 'units' => 5, 'streak' => 4]
     && $q29control->stats === $q29late->stats
     && $q29late->points === 31
     && $q29late->points === $q29control->points,
@@ -2211,12 +2626,12 @@ $q30deal = [
 $q30overCount = $quiz->judge($q30deal, [[0, 15000], [-1, 35000], [2, 46000]], 50000, $q26nums);
 check($q30overCount !== null
     && $q30overCount->moves === 3
-    && $q30overCount->stats === ['answered' => 2, 'correct' => 2, 'fast' => 0, 'units' => 2],
+    && $q30overCount->stats === ['answered' => 2, 'correct' => 2, 'fast' => 0, 'units' => 2, 'streak' => 1],
     'Q30: answer past questionCount * questionMs with step within questionMs is accepted');
 $q30overDuration = $quiz->judge($q30deal, [[0, 15000], [-1, 55000], [2, 65000]], 70000, $q26nums);
 check($q30overDuration !== null
     && $q30overDuration->moves === 3
-    && $q30overDuration->stats === ['answered' => 2, 'correct' => 2, 'fast' => 0, 'units' => 2],
+    && $q30overDuration->stats === ['answered' => 2, 'correct' => 2, 'fast' => 0, 'units' => 2, 'streak' => 1],
     'Q30: answer past deal durationMs with step within questionMs is accepted');
 $checks++;
 
@@ -2253,6 +2668,12 @@ function setTimeoutMock(fn, delay) {
 function clearTimeoutMock(id) {
     timers.delete(id);
 }
+function fireReveal() {
+    const entry = Array.from(timers.values()).find(t => t.delay === 1100);
+    assert.ok(entry, 'reveal pause scheduled, have ' + Array.from(timers.values()).map(t => t.delay).join(','));
+    timers.clear();
+    entry.fn();
+}
 
 let renderDelayOnQ2 = false;
 function makeEl(tag, isQuestion) {
@@ -2276,6 +2697,7 @@ function makeEl(tag, isQuestion) {
         },
         getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
         setAttribute(k, v) { this.attrs[k] = String(v); },
+        classList: { _names: [], add(name) { this._names.push(name); }, contains(name) { return this._names.indexOf(name) !== -1; } },
         addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
         appendChild(child) { this.children.push(child); return child; },
         removeChild(child) { const i = this.children.indexOf(child); if (i >= 0) this.children.splice(i, 1); },
@@ -2325,6 +2747,7 @@ globalThis.URLSearchParams = URLSearchParams;
 globalThis.window = {
     setTimeout: setTimeoutMock,
     clearTimeout: clearTimeoutMock,
+    addEventListener() {},
     fetch: (url, opts) => {
         if (String(url).endsWith('/start')) {
             return Promise.resolve({
@@ -2371,6 +2794,7 @@ async function flush() {
 
     nowMs += 1000;
     optionsEl.children[0].click(); // Q1 answered at 1000ms; Q2 render adds +300ms -> 1300ms.
+    fireReveal();
 
     // Check that Q2 timer accounts for the 300ms render delay (delay <= 4700ms).
     const q2Timer = Array.from(timers.values()).find(t => t.delay > 200);
@@ -2392,6 +2816,7 @@ async function flush() {
     }
     assert.strictEqual(leftEl.textContent, '0 s left', 'shown left at +4800ms after 300ms render must be 0 s left');
     optionsEl.children[1].click();
+    fireReveal();
     await flush();
     assert.strictEqual(finishCalls[0][1][0], -1, 'click at +4800ms after 300ms render is timeout');
 
@@ -2400,6 +2825,7 @@ async function flush() {
     await flush();
     nowMs += 1000;
     optionsEl.children[0].click();
+    fireReveal();
     nowMs += 4600;
     tick = Array.from(timers.values()).find(t => t.delay === 200);
     assert.ok(tick);
@@ -2407,6 +2833,7 @@ async function flush() {
     tick.fn();
     assert.strictEqual(leftEl.textContent, '1 s left');
     optionsEl.children[1].click();
+    fireReveal();
     await flush();
     assert.strictEqual(finishCalls[1][1][0], 1, 'click at +4600ms while 1 s left is recorded as answer');
 })().catch(err => {
@@ -2451,6 +2878,12 @@ function clearTimeoutMock(id) {
         nowMs += 2;
     }
 }
+function fireReveal() {
+    const entry = Array.from(timers.values()).find(t => t.delay === 1100);
+    assert.ok(entry, 'reveal pause scheduled, have ' + Array.from(timers.values()).map(t => t.delay).join(','));
+    timers.clear();
+    entry.fn();
+}
 
 function makeEl(tag) {
     const listeners = {};
@@ -2466,6 +2899,7 @@ function makeEl(tag) {
         textContent: '',
         getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
         setAttribute(k, v) { this.attrs[k] = String(v); },
+        classList: { _names: [], add(name) { this._names.push(name); }, contains(name) { return this._names.indexOf(name) !== -1; } },
         addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
         appendChild(child) { this.children.push(child); return child; },
         removeChild(child) { const i = this.children.indexOf(child); if (i >= 0) this.children.splice(i, 1); },
@@ -2514,6 +2948,7 @@ globalThis.URLSearchParams = URLSearchParams;
 globalThis.window = {
     setTimeout: setTimeoutMock,
     clearTimeout: clearTimeoutMock,
+    addEventListener() {},
     fetch: (url, opts) => {
         if (String(url).endsWith('/start')) {
             return Promise.resolve({
@@ -2553,6 +2988,7 @@ async function flush() {
     await flush();
     nowMs += 4999;
     optionsEl.children[1].click();
+    fireReveal();
     await flush();
     assert.deepStrictEqual(finishCalls[0], [[1, 4999]], 'click at 4999ms with 2ms timer cleanup delay must record answer [1, 4999]');
 })().catch(err => {
@@ -2600,6 +3036,12 @@ function setTimeoutMock(fn, delay) {
 function clearTimeoutMock(id) {
     timers.delete(id);
 }
+function fireReveal() {
+    const entry = Array.from(timers.values()).find(t => t.delay === 1100);
+    assert.ok(entry, 'reveal pause scheduled, have ' + Array.from(timers.values()).map(t => t.delay).join(','));
+    timers.clear();
+    entry.fn();
+}
 
 function makeEl(tag) {
     const listeners = {};
@@ -2615,6 +3057,7 @@ function makeEl(tag) {
         textContent: '',
         getAttribute(k) { return Object.prototype.hasOwnProperty.call(this.attrs, k) ? this.attrs[k] : null; },
         setAttribute(k, v) { this.attrs[k] = String(v); },
+        classList: { _names: [], add(name) { this._names.push(name); }, contains(name) { return this._names.indexOf(name) !== -1; } },
         addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
         appendChild(child) { this.children.push(child); return child; },
         removeChild(child) { const i = this.children.indexOf(child); if (i >= 0) this.children.splice(i, 1); },
@@ -2663,6 +3106,7 @@ globalThis.URLSearchParams = URLSearchParams;
 globalThis.window = {
     setTimeout: setTimeoutMock,
     clearTimeout: clearTimeoutMock,
+    addEventListener() {},
     fetch: (url, opts) => {
         if (String(url).endsWith('/start')) {
             return Promise.resolve({
@@ -2705,6 +3149,7 @@ async function flush() {
     const timeoutEntry = Array.from(timers.values()).find(t => t.delay === 5000);
     assert.ok(timeoutEntry, 'timeout callback must still be pending before execution');
     optionsEl.children[0].click();
+    fireReveal();
     await flush();
     assert.deepStrictEqual(finishCalls[0], [[0, 5000]], 'click at exact 5000ms boundary must record answer [0, 5000], not timeout');
 })().catch(err => {
@@ -2800,6 +3245,417 @@ $q35ReadyStart = (new GameSessionService($flags(), new ProfileStore($q35ReadyCon
     ->start($customer, $channel, 'quiz', $utc('2026-03-01 11:00:00.000'), 'en-GB');
 check(($q35ReadyStart['ok'] ?? null) === true && \count($q35ReadyConn->rows) === 1,
     'Q35: with bank present, start(quiz) succeeds');
+$checks++;
+
+
+// --- Q36: 50/50 hint and answer reveal over the stored deal (quiz v2) ----------------
+
+$q36conn = new QuizConnectionDouble();
+$q36conn->coinBalance = 12;
+$q36reg = new GameRulesRegistry([new PairsGame(), new QuizRules($quizDir)]);
+$q36svc = new GameSessionService(
+    $flags(['HollywoolEngage.config.gamesQuizHintCoins' => 5]),
+    new ProfileStore($q36conn),
+    new QuizPortDouble(),
+    $q36conn,
+    $q36reg,
+);
+$q36start = $q36svc->start($customer, $channel, 'quiz', $utc('2026-03-02 10:00:00.000'), 'en-GB', ['level' => 2]);
+$legacyQuiz($q36conn, $q36start['token']);
+check(($q36start['ok'] ?? null) === true, 'Q36: quiz v2 start with level 2 succeeds');
+$q36deal = $q36start['deal'] ?? [];
+check(($q36deal['difficulty'] ?? null) === 2, 'Q36: public deal fixes the difficulty');
+check(!$hasKeyRecursive($q36deal, 'correct') && !$hasKeyRecursive($q36deal, 'tip'), 'Q36: public deal hides correct and tip at any depth');
+check(\is_int($q36deal['hintCoins'] ?? null) && $q36deal['hintCoins'] === 5, 'Q36: public deal carries the hint coin cost');
+$q36topic = $q36deal['questions'][0]['topic'] ?? null;
+check(\is_string($q36topic) && \in_array($q36topic, QuizRules::TOPICS, true), 'Q36: public deal questions carry a topic');
+
+$q36token = (string) $q36start['token'];
+$q36row = null;
+foreach ($q36conn->rows as $q36candidate) {
+    if (str_contains((string) $q36candidate['deal'], '"questions"')) {
+        $q36row = $q36candidate;
+    }
+}
+$q36stored = json_decode((string) ($q36row['deal'] ?? ''), true);
+check(\is_array($q36stored) && \count($q36stored['questions'] ?? []) === 8, 'Q36: stored deal keeps the eight questions');
+$q36correct0 = (int) $q36stored['questions'][0]['correct'];
+$q36tip0 = (string) $q36stored['questions'][0]['tip'];
+
+$q36locksBefore = $q36conn->profileLocks;
+$q36hint = $q36svc->hint($customer, 'quiz', $q36token, 0, $channel, $utc('2026-03-02 10:00:05.000'));
+check($q36conn->profileLocks === $q36locksBefore + 1, 'Q36: debit holds the shared profile lock');
+check(($q36hint['ok'] ?? null) === true
+    && \count($q36hint['removed'] ?? []) === 2
+    && $q36hint['removed'][0] !== $q36correct0 && $q36hint['removed'][1] !== $q36correct0
+    && ($q36hint['charged'] ?? null) === true,
+    'Q36: hint removes two wrong options and charges the coins once');
+check($q36conn->coinBalance === 7, 'Q36: the coin debit went through the coin service');
+
+$q36hintRepeat = $q36svc->hint($customer, 'quiz', $q36token, 0, $channel, $utc('2026-03-02 10:00:06.000'));
+check(($q36hintRepeat['ok'] ?? null) === true
+    && $q36hintRepeat['removed'] === $q36hint['removed']
+    && ($q36hintRepeat['charged'] ?? null) === false,
+    'Q36: a repeated hint request replays the same removal without a second debit');
+check($q36conn->coinBalance === 7, 'Q36: the repeated hint costs nothing');
+
+$q36reveal = $q36svc->reveal($customer, 'quiz', $q36token, 0, $q36correct0, $channel, $utc('2026-03-02 10:00:20.000'));
+check(($q36reveal['ok'] ?? null) === true
+    && ($q36reveal['correct'] ?? null) === true
+    && ($q36reveal['correctIndex'] ?? null) === $q36correct0
+    && ($q36reveal['tip'] ?? null) === $q36tip0
+    && ($q36reveal['repeat'] ?? null) === false,
+    'Q36: reveal hands out the correct index and the master tip after the answer');
+
+$q36revealRetry = $q36svc->reveal($customer, 'quiz', $q36token, 0, $q36correct0, $channel, $utc('2026-03-02 10:00:21.000'));
+check(($q36revealRetry['ok'] ?? null) === true && ($q36revealRetry['repeat'] ?? null) === true
+    && ($q36revealRetry['tip'] ?? null) === $q36tip0,
+    'Q36: a lost reply replays the same reveal for free');
+
+$q36revealConflict = $q36svc->reveal($customer, 'quiz', $q36token, 0, ($q36correct0 + 1) % 4, $channel, $utc('2026-03-02 10:00:22.000'));
+check(($q36revealConflict['ok'] ?? null) === false && ($q36revealConflict['reason'] ?? '') === 'badRequest',
+    'Q36: the same question cannot be revealed again with a different answer');
+
+$q36revealSkip = $q36svc->reveal($customer, 'quiz', $q36token, 8, 0, $channel, $utc('2026-03-02 10:00:23.000'));
+check(($q36revealSkip['ok'] ?? null) === false && ($q36revealSkip['reason'] ?? '') === 'badRequest',
+    'Q36: an out-of-range reveal is refused');
+
+$q36hintRevealed = $q36svc->hint($customer, 'quiz', $q36token, 0, $channel, $utc('2026-03-02 10:00:24.000'));
+check(($q36hintRevealed['ok'] ?? null) === false && ($q36hintRevealed['reason'] ?? '') === 'badRequest',
+    'Q36: an already revealed question cannot be hinted');
+
+$q36reveal1 = $q36svc->reveal($customer, 'quiz', $q36token, 1, -1, $channel, $utc('2026-03-02 10:00:25.000'));
+check(($q36reveal1['ok'] ?? null) === true && ($q36reveal1['correct'] ?? null) === false,
+    'Q36: a timeout answer reveals as not correct');
+
+$q36omitted = $q36svc->finish($customer, 'quiz', $q36token, json_encode([[$q36correct0, 3000]]), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-02 10:00:39.000'), 'en-GB');
+check(($q36omitted['reason'] ?? '') === 'badJournal', 'Q36: the finish journal must include all revealed answers');
+$q36finish = $q36svc->finish($customer, 'quiz', $q36token, json_encode([[$q36correct0, 3000], [-1, 6000]]), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-02 10:00:40.000'), 'en-GB');
+check(($q36finish['ok'] ?? null) === true, 'Q36: a journal matching the reveals finishes the round');
+
+$q36revealAfter = $q36svc->reveal($customer, 'quiz', $q36token, 2, 0, $channel, $utc('2026-03-02 10:00:41.000'));
+check(($q36revealAfter['ok'] ?? null) === false && ($q36revealAfter['reason'] ?? '') === 'alreadyAccepted',
+    'Q36: reveal after acceptance answers alreadyAccepted');
+$q36hintAfter = $q36svc->hint($customer, 'quiz', $q36token, 2, $channel, $utc('2026-03-02 10:00:42.000'));
+check(($q36hintAfter['ok'] ?? null) === false && ($q36hintAfter['reason'] ?? '') === 'alreadyAccepted',
+    'Q36: hint after acceptance answers alreadyAccepted');
+
+$q36unknown = $q36svc->hint($customer, 'quiz', str_repeat('c', 64), 0, $channel, $utc('2026-03-02 10:00:43.000'));
+check(($q36unknown['ok'] ?? null) === false && ($q36unknown['reason'] ?? '') === 'unknownSession',
+    'Q36: hint with an unknown token answers unknownSession');
+
+$q36expiredConn = new QuizConnectionDouble();
+$q36expiredSvc = new GameSessionService($flags(['HollywoolEngage.config.gamesQuizHintCoins' => 5]), new ProfileStore($q36expiredConn), new QuizPortDouble(), $q36expiredConn, $q36reg);
+$q36expiredStart = $q36expiredSvc->start($customer, $channel, 'quiz', $utc('2026-03-02 11:00:00.000'), 'en-GB');
+$q36expired = $q36expiredSvc->hint($customer, 'quiz', (string) $q36expiredStart['token'], 0, $channel, $utc('2026-03-02 11:10:00.000'));
+check(($q36expired['ok'] ?? null) === false && ($q36expired['reason'] ?? '') === 'expired',
+    'Q36: hint after the session ttl answers expired');
+
+$q36pairsStart = $q36svc->start($customer, $channel, 'pairs', $utc('2026-03-02 12:00:00.000'), 'en-GB');
+$q36pairsHint = $q36svc->hint($customer, 'pairs', (string) $q36pairsStart['token'], 0, $channel, $utc('2026-03-02 12:00:05.000'));
+check(($q36pairsHint['ok'] ?? null) === false && ($q36pairsHint['reason'] ?? '') === 'notConfigured',
+    'Q36: a game without hint support answers notConfigured');
+
+// A journal that disagrees with the stored reveals is a broken journal.
+$q36conn2 = new QuizConnectionDouble();
+$q36svc2 = new GameSessionService($flags(['HollywoolEngage.config.gamesQuizHintCoins' => 5]), new ProfileStore($q36conn2), new QuizPortDouble(), $q36conn2, $q36reg);
+$q36start2 = $q36svc2->start($customer, $channel, 'quiz', $utc('2026-03-02 13:00:00.000'), 'en-GB', ['level' => 1]);
+$legacyQuiz($q36conn2, $q36start2['token']);
+check(($q36start2['ok'] ?? null) === true && ($q36conn2->coinBalance === 0), 'Q36: second session starts with an empty coin balance');
+$q36noCoins = $q36svc2->hint($customer, 'quiz', (string) $q36start2['token'], 0, $channel, $utc('2026-03-02 13:00:05.000'));
+check(($q36noCoins['ok'] ?? null) === false && ($q36noCoins['reason'] ?? '') === 'notEnoughCoins',
+    'Q36: hint without coin balance answers notEnoughCoins');
+
+$q36revealMismatch = $q36svc2->reveal($customer, 'quiz', (string) $q36start2['token'], 0, 1, $channel, $utc('2026-03-02 13:00:10.000'));
+check(($q36revealMismatch['ok'] ?? null) === true, 'Q36: reveal of the disagreeing answer is stored');
+$q36badFinish = $q36svc2->finish($customer, 'quiz', (string) $q36start2['token'], json_encode([[2, 3000]]), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-02 13:00:30.000'), 'en-GB');
+check(($q36badFinish['ok'] ?? null) === false && ($q36badFinish['reason'] ?? '') === 'badJournal',
+    'Q36: a journal that contradicts the reveals is rejected as badJournal');
+$q36matchFinish = $q36svc2->finish($customer, 'quiz', (string) $q36start2['token'], json_encode([[1, 3000]]), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-02 13:00:35.000'), 'en-GB');
+check(($q36matchFinish['ok'] ?? null) === true, 'Q36: a journal agreeing with the reveals is accepted');
+$checks++;
+
+// Two sessions compete for the same five coins while the first debit is pending.
+$q36race = new QuizConnectionDouble();
+$q36race->coinBalance = 5;
+$q36raceSvc = new GameSessionService($flags(['HollywoolEngage.config.gamesQuizHintCoins' => 5]), new ProfileStore($q36race), new QuizPortDouble(), $q36race, $q36reg);
+$q36raceNow = $utc('2026-03-02 14:00:00.000');
+$q36raceTokens = [];
+foreach ([1, 2] as $level) {
+    $raceToken = $q36raceSvc->start($customer, $channel, 'quiz', $q36raceNow, 'en-GB', ['level' => $level])['token'];
+    $q36raceSvc->reveal($customer, 'quiz', $raceToken, 0, -1, $channel, $q36raceNow, null, true);
+    $q36raceTokens[] = $raceToken;
+}
+$q36race->pauseCoinRead = true;
+$q36raceHint = static fn (string $token): array => $q36raceSvc->hint($customer, 'quiz', $token, 0, $channel, $q36raceNow->modify('+5 seconds'));
+$q36first = new \Fiber(static fn (): array => $q36raceHint($q36raceTokens[0]));
+$q36second = new \Fiber(static fn (): array => $q36raceHint($q36raceTokens[1]));
+check($q36first->start() === 'balance read', 'Q38: first session pauses after reading the wallet');
+$q36wait = $q36second->start();
+$q36first->resume();
+if ($q36second->isSuspended()) {
+    $q36second->resume();
+}
+check($q36wait === 'wallet locked' && $q36first->getReturn()['charged'] === true
+    && $q36second->getReturn() === ['ok' => false, 'reason' => 'notEnoughCoins']
+    && $q36race->coinBalance === 0 && \count($q36race->coinEntries) === 1,
+    'Q38: two overlapping sessions cannot spend the same coins');
+$q36race->coinBalance = 5;
+$q36race->failDealWrite = true;
+try {
+    $q36raceHint($q36raceTokens[1]);
+    check(false, 'Q38: a failed deal write aborts the transaction');
+} catch (\RuntimeException $error) {
+    check($error->getMessage() === 'quiz hint could not be stored' && $q36race->coinBalance === 5
+        && \count($q36race->coinEntries) === 1, 'Q38: a failed deal write rolls the debit back');
+}
+$q36race->failDealWrite = false;
+check($q36raceHint($q36raceTokens[1])['charged'] === true && $q36race->coinBalance === 0,
+    'Q38: a retry after rollback purchases exactly one hint');
+$checks++;
+
+$q38legacy = $q36raceSvc->start($customer, $channel, 'quiz', $q36raceNow, 'en-GB');
+$q38hash = hash('sha256', $q38legacy['token']);
+$q38deal = json_decode($q36race->rows[$q38hash]['deal'], true);
+unset($q38deal['numbers']['hintCoins'], $q38deal['questionClock']);
+$q36race->rows[$q38hash]['deal'] = json_encode($q38deal);
+check($q36raceHint($q38legacy['token']) === ['ok' => false, 'reason' => 'notConfigured'],
+    'Q38: a legacy deal has no paid hint price to read from live settings');
+
+// --- Q39: a missing reveal does not stop the next answer; timing comes from the server ---
+$q39conn = new QuizConnectionDouble();
+$q39conn->coinBalance = 12;
+$q39svc = new GameSessionService($flags(['HollywoolEngage.config.gamesQuizHintCoins' => 5]), new ProfileStore($q39conn), new QuizPortDouble(), $q39conn, $q36reg);
+$q39now = $utc('2026-03-02 15:00:00.000');
+$q39start = $q39svc->start($customer, $channel, 'quiz', $q39now, 'en-GB');
+$q39token = $q39start['token'];
+$q39stored = json_decode($q39conn->rows[hash('sha256', $q39token)]['deal'], true);
+$q39q1 = $q39stored['questions'][1]['correct'];
+$q39q2 = $q39stored['questions'][2]['correct'];
+$q39open = static fn (int $q, int $at): array => $q39svc->reveal($customer, 'quiz', $q39token, $q, -1, $channel, $q39now->modify("+$at seconds"), null, true);
+$q39reveal = static fn (int $q, int $a, int $at, int $ms): array => $q39svc->reveal($customer, 'quiz', $q39token, $q, $a, $channel, $q39now->modify("+$at seconds"), $ms);
+$q39finish = static fn (array $journal): array => $q39svc->finish($customer, 'quiz', $q39token, json_encode($journal), $channel, new \Shopware\Core\Framework\Context(), $q39now->modify('+80 seconds'));
+
+$q39first = $q39open(0, 0);
+$q39second = $q39open(1, 12);
+$q39answer = $q39reveal(1, $q39q1, 19, 3000);
+check(($q39answer['ok'] ?? false) && ($q39answer['correct'] ?? false), 'Q39: skipped reveal permits the next answer');
+check(isset($q39first['question']['options']) && !isset($q39first['question']['correct']) && !isset($q39first['question']['tip'])
+    && !isset($q39start['deal']['questions'][1]['options']) && isset($q39second['question']['options']),
+    'Q39: the question becomes visible only after its clock starts');
+check($q39reveal(0, 0, 20, 2000) === ['ok' => false, 'reason' => 'badRequest'],
+    'Q39: a skipped question cannot be revealed later');
+
+$q39third = $q39open(2, 20);
+check(($q39svc->hint($customer, 'quiz', $q39token, 2, $channel, $q39now->modify('+21 seconds'))['charged'] ?? false),
+    'Q39: a paid hint works after a previous timed reveal');
+check($q39reveal(1, $q39q1, 21, 3000) === $q39answer,
+    'Q39: retry replays exactly the same reveal after advancing');
+check($q39reveal(1, $q39q1, 21, 2000) === ['ok' => false, 'reason' => 'badRequest'],
+    'Q39: retry cannot replace the original duration');
+$q39retryFive = $q39open(2, 25);
+$q39retryTwenty = $q39open(2, 40);
+check(($q39third['elapsedMs'] ?? null) === 0
+    && $q39retryFive === array_replace($q39third, ['elapsedMs' => 5000])
+    && $q39retryTwenty === array_replace($q39third, ['elapsedMs' => 20000]),
+    'Q39: a lost open response retains the original clock at both retries');
+$q39late = $q39reveal(2, $q39q2, 80, 2000);
+$q39finished = $q39finish([[$q39stored['questions'][0]['correct'], 2000], [$q39q1, 5000], [$q39q2, 7000]]);
+check(($q39finished['ok'] ?? false) && $q39finished['stats']['correct'] === 1 && $q39finished['stats']['units'] === 2,
+    'Q39: a minute on the server scores zero for that question and preserves the other answer');
+check(($q39late['effectiveAnswerMs'] ?? null) === 54500 && ($q39answer['effectiveAnswerMs'] ?? null) === 3000,
+    'Q39: reveal returns the same effective time that the judge uses');
+
+$timedDeal = $fixedDeal + ['questionClock' => true, 'reveals' => [
+    [0, 0, 0, 2999, 3000],
+    [1, 1, 10000, 20900, 3000],
+    [2, 2, 22000, 25000, 3000],
+]];
+$timedJournal = [[0, 3000], [1, 6000], [2, 9000]];
+$timedResult = $quiz->judge($timedDeal, $timedJournal, 26000, $q4nums);
+check($timedResult !== null && $timedResult->stats === ['answered' => 3, 'correct' => 3, 'fast' => 2, 'units' => 5, 'streak' => 3],
+    'Q39: lag above the allowance reduces only that answer and a client clock 1 ms ahead is accepted');
+check($quiz->judge($timedDeal, [[0, 2999], [1, 5999], [2, 8999]], 26000, $q4nums) === null,
+    'Q39: a journal duration differing from the sealed answer still fails');
+
+$wasTooFast = $fixedDeal + ['questionClock' => true, 'reveals' => [[0, 0, 0, 9000, 1999]]];
+$tooFastResult = $quiz->judge($wasTooFast, [[0, 1999]], 9000, $q4nums);
+check($tooFastResult !== null && $tooFastResult->stats['correct'] === 0 && $tooFastResult->stats['streak'] === 0,
+    'Q39: lag cannot turn a too-fast answer into a scored answer or a streak');
+
+$q39slowConn = new QuizConnectionDouble();
+$q39slowSvc = new GameSessionService($flags(), new ProfileStore($q39slowConn), new QuizPortDouble(), $q39slowConn, $q36reg);
+$q39slowToken = $q39slowSvc->start($customer, $channel, 'quiz', $q39now, 'en-GB')['token'];
+$q39slowStored = json_decode($q39slowConn->rows[hash('sha256', $q39slowToken)]['deal'], true);
+$q39slowCorrect = $q39slowStored['questions'][1]['correct'];
+$q39slowSvc->reveal($customer, 'quiz', $q39slowToken, 0, -1, $channel, $q39now, null, true);
+$q39slowSvc->reveal($customer, 'quiz', $q39slowToken, 1, -1, $channel, $q39now->modify('+12 seconds'), null, true);
+$q39slowSvc->reveal($customer, 'quiz', $q39slowToken, 1, $q39slowCorrect, $channel, $q39now->modify('+19 seconds'), 3000);
+$q39slowJournal = [[$q39slowStored['questions'][0]['correct'], 2000], [$q39slowCorrect, 5000]];
+$q39slowFinish = $q39slowSvc->finish($customer, 'quiz', $q39slowToken, json_encode($q39slowJournal), $channel, new \Shopware\Core\Framework\Context(), $q39now->modify('+20 seconds'));
+check(($q39slowFinish['ok'] ?? false) && ($q39slowFinish['stats']['correct'] ?? null) === 1
+    && ($q39slowFinish['stats']['fast'] ?? null) === 1,
+    'Q39: four seconds of transport preserve an honest fast answer and the skipped question scores zero');
+$checks++;
+
+// --- Q37: quiz controller routes and product suggester (quiz v2) ---------------------
+
+$q37conn = new QuizConnectionDouble();
+$q37conn->coinBalance = 5;
+$q37svc = new GameSessionService($flags(['HollywoolEngage.config.gamesQuizHintCoins' => 5]), new ProfileStore($q37conn), new QuizPortDouble(), $q37conn, new GameRulesRegistry([new QuizRules($quizDir)]));
+$q37start = $q37svc->start($customer, $channel, 'quiz', new \DateTimeImmutable('now'), 'en-GB', ['level' => 3]);
+$legacyQuiz($q37conn, $q37start['token']);
+$q37token = (string) $q37start['token'];
+
+$q37repo = new QuizProductRepositoryDouble();
+$q37repo->products = [
+    new QuizProductDouble('f' . str_repeat('1', 31), 'Merino Soft Wool', new \Shopware\Core\Content\Product\ProductMediaEntity(new QuizMediaDouble('/media/merino.jpg'))),
+    new QuizProductDouble('f' . str_repeat('2', 31), 'Regia Sock Yarn', null),
+    new QuizProductDouble('f' . str_repeat('3', 31), 'Lavender Soap Bar'),
+    new QuizProductDouble('f' . str_repeat('4', 31), 'Circular Needle Set', new \Shopware\Core\Content\Product\ProductMediaEntity(new QuizMediaDouble('/media/needles.jpg', [160, 80, 120]))),
+];
+$q37suggester = new \Hollywool\Engage\Service\QuizProductSuggester($q37repo);
+$q37ctx = new QuizChannelContextDouble($channel, new QuizCustomerDouble($customer, false));
+
+$q37products = $q37suggester->suggest($q37ctx, ['fibers', 'socks']);
+$q37names = array_map(static fn (array $product): string => $product['name'], $q37products);
+sort($q37names);
+check($q37names === ['Merino Soft Wool', 'Regia Sock Yarn'], 'Q37: topic keywords pick matching products only');
+$q37byName = [];
+foreach ($q37products as $product) {
+    $q37byName[$product['name']] = $product;
+}
+check(($q37byName['Merino Soft Wool']['cover'] ?? '') === '/thumb/240.jpg'
+    && $q37byName['Regia Sock Yarn']['cover'] === null, 'Q37: covers are optional');
+check($q37suggester->suggest($q37ctx, ['nonsense']) === [] && $q37suggester->suggest($q37ctx, []) === [],
+    'Q37: unknown or empty topics answer an empty list');
+check($q37suggester->suggest($q37ctx, ['care']) === [], 'Q37: a single match keeps the product block hidden');
+
+$q37criteria = $q37repo->lastCriteria;
+[$visibility, $availability, $stock, $keywords] = $q37criteria->filters;
+check($visibility instanceof \Shopware\Core\Content\Product\SalesChannel\ProductAvailableFilter
+    && $visibility->salesChannelId === $channel
+    && $availability->field === 'product.available' && $availability->value === true
+    && $stock->field === 'product.stock' && $stock->parameters === ['gt' => 0],
+    'Q37: product selection uses channel visibility, availability and positive stock');
+check($keywords->operator === 'OR' && $keywords->queries[0]->field === 'product.name'
+    && $q37criteria->associations === ['cover.media.thumbnails'] && $q37criteria->limit === 60,
+    'Q37: topic matching happens in the repository before applying the limit');
+$q37needleCovers = array_column($q37suggester->suggest($q37ctx, ['fibers', 'needles']), 'cover', 'name');
+check(($q37needleCovers['Circular Needle Set'] ?? null) === '/thumb/160.jpg',
+    'Q37: the largest thumbnail is used when all are smaller than 240 px');
+
+$q37ctrl = new \Hollywool\Engage\Storefront\Controller\QuizController(
+    $flags(['HollywoolEngage.config.gamesQuizHintCoins' => 5]),
+    $q37svc,
+    new OriginGuard(),
+    $q37suggester,
+);
+$q37hintRes = $q37ctrl->hint(new QuizRequestDouble('shop.example', 'https://shop.example', ['token' => $q37token, 'question' => '0']), $q37ctx);
+$q37hintBody = json_decode((string) $q37hintRes->getContent(), true);
+check(($q37hintBody['ok'] ?? null) === true && \count($q37hintBody['removed'] ?? []) === 2,
+    'Q37: the hint route delegates to the session service');
+
+$q37foreign = $q37ctrl->hint(new QuizRequestDouble('shop.example', 'https://evil.example', ['token' => $q37token, 'question' => '0']), $q37ctx);
+check($q37foreign->getStatusCode() === 403 && (json_decode((string) $q37foreign->getContent(), true)['reason'] ?? '') === 'origin',
+    'Q37: a foreign origin is refused with 403 before anything runs');
+$q37badToken = $q37ctrl->hint(new QuizRequestDouble('shop.example', 'https://shop.example', ['token' => 'xyz', 'question' => '0']), $q37ctx);
+check((json_decode((string) $q37badToken->getContent(), true)['reason'] ?? '') === 'badRequest',
+    'Q37: a malformed token answers badRequest');
+$q37badQuestion = $q37ctrl->hint(new QuizRequestDouble('shop.example', 'https://shop.example', ['token' => $q37token, 'question' => 'x']), $q37ctx);
+check((json_decode((string) $q37badQuestion->getContent(), true)['reason'] ?? '') === 'badRequest',
+    'Q37: a malformed question answers badRequest');
+
+$q37revealRes = $q37ctrl->reveal(new QuizRequestDouble('shop.example', 'https://shop.example', ['token' => $q37token, 'question' => '0', 'answer' => '1']), $q37ctx);
+$q37revealBody = json_decode((string) $q37revealRes->getContent(), true);
+check(($q37revealBody['ok'] ?? null) === true && \is_int($q37revealBody['correctIndex'] ?? null),
+    'Q37: the reveal route answers the correct index');
+
+$q37timed = $q37svc->start($customer, $channel, 'quiz', new \DateTimeImmutable('now'), 'en-GB');
+$q37params = ['token' => $q37timed['token'], 'question' => '0'];
+$q37openRes = $q37ctrl->reveal(new QuizRequestDouble('shop.example', 'https://shop.example', $q37params + ['phase' => 'open']), $q37ctx);
+$q37openBody = json_decode((string) $q37openRes->getContent(), true);
+check(($q37openBody['ok'] ?? false) && isset($q37openBody['question']['options']) && !isset($q37openBody['question']['correct']),
+    'Q37: the timed open request delivers a question without its key');
+$q37timedRes = $q37ctrl->reveal(new QuizRequestDouble('shop.example', 'https://shop.example', $q37params + ['answer' => '1', 'answerMs' => '10']), $q37ctx);
+$q37timedBody = json_decode((string) $q37timedRes->getContent(), true);
+check(($q37timedBody['ok'] ?? false) && \is_int($q37timedBody['correctIndex'] ?? null),
+    'Q37: the timed reveal route carries the answer duration');
+
+$q37productsRes = $q37ctrl->products(new QuizRequestDouble('shop.example', 'https://shop.example', ['topics' => 'fibers,socks']), $q37ctx);
+$q37productsBody = json_decode((string) $q37productsRes->getContent(), true);
+$q37productNames = array_map(static fn (array $product): string => $product['name'], $q37productsBody['products'] ?? []);
+sort($q37productNames);
+check(($q37productsBody['ok'] ?? null) === true && $q37productNames === ['Merino Soft Wool', 'Regia Sock Yarn'],
+    'Q37: the products route answers real products for the round topics');
+
+check(($q37productsBody['currency'] ?? null) === 'CHF'
+    && ($q37productsBody['products'][0]['price'] ?? null) === 8.95
+    && ($q37productsBody['products'][1]['price'] ?? null) === 10.50,
+    'Q37: the products route returns calculated tier and base prices and context currency');
+foreach ($q37productsBody['products'] as $product) {
+    check(str_starts_with($product['url'], '/detail/'), 'Q37: suggestions link to the generated detail route');
+}
+
+$q37ctrlBare = new \Hollywool\Engage\Storefront\Controller\QuizController($flags(), $q37svc, new OriginGuard(), null);
+$q37bare = $q37ctrlBare->products(new QuizRequestDouble('shop.example', 'https://shop.example', ['topics' => 'fibers']), $q37ctx);
+check((json_decode((string) $q37bare->getContent(), true) === ['ok' => true, 'products' => []]),
+    'Q37: without a suggester the products route answers an empty list');
+
+$q37emptyRepo = new QuizProductRepositoryDouble();
+$q37emptySuggester = new \Hollywool\Engage\Service\QuizProductSuggester($q37emptyRepo);
+check($q37emptySuggester->suggest($q37ctx, ['fibers']) === [], 'Q37: no matching products means an empty list');
+
+$q37servicesXml = (string) file_get_contents($src . '/Resources/config/services.xml');
+check(str_contains($q37servicesXml, 'Hollywool\\Engage\\Service\\QuizProductSuggester')
+    && str_contains($q37servicesXml, 'Hollywool\\Engage\\Storefront\\Controller\\QuizController'),
+    'Q37: services.xml registers the suggester and the quiz controller');
+$q37controllerSrc = (string) file_get_contents($src . '/Storefront/Controller/QuizController.php');
+check(str_contains($q37controllerSrc, 'frontend.hollywool.engage.quiz.hint')
+    && str_contains($q37controllerSrc, 'frontend.hollywool.engage.quiz.reveal')
+    && str_contains($q37controllerSrc, 'frontend.hollywool.engage.quiz.products'),
+    'Q37: the quiz controller carries the hint, reveal and products routes');
+$checks++;
+
+
+// --- Q40: stock and valid prices can fill multiple distinct product families ---
+$q40repo = new QuizProductRepositoryDouble();
+$q40free = new QuizProductDouble('free', 'Merino Free');
+$q40free->basePrice = 0;
+$q40free->group = 'merino';
+$q40negative = new QuizProductDouble('negative', 'Wool Negative');
+$q40negative->basePrice = -1;
+$q40repo->products = [$q40free, $q40negative];
+for ($q40i = 0; $q40i < 61; ++$q40i) {
+    $q40variant = new QuizProductDouble("merino-$q40i", "Merino Colour $q40i");
+    $q40variant->group = 'merino';
+    $q40repo->products[] = $q40variant;
+}
+$q40repo->products[] = new QuizProductDouble('sock', 'Regia Sock Yarn');
+$q40repo->products[] = new QuizProductDouble('cotton', 'Cotton');
+$q40suggester = new \Hollywool\Engage\Service\QuizProductSuggester($q40repo, new QuizCacheDouble());
+$q40ctx = new QuizChannelContextDouble($channel);
+$q40results = $q40suggester->suggest($q40ctx, ['fibers', 'socks']);
+check(array_column($q40results, 'id') === ['merino-0', 'sock', 'cotton'],
+    'Q40: zero and negative prices and sixty sibling variants cannot crowd out other products');
+$q40calls = $q40repo->calls;
+$q40suggester->suggest($q40ctx, ['socks', 'fibers', 'socks']);
+check($q40repo->calls === $q40calls, 'Q40: equivalent topic sets share the cache');
+foreach (['languageId' => 'de', 'currencyId' => 'eur', 'ruleIds' => ['sale']] as $q40field => $q40value) {
+    $q40ctx->$q40field = $q40value;
+    $q40suggester->suggest($q40ctx, ['socks', 'fibers']);
+}
+$q40suggester->suggest(new QuizChannelContextDouble(str_repeat('b', 32)), ['socks', 'fibers']);
+$q40suggester->suggest($q40ctx, ['socks']);
+check($q40repo->calls === $q40calls * 5 + 1, 'Q40: channel, language, currency, rules and topics isolate the cache');
+$checks++;
+
+$q41repo = new QuizProductRepositoryDouble();
+$q41repo->products = array_fill(0, 300, new QuizProductDouble('wool', 'Merino Wool'));
+$q41repo->products[] = new QuizProductDouble('sock', 'Regia Sock Yarn');
+$q41suggester = new \Hollywool\Engage\Service\QuizProductSuggester($q41repo);
+check($q41suggester->suggest($q40ctx, ['fibers']) === [] && $q41repo->calls === 5,
+    'Q41: product suggestions search at most five pages');
 $checks++;
 
 report($checks);

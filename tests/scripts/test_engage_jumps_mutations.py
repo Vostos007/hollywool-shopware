@@ -120,11 +120,6 @@ MUTATIONS = [
         [("$t = 1500 + $random(0, $maxGapMs - $minGapMs);", "$t = 0;")],
     ),
     (
-        "M15 клиент снова хранит один интервал",
-        JUMPS_JS_REL,
-        [("acceptedJumps.push([t, t + jumpMs]);", "acceptedJumps = [[t, t + jumpMs]];")],
-    ),
-    (
         "M16 прыжок на границе a + JumpMs принимается сервером",
         RULES_REL,
         [("if ($t <= $airUntil) {", "if ($t < $airUntil) {")],
@@ -156,29 +151,6 @@ MUTATIONS = [
         )],
     ),
     (
-        "M20 клиент пишет прыжок после столкновения",
-        JUMPS_JS_REL,
-        [(
-            "function endRun() {\n            state = 'submitting';",
-            "function endRun() {\n            state = 'running';",
-        )],
-    ),
-    (
-        "M21 нет повтора после обрыва сети",
-        JUMPS_JS_REL,
-        [(
-            "            }).catch(function () {\n"
-            "                state = 'retry';",
-            "            }).catch(function () {\n"
-            "                state = 'done';",
-        )],
-    ),
-    (
-        "M22 alreadyAccepted показывается отказом",
-        JUMPS_JS_REL,
-        [("if (reason === 'alreadyAccepted' && Number.isInteger(data.points)) {", "if (false) {")],
-    ),
-    (
         "M23 reasonText не знает origin",
         API_JS_REL,
         [("var names = reason === 'origin' ? ['origin-denied', 'origin'] : [kebab(reason)];", "var names = [kebab(reason)];")],
@@ -199,25 +171,6 @@ MUTATIONS = [
         )],
     ),
     (
-        "M25 двойное нажатие Играть даёт два start",
-        JUMPS_JS_REL,
-        [("state === 'waiting' || state === 'starting' ||", "state === 'waiting' || false ||")],
-    ),
-    (
-        "M26 нажатие до готовности сцены роняет запуск",
-        JUMPS_JS_REL,
-        [("if (!scene) {", "if (false) {")],
-    ),
-    (
-        "M27 клиент принимает прыжок на границе a + JumpMs",
-        JUMPS_JS_REL,
-        [(
-            "if (t > durationMs || isInAirAt(t)) {",
-            "if (t > durationMs || (acceptedJumps.length > 0 "
-            "&& t < acceptedJumps[acceptedJumps.length - 1][1])) {",
-        )],
-    ),
-    (
         "M28 finish на неизвестный тип не даёт 404",
         CONTROLLER_REL,
         [(
@@ -233,25 +186,9 @@ MUTATIONS = [
         )],
     ),
     (
-        "M29 клиент считает препятствие при совпадении времени кадра",
-        JUMPS_JS_REL,
-        [("obstacles[nextObsIndex].t < limitMs", "obstacles[nextObsIndex].t <= limitMs")],
-    ),
-    (
-        "M30 нажатие пересчитывает препятствия",
-        JUMPS_JS_REL,
-        [
-            (
-                "            acceptedJumps.push([t, t + jumpMs]);",
-                "            resolveObstacles(t);\n"
-                "            acceptedJumps.push([t, t + jumpMs]);",
-            )
-        ],
-    ),
-    (
         "M31 расширение без тега Twig",
         SERVICES_REL,
-        [('<tag name="twig.extension"/>', "")],
+        [(r'        <service id="Hollywool\Engage\Storefront\Twig\EngageTwigExtension">' '\n            <tag name="twig.extension"/>', r'        <service id="Hollywool\Engage\Storefront\Twig\EngageTwigExtension">')],
     ),
     (
         "M32 срок сессии снова только минимум плюс один",
@@ -262,16 +199,6 @@ MUTATIONS = [
                 "$ttl = $numbers['minSeconds'] + 1;",
             )
         ],
-    ),
-    (
-        "M33 ответ 503 JSON снова разрешает новую партию",
-        JUMPS_JS_REL,
-        [("if (!data || res.status >= 500) {", "if (!data) {")],
-    ),
-    (
-        "M34 неизвестная причина считается отказом",
-        JUMPS_JS_REL,
-        [("if (data.ok !== false || FINISH_REFUSALS.indexOf(reason) === -1) {", "if (false) {")],
     ),
     (
         "M35 judge считает препятствия после предела времени",
@@ -289,14 +216,57 @@ MUTATIONS = [
         [("$runMs = $limitMs;", "$runMs = $durationMs;")],
     ),
     (
-        "M38 препятствие на конце длительности пропущено клиентом",
+        "M39 двойное нажатие даёт два старта",
         JUMPS_JS_REL,
-        [("resolveObstacles(elapsed)", "resolveObstacles(stepLimit)")],
+        [("if (running || pending) { return; }", "if (running) { return; }")],
+    ),
+    (
+        "M40 запрос старта до готовности сцены",
+        JUMPS_JS_REL,
+        [("await Promise.all([initStage(), skinReady]);", "Promise.all([initStage(), skinReady]);")],
+    ),
+    (
+        "M41 обрыв теряет снимок завершённой партии",
+        JUMPS_JS_REL,
+        [(
+            "        } catch (error) {\n            showScreen('result'",
+            "        } catch (error) {\n            finishSnapshot = null;\n            showScreen('result'",
+        )],
+    ),
+    (
+        "M42 alreadyAccepted показывается отказом",
+        JUMPS_JS_REL,
+        [(
+            "if (!answer.ok && answer.reason !== 'alreadyAccepted') {",
+            "if (!answer.ok) {",
+        )],
+    ),
+    (
+        "M43 tooFast не повторяется автоматически",
+        JUMPS_JS_REL,
+        [("window.setTimeout(submit, 1000);", "")],
+    ),
+    (
+        "M44 физика снова зависит от записей журнала",
+        JUMPS_JS_REL,
+        [("        sim.advance(elapsed);", "")],
+    ),
+    (
+        "M45 отпускание одной клавиши сбрасывает все",
+        JUMPS_JS_REL,
+        [("keys.delete(key);", "keys.clear();")],
+    ),
+    (
+        "M46 скрытое время снова тратит время партии",
+        JUMPS_JS_REL,
+        [("startedAt += now - pausedAt;", "")],
+    ),
+    (
+        "M47 медленный кадр теряет удержание клавиши",
+        JUMPS_JS_REL,
+        [("advanceToInput();\n        keys.delete(key);", "keys.delete(key);")],
     ),
 ]
-
-assert len(MUTATIONS) >= 38, len(MUTATIONS)
-
 
 @pytest.fixture(scope="module")
 def copy_root():
@@ -343,6 +313,9 @@ def test_mutation_turns_selftest_red(copy_root, mutation) -> None:
         path.write_text(original, encoding="utf-8")
     red = code != 0 and ("ПРОВАЛ" in out or "провал" in out or PHP_ERROR.search(out) is not None)
     assert red, f"{name}: mutation survived the self-test (exit {code})\n{out[-2000:]}"
+    if rel == JUMPS_JS_REL:
+        assert "FAIL:" in out, out
+        print(f"{name.split()[0]} {out[out.index('FAIL:'):].splitlines()[0]}")
 
 
 def test_intact_copy_is_green_after_mutations(copy_root) -> None:

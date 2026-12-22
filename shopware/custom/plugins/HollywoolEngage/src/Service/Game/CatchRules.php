@@ -78,8 +78,10 @@ final class CatchRules implements GameRules
 
     /**
      * The item schedule of a new session: every item carries its fall time in
-     * milliseconds, its field x and its kind (0 ball, 1 dark knot, 2 golden
-     * ball). The first item never falls before 1500 ms, the gap between items
+     * milliseconds, its field x, its kind (0 ball, 1 dark knot, 2 golden ball)
+     * and its wave 1..5 (the later the fall, the faster the wool drops; the
+     * judgement never reads the wave, so old deals without it stay replayable).
+     * The first item never falls before 1500 ms, the gap between items
      * is ItemGapMs with a random spread of plus or minus 30 percent and every
      * random number comes from the handed in closure only.
      */
@@ -87,6 +89,7 @@ final class CatchRules implements GameRules
     {
         $durationMs = $numbers['durationSeconds'] * 1000;
         $gap = $numbers['itemGapMs'];
+        $waveSpan = max(1, $durationMs - self::FIRST_ITEM_MS);
         $items = [];
         $t = self::FIRST_ITEM_MS + $random(0, $gap);
         while ($t < $durationMs) {
@@ -94,6 +97,7 @@ final class CatchRules implements GameRules
                 't' => $t,
                 'x' => $random(self::X_MIN, self::X_MAX),
                 'k' => $this->kindOf((int) $numbers['goldenShare'], (int) $numbers['knotShare'], $random),
+                'w' => min(5, 1 + intdiv(max(0, $t - self::FIRST_ITEM_MS) * 5, $waveSpan)),
             ];
             $t += (int) round($gap * (100 + $random(-self::SPREAD_PERCENT, self::SPREAD_PERCENT)) / 100);
         }
@@ -103,6 +107,7 @@ final class CatchRules implements GameRules
             'basketHalfWidth' => $numbers['basketHalfWidth'],
             'maxSpeedPerSec' => $numbers['maxSpeedPerSec'],
             'targetUnits' => $numbers['targetUnits'],
+            'waveCount' => 5,
             'items' => $items,
         ];
     }

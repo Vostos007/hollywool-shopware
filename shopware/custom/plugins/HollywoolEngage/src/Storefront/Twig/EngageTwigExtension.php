@@ -38,12 +38,13 @@ class EngageTwigExtension extends AbstractExtension implements \Twig\Extension\E
             new TwigFunction('hw_engage_club', fn (SalesChannelContext $c): bool => $this->config->club($c->getSalesChannelId())),
             new TwigFunction('hw_engage_calendar', fn (SalesChannelContext $c): array => $this->calendarState($c)),
             new TwigFunction('hw_engage_tasks', fn (SalesChannelContext $c): array => $this->tasksState($c)),
-            new TwigFunction('hw_engage_wheel', fn (SalesChannelContext $c, string $locale): array => $this->wheelState($c, $locale)),
+            new TwigFunction('hw_engage_wheel', fn (SalesChannelContext $c, string $locale, int|false|null $remaining = null): array => $this->wheelState($c, $locale, $remaining)),
             new TwigFunction('hw_engage_games', fn (SalesChannelContext $c): array => $this->gamesState($c)),
             new TwigFunction('hw_engage_rating', fn (SalesChannelContext $c): array => $this->ratingState($c)),
             new TwigFunction('hw_engage_wallet', fn (SalesChannelContext $c): array => $this->walletState($c)),
             new TwigFunction('hw_engage_streak', fn (SalesChannelContext $c): array => $this->streakState($c)),
             new TwigFunction('hw_engage_challenges', fn (SalesChannelContext $c): array => $this->challengesState($c)),
+            new TwigFunction('hw_engage_club_action', fn (array $tasks, array $challenges, array $calendar, array $wheel, array $wallet, array $games, int|false|null $remaining): string => ClubAction::choose($tasks, $challenges, $calendar, $wheel, $wallet, $games, $remaining)),
         ];
     }
 
@@ -51,7 +52,7 @@ class EngageTwigExtension extends AbstractExtension implements \Twig\Extension\E
     {
         $customer = $context->getCustomer();
         if ($customer === null || $customer->getGuest()) {
-            return ['enabled' => false, 'date' => null, 'today' => null, 'doors' => [], 'streak' => 0];
+            return ['enabled' => false, 'canClaim' => false, 'date' => null, 'today' => null, 'doors' => [], 'streak' => 0];
         }
         return $this->calendars->state($customer->getId(), $context->getSalesChannelId(), new \DateTimeImmutable('now'));
     }
@@ -67,14 +68,14 @@ class EngageTwigExtension extends AbstractExtension implements \Twig\Extension\E
         return $this->tasks->state($customer->getId(), $context->getSalesChannelId(), $now, $context->getLanguageInfo()->localeCode);
     }
 
-    private function wheelState(SalesChannelContext $context, string $locale): array
+    private function wheelState(SalesChannelContext $context, string $locale, int|false|null $remaining): array
     {
         $customer = $context->getCustomer();
         if ($customer === null || $customer->getGuest()) {
-            return ['enabled' => false, 'configured' => false, 'sectors' => [], 'spunToday' => false, 'lastResult' => null];
+            return ['enabled' => false, 'configured' => false, 'canClaim' => false, 'sectors' => [], 'spunToday' => false, 'lastResult' => null];
         }
-        return $this->wheels?->state($customer->getId(), $context->getSalesChannelId(), $locale, new \DateTimeImmutable('now'))
-            ?? ['enabled' => false, 'configured' => false, 'sectors' => [], 'spunToday' => false, 'lastResult' => null];
+        return $this->wheels?->state($customer->getId(), $context->getSalesChannelId(), $locale, new \DateTimeImmutable('now'), $remaining)
+            ?? ['enabled' => false, 'configured' => false, 'canClaim' => false, 'sectors' => [], 'spunToday' => false, 'lastResult' => null];
     }
 
     private function walletState(SalesChannelContext $context): array
@@ -131,7 +132,7 @@ class EngageTwigExtension extends AbstractExtension implements \Twig\Extension\E
             $pointsBest = max($pointsBest, $numbers['pointsBest']);
             $list[] = ['type' => $gameRules->type(), 'title' => 'hollywool.engage.game.' . $gameRules->type() . '.title', 'pointsBest' => $numbers['pointsBest']];
         }
-        return ['enabled' => $this->config->games($channel), 'list' => $list, 'pointsBest' => $pointsBest];
+        return ['enabled' => $this->config->games($channel), 'list' => $list, 'pointsBest' => $pointsBest, 'energyCost' => $this->config->gamesEnergyCost($channel)];
     }
 
     /**

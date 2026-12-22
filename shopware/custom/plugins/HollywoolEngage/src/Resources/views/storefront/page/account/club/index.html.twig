@@ -3,114 +3,89 @@
 {# The club page: heading, intro, tasks block, the calendar grid, the prize wheel
    and a games block. The page is never indexed. #}
 {% block base_content %}
+    {% set card = hw_engage_card(context) %}
+    {% set tasks = hw_engage_tasks(context) %}
+    {% set wallet = hw_engage_wallet(context) %}
+    {% set challenges = hw_engage_challenges(context) %}
+    {% set calendar = hw_engage_calendar(context) %}
+    {% set remaining = hw_engage_allowance(context) %}
+    {% set wheel = hw_engage_wheel(context, app.request.locale|default(''), remaining) %}
+    {% set games = hw_engage_games(context) %}
+    {% set action = hw_engage_club_action(tasks, challenges, calendar, wheel, wallet, games, remaining) %}
+    {% set calendarReward = action == 'calendar' and calendar.doors|filter(door => door.bonusPending|default(false)) is not empty %}
+    {% if action in ['tasks', 'challenges'] or calendarReward %}
+        {% set sheep = 'happy' %}
+    {% elseif wallet.enabled and wallet.energy == 0 %}
+        {% set sheep = 'knit' %}
+    {% elseif action == 'catalog' %}
+        {% set sheep = 'sleepy' %}
+    {% else %}
+        {% set sheep = 'calm' %}
+    {% endif %}
     <div class="hw-club container">
         <header class="hw-club__head">
-            <h1 class="hw-club__title">{{ 'hollywool.engage.club.title'|trans|sw_sanitize }}</h1>
-            <p class="hw-club__intro">{{ 'hollywool.engage.club.intro'|trans|sw_sanitize }}</p>
+            <h1 class="hw-club__title">{{ 'hollywool.engage.club.cardTitle'|trans|sw_sanitize }}</h1>
+            <div class="hw-club__balance">
+                {% if card.points is defined and card.points is not null %}
+                    <p class="hw-club__points-label">{{ 'hollywool.engage.club.balanceLabel'|trans|sw_sanitize }}</p>
+                    <p class="hw-club__points">{{ card.points }}</p>
+                    {% if card.money is not null %}
+                        <p class="hw-club__value">{{ card.money|currency(context.currency.isoCode) }}</p>
+                    {% endif %}
+                {% endif %}
+                {% if card.monthly is defined and card.monthly is not null %}
+                    <p class="hw-club__monthly" id="hw-club-monthly">{{ 'hollywool.engage.club.monthlyAllowance'|trans({'%used%': card.monthly.used, '%limit%': card.monthly.limit})|sw_sanitize }}</p>
+                    <progress class="hw-club__allowance" value="{{ min(card.monthly.used, card.monthly.limit) }}" max="{{ card.monthly.limit }}" aria-labelledby="hw-club-monthly"></progress>
+                {% endif %}
+            </div>
+            {% if action == 'tasks' %}
+                <a class="hw-club__action" href="#hw-club-tasks-title">{{ 'hollywool.engage.tasks.claim'|trans|sw_sanitize }}</a>
+            {% elseif action == 'challenges' %}
+                <a class="hw-club__action" href="#hw-club-challenges-title">{{ 'hollywool.engage.challenges.claim'|trans|sw_sanitize }}</a>
+            {% elseif action == 'calendar' %}
+                <a class="hw-club__action" href="#hw-club-calendar-title">{{ (calendarReward ? 'hollywool.engage.calendar.bonusClaim' : 'hollywool.engage.calendar.open')|trans|sw_sanitize }}</a>
+            {% elseif action == 'wheel' %}
+                <a class="hw-club__action" href="#hw-club-wheel-title">{{ 'hollywool.engage.wheel.spin'|trans|sw_sanitize }}</a>
+            {% elseif action == 'games' %}
+                <a class="hw-club__action" href="#hw-club-games-title">{{ 'hollywool.engage.club.games'|trans|sw_sanitize }}</a>
+            {% else %}
+                <a class="hw-club__action" href="{{ path('frontend.navigation.page', {navigationId: context.salesChannel.navigationCategoryId}) }}">{{ 'hollywool.engage.club.catalog'|trans|sw_sanitize }}</a>
+            {% endif %}
+            <img class="hw-club__companion" data-hw-game-portrait src="{{ asset('bundles/hollywoolengage/club-sheep-' ~ sheep ~ '.webp') }}" width="512" height="512" loading="eager" alt="">
         </header>
-
-        {% block engage_club_tasks %}
-        {% set tasks = hw_engage_tasks(context) %}
-        {% if tasks.enabled %}
-        <section class="hw-club__tasks" aria-labelledby="hw-club-tasks-title"
-                 data-hw-engage-tasks="true"
-                 data-claim-endpoint="{{ path('frontend.hollywool.engage.tasks.claim') }}"
-                 data-code-endpoint="{{ path('frontend.hollywool.engage.tasks.codeword') }}"
-                 data-done-endpoint="{{ path('frontend.hollywool.engage.tasks.done') }}"
-                 data-text-claim="{{ 'hollywool.engage.tasks.claim'|trans }}"
-                 data-text-claimable="{{ 'hollywool.engage.tasks.claimable'|trans }}"
-                 data-text-todo="{{ 'hollywool.engage.tasks.todo'|trans }}"
-                 data-text-done="{{ 'hollywool.engage.tasks.done'|trans }}"
-                 data-text-code-done="{{ 'hollywool.engage.tasks.codeDone'|trans }}"
-                 data-text-wrong-word="{{ 'hollywool.engage.tasks.wrongWord'|trans }}"
-                 data-text-attempts-over="{{ 'hollywool.engage.tasks.attemptsOver'|trans }}"
-                 data-text-nothing="{{ 'hollywool.engage.tasks.nothing'|trans }}"
-                 data-text-awarding-off="{{ 'hollywool.engage.tasks.awardingOff'|trans }}"
-                 data-text-origin-denied="{{ 'hollywool.engage.tasks.originDenied'|trans }}"
-                 data-text-error="{{ 'hollywool.engage.tasks.error'|trans }}"
-                 data-text-copy-failed="{{ 'hollywool.engage.tasks.manual.copyFailed'|trans }}"
-                 data-text-done-already="{{ 'hollywool.engage.tasks.manual.doneAlready'|trans }}"
-                 data-text-result-label="{{ 'hollywool.engage.tasks.resultLabel'|trans }}">
-            <h2 id="hw-club-tasks-title">{{ 'hollywool.engage.club.tasks'|trans|sw_sanitize }}</h2>
-            <ul class="hw-engage-tasks__list">
-                {% for task in tasks.tasks %}
-                <li class="hw-engage-tasks__card is-{{ task.status }}" data-task-card="{{ task.key }}">
-                    <h3 class="hw-engage-tasks__name">{{ task.title }}</h3>
-                    <p class="hw-engage-tasks__points">{{ 'hollywool.engage.tasks.points'|trans({'%d': task.points}) }}</p>
-                    {% if task.button is defined %}
-                    {% if task.status == 'claimable' %}
-                    <p class="hw-engage-tasks__claimline">
-                        <button type="button" class="hw-engage-tasks__claim" data-task-key="{{ task.key }}">{{ 'hollywool.engage.tasks.claim'|trans }}</button>
-                    </p>
-                    <p class="hw-engage-tasks__state">{{ 'hollywool.engage.tasks.claimable'|trans }}</p>
-                    {% elseif task.status == 'done' %}
-                    <p class="hw-engage-tasks__state">{{ 'hollywool.engage.tasks.done'|trans }}</p>
-                    {% elseif task.button == 'link' %}
-                    <p class="hw-engage-tasks__state">
-                        <a class="hw-engage-tasks__manual" href="{{ task.value }}" data-task-button="link" data-task-key="{{ task.key }}" data-task-value="{{ task.value }}"{% if task.value starts with 'https://' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'hollywool.engage.tasks.manual.followLink'|trans }}</a>
-                    </p>
-                    <p class="hw-engage-tasks__claimline">
-                        <button type="button" class="hw-engage-tasks__claim" data-task-key="{{ task.key }}" hidden>{{ 'hollywool.engage.tasks.claim'|trans }}</button>
-                    </p>
-                    {% elseif task.button == 'window' %}
-                    <p class="hw-engage-tasks__state">
-                        <button type="button" class="hw-engage-tasks__manual" data-task-button="window" data-task-key="{{ task.key }}" data-task-value="{{ task.value }}">{{ 'hollywool.engage.tasks.manual.openWindow'|trans }}</button>
-                    </p>
-                    <p class="hw-engage-tasks__claimline">
-                        <button type="button" class="hw-engage-tasks__claim" data-task-key="{{ task.key }}" hidden>{{ 'hollywool.engage.tasks.claim'|trans }}</button>
-                    </p>
-                    {% else %}
-                    <p class="hw-engage-tasks__state">
-                        <button type="button" class="hw-engage-tasks__manual" data-task-button="copy" data-task-key="{{ task.key }}" data-task-value="{{ task.value }}">{{ 'hollywool.engage.tasks.manual.copyCode'|trans }}</button>
-                        <input type="text" class="hw-engage-tasks__manual-value" readonly data-task-copy-value value="{{ task.value }}" aria-label="{{ 'hollywool.engage.tasks.manual.copyHint'|trans }}" hidden>
-                    </p>
-                    <p class="hw-engage-tasks__claimline">
-                        <button type="button" class="hw-engage-tasks__claim" data-task-key="{{ task.key }}" hidden>{{ 'hollywool.engage.tasks.claim'|trans }}</button>
-                    </p>
-                    {% endif %}
-                    {% else %}
-                    <p class="hw-engage-tasks__text">{{ task.text }}</p>
-                    {% if task.status == 'claimable' or (task.key == 'codeword' and task.status == 'todo') %}
-                    <p class="hw-engage-tasks__claimline">
-                        <button type="button" class="hw-engage-tasks__claim" data-task-key="{{ task.key }}"{% if task.status != 'claimable' %} hidden{% endif %}>{{ 'hollywool.engage.tasks.claim'|trans }}</button>
-                    </p>
-                    {% endif %}
-                    <p class="hw-engage-tasks__state">
-                        {%- if task.status == 'claimable' -%}
-                            {{ 'hollywool.engage.tasks.claimable'|trans }}
-                        {%- elseif task.status == 'done' -%}
-                            {{ 'hollywool.engage.tasks.done'|trans }}
-                        {%- else -%}
-                            {{ 'hollywool.engage.tasks.todo'|trans }}
-                        {%- endif -%}
-                    </p>
-                    {% if task.key == 'codeword' %}
-                    <p class="hw-engage-tasks__answer">
-                        <label class="hw-engage-tasks__answer-label" for="hw-engage-answer-input">{{ 'hollywool.engage.tasks.codePlaceholder'|trans }}</label>
-                        <input type="text" id="hw-engage-answer-input" name="word" maxlength="64" autocomplete="off"
-                               class="hw-engage-tasks__answer-input"
-                               placeholder="{{ 'hollywool.engage.tasks.codePlaceholder'|trans }}"
-                               data-hw-engage-answer-input>
-                        <button type="button" class="hw-engage-tasks__answer-button" data-task-key="{{ task.key }}" data-hw-engage-answer-button>{{ 'hollywool.engage.tasks.codeButton'|trans }}</button>
-                        <span class="hw-engage-tasks__attempts" data-hw-engage-attempts>{{ 'hollywool.engage.tasks.attemptsLeft'|trans({'%d': task.attemptsLeft}) }}</span>
-                    </p>
-                    {% endif %}
-                    {% endif %}
-                </li>
-                {% endfor %}
-            </ul>
-            <p class="hw-engage-tasks__result" aria-live="polite" aria-label="{{ 'hollywool.engage.tasks.resultLabel'|trans }}" data-hw-engage-task-result></p>
-        </section>
-        {% endif %}
-        {% endblock %}
 
         <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-api.js') }}" defer></script>
 
+        {% block engage_club_games %}
+        {% set games = games is defined ? games : hw_engage_games(context) %}
+        <section class="hw-club__games" aria-labelledby="hw-club-games-title">
+            <h2 id="hw-club-games-title">{{ 'hollywool.engage.club.games'|trans|sw_sanitize }}</h2>
+            {% if games.enabled and games.list is not empty %}
+            <ul class="hw-club__games-list">
+                {% for game in games.list %}
+                <li><a class="hw-club__games-card hw-club__games-card--{{ game.type }}" href="{{ path('frontend.hollywool.engage.games.page', {game: game.type}) }}">
+                    {% set art = 'bundles/hollywoolengage/club-game-' ~ game.type %}
+                    {% set mobileArtSize = loop.last and not loop.first and loop.index is odd ? 'min(130px, calc(42vw - 32px))' : 'calc(50vw - 42px)' %}
+                    <img class="hw-club__game-art" src="{{ asset(art ~ '.webp') }}"
+                         srcset="{{ asset(art ~ '-240.webp') }} 240w, {{ asset(art ~ '-360.webp') }} 360w, {{ asset(art ~ '.webp') }} 640w"
+                         sizes="(max-width: 767px) {{ mobileArtSize }}, min(243px, calc(20vw - 36.4px))"
+                         width="640" height="480" loading="lazy" alt="">
+                    <span>{{ game.title|trans|sw_sanitize }}</span>
+                </a></li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p>{{ 'hollywool.engage.games.notConfigured'|trans|sw_sanitize }}</p>
+            {% endif %}
+        </section>
+        {% endblock %}
+
         {% block engage_club_wallet %}
-        {% set wallet = hw_engage_wallet(context) %}
+        {% set wallet = wallet is defined ? wallet : hw_engage_wallet(context) %}
         {% if wallet.enabled %}
         <section class="hw-club__wallet" aria-labelledby="hw-club-wallet-title"
                  data-hw-engage-wallet
+                 data-text-loading="{{ 'hollywool.engage.club.loading'|trans }}"
                  data-energy="{{ path('frontend.hollywool.engage.wallet.energy') }}"
                  {% for key in ['coins', 'energy', 'bought', 'full', 'notConfigured', 'notEnoughCoins', 'energyFull', 'originDenied', 'unknownResult', 'error'] %}
                  data-text-{{ key|replace({'notConfigured': 'not-configured', 'notEnoughCoins': 'not-enough-coins', 'energyFull': 'energy-full', 'originDenied': 'origin-denied', 'unknownResult': 'unknown-result'}) }}="{{ ('hollywool.engage.wallet.' ~ key)|trans }}"
@@ -136,20 +111,21 @@
         {% if streak.enabled %}
         <section class="hw-club__streak" aria-labelledby="hw-club-streak-title">
             <h2 id="hw-club-streak-title">{{ 'hollywool.engage.streak.title'|trans|sw_sanitize }}</h2>
-            <p>{{ 'hollywool.engage.streak.days'|trans({'%d': streak.current})|sw_sanitize }}</p>
-            <p>{{ 'hollywool.engage.streak.best'|trans({'%d': streak.best})|sw_sanitize }}</p>
+            <div class="hw-club__streak-stats">
+                <p>{{ 'hollywool.engage.streak.days'|trans({'%d': streak.current})|sw_sanitize }}</p>
+                <p>{{ 'hollywool.engage.streak.best'|trans({'%d': streak.best})|sw_sanitize }}</p>
+            </div>
             {% if streak.nextBonusIn is not null %}
             <p>{{ 'hollywool.engage.streak.nextBonus'|trans|format(streak.nextBonusIn, streak.bonusPoints)|sw_sanitize }}</p>
-            {% else %}
-            <p>{{ 'hollywool.engage.streak.none'|trans|sw_sanitize }}</p>
             {% endif %}
         </section>
         {% endif %}
 
-        {% set challenges = hw_engage_challenges(context) %}
+        {% set challenges = challenges is defined ? challenges : hw_engage_challenges(context) %}
         {% if challenges.enabled %}
         <section class="hw-club__challenges" aria-labelledby="hw-club-challenges-title"
                  data-hw-engage-challenges
+                 data-text-loading="{{ 'hollywool.engage.club.loading'|trans }}"
                  data-endpoint="{{ path('frontend.hollywool.engage.challenges.claim') }}"
                  data-text-claimed="{{ 'hollywool.engage.challenges.claimed'|trans }}"
                  data-text-got="{{ 'hollywool.engage.challenges.got'|trans }}"
@@ -170,13 +146,13 @@
                         {% elseif challenge.done %}{{ 'hollywool.engage.challenges.done'|trans }}
                         {% else %}{{ 'hollywool.engage.challenges.todo'|trans }}{% endif %}
                     </span>
-                    {% if challenge.done and not challenge.claimed %}
-                    <button type="button" data-hw-engage-challenge-claim data-challenge-key="{{ challenge.key }}"{% if not challenges.awarding or challenges.points <= 0 %} disabled{% endif %}>{{ 'hollywool.engage.challenges.claim'|trans }}</button>
+                    {% if challenge.done and not challenge.claimed and challenges.awarding and challenges.points > 0 %}
+                    <button type="button" data-hw-engage-challenge-claim data-challenge-key="{{ challenge.key }}">{{ 'hollywool.engage.challenges.claim'|trans }}</button>
                     {% endif %}
                 </li>
                 {% endfor %}
             </ul>
-            <p aria-live="polite" data-hw-engage-challenges-result>{% if not challenges.awarding or challenges.points <= 0 %}{{ 'hollywool.engage.challenges.awardingOff'|trans }}{% endif %}</p>
+            <p aria-live="polite" data-hw-engage-challenges-result>{% if not challenges.awarding and challenges.points > 0 %}{{ 'hollywool.engage.challenges.awardingOff'|trans }}{% endif %}</p>
         </section>
         <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-challenges.css') }}">
         <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-challenges.js') }}" defer></script>
@@ -184,10 +160,11 @@
         {% endblock %}
 
         {% block engage_club_calendar %}
-        {% set calendar = hw_engage_calendar(context) %}
+        {% set calendar = calendar is defined ? calendar : hw_engage_calendar(context) %}
         {% if calendar.enabled %}
         <section class="hw-club__calendar" aria-labelledby="hw-club-calendar-title"
                  data-hw-engage-calendar="true"
+                 data-text-loading="{{ 'hollywool.engage.club.loading'|trans }}"
                  data-date="{{ calendar.date }}"
                  data-endpoint="{{ path('frontend.hollywool.engage.calendar.open') }}"
                  data-text-streak="{{ 'hollywool.engage.calendar.streak'|trans }}"
@@ -218,11 +195,12 @@
                     <button type="button"
                             class="hw-engage-calendar__door{% if door.status == 'today' %} is-today{% elseif door.status == 'opened' %} is-opened{% elseif door.status == 'missed' %} is-missed{% else %} is-locked{% endif %}"
                             data-door="{{ door.day }}"
+                            aria-describedby="hw-calendar-door-state-{{ door.day }}"
                             {% if doorRetryBonus %}data-bonus-pending="1"{% endif %}
                             {% if door.status != 'today' and not doorRetryBonus %}disabled{% endif %}
                             {% if door.status == 'today' %}aria-label="{{ 'hollywool.engage.calendar.today'|trans }}"{% else %}aria-label="{{ 'hollywool.engage.calendar.doorLabel'|trans({'%d': door.day}) }}"{% endif %}>
                         <span class="hw-engage-calendar__day">{{ door.day }}</span>
-                        <span class="hw-engage-calendar__state">
+                        <span class="hw-engage-calendar__state" id="hw-calendar-door-state-{{ door.day }}">
                             {%- if door.status == 'opened' -%}
                                 {%- if door.prizeType == 'points' -%}{{ 'hollywool.engage.calendar.prizePoints'|trans({'%d': door.prizeValue}) }}{%- elseif door.prizeType == 'promotion' -%}{{ 'hollywool.engage.calendar.prizePromotionHint'|trans }}{%- else -%}{{ 'hollywool.engage.calendar.prizeNone'|trans }}{%- endif -%}
                             {%- elseif door.status == 'today' -%}
@@ -244,10 +222,11 @@
         {% endblock %}
 
         {% block engage_club_wheel %}
-        {% set wheel = hw_engage_wheel(context, app.request.locale|default('')) %}
+        {% set wheel = wheel is defined ? wheel : hw_engage_wheel(context, app.request.locale|default('')) %}
         {% if wheel.enabled %}
         <section class="hw-club__wheel" aria-labelledby="hw-club-wheel-title"
                  data-hw-engage-wheel="true"
+                 data-text-loading="{{ 'hollywool.engage.club.loading'|trans }}"
                  data-endpoint="{{ path('frontend.hollywool.engage.wheel.spin') }}"
                  data-sector-keys="{{ wheel.sectors|map(sector => sector.key)|join(',') }}"
                  data-sector-weights="{{ wheel.sectors|map(sector => sector.weight)|join(',') }}"
@@ -284,23 +263,48 @@
                 {%- endif -%}
             </p>
             {% if wheel.configured %}
-            {% set discColors = ['#cdb4db', '#ffc8dd', '#bde0fe', '#caffbf', '#ffd6a5', '#9bf6ff'] %}
-            {% set totalWeight = 0 %}
-            {% for sector in wheel.sectors %}{% set totalWeight = totalWeight + sector.weight %}{% endfor %}
-            {% set gradientStops = [] %}
-            {% set stopFrom = 0 %}
+            {% set discColors = ['#9c503a', '#62744a', '#496788', '#77516d', '#a47435', '#48736b'] %}
+            {% set totalWeight = wheel.sectors|reduce((total, sector) => total + sector.weight, 0) %}
+            {% set stops = [] %}
+            {% set labels = [] %}
+            {% set cumulative = 0 %}
             {% for sector in wheel.sectors %}
-            {% set stopSpan = (sector.weight / totalWeight * 360)|round(2) %}
-            {% set gradientStops = gradientStops|merge([discColors[loop.index0 % discColors|length] ~ ' ' ~ stopFrom ~ 'deg ' ~ (stopFrom + stopSpan) ~ 'deg']) %}
-            {% set stopFrom = stopFrom + stopSpan %}
+                {% set start = cumulative / totalWeight * 360 %}
+                {% set cumulative = cumulative + sector.weight %}
+                {% set end = cumulative / totalWeight * 360 %}
+                {% set color = discColors[loop.index0 % discColors|length] %}
+                {% if loop.last and color == discColors[0] %}
+                    {% set color = discColors[1] %}
+                {% endif %}
+                {% set stops = stops|merge([color ~ ' ' ~ start ~ 'deg ' ~ end ~ 'deg']) %}
+                {% set labels = labels|merge([{title: sector.title|default(sector.label), color: color, angle: (start + end) / 2, span: end - start}]) %}
             {% endfor %}
-            <div class="hw-engage-wheel__stage">
-                <div class="hw-engage-wheel__disc" data-hw-engage-wheel-disc
-                     style="background: conic-gradient({{ gradientStops|join(', ') }});"></div>
-                <div class="hw-engage-wheel__pointer" aria-hidden="true"></div>
+            <div class="hw-club__wheel-scene">
+                <div class="hw-engage-wheel__stage">
+                    <div class="hw-engage-wheel__disc" data-hw-engage-wheel-disc
+                         style="--club-wheel-sectors: conic-gradient({{ stops|join(', ') }});">
+                        {% for label in labels|filter(label => label.span >= 45) %}
+                        <div class="hw-club__wheel-sector" style="--sector-angle: {{ label.angle }}deg;">
+                            <span title="{{ label.title }}">{{ label.title }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="hw-engage-wheel__pointer" aria-hidden="true"></div>
+                </div>
+                {% set narrow = labels|filter(label => label.span < 45) %}
+                {% if narrow is not empty %}
+                <ul class="hw-club__wheel-prizes">
+                    {% for label in narrow %}
+                    <li style="--sector-color: {{ label.color }};">{{ label.title }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
             </div>
             <button type="button" class="hw-engage-wheel__spin" data-hw-engage-wheel-spin
-                    {% if wheel.spunToday %}disabled{% endif %}>{{ 'hollywool.engage.wheel.spin'|trans }}</button>
+                    {% if wheel.spunToday or not (wheel.awarding ?? true) %}disabled{% endif %}>{{ 'hollywool.engage.wheel.spin'|trans }}</button>
+            {% if not (wheel.awarding ?? true) and not wheel.spunToday %}
+            <p class="hw-engage-wheel__note">{{ 'hollywool.engage.wheel.awardingOff'|trans }}</p>
+            {% endif %}
             <p class="hw-engage-wheel__note" data-hw-engage-wheel-note
                {% if not wheel.spunToday %}hidden{% endif %}>{{ 'hollywool.engage.wheel.spunToday'|trans }}</p>
             {% else %}
@@ -311,18 +315,106 @@
         {% endif %}
         {% endblock %}
 
-        {% block engage_club_games %}
-        {% set games = hw_engage_games(context) %}
-        <section class="hw-club__games" aria-labelledby="hw-club-games-title">
-            <h2 id="hw-club-games-title">{{ 'hollywool.engage.club.games'|trans|sw_sanitize }}</h2>
-            {% if games.enabled %}
-            <ul class="hw-club__games-list">
-                {% for game in games.list %}
-                <li><a class="hw-club__games-card" href="{{ path('frontend.hollywool.engage.games.page', {game: game.type}) }}">{{ game.title|trans|sw_sanitize }}</a></li>
+        {% block engage_club_tasks %}
+        {% set tasks = tasks is defined ? tasks : hw_engage_tasks(context) %}
+        {% if tasks.enabled and tasks.tasks is not empty %}
+        <section class="hw-club__tasks" aria-labelledby="hw-club-tasks-title"
+                 data-hw-engage-tasks="true"
+                 data-text-loading="{{ 'hollywool.engage.club.loading'|trans }}"
+                 data-claim-endpoint="{{ path('frontend.hollywool.engage.tasks.claim') }}"
+                 data-code-endpoint="{{ path('frontend.hollywool.engage.tasks.codeword') }}"
+                 data-done-endpoint="{{ path('frontend.hollywool.engage.tasks.done') }}"
+                 data-text-claim="{{ 'hollywool.engage.tasks.claim'|trans }}"
+                 data-text-claimable="{{ 'hollywool.engage.tasks.claimable'|trans }}"
+                 data-text-todo="{{ 'hollywool.engage.tasks.todo'|trans }}"
+                 data-text-done="{{ 'hollywool.engage.tasks.done'|trans }}"
+                 data-text-code-done="{{ 'hollywool.engage.tasks.codeDone'|trans }}"
+                 data-text-wrong-word="{{ 'hollywool.engage.tasks.wrongWord'|trans }}"
+                 data-text-attempts-over="{{ 'hollywool.engage.tasks.attemptsOver'|trans }}"
+                 data-text-nothing="{{ 'hollywool.engage.tasks.nothing'|trans }}"
+                 data-text-awarding-off="{{ 'hollywool.engage.tasks.awardingOff'|trans }}"
+                 data-text-origin-denied="{{ 'hollywool.engage.tasks.originDenied'|trans }}"
+                 data-text-error="{{ 'hollywool.engage.tasks.error'|trans }}"
+                 data-text-copy-failed="{{ 'hollywool.engage.tasks.manual.copyFailed'|trans }}"
+                 data-text-done-already="{{ 'hollywool.engage.tasks.manual.doneAlready'|trans }}"
+                 data-text-result-label="{{ 'hollywool.engage.tasks.resultLabel'|trans }}">
+            <h2 id="hw-club-tasks-title">{{ 'hollywool.engage.club.tasks'|trans|sw_sanitize }}</h2>
+            <ul class="hw-engage-tasks__list">
+                {% for task in tasks.tasks %}
+                <li class="hw-engage-tasks__card is-{{ task.status }}" data-task-card="{{ task.key }}">
+                    <h3 class="hw-engage-tasks__name">{{ task.title }}</h3>
+                    {% if tasks.awarding %}
+                    <p class="hw-engage-tasks__points">{{ 'hollywool.engage.tasks.points'|trans({'%d': task.points}) }}</p>
+                    {% if task.button is defined %}
+                    <div class="hw-engage-tasks__actions">
+                        {% if task.status == 'claimable' %}
+                        <p class="hw-engage-tasks__claimline">
+                            <button type="button" class="hw-engage-tasks__claim" data-task-key="{{ task.key }}">{{ 'hollywool.engage.tasks.claim'|trans }}</button>
+                        </p>
+                        <p class="hw-engage-tasks__state">{{ 'hollywool.engage.tasks.claimable'|trans }}</p>
+                        {% elseif task.status == 'done' %}
+                        <p class="hw-engage-tasks__state">{{ 'hollywool.engage.tasks.done'|trans }}</p>
+                        {% elseif task.button == 'link' %}
+                        <p class="hw-engage-tasks__state">
+                            <a class="hw-engage-tasks__manual" href="{{ task.value }}" data-task-button="link" data-task-key="{{ task.key }}" data-task-value="{{ task.value }}"{% if task.value starts with 'https://' %} target="_blank" rel="noopener noreferrer"{% endif %}>{{ 'hollywool.engage.tasks.manual.followLink'|trans }}</a>
+                        </p>
+                        <p class="hw-engage-tasks__claimline">
+                            <button type="button" class="hw-engage-tasks__claim" data-task-key="{{ task.key }}" hidden>{{ 'hollywool.engage.tasks.claim'|trans }}</button>
+                        </p>
+                        {% elseif task.button == 'window' %}
+                        <p class="hw-engage-tasks__state">
+                            <button type="button" class="hw-engage-tasks__manual" data-task-button="window" data-task-key="{{ task.key }}" data-task-value="{{ task.value }}">{{ 'hollywool.engage.tasks.manual.openWindow'|trans }}</button>
+                        </p>
+                        <p class="hw-engage-tasks__claimline">
+                            <button type="button" class="hw-engage-tasks__claim" data-task-key="{{ task.key }}" hidden>{{ 'hollywool.engage.tasks.claim'|trans }}</button>
+                        </p>
+                        {% else %}
+                        <p class="hw-engage-tasks__state">
+                            <button type="button" class="hw-engage-tasks__manual" data-task-button="copy" data-task-key="{{ task.key }}" data-task-value="{{ task.value }}">{{ 'hollywool.engage.tasks.manual.copyCode'|trans }}</button>
+                            <input type="text" class="hw-engage-tasks__manual-value" readonly data-task-copy-value value="{{ task.value }}" aria-label="{{ 'hollywool.engage.tasks.manual.copyHint'|trans }}" hidden>
+                        </p>
+                        <p class="hw-engage-tasks__claimline">
+                            <button type="button" class="hw-engage-tasks__claim" data-task-key="{{ task.key }}" hidden>{{ 'hollywool.engage.tasks.claim'|trans }}</button>
+                        </p>
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <p class="hw-engage-tasks__text">{{ task.text }}</p>
+                    <div class="hw-engage-tasks__actions">
+                        {% if task.status == 'claimable' or (task.key == 'codeword' and task.status == 'todo') %}
+                        <p class="hw-engage-tasks__claimline">
+                            <button type="button" class="hw-engage-tasks__claim" data-task-key="{{ task.key }}"{% if task.status != 'claimable' %} hidden{% endif %}>{{ 'hollywool.engage.tasks.claim'|trans }}</button>
+                        </p>
+                        {% endif %}
+                        <p class="hw-engage-tasks__state">
+                            {%- if task.status == 'claimable' -%}
+                                {{ 'hollywool.engage.tasks.claimable'|trans }}
+                            {%- elseif task.status == 'done' -%}
+                                {{ 'hollywool.engage.tasks.done'|trans }}
+                            {%- else -%}
+                                {{ 'hollywool.engage.tasks.todo'|trans }}
+                            {%- endif -%}
+                        </p>
+                    </div>
+                    {% if task.key == 'codeword' %}
+                    <p class="hw-engage-tasks__answer">
+                        <label class="hw-engage-tasks__answer-label" for="hw-engage-answer-input">{{ 'hollywool.engage.tasks.codePlaceholder'|trans }}</label>
+                        <input type="text" id="hw-engage-answer-input" name="word" maxlength="64" autocomplete="off"
+                               class="hw-engage-tasks__answer-input"
+                               placeholder="{{ 'hollywool.engage.tasks.codePlaceholder'|trans }}"
+                               data-hw-engage-answer-input>
+                        <button type="button" class="hw-engage-tasks__answer-button" data-task-key="{{ task.key }}" data-hw-engage-answer-button>{{ 'hollywool.engage.tasks.codeButton'|trans }}</button>
+                        <span class="hw-engage-tasks__attempts" data-hw-engage-attempts>{{ 'hollywool.engage.tasks.attemptsLeft'|trans({'%d': task.attemptsLeft}) }}</span>
+                    </p>
+                    {% endif %}
+                    {% endif %}
+                    {% endif %}
+                </li>
                 {% endfor %}
             </ul>
-            {% endif %}
+            <p class="hw-engage-tasks__result" aria-live="polite" aria-label="{{ 'hollywool.engage.tasks.resultLabel'|trans }}" data-hw-engage-task-result>{% if not tasks.awarding and not (challenges.enabled|default(false) and challenges.points > 0) %}{{ 'hollywool.engage.tasks.awardingOff'|trans }}{% endif %}</p>
         </section>
+        {% endif %}
         {% endblock %}
 
         {% block engage_club_rating %}
@@ -330,7 +422,7 @@
         {% if rating.enabled %}
         <section class="hw-club__rating" aria-labelledby="hw-club-rating-title">
             <h2 id="hw-club-rating-title">{{ 'hollywool.engage.rating.title'|trans|sw_sanitize }}</h2>
-            <p class="hw-engage-rating__week">{{ 'hollywool.engage.rating.week'|trans|format(rating.from, rating.to)|sw_sanitize }}</p>
+            {% include '@HollywoolEngage/storefront/page/account/club/rating-week.html.twig' with {from: rating.from, to: rating.to} %}
             {% if rating.top is not empty %}
             <ol class="hw-engage-rating__list">
                 {% for entry in rating.top %}

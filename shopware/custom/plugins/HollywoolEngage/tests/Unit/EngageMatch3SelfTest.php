@@ -31,6 +31,23 @@
  * M12. Registry: get('match3') finds the rule, withPages() includes it, title
  *      key is present in all four locales, config.xml carries the four fields
  *      with defaults() starting values.
+ * M19. The 25 v2 level sheets: sizes 6x6/7x7/8x8 in bands, kinds, move budget,
+ *      unit target, star thresholds, one booster each; generateV2 deals the
+ *      right cell count with kinds in range, no ready runs, a playable move,
+ *      reproducible per seed, and rejects out of range seeds and levels.
+ * M20. v2 specials: runs of four spawn row/col beams, five a color bomb, a
+ *      crossing a bomb; playV2 fires the special swap combos (bomb+normal,
+ *      row+col, color+color, color+normal, bomb+bomb) with deterministic unit
+ *      counts, a plain swap without a run stays null.
+ * M21. v2 boosters: the hammer smashes one tile, the shuffle is a permutation
+ *      with no ready runs and a playable move, bad cells, unknown boosters and
+ *      unknown journal ops are refused; the v2 judge accepts a journal with
+ *      swaps and all three boosters, refuses a booster twice, past the move
+ *      budget (the extra moves grant lifts it by five) and a tampered sheet.
+ * M22. v2 stars count the thresholds reached (zero, three and the exact count
+ *      in between); GameSessionService::start(['level' => 10]) deals level 10
+ *      on a 7x7 field, out of range levels clamp to 1 and 25, and the level 10
+ *      round trip finishes with positive points and level stats.
  *
  * Run: php shopware/custom/plugins/HollywoolEngage/tests/Unit/EngageMatch3SelfTest.php
  */
@@ -68,6 +85,7 @@ foreach ([
     'Service/GameSessionService.php',
     'Service/PairsRules.php',
     'Service/ProfileStore.php',
+    'Service/StreakService.php',
 ] as $file) {
     require $src . '/' . $file;
 }
@@ -290,6 +308,60 @@ $findValidMoves = static function (int $seed, int $limit): array {
     }
 
     return $found;
+};
+
+/** Finds valid adjacent swaps on the current v2 board, advancing state as moves happen. */
+$findValidMovesV2 = static function (int $seed, int $levelId, int $limit): array {
+    $gen = Match3Engine::generateV2($seed, $levelId);
+    $board = $gen['board'];
+    $specials = $gen['specials'];
+    $state = $gen['state'];
+    $size = $gen['size'];
+    $kinds = $gen['kinds'];
+    $found = [];
+    while (\count($found) < $limit) {
+        $picked = null;
+        for ($r = 0; $r < $size && $picked === null; $r++) {
+            for ($c = 0; $c < $size && $picked === null; $c++) {
+                $idx = $r * $size + $c;
+                if ($c + 1 < $size) {
+                    $try = Match3Engine::playV2($board, $specials, $state, $size, $kinds, $idx, $idx + 1);
+                    if ($try !== null) {
+                        $picked = [$idx, $idx + 1, $try];
+                        break;
+                    }
+                }
+                if ($r + 1 < $size) {
+                    $try = Match3Engine::playV2($board, $specials, $state, $size, $kinds, $idx, $idx + $size);
+                    if ($try !== null) {
+                        $picked = [$idx, $idx + $size, $try];
+                        break;
+                    }
+                }
+            }
+        }
+        if ($picked === null) {
+            break;
+        }
+        $found[] = $picked;
+        $board = $picked[2]['board'];
+        $specials = $picked[2]['specials'];
+        $state = $picked[2]['state'];
+    }
+
+    return $found;
+};
+
+/** Neutral v2 board with zero matches: (row * 2 + col) % kinds + 1. */
+$neutralBoardV2 = static function (int $size, int $kinds): array {
+    $board = [];
+    for ($r = 0; $r < $size; $r++) {
+        for ($c = 0; $c < $size; $c++) {
+            $board[] = (($r * 2 + $c) % $kinds) + 1;
+        }
+    }
+
+    return $board;
 };
 
 $channel = str_repeat('a', 32);
@@ -606,7 +678,23 @@ $deal = $rules->deal($highNumbers, static function (int $min, int $max) use (&$r
     return 424242;
 });
 check($randomBounds === [1, 2147483647], 'M8: deal() asks random closure for 1..2147483647');
-check($deal === ['durationMs' => 180000, 'seed' => 424242], 'M8: deal() carries durationMs and seed from closure');
+$m8Level1 = Match3Engine::levelConfig(1);
+check($deal === [
+    'rulesVersion' => 2,
+    'levelId' => 1,
+    'size' => $m8Level1['size'],
+    'kinds' => $m8Level1['kinds'],
+    'movesLimit' => $m8Level1['moves'],
+    'targetUnits' => $m8Level1['targetUnits'],
+    'stars' => $m8Level1['stars'],
+    'boosters' => $m8Level1['boosters'],
+    'durationMs' => 180000,
+    'seed' => 424242,
+], 'M8: deal() carries the v2 level sheet with durationMs and seed from closure');
+check($deal['levelId'] === 1 && $deal['size'] === 6 && $deal['kinds'] === 5, 'M8: the default deal is level 1 on a 6x6 field with 5 kinds');
+check($deal['movesLimit'] === 20 && $deal['targetUnits'] === 24, 'M8: the default deal carries the level 1 move budget and unit target');
+check($deal['stars'] === [24, 33, 42], 'M8: the default deal carries the level 1 star thresholds');
+check($deal['boosters'] === ['hammer' => 1, 'shuffle' => 1, 'extraMoves' => 1], 'M8: the default deal carries one piece of each booster');
 $checks++;
 
 // --- M9: judge() validation and replay stats -----------------------------------------
@@ -736,9 +824,13 @@ check(($m11Start['minSeconds'] ?? null) === 5, 'M11: start returns minSeconds 5'
 $m11Seed = (int) ($m11Start['deal']['seed'] ?? 0);
 check($m11Seed >= 1 && $m11Seed <= 2147483647, 'M11: start deal carries valid seed');
 check(($m11Start['deal']['durationMs'] ?? null) === 60000, 'M11: start deal carries durationMs');
+check(($m11Start['deal']['rulesVersion'] ?? null) === 2, 'M11: start deal carries rulesVersion 2');
+$m11Level = (int) ($m11Start['deal']['levelId'] ?? 0);
+check($m11Level === 1, 'M11: start deal carries levelId 1 by default');
+check(($m11Start['deal']['size'] ?? null) === 6, 'M11: start deal carries the 6x6 level 1 field');
 
-$m11Moves = $findValidMoves($m11Seed, 2);
-check(\count($m11Moves) >= 1, 'M11: dealt seed has playable moves');
+$m11Moves = $findValidMovesV2($m11Seed, $m11Level, 2);
+check(\count($m11Moves) >= 1, 'M11: dealt v2 seed has playable moves');
 $m11JournalArr = [];
 $t = 2000;
 foreach ($m11Moves as $step) {
@@ -893,6 +985,299 @@ $scoreLarge = $rules->judge($scoreDeal, $scoreJournal, 10000, [
     'minSeconds' => 5,
 ]);
 check($scoreLarge !== null && $scoreLarge->points === 6456360425798343065, 'M18: partial largest points value uses whole number scoring');
+$checks++;
+
+// --- M19: v2 level sheets 1..25 and generateV2 ----------------------------------------
+
+// The handcrafted progression: sizes 6, 7, 8 in bands, kinds, move budget, unit target.
+$m19Expected = [
+    [6, 5, 20, 24], [6, 5, 20, 27], [6, 5, 19, 31], [6, 5, 19, 34],
+    [6, 5, 18, 38], [6, 5, 18, 42],
+    [7, 6, 20, 48], [7, 6, 20, 52], [7, 6, 20, 56], [7, 6, 19, 60],
+    [7, 6, 19, 64], [7, 6, 19, 68], [7, 6, 18, 72], [7, 6, 18, 76], [7, 6, 18, 80],
+    [8, 6, 22, 85], [8, 6, 22, 90], [8, 6, 22, 95], [8, 6, 21, 100], [8, 6, 21, 105],
+    [8, 6, 21, 110], [8, 6, 21, 115], [8, 6, 20, 120], [8, 6, 20, 128], [8, 6, 20, 135],
+];
+foreach (range(1, Match3Engine::LEVEL_COUNT) as $m19Level) {
+    [$m19Size, $m19Kinds, $m19Moves, $m19Target] = $m19Expected[$m19Level - 1];
+    $m19Cfg = Match3Engine::levelConfig($m19Level);
+    check($m19Cfg === [
+        'id' => $m19Level,
+        'size' => $m19Size,
+        'kinds' => $m19Kinds,
+        'moves' => $m19Moves,
+        'targetUnits' => $m19Target,
+        'stars' => [$m19Target, (int) ceil($m19Target * 1.35), (int) ceil($m19Target * 1.75)],
+        'boosters' => ['hammer' => 1, 'shuffle' => 1, 'extraMoves' => 1],
+    ], "M19: level $m19Level carries its handcrafted sheet");
+    $m19Gen = Match3Engine::generateV2(90210, $m19Level);
+    check(\count($m19Gen['board']) === $m19Size * $m19Size, "M19: level $m19Level deals a {$m19Size}x{$m19Size} board");
+    $m19KindsOk = true;
+    foreach ($m19Gen['board'] as $m19Tile) {
+        if (!\is_int($m19Tile) || $m19Tile < 1 || $m19Tile > $m19Kinds) {
+            $m19KindsOk = false;
+        }
+    }
+    check($m19KindsOk, "M19: level $m19Level board draws kinds 1..$m19Kinds");
+    check($m19Gen['specials'] === array_fill(0, $m19Size * $m19Size, 0), "M19: level $m19Level board starts without specials");
+    check(Match3Engine::findMatchesV2($m19Gen['board'], $m19Size, $m19Kinds)['groups'] === [], "M19: level $m19Level board has no ready runs");
+    check(Match3Engine::findHintV2($m19Gen['board'], $m19Gen['specials'], $m19Size, $m19Kinds) !== null, "M19: level $m19Level board has a playable move");
+}
+check(Match3Engine::generateV2(90210, 1) === Match3Engine::generateV2(90210, 1), 'M19: the same seed and level deal the same board');
+check(Match3Engine::generateV2(90210, 1)['board'] !== Match3Engine::generateV2(90211, 1)['board'], 'M19: different seeds deal different boards');
+foreach ([0, -5, 2147483648] as $m19Seed) {
+    $m19SeedRejected = false;
+    try {
+        Match3Engine::generateV2($m19Seed, 1);
+    } catch (\InvalidArgumentException) {
+        $m19SeedRejected = true;
+    }
+    check($m19SeedRejected, "M19: generateV2 rejects seed $m19Seed");
+}
+foreach ([0, 26] as $m19BadLevel) {
+    $m19LevelRejected = false;
+    try {
+        Match3Engine::levelConfig($m19BadLevel);
+    } catch (\InvalidArgumentException) {
+        $m19LevelRejected = true;
+    }
+    check($m19LevelRejected, "M19: levelConfig rejects level $m19BadLevel");
+}
+$checks++;
+
+// --- M20: v2 specials, spawning and swap combos ---------------------------------------
+
+$m20Board = $neutralBoardV2(6, 5);
+$m20NoSpecials = array_fill(0, 36, 0);
+
+$m20Run4 = $m20Board;
+$m20Run4[13] = 2;
+$m20Run4[14] = 2;
+$m20Run4[15] = 2;
+$m20Run4[16] = 2;
+check(Match3Engine::findMatchesV2($m20Run4, 6, 5) === [
+    'matched' => [13, 14, 15, 16],
+    'groups' => [['cells' => [13, 14, 15, 16], 'kind' => 2, 'special' => Match3Engine::SPECIAL_ROW]],
+], 'M20: a horizontal run of four earns a row beam');
+
+$m20VRun4 = $m20Board;
+$m20VRun4[10] = 1;
+$m20VRun4[16] = 1;
+$m20VRun4[22] = 1;
+$m20VRun4[28] = 1;
+check(Match3Engine::findMatchesV2($m20VRun4, 6, 5)['groups'] === [
+    ['cells' => [10, 16, 22, 28], 'kind' => 1, 'special' => Match3Engine::SPECIAL_COL],
+], 'M20: a vertical run of four earns a column beam');
+
+$m20Run5 = $m20Board;
+for ($m20I = 0; $m20I < 5; $m20I++) {
+    $m20Run5[18 + $m20I] = 5;
+}
+check(Match3Engine::findMatchesV2($m20Run5, 6, 5)['groups'] === [
+    ['cells' => [18, 19, 20, 21, 22], 'kind' => 5, 'special' => Match3Engine::SPECIAL_COLOR],
+], 'M20: a run of five earns a color bomb');
+
+$m20Cross = $m20Board;
+$m20Cross[20] = 3;
+$m20Cross[26] = 3;
+$m20Cross[27] = 3;
+$m20Cross[28] = 3;
+$m20Cross[32] = 3;
+check(Match3Engine::findMatchesV2($m20Cross, 6, 5) === [
+    'matched' => [20, 26, 27, 28, 32],
+    'groups' => [['cells' => [20, 26, 27, 28, 32], 'kind' => 3, 'special' => Match3Engine::SPECIAL_BOMB]],
+], 'M20: a crossing of two runs of three earns a bomb');
+
+$m20Spawn4 = Match3Engine::playV2($m20Run4, $m20NoSpecials, 12345, 6, 5, 0, 1);
+check($m20Spawn4 !== null && ($m20Spawn4['units'] ?? null) === 3 && ($m20Spawn4['spawned'] ?? null) === 1
+    && ($m20Spawn4['specials'][13] ?? null) === Match3Engine::SPECIAL_ROW, 'M20: clearing a run of four spawns its row beam on the board');
+$m20Spawn5 = Match3Engine::playV2($m20Run5, $m20NoSpecials, 12345, 6, 5, 0, 1);
+check($m20Spawn5 !== null && ($m20Spawn5['units'] ?? null) === 4 && ($m20Spawn5['spawned'] ?? null) === 1
+    && ($m20Spawn5['specials'][18] ?? null) === Match3Engine::SPECIAL_COLOR, 'M20: clearing a run of five spawns its color bomb on the board');
+
+check(Match3Engine::playV2($m20Board, $m20NoSpecials, 12345, 6, 5, 0, 1) === null, 'M20: a plain swap without a run and without specials stays null');
+check(Match3Engine::playV2($m20Board, $m20NoSpecials, 12345, 6, 5, 0, 2) === null, 'M20: a swap of non neighbours stays null');
+$m20Bomb = $m20NoSpecials;
+$m20Bomb[7] = Match3Engine::SPECIAL_BOMB;
+$m20BombPlay = Match3Engine::playV2($m20Board, $m20Bomb, 12345, 6, 5, 7, 8);
+check($m20BombPlay !== null && ($m20BombPlay['units'] ?? null) === 27, 'M20: a bomb swapped with a normal tile sweeps the triple cross');
+$m20LinePair = $m20NoSpecials;
+$m20LinePair[7] = Match3Engine::SPECIAL_ROW;
+$m20LinePair[8] = Match3Engine::SPECIAL_COL;
+$m20LinePlay = Match3Engine::playV2($m20Board, $m20LinePair, 12345, 6, 5, 7, 8);
+check($m20LinePlay !== null && ($m20LinePlay['units'] ?? null) === 11, 'M20: a row beam and a column beam swapped together sweep a full cross');
+$m20BothColor = $m20NoSpecials;
+$m20BothColor[7] = Match3Engine::SPECIAL_COLOR;
+$m20BothColor[8] = Match3Engine::SPECIAL_COLOR;
+$m20AllPlay = Match3Engine::playV2($m20Board, $m20BothColor, 12345, 6, 5, 7, 8);
+check($m20AllPlay !== null && ($m20AllPlay['units'] ?? null) === 36, 'M20: two color bombs swapped together clear the whole field');
+$m20OneColor = $m20NoSpecials;
+$m20OneColor[7] = Match3Engine::SPECIAL_COLOR;
+$m20ColorPlay = Match3Engine::playV2($m20Board, $m20OneColor, 12345, 6, 5, 7, 8);
+check($m20ColorPlay !== null && ($m20ColorPlay['units'] ?? null) === 8, 'M20: a color bomb swapped with a normal tile clears its whole kind');
+$m20BothBomb = $m20NoSpecials;
+$m20BothBomb[7] = Match3Engine::SPECIAL_BOMB;
+$m20BothBomb[8] = Match3Engine::SPECIAL_BOMB;
+$m20SquarePlay = Match3Engine::playV2($m20Board, $m20BothBomb, 12345, 6, 5, 7, 8);
+check($m20SquarePlay !== null && ($m20SquarePlay['units'] ?? null) === 32, 'M20: two bombs swapped together clear the big square');
+$checks++;
+
+// --- M21: v2 boosters and the v2 journal ----------------------------------------------
+
+$m21Hammer = Match3Engine::applyBoosterV2($m20Board, $m20NoSpecials, 12345, 6, 5, 'hammer', 7);
+check($m21Hammer !== null, 'M21: the hammer smashes one tile');
+check(($m21Hammer['units'] ?? 0) >= 1, 'M21: the hammer counts its smashed tile');
+check(($m21Hammer['board'] ?? null) !== null && $m21Hammer['board'] !== $m20Board, 'M21: the hammer changes the board');
+check(Match3Engine::applyBoosterV2($m20Board, $m20NoSpecials, 12345, 6, 5, 'hammer', -1) === null, 'M21: the hammer refuses a negative cell');
+check(Match3Engine::applyBoosterV2($m20Board, $m20NoSpecials, 12345, 6, 5, 'hammer', 36) === null, 'M21: the hammer refuses a cell outside the field');
+check(Match3Engine::applyBoosterV2($m20Board, $m20NoSpecials, 12345, 6, 5, 'magnet', 5) === null, 'M21: an unknown booster is refused');
+
+$m21Shuffle = Match3Engine::applyBoosterV2($m20Board, $m20NoSpecials, 12345, 6, 5, 'shuffle', -1);
+check($m21Shuffle !== null, 'M21: the shuffle mixes the board');
+$m21Before = $m20Board;
+sort($m21Before);
+$m21After = $m21Shuffle['board'] ?? [];
+sort($m21After);
+check($m21Before === $m21After, 'M21: the shuffle is a permutation of the same tiles');
+check(($m21Shuffle['board'] ?? null) !== $m20Board, 'M21: the shuffle actually moves tiles');
+check(Match3Engine::findMatchesV2($m21Shuffle['board'], 6, 5)['groups'] === [], 'M21: the shuffled board has no ready runs');
+check(Match3Engine::findHintV2($m21Shuffle['board'], $m21Shuffle['specials'], 6, 5) !== null, 'M21: the shuffled board keeps a playable move');
+
+$m21Numbers = ['durationSeconds' => 60, 'targetUnits' => 40, 'minUnits' => 0, 'pointsBest' => 100, 'minSeconds' => 5, 'levelId' => 1];
+$m21Deal = $rules->deal($m21Numbers, static fn (int $min, int $max): int => 7);
+$m21Moves = $findValidMovesV2(7, 1, 3);
+check(\count($m21Moves) === 3, 'M21: seed 7 on level 1 chains three moves');
+$m21Journal = [
+    [$m21Moves[0][0], $m21Moves[0][1], 1000],
+    [$m21Moves[1][0], $m21Moves[1][1], 2000],
+    [$m21Moves[2][0], $m21Moves[2][1], 3000],
+    [-1, 5, 4000],
+    [-2, 0, 5000],
+    [-3, 0, 6000],
+];
+$m21Result = $rules->judge($m21Deal, $m21Journal, 10000, $m21Numbers);
+check($m21Result !== null, 'M21: a v2 journal with swaps and all three boosters is judged');
+check(($m21Result->stats['levelId'] ?? null) === 1, 'M21: the v2 stats carry the level');
+check(($m21Result->stats['boostersUsed'] ?? null) === 3, 'M21: the v2 stats count the three booster uses');
+check(($m21Result->stats['valid'] ?? null) === 3, 'M21: the v2 stats count the valid swaps');
+check($m21Result->points > 0, 'M21: the boosted party earns points');
+check($rules->judge($m21Deal, [[-1, 5, 1000], [-1, 6, 2000]], 10000, $m21Numbers) === null, 'M21: a second hammer beyond the stock is refused');
+check($rules->judge($m21Deal, [[-2, 0, 1000], [-2, 0, 2000]], 10000, $m21Numbers) === null, 'M21: a second shuffle beyond the stock is refused');
+check($rules->judge($m21Deal, [[-3, 0, 1000], [-3, 0, 2000]], 10000, $m21Numbers) === null, 'M21: a second extra moves beyond the stock is refused');
+check($rules->judge($m21Deal, [[-4, 0, 1000]], 10000, $m21Numbers) === null, 'M21: an unknown negative journal op is refused');
+check($rules->judge($m21Deal, [[-1, 36, 1000]], 10000, $m21Numbers) === null, 'M21: a hammer op outside the field is refused');
+check($rules->judge($m21Deal, [[-2, 3, 1000]], 10000, $m21Numbers) === null, 'M21: a shuffle op with a non zero argument is refused');
+
+$m21Level5Numbers = ['durationSeconds' => 60, 'targetUnits' => 40, 'minUnits' => 0, 'pointsBest' => 100, 'minSeconds' => 5, 'levelId' => 5];
+$m21Level5Deal = $rules->deal($m21Level5Numbers, static fn (int $min, int $max): int => 7);
+$m21Level5Moves = $findValidMovesV2(7, 5, 24);
+check(\count($m21Level5Moves) === 24, 'M21: seed 7 on level 5 chains twenty four moves');
+$m21BudgetJournal = [];
+$m21Stamp = 1000;
+for ($m21I = 0; $m21I < 18; $m21I++) {
+    $m21BudgetJournal[] = [$m21Level5Moves[$m21I][0], $m21Level5Moves[$m21I][1], $m21Stamp];
+    $m21Stamp += 1000;
+}
+check($rules->judge($m21Level5Deal, $m21BudgetJournal, 10000, $m21Level5Numbers) !== null, 'M21: a journal at the move budget is accepted');
+$m21BudgetJournal[] = [$m21Level5Moves[18][0], $m21Level5Moves[18][1], $m21Stamp];
+check($rules->judge($m21Level5Deal, $m21BudgetJournal, 10000, $m21Level5Numbers) === null, 'M21: a journal past the move budget is refused');
+$m21GrantJournal = [[-3, 0, 500]];
+for ($m21I = 0; $m21I < 23; $m21I++) {
+    $m21GrantJournal[] = [$m21Level5Moves[$m21I][0], $m21Level5Moves[$m21I][1], $m21Stamp];
+    $m21Stamp += 1000;
+}
+check($rules->judge($m21Level5Deal, $m21GrantJournal, 10000, $m21Level5Numbers) !== null, 'M21: the extra moves grant lifts the move budget by five');
+$m21GrantJournal[] = [$m21Level5Moves[23][0], $m21Level5Moves[23][1], $m21Stamp];
+check($rules->judge($m21Level5Deal, $m21GrantJournal, 10000, $m21Level5Numbers) === null, 'M21: a journal past the granted budget is refused');
+$m21Tampered = $m21Deal;
+$m21Tampered['movesLimit'] = 99;
+check($rules->judge($m21Tampered, [], 10000, $m21Numbers) === null, 'M21: a tampered level sheet is refused');
+check($rules->judge(['rulesVersion' => 2, 'durationMs' => 60000, 'seed' => 7], [], 10000, $m21Numbers) === null, 'M21: a v2 deal without a level sheet is refused');
+$checks++;
+
+// --- M22: stars, the level option and the level 10 round trip -------------------------
+
+$m22Numbers = ['durationSeconds' => 60, 'targetUnits' => 999, 'minUnits' => 0, 'pointsBest' => 100, 'minSeconds' => 5, 'levelId' => 1];
+$m22Deal = $rules->deal($m22Numbers, static fn (int $min, int $max): int => 7);
+$m22Moves = $findValidMovesV2(7, 1, 12);
+check(\count($m22Moves) === 12, 'M22: seed 7 on level 1 chains twelve moves');
+$m22Units = 0;
+foreach ($m22Moves as $m22Step) {
+    $m22Units += $m22Step[2]['units'];
+}
+$m22Stars = 0;
+foreach ($m22Deal['stars'] as $m22Threshold) {
+    if ($m22Units >= $m22Threshold) {
+        $m22Stars++;
+    }
+}
+$m22Journal = [];
+$m22Stamp = 1000;
+foreach ($m22Moves as $m22Step) {
+    $m22Journal[] = [$m22Step[0], $m22Step[1], $m22Stamp];
+    $m22Stamp += 1000;
+}
+$m22Result = $rules->judge($m22Deal, $m22Journal, 10000, $m22Numbers);
+check($m22Result !== null, 'M22: the v2 replay is judged');
+check(($m22Result->stats['stars'] ?? null) === $m22Stars, 'M22: stars count exactly the thresholds reached');
+check(($m22Result->stats['units'] ?? null) === $m22Units, 'M22: units below the target stay uncapped');
+$m22Few = $rules->judge($m22Deal, [[$m22Moves[0][0], $m22Moves[0][1], 1000]], 10000, $m22Numbers);
+check($m22Few !== null && ($m22Few->stats['stars'] ?? null) === 0, 'M22: units below every threshold give zero stars');
+$m22ManyMoves = $findValidMovesV2(7, 1, 23);
+check(\count($m22ManyMoves) === 23, 'M22: seed 7 chains twenty three moves');
+$m22ManyUnits = 0;
+foreach ($m22ManyMoves as $m22Step) {
+    $m22ManyUnits += $m22Step[2]['units'];
+}
+check($m22ManyUnits >= 42, 'M22: seed 7 chains enough units for three stars');
+$m22ManyJournal = [[-3, 0, 500]];
+$m22Stamp = 1000;
+foreach ($m22ManyMoves as $m22Step) {
+    $m22ManyJournal[] = [$m22Step[0], $m22Step[1], $m22Stamp];
+    $m22Stamp += 1000;
+}
+$m22Three = $rules->judge($m22Deal, $m22ManyJournal, 10000, $m22Numbers);
+check($m22Three !== null && ($m22Three->stats['stars'] ?? null) === 3, 'M22: units over the top threshold give three stars');
+
+$m22Conn = new Match3ConnectionDouble();
+$m22Port = new Match3PortDouble();
+$m22Service = new GameSessionService(
+    $makeConfig(['HollywoolEngage.config.gamesMatch3PointsBest' => 60, 'HollywoolEngage.config.gamesMatch3MinUnits' => 3, 'HollywoolEngage.config.gamesMatch3TargetUnits' => 6]),
+    new ProfileStore($m22Conn),
+    $m22Port,
+    $m22Conn,
+    $m11Registry,
+);
+$m22Start10 = $m22Service->start($customer, $channel, 'match3', $utc('2026-03-01 12:00:00.000'), null, ['level' => 10]);
+check(($m22Start10['ok'] ?? null) === true, 'M22: start with the level option succeeds');
+check(($m22Start10['deal']['levelId'] ?? null) === 10, 'M22: the level option picks level 10');
+check(($m22Start10['deal']['size'] ?? null) === 7, 'M22: level 10 deals a 7x7 field');
+check(($m22Start10['deal']['kinds'] ?? null) === 6, 'M22: level 10 deals six kinds');
+$m22ClampHigh = $m22Service->start($customer, $channel, 'match3', $utc('2026-03-01 12:00:01.000'), null, ['level' => 99]);
+check(($m22ClampHigh['deal']['levelId'] ?? null) === 25, 'M22: a level above the table clamps to 25');
+$m22ClampLow = $m22Service->start($customer, $channel, 'match3', $utc('2026-03-01 12:00:02.000'), null, ['level' => 0]);
+check(($m22ClampLow['deal']['levelId'] ?? null) === 1, 'M22: a level below the table clamps to 1');
+
+$m22Seed10 = (int) ($m22Start10['deal']['seed'] ?? 0);
+$m22Level10Moves = $findValidMovesV2($m22Seed10, 10, 2);
+check(\count($m22Level10Moves) >= 1, 'M22: the dealt level 10 seed has playable moves');
+$m22Journal10 = [];
+$m22Stamp = 2000;
+foreach ($m22Level10Moves as $m22Step) {
+    $m22Journal10[] = [$m22Step[0], $m22Step[1], $m22Stamp];
+    $m22Stamp += 2000;
+}
+$m22Finish10 = $m22Service->finish(
+    $customer,
+    'match3',
+    (string) $m22Start10['token'],
+    (string) json_encode($m22Journal10),
+    $channel,
+    new \Shopware\Core\Framework\Context(),
+    $utc('2026-03-01 12:00:15.000'),
+);
+check(($m22Finish10['ok'] ?? null) === true && ($m22Finish10['points'] ?? 0) > 0, 'M22: the level 10 round trip finishes with positive points');
+check(($m22Finish10['stats']['levelId'] ?? null) === 10, 'M22: the level 10 finish stats carry the level');
 $checks++;
 
 report($checks);

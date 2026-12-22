@@ -1,0 +1,6 @@
+{% set locale = app.request.locale %}
+{% set day = (locale|split('-')|first) == 'de' ? 'd.' : 'd' %}
+{% set sameMonth = (from|slice(0, 7)) == (to|slice(0, 7)) %}
+{% set sameYear = (from|slice(0, 4)) == (to|slice(0, 4)) %}
+{% set datePattern = day ~ ' MMMM' ~ (sameYear ? '' : ' y') %}
+<p class="hw-engage-rating__week">{{ (from ~ ' 00:00:00 UTC')|format_date(pattern=sameMonth ? day : datePattern, timezone='UTC', locale=locale) }}{{ sameMonth ? '–' : ' – ' }}{{ (to ~ ' 00:00:00 UTC')|format_date(pattern=datePattern, timezone='UTC', locale=locale) }}</p>

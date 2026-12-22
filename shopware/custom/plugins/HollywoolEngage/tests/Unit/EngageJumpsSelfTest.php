@@ -26,25 +26,19 @@
  * J12. GameSessionService: full jumps start/finish awards game_jumps with game:<hex>;
  *      jumps session rejected on pairs finish.
  * J13. Registry, services.xml, config.xml, 4 snippets and jumps.html.twig script order.
- * J14. Node check and mocked Phaser run: hygiene, numeric colors, {x, y} points,
- *      ground-only jump recording.
+ * J14. Shipped vertical client: frame timing, controls, start, pause and retry.
  * J15. GameController::page('jumps'): 200 when enabled for member, 404 when off or guest.
  * J16. Landing boundary: jump at a + JumpMs is ignored; jump at a + JumpMs + 1 is accepted.
  * J17. judge() timestamps: t > durationMs returns null; t = durationMs passes;
  *      decreasing timestamps return null.
  * J18. Whole-number scoring: PointsBest 45, units 7, target 10 gives 32; PHP_INT_MAX
  *      clamps without overflow; half and quarter table matches exact rounding.
- * J19. Client air intervals and collision cut-off in node: frame-gap barrier clears,
- *      frame-gap shelf collides, post-collision and a + JumpMs jumps stay out of journal,
- *      client counts match server judge().
- * J20. Client network drop retry and alreadyAccepted result display in node.
+ * J19. Legacy server: barrier progress and shelf collision across time gaps.
  * J21. Shared API script: reasonText() maps reason 'origin' to data-text-origin-denied.
  * J22. GameController::start() and finish() return 404 for unknown game type.
- * J23. Client start before scene ready waits without crash; double click sends one start.
- * J24. Frame order, equal-time jumps, ground-only input and no post-hit input.
+ * J24. Legacy server: equally timed jumps and end-of-deal boundary.
  * J25. Twig extension interface and explicit service tag.
  * J26. Session life covers the deal and the minimum wait; pairs keep their life.
- * J27. Temporary finish failures resend the same session and journal.
  * J28. Only obstacles reached by elapsed time can clear or collide.
  *
  * Run: php shopware/custom/plugins/HollywoolEngage/tests/Unit/EngageJumpsSelfTest.php
@@ -108,12 +102,14 @@ foreach ([
     'Service/Game/ReadyCheck.php',
     'Service/GameRulesRegistry.php',
     'Service/Game/PairsGame.php',
+    'Service/Game/VerticalJumps.php',
     'Service/Game/JumpsRules.php',
     'Service/GameSessionRefused.php',
     'Service/GameSessionService.php',
     'Service/OriginGuard.php',
     'Service/PairsRules.php',
     'Service/ProfileStore.php',
+    'Service/StreakService.php',
     'Storefront/Controller/GameController.php',
     'Storefront/Twig/EngageTwigExtension.php',
 ] as $file) {
@@ -375,6 +371,7 @@ $checks++;
 // --- J2: deal() bounds and determinism ------------------------------------------------
 
 $j2numbers = $rules->numbers($makeConfig(), $channel);
+$j2numbers['legacyJumps'] = true;
 $seededRandom = static function (): \Closure {
     $state = 12345;
 
@@ -417,6 +414,7 @@ $prng = static function (int $min, int $max) use (&$prngState): int {
     return $min + (($prngState >> 4) % ($max - $min + 1));
 };
 $j3numbers = $rules->numbers($makeConfig(['HollywoolEngage.config.gamesJumpsDurationSeconds' => 120]), $channel);
+$j3numbers['legacyJumps'] = true;
 $totalObs = 0;
 $totalOverhangs = 0;
 $totalBarriers = 0;
@@ -620,6 +618,19 @@ $j11Zero = $rules->judge($j11OverDeal, [[1800], [3800], [5800], [7800], [9800]],
 check($j11Zero !== null && $j11Zero->points === 0, 'J11: PointsBest 0 gives 0 points');
 $checks++;
 
+// Build a legal route with the same tested deterministic client engine.
+$verticalJournal = static function (array $deal): array {
+    $process = proc_open(['node', __DIR__ . '/EngageVerticalJumpsReachable.js', '--journal'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    if (!is_resource($process)) { throw new RuntimeException('node could not start'); }
+    fwrite($pipes[0], json_encode([$deal], JSON_THROW_ON_ERROR));
+    fclose($pipes[0]);
+    $output = stream_get_contents($pipes[1]);
+    $errors = stream_get_contents($pipes[2]);
+    fclose($pipes[1]); fclose($pipes[2]);
+    if (proc_close($process) !== 0) { throw new RuntimeException('route generation failed: ' . $errors); }
+    return json_decode($output, true, 512, JSON_THROW_ON_ERROR);
+};
+
 // --- J12: GameSessionService full run and cross-game rejection -----------------------
 
 $j12port = new JumpsPortDouble();
@@ -635,12 +646,7 @@ $j12service = new GameSessionService($j12config, new ProfileStore($j12conn), $j1
 $j12start = $j12service->start($customer, $channel, 'jumps', $utc('2026-04-01 10:00:00.000'));
 check(($j12start['ok'] ?? null) === true && ($j12start['game'] ?? '') === 'jumps', 'J12: start issues jumps session');
 $j12token = (string) ($j12start['token'] ?? '');
-$j12jumps = [];
-foreach ((array) ($j12start['deal']['obstacles'] ?? []) as $obs) {
-    if (($obs['kind'] ?? 0) === 0) {
-        $j12jumps[] = [(int) $obs['t'] - 200];
-    }
-}
+$j12jumps = $verticalJournal($j12start['deal']);
 $j12wrong = $j12service->finish($customer, 'pairs', $j12token, json_encode($j12jumps), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-04-01 10:00:25.000'));
 check(($j12wrong['ok'] ?? null) === false && ($j12wrong['reason'] ?? '') === 'unknownSession', 'J12: jumps session rejected on pairs finish');
 
@@ -651,6 +657,20 @@ check(\count($j12port->calls) === 1
     && ($j12port->calls[0]['action'] ?? '') === 'game_jumps'
     && ($j12port->calls[0]['reference'] ?? '') === 'game:' . bin2hex((string) ($j12row['id'] ?? '')),
     'J12: port called once with game_jumps and game:<hex id>');
+
+// A session issued before version 2 keeps its original deal and replay format.
+$legacyConn = new JumpsConnectionDouble();
+$legacyPort = new JumpsPortDouble();
+$legacyService = new GameSessionService($j12config, new ProfileStore($legacyConn), $legacyPort, $legacyConn, $j12registry);
+$legacyStart = $legacyService->start($customer, $channel, 'jumps', $utc('2026-04-01 10:00:00.000'));
+$legacyHash = hash('sha256', $legacyStart['token']);
+$legacyNumbers = json_decode($legacyConn->rows[$legacyHash]['deal'], true)['numbers'];
+$legacyConn->rows[$legacyHash]['deal'] = json_encode([
+    'durationMs' => 20000, 'jumpMs' => 700,
+    'obstacles' => [['t' => 2000, 'kind' => 0, 'star' => 1]], 'numbers' => $legacyNumbers,
+]);
+$legacyFinish = $legacyService->finish($customer, 'jumps', $legacyStart['token'], '[[1800]]', $channel, new \Shopware\Core\Framework\Context(), $utc('2026-04-01 10:00:10.000'));
+check(($legacyFinish['ok'] ?? false) === true && ($legacyFinish['points'] ?? 0) === 24, 'J12: pre-v2 session keeps its score and old journal');
 $checks++;
 
 // --- J13: registry, config.xml, snippets and template --------------------------------
@@ -682,14 +702,17 @@ check(is_file($twigPath), 'J13: jumps.html.twig exists');
 $twigText = (string) file_get_contents($twigPath);
 preg_match_all('/<script\b[^>]*>/i', $twigText, $scriptTags);
 $tags = $scriptTags[0] ?? [];
-check(\count($tags) === 3
-    && str_contains($tags[0], 'vendor/phaser.min.js') && str_contains($tags[0], 'defer')
-    && str_contains($tags[1], 'hollywool-engage-api.js') && str_contains($tags[1], 'defer')
-    && str_contains($tags[2], 'hollywool-engage-jumps.js') && str_contains($tags[2], 'defer'),
-    'J13: jumps.html.twig has three deferred script tags in exact order');
+check(\count($tags) === 5
+    && str_contains($tags[0], 'vendor/pixi.min.js') && str_contains($tags[0], 'defer')
+    && str_contains($tags[1], 'hollywool-engage-shell.js') && str_contains($tags[1], 'defer')
+    && str_contains($tags[2], 'hollywool-engage-api.js') && str_contains($tags[2], 'defer')
+    && str_contains($tags[3], 'hollywool-engage-jumps-engine.js') && str_contains($tags[3], 'defer')
+    && str_contains($tags[4], 'hollywool-engage-jumps.js') && str_contains($tags[4], 'defer')
+    && !str_contains($twigText, 'vendor/phaser.min.js'),
+    'J13: jumps loads the shared shell in order without Phaser');
 $checks++;
 
-// --- J14: JS static hygiene + node simulation ----------------------------------------
+// --- J14: Shipped client checks ----------------------------------------
 
 $jumpsJsPath = $src . '/Resources/public/hollywool-engage-jumps.js';
 $apiJsPath = $src . '/Resources/public/hollywool-engage-api.js';
@@ -705,194 +728,12 @@ fclose($checkPipes[1]);
 fclose($checkPipes[2]);
 check(proc_close($nodeCheck) === 0, 'J14: node --check passes: ' . $checkStderr);
 
-$harnessJs = <<<'JS'
-const apiPath = process.argv[2];
-const jumpsPath = process.argv[3];
-let fakeNow = 10000;
-Date.now = () => fakeNow;
-
-const fetchCalls = [];
-const listeners = { window: {}, play: null, again: null };
-const colorCalls = [];
-const pointsCalls = [];
-
-function makeEl(tag) {
-    return {
-        tagName: tag,
-        hidden: false,
-        disabled: false,
-        textContent: '',
-        style: {},
-        attrs: {},
-        listeners: {},
-        getAttribute(name) { return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null; },
-        setAttribute(name, val) { this.attrs[name] = String(val); },
-        addEventListener(type, fn) { this.listeners[type] = fn; }
-    };
-}
-
-const root = makeEl('section');
-root.attrs = {
-    'data-hw-engage-game': 'jumps',
-    'data-start': '/start',
-    'data-finish': '/finish',
-    'data-text-hud-cleared': 'Cleared: %d',
-    'data-text-hud-stars': 'Stars: %d',
-    'data-text-result': 'Cleared %d, stars %d, units %d',
-    'data-text-result-points': 'Points: %d',
-    'data-text-result-zero': 'Zero',
-    'data-text-hit': 'Hit!',
-    'data-text-too-fast': 'Too fast',
-    'data-text-error': 'Error'
-};
-const board = makeEl('div');
-const playBtn = makeEl('button');
-const againBtn = makeEl('button');
-againBtn.hidden = true;
-const resultEl = makeEl('p');
-const clearedEl = makeEl('span');
-const starsEl = makeEl('span');
-const timeBarEl = makeEl('div');
-
-const map = {
-    '[data-hw-jumps-board]': board,
-    '[data-hw-jumps-play]': playBtn,
-    '[data-hw-jumps-again]': againBtn,
-    '[data-hw-jumps-result]': resultEl,
-    '[data-hw-jumps-cleared]': clearedEl,
-    '[data-hw-jumps-stars]': starsEl,
-    '[data-hw-jumps-time-bar]': timeBarEl
-};
-root.querySelector = (sel) => map[sel] || null;
-
-let sceneInstance = null;
-let sceneInputDown = null;
-
-function makeGfx() {
-    return {
-        x: 0, y: 0, visible: true, alpha: 1,
-        fillStyle(c, a) { colorCalls.push({ fn: 'fillStyle', c }); },
-        lineStyle(w, c, a) { colorCalls.push({ fn: 'lineStyle', c }); },
-        fillRect() {},
-        fillCircle() {},
-        strokeCircle() {},
-        fillPoints(pts) { pointsCalls.push(pts); },
-        destroy() {}
-    };
-}
-
-function makeContainer(x, y, children) {
-    return { x, y, visible: true, list: children || [], add(c) { this.list.push(c); }, destroy() {} };
-}
-
-globalThis.URLSearchParams = URLSearchParams;
-globalThis.document = {
-    querySelectorAll(sel) { return sel === '[data-hw-engage-game="jumps"]' ? [root] : []; }
-};
-globalThis.window = {
-    matchMedia: () => ({ matches: false }),
-    setTimeout: (fn) => { fn(); return 1; },
-    addEventListener(type, fn) { listeners.window[type] = fn; },
-    fetch(url, init) {
-        fetchCalls.push({ url, body: String(init.body) });
-        if (url === '/start') {
-            return Promise.resolve({
-                status: 200,
-                json: () => Promise.resolve({
-                    ok: true,
-                    token: 'a'.repeat(64),
-                    minSeconds: 3,
-                    deal: {
-                        durationMs: 6000,
-                        jumpMs: 700,
-                        obstacles: [
-                            { t: 1800, kind: 0, star: 1 },
-                            { t: 3200, kind: 1, star: 0 },
-                            { t: 4800, kind: 0, star: 0 }
-                        ]
-                    }
-                })
-            });
-        }
-        return Promise.resolve({
-            status: 200,
-            json: () => Promise.resolve({
-                ok: true,
-                points: 20,
-                moves: 2,
-                seconds: 6,
-                stats: { cleared: 3, stars: 1, hit: 0, units: 5, runMs: 6000 }
-            })
-        });
-    },
-    Phaser: {
-        Scene: function () {},
-        Scale: { FIT: 1, CENTER_HORIZONTALLY: 1 },
-        Class: function (def) {
-            const Ctor = function () { def.initialize.call(this); };
-            Ctor.prototype = def;
-            return Ctor;
-        },
-        Game: function (cfg) {
-            this.canvas = makeEl('canvas');
-            sceneInstance = cfg.scene;
-            sceneInstance.add = { graphics: makeGfx, container: makeContainer };
-            sceneInstance.input = { on(ev, fn) { if (ev === 'pointerdown') sceneInputDown = fn; } };
-            sceneInstance.create();
-        }
-    }
-};
-
-require(apiPath);
-require(jumpsPath);
-
-async function run() {
-    const callsBeforePlay = fetchCalls.length;
-    playBtn.listeners.click();
-    await new Promise((r) => setImmediate(r));
-    fakeNow += 1500;
-    listeners.window.keydown({ code: 'Space', key: ' ', repeat: false, preventDefault() {} });
-    fakeNow += 300; // 1800: in air (< 1500 + 700), must be ignored
-    listeners.window.keydown({ code: 'Space', key: ' ', repeat: false, preventDefault() {} });
-    sceneInstance.update();
-    fakeNow += 2700; // 4500: on ground (>= 1500 + 700), jump 2 via pointer
-    sceneInputDown();
-    fakeNow += 1600; // 6100: finish run
-    sceneInstance.update();
-    await new Promise((r) => setImmediate(r));
-    const finishCall = fetchCalls.find((c) => c.url === '/finish');
-    const sentMoves = finishCall ? JSON.parse(new URLSearchParams(finishCall.body).get('moves')) : null;
-    const badColors = colorCalls.filter((x) => typeof x.c !== 'number' || x.c === 0);
-    const badPoints = pointsCalls.filter((pts) => !Array.isArray(pts) || pts.some((p) => typeof p.x !== 'number' || typeof p.y !== 'number'));
-    console.log(JSON.stringify({
-        callsBeforePlay,
-        sentMoves,
-        badColors: badColors.length,
-        badPoints: badPoints.length,
-        resultText: resultEl.textContent,
-        againVisible: !againBtn.hidden
-    }));
-}
-run();
-JS;
-
-$tmpHarness = tempnam(sys_get_temp_dir(), 'jumps-node-');
-file_put_contents($tmpHarness, $harnessJs);
-$nodeRun = proc_open(['node', $tmpHarness, $apiJsPath, $jumpsJsPath], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $runPipes);
-$nodeStdout = stream_get_contents($runPipes[1]);
-$nodeStderr = stream_get_contents($runPipes[2]);
-fclose($runPipes[1]);
-fclose($runPipes[2]);
-$nodeRc = proc_close($nodeRun);
-@unlink($tmpHarness);
-
-$nodeData = json_decode(trim($nodeStdout), true);
-check($nodeRc === 0 && \is_array($nodeData), 'J14: node simulation exited cleanly: ' . $nodeStderr . ' | ' . $nodeStdout);
-check(($nodeData['callsBeforePlay'] ?? -1) === 0, 'J14: no start request before Play click');
-check(($nodeData['sentMoves'] ?? null) === [[1500], [4500]], 'J14: only ground jumps recorded into finish journal');
-check(($nodeData['badColors'] ?? -1) === 0, 'J14: all graphics color calls use non-zero numbers');
-check(($nodeData['badPoints'] ?? -1) === 0, 'J14: all fillPoints calls pass {x, y} objects');
-check(($nodeData['againVisible'] ?? false) === true && str_contains((string) ($nodeData['resultText'] ?? ''), 'Points: 20'), 'J14: finish displays result and Play again button');
+$clientRun = proc_open(['node', __DIR__ . '/EngageVerticalJumpsClient.js'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $clientPipes);
+$clientOut = stream_get_contents($clientPipes[1]);
+$clientErr = stream_get_contents($clientPipes[2]);
+fclose($clientPipes[1]);
+fclose($clientPipes[2]);
+check(proc_close($clientRun) === 0, 'J14: shipped client scenarios: ' . $clientOut . $clientErr);
 $checks++;
 
 // --- J15: GameController::page('jumps') ----------------------------------------------
@@ -1000,7 +841,7 @@ foreach ($j18table as [$best, $u, $target, $expected]) {
 }
 $checks++;
 
-// --- Helper to run node client scenarios for J19, J20, J21, J23 ----------------------
+// --- Helper to check the shared API in Node ----------------------
 
 $runNodeScript = static function (string $code, array $args): array {
     $tmp = tempnam(sys_get_temp_dir(), 'jumps-node-');
@@ -1016,335 +857,25 @@ $runNodeScript = static function (string $code, array $args): array {
     return [$rc, trim($stdout), trim($stderr)];
 };
 
-// --- J19: client air intervals, frame gap barrier/shelf, no post-hit/edge jumps ------
+// --- J19: legacy server barrier and shelf across time gaps -------------------------
 
-$j19js = <<<'JS'
-const apiPath = process.argv[2];
-const jumpsPath = process.argv[3];
-
-function runScenario(cfg) {
-    let fakeNow = 10000;
-    Date.now = () => fakeNow;
-    const fetchCalls = [];
-    const windowListeners = {};
-    function makeEl(tag) {
-        return {
-            tagName: tag, hidden: false, disabled: false, textContent: '', style: {}, attrs: {}, listeners: {},
-            getAttribute(n) { return Object.prototype.hasOwnProperty.call(this.attrs, n) ? this.attrs[n] : null; },
-            setAttribute(n, v) { this.attrs[n] = String(v); },
-            addEventListener(t, fn) { this.listeners[t] = fn; }
-        };
-    }
-    const root = makeEl('section');
-    root.attrs = {
-        'data-hw-engage-game': 'jumps', 'data-start': '/start', 'data-finish': '/finish',
-        'data-text-hud-cleared': 'Cleared: %d', 'data-text-hud-stars': 'Stars: %d',
-        'data-text-result': 'Cleared %d, stars %d, units %d', 'data-text-result-points': 'Points: %d',
-        'data-text-result-zero': 'Zero', 'data-text-hit': 'Hit!', 'data-text-too-fast': 'Too fast',
-        'data-text-already-accepted': 'Already accepted', 'data-text-error': 'Error',
-        'data-text-limit': 'Limit reached'
-    };
-    const board = makeEl('div'), playBtn = makeEl('button'), againBtn = makeEl('button');
-    againBtn.hidden = true;
-    const resultEl = makeEl('p'), clearedEl = makeEl('span'), starsEl = makeEl('span'), timeBarEl = makeEl('div');
-    const map = {
-        '[data-hw-jumps-board]': board, '[data-hw-jumps-play]': playBtn, '[data-hw-jumps-again]': againBtn,
-        '[data-hw-jumps-result]': resultEl, '[data-hw-jumps-cleared]': clearedEl,
-        '[data-hw-jumps-stars]': starsEl, '[data-hw-jumps-time-bar]': timeBarEl
-    };
-    root.querySelector = (sel) => map[sel] || null;
-    let sceneInstance = null;
-    function makeGfx() {
-        return { x: 0, y: 0, visible: true, alpha: 1, fillStyle() {}, lineStyle() {}, fillRect() {}, fillCircle() {}, strokeCircle() {}, fillPoints() {}, destroy() {} };
-    }
-    function makeContainer(x, y, children) {
-        return { x, y, visible: true, list: children || [], add(c) { this.list.push(c); }, destroy() {} };
-    }
-    globalThis.URLSearchParams = URLSearchParams;
-    globalThis.document = { querySelectorAll(sel) { return sel === '[data-hw-engage-game="jumps"]' ? [root] : []; } };
-    globalThis.window = {
-        matchMedia: () => ({ matches: false }),
-        setTimeout: (fn, delay) => { fakeNow += delay; fn(); return 1; },
-        addEventListener(t, fn) { windowListeners[t] = fn; },
-        fetch(url, init) {
-            fetchCalls.push({ url, body: String(init.body) });
-            if (url === '/start') {
-                return Promise.resolve({
-                    status: 200,
-                    json: () => Promise.resolve({ ok: true, token: 'b'.repeat(64), minSeconds: 3, deal: cfg.deal })
-                });
-            }
-            const index = fetchCalls.filter((c) => c.url === '/finish').length - 1;
-            const answer = cfg.finishResponses ? cfg.finishResponses[index] : { body: cfg.finishAnswer };
-            if (answer.offline) {
-                return Promise.reject(new Error('offline'));
-            }
-            return Promise.resolve({
-                status: answer.status || 200,
-                json: () => answer.invalidJson ? Promise.reject(new Error('not JSON')) : Promise.resolve(answer.body)
-            });
-        },
-        Phaser: {
-            Scene: function () {},
-            Scale: { FIT: 1, CENTER_HORIZONTALLY: 1 },
-            Class: function (def) { const C = function () { def.initialize.call(this); }; C.prototype = def; return C; },
-            Game: function (gcfg) {
-                this.canvas = makeEl('canvas');
-                sceneInstance = gcfg.scene;
-                sceneInstance.add = { graphics: makeGfx, container: makeContainer };
-                sceneInstance.input = { on() {} };
-                sceneInstance.create();
-            }
-        }
-    };
-    delete require.cache[require.resolve(apiPath)];
-    delete require.cache[require.resolve(jumpsPath)];
-    require(apiPath);
-    const finish = window.HwEngageApi.finish;
-    let submittedJournal = null;
-    window.HwEngageApi.finish = (root, token, journal) => {
-        submittedJournal = journal;
-        return finish(root, token, journal);
-    };
-    require(jumpsPath);
-    const jump = () => windowListeners.keydown({ code: 'Space', key: ' ', repeat: false, preventDefault() {} });
-    return cfg.play({
-        playBtn, againBtn, resultEl, clearedEl, starsEl, jump,
-        getJournal() { return submittedJournal && submittedJournal.map((move) => move.slice()); },
-        setTime(ms) { fakeNow = 10000 + ms; },
-        update() { sceneInstance.update(); },
-        fetchCalls
-    });
-}
-
-(async () => {
-    const barrierDeal = {
-        durationMs: 4000, jumpMs: 700,
-        obstacles: [
-            { t: 1500, kind: 0, star: 1 },
-            { t: 2200, kind: 0, star: 0 }
-        ]
-    };
-    const a = await runScenario({
-        deal: barrierDeal,
-        finishAnswer: { ok: true, points: 30, moves: 2, seconds: 4, stats: { cleared: 2, stars: 1, hit: 0, units: 4, runMs: 4000 } },
-        async play(ctx) {
-            ctx.playBtn.listeners.click();
-            await new Promise((r) => setImmediate(r));
-            ctx.setTime(1000); ctx.jump(); // interval [1000, 1700]
-            ctx.setTime(1700); ctx.jump(); // exact a + JumpMs: must be ignored
-            ctx.setTime(1750); ctx.jump(); // interval [1750, 2450] before update() ran for t=1500
-            ctx.setTime(2300); ctx.update(); // both 1500 (old interval) and 2200 (new interval) clear
-            ctx.setTime(4100); ctx.update();
-            await new Promise((r) => setImmediate(r));
-            const fin = ctx.fetchCalls.find((c) => c.url === '/finish');
-            return {
-                moves: fin ? JSON.parse(new URLSearchParams(fin.body).get('moves')) : null,
-                clearedText: ctx.clearedEl.textContent,
-                starsText: ctx.starsEl.textContent,
-                resultText: ctx.resultEl.textContent
-            };
-        }
-    });
-
-    const shelfDeal = {
-        durationMs: 4000, jumpMs: 700,
-        obstacles: [
-            { t: 1500, kind: 1, star: 0 },
-            { t: 2500, kind: 0, star: 1 }
-        ]
-    };
-    const b = await runScenario({
-        deal: shelfDeal,
-        finishAnswer: { ok: true, points: 0, moves: 1, seconds: 4, stats: { cleared: 0, stars: 0, hit: 1, units: 0, runMs: 1500 } },
-        async play(ctx) {
-            ctx.playBtn.listeners.click();
-            await new Promise((r) => setImmediate(r));
-            ctx.setTime(1000); ctx.jump(); // [1000, 1700] hits shelf at 1500
-            ctx.setTime(1501); ctx.update(); // the frame resolves the shelf collision at 1500
-            ctx.setTime(1750); ctx.jump(); // jump after collision: must not record
-            ctx.setTime(2000); ctx.jump(); // jump after endRun: must not record
-            ctx.setTime(2600); ctx.update();
-            await new Promise((r) => setImmediate(r));
-            const fin = ctx.fetchCalls.find((c) => c.url === '/finish');
-            return {
-                moves: fin ? JSON.parse(new URLSearchParams(fin.body).get('moves')) : null,
-                clearedText: ctx.clearedEl.textContent,
-                starsText: ctx.starsEl.textContent,
-                resultText: ctx.resultEl.textContent
-            };
-        }
-    });
-
-    console.log(JSON.stringify({ a, b }));
-})();
-JS;
-
-[$j19rc, $j19out, $j19err] = $runNodeScript($j19js, [$apiJsPath, $jumpsJsPath]);
-$j19data = json_decode($j19out, true);
-check($j19rc === 0 && \is_array($j19data), 'J19: node simulation exited cleanly: ' . $j19err . ' | ' . $j19out);
-$j19aMoves = $j19data['a']['moves'] ?? null;
-check($j19aMoves === [[1000], [1750]], 'J19: edge jump at a + JumpMs omitted and frame-gap barrier run sends [[1000],[1750]]');
-check(($j19data['a']['clearedText'] ?? '') === 'Cleared: 2' && ($j19data['a']['starsText'] ?? '') === 'Stars: 1', 'J19: frame-gap barrier and star cleared using previous air interval');
 $j19aJudge = $rules->judge([
     'durationMs' => 4000, 'jumpMs' => 700,
     'obstacles' => [
         ['t' => 1500, 'kind' => 0, 'star' => 1],
         ['t' => 2200, 'kind' => 0, 'star' => 0],
     ],
-], \is_array($j19aMoves) ? $j19aMoves : [], 4000, $j4numbers);
-check($j19aJudge !== null && $j19aJudge->stats['cleared'] === 2 && $j19aJudge->stats['stars'] === 1 && $j19aJudge->stats['hit'] === 0, 'J19: client HUD agrees with server judge() on frame-gap barrier');
+], [[1000], [1750]], 4000, $j4numbers);
+check($j19aJudge !== null && $j19aJudge->stats['cleared'] === 2 && $j19aJudge->stats['stars'] === 1 && $j19aJudge->stats['hit'] === 0, 'J19: legacy server clears both barriers and awards the star');
 
-$j19bMoves = $j19data['b']['moves'] ?? null;
-check($j19bMoves === [[1000]], 'J19: frame-gap shelf collision blocks post-collision jumps from journal');
-check(($j19data['b']['clearedText'] ?? '') === 'Cleared: 0' && ($j19data['b']['starsText'] ?? '') === 'Stars: 0', 'J19: shelf collision stops obstacle and star counting');
 $j19bJudge = $rules->judge([
     'durationMs' => 4000, 'jumpMs' => 700,
     'obstacles' => [
         ['t' => 1500, 'kind' => 1, 'star' => 0],
         ['t' => 2500, 'kind' => 0, 'star' => 1],
     ],
-], \is_array($j19bMoves) ? $j19bMoves : [], 4000, $j4numbers);
-check($j19bJudge !== null && $j19bJudge->stats['cleared'] === 0 && $j19bJudge->stats['hit'] === 1, 'J19: client shelf collision agrees with server judge()');
-$checks++;
-
-// --- J20: client network drop retry and alreadyAccepted result display ---------------
-
-$j20js = <<<'JS'
-const apiPath = process.argv[2];
-const jumpsPath = process.argv[3];
-let fakeNow = 10000;
-Date.now = () => fakeNow;
-const fetchCalls = [];
-const windowListeners = {};
-let finishAttempt = 0;
-
-function makeEl(tag) {
-    return {
-        tagName: tag, hidden: false, disabled: false, textContent: '', style: {}, attrs: {}, listeners: {},
-        getAttribute(n) { return Object.prototype.hasOwnProperty.call(this.attrs, n) ? this.attrs[n] : null; },
-        setAttribute(n, v) { this.attrs[n] = String(v); },
-        addEventListener(t, fn) { this.listeners[t] = fn; }
-    };
-}
-const root = makeEl('section');
-root.attrs = {
-    'data-hw-engage-game': 'jumps', 'data-start': '/start', 'data-finish': '/finish',
-    'data-text-hud-cleared': 'Cleared: %d', 'data-text-hud-stars': 'Stars: %d',
-    'data-text-result': 'Cleared %d, stars %d, units %d', 'data-text-result-points': 'Points: %d',
-    'data-text-result-zero': 'Zero', 'data-text-hit': 'Hit!', 'data-text-too-fast': 'Too fast',
-    'data-text-already-accepted': 'Already accepted refusal', 'data-text-error': 'Network error'
-};
-const board = makeEl('div'), playBtn = makeEl('button'), againBtn = makeEl('button');
-againBtn.hidden = true;
-const resultEl = makeEl('p'), clearedEl = makeEl('span'), starsEl = makeEl('span'), timeBarEl = makeEl('div');
-const map = {
-    '[data-hw-jumps-board]': board, '[data-hw-jumps-play]': playBtn, '[data-hw-jumps-again]': againBtn,
-    '[data-hw-jumps-result]': resultEl, '[data-hw-jumps-cleared]': clearedEl,
-    '[data-hw-jumps-stars]': starsEl, '[data-hw-jumps-time-bar]': timeBarEl
-};
-root.querySelector = (sel) => map[sel] || null;
-let sceneInstance = null;
-function makeGfx() {
-    return { x: 0, y: 0, visible: true, alpha: 1, fillStyle() {}, lineStyle() {}, fillRect() {}, fillCircle() {}, strokeCircle() {}, fillPoints() {}, destroy() {} };
-}
-function makeContainer(x, y, children) {
-    return { x, y, visible: true, list: children || [], add(c) { this.list.push(c); }, destroy() {} };
-}
-globalThis.URLSearchParams = URLSearchParams;
-globalThis.document = { querySelectorAll(sel) { return sel === '[data-hw-engage-game="jumps"]' ? [root] : []; } };
-globalThis.window = {
-    matchMedia: () => ({ matches: false }),
-    setTimeout: (fn) => { fn(); return 1; },
-    addEventListener(t, fn) { windowListeners[t] = fn; },
-    fetch(url, init) {
-        fetchCalls.push({ url, body: String(init.body) });
-        if (url === '/start') {
-            return Promise.resolve({
-                status: 200,
-                json: () => Promise.resolve({
-                    ok: true, token: 'c'.repeat(64), minSeconds: 3,
-                    deal: { durationMs: 4000, jumpMs: 700, obstacles: [{ t: 1800, kind: 0, star: 1 }] }
-                })
-            });
-        }
-        finishAttempt += 1;
-        if (finishAttempt === 1) {
-            return Promise.reject(new Error('offline'));
-        }
-        return Promise.resolve({
-            status: 200,
-            json: () => Promise.resolve({
-                ok: false, reason: 'alreadyAccepted', points: 25, moves: 1, seconds: 4
-            })
-        });
-    },
-    Phaser: {
-        Scene: function () {},
-        Scale: { FIT: 1, CENTER_HORIZONTALLY: 1 },
-        Class: function (def) { const C = function () { def.initialize.call(this); }; C.prototype = def; return C; },
-        Game: function (gcfg) {
-            this.canvas = makeEl('canvas');
-            sceneInstance = gcfg.scene;
-            sceneInstance.add = { graphics: makeGfx, container: makeContainer };
-            sceneInstance.input = { on() {} };
-            sceneInstance.create();
-        }
-    }
-};
-
-require(apiPath);
-require(jumpsPath);
-
-(async () => {
-    playBtn.listeners.click();
-    await new Promise((r) => setImmediate(r));
-    fakeNow = 11500;
-    windowListeners.keydown({ code: 'Space', key: ' ', repeat: false, preventDefault() {} });
-    fakeNow = 14100;
-    sceneInstance.update();
-    await new Promise((r) => setImmediate(r));
-    await new Promise((r) => setImmediate(r));
-    const afterDrop = {
-        resultText: resultEl.textContent,
-        againVisible: !againBtn.hidden && !againBtn.disabled,
-        startCount: fetchCalls.filter((c) => c.url === '/start').length,
-        finishCount: fetchCalls.filter((c) => c.url === '/finish').length
-    };
-    againBtn.listeners.click();
-    await new Promise((r) => setImmediate(r));
-    await new Promise((r) => setImmediate(r));
-    const finCalls = fetchCalls.filter((c) => c.url === '/finish');
-    const firstParams = new URLSearchParams(finCalls[0].body);
-    const secondParams = finCalls[1] ? new URLSearchParams(finCalls[1].body) : null;
-    const afterRetry = {
-        resultText: resultEl.textContent,
-        clearedText: clearedEl.textContent,
-        againVisible: !againBtn.hidden && !againBtn.disabled,
-        startCount: fetchCalls.filter((c) => c.url === '/start').length,
-        finishCount: finCalls.length,
-        sameToken: secondParams !== null && firstParams.get('token') === secondParams.get('token'),
-        sameMoves: secondParams !== null && firstParams.get('moves') === secondParams.get('moves')
-    };
-    againBtn.listeners.click();
-    await new Promise((r) => setImmediate(r));
-    const afterNextStart = {
-        startCount: fetchCalls.filter((c) => c.url === '/start').length
-    };
-    console.log(JSON.stringify({ afterDrop, afterRetry, afterNextStart }));
-})();
-JS;
-
-[$j20rc, $j20out, $j20err] = $runNodeScript($j20js, [$apiJsPath, $jumpsJsPath]);
-$j20data = json_decode($j20out, true);
-check($j20rc === 0 && \is_array($j20data), 'J20: node simulation exited cleanly: ' . $j20err . ' | ' . $j20out);
-check(($j20data['afterDrop']['resultText'] ?? '') === 'Network error' && ($j20data['afterDrop']['againVisible'] ?? false) === true, 'J20: network drop shows error and enables retry button');
-check(($j20data['afterRetry']['finishCount'] ?? 0) === 2 && ($j20data['afterRetry']['startCount'] ?? 0) === 1, 'J20: retry button resends finish without calling start');
-check(($j20data['afterRetry']['sameToken'] ?? false) === true && ($j20data['afterRetry']['sameMoves'] ?? false) === true, 'J20: retry sends the exact same token and journal');
-check(str_contains((string) ($j20data['afterRetry']['resultText'] ?? ''), 'Points: 25')
-    && !str_contains((string) ($j20data['afterRetry']['resultText'] ?? ''), 'Already accepted'),
-    'J20: alreadyAccepted with saved points renders as result with points');
-check(($j20data['afterNextStart']['startCount'] ?? 0) === 2, 'J20: Play again after done starts a fresh session');
+], [[1000]], 4000, $j4numbers);
+check($j19bJudge !== null && $j19bJudge->stats['cleared'] === 0 && $j19bJudge->stats['hit'] === 1, 'J19: legacy server stops at the shelf collision');
 $checks++;
 
 // --- J21: shared api reasonText() maps 'origin' to data-text-origin-denied -----------
@@ -1430,190 +961,22 @@ try {
 check($j22finish404, 'J22: POST finish for unknown game type answers 404');
 $checks++;
 
-// --- J23: Play before scene ready waits without crash; double click sends one start --
-
-$j23js = <<<'JS'
-const apiPath = process.argv[2];
-const jumpsPath = process.argv[3];
-let fakeNow = 10000;
-Date.now = () => fakeNow;
-const fetchCalls = [];
-let resolveStart = null;
-
-function makeEl(tag) {
-    return {
-        tagName: tag, hidden: false, disabled: false, textContent: '', style: {}, attrs: {}, listeners: {},
-        getAttribute(n) { return Object.prototype.hasOwnProperty.call(this.attrs, n) ? this.attrs[n] : null; },
-        setAttribute(n, v) { this.attrs[n] = String(v); },
-        addEventListener(t, fn) { this.listeners[t] = fn; }
-    };
-}
-const root = makeEl('section');
-root.attrs = {
-    'data-hw-engage-game': 'jumps', 'data-start': '/start', 'data-finish': '/finish',
-    'data-text-hud-cleared': 'Cleared: %d', 'data-text-hud-stars': 'Stars: %d',
-    'data-text-result': 'Cleared %d, stars %d, units %d', 'data-text-result-points': 'Points: %d',
-    'data-text-result-zero': 'Zero', 'data-text-hit': 'Hit!', 'data-text-too-fast': 'Too fast',
-    'data-text-error': 'Error'
-};
-const board = makeEl('div'), playBtn = makeEl('button'), againBtn = makeEl('button');
-againBtn.hidden = true;
-const resultEl = makeEl('p'), clearedEl = makeEl('span'), starsEl = makeEl('span'), timeBarEl = makeEl('div');
-const map = {
-    '[data-hw-jumps-board]': board, '[data-hw-jumps-play]': playBtn, '[data-hw-jumps-again]': againBtn,
-    '[data-hw-jumps-result]': resultEl, '[data-hw-jumps-cleared]': clearedEl,
-    '[data-hw-jumps-stars]': starsEl, '[data-hw-jumps-time-bar]': timeBarEl
-};
-root.querySelector = (sel) => map[sel] || null;
-let sceneInstance = null;
-function makeGfx() {
-    return { x: 0, y: 0, visible: true, alpha: 1, fillStyle() {}, lineStyle() {}, fillRect() {}, fillCircle() {}, strokeCircle() {}, fillPoints() {}, destroy() {} };
-}
-function makeContainer(x, y, children) {
-    return { x, y, visible: true, list: children || [], add(c) { this.list.push(c); }, destroy() {} };
-}
-globalThis.URLSearchParams = URLSearchParams;
-globalThis.document = { querySelectorAll(sel) { return sel === '[data-hw-engage-game="jumps"]' ? [root] : []; } };
-globalThis.window = {
-    matchMedia: () => ({ matches: false }),
-    setTimeout: (fn) => { fn(); return 1; },
-    addEventListener() {},
-    fetch(url, init) {
-        fetchCalls.push({ url, body: String(init.body) });
-        return new Promise((resolve) => {
-            resolveStart = () => resolve({
-                status: 200,
-                json: () => Promise.resolve({
-                    ok: true, token: 'd'.repeat(64), minSeconds: 3,
-                    deal: { durationMs: 4000, jumpMs: 700, obstacles: [{ t: 1800, kind: 0, star: 0 }] }
-                })
-            });
-        });
-    },
-    Phaser: {
-        Scene: function () {},
-        Scale: { FIT: 1, CENTER_HORIZONTALLY: 1 },
-        Class: function (def) { const C = function () { def.initialize.call(this); }; C.prototype = def; return C; },
-        Game: function (gcfg) {
-            this.canvas = makeEl('canvas');
-            sceneInstance = gcfg.scene;
-            sceneInstance.add = { graphics: makeGfx, container: makeContainer };
-            sceneInstance.input = { on() {} };
-            // Delayed scene creation: create() is NOT called yet.
-        }
-    }
-};
-
-require(apiPath);
-require(jumpsPath);
-
-(async () => {
-    let threw = false;
-    try {
-        playBtn.listeners.click();
-        playBtn.listeners.click();
-    } catch (e) {
-        threw = true;
-    }
-    const callsBeforeReady = fetchCalls.length;
-    sceneInstance.create();
-    playBtn.listeners.click();
-    const callsWhileStarting = fetchCalls.length;
-    if (resolveStart) {
-        resolveStart();
-    }
-    await new Promise((r) => setImmediate(r));
-    await new Promise((r) => setImmediate(r));
-    console.log(JSON.stringify({
-        threw,
-        callsBeforeReady,
-        callsWhileStarting,
-        playHidden: playBtn.hidden,
-        resultText: resultEl.textContent
-    }));
-})();
-JS;
-
-[$j23rc, $j23out, $j23err] = $runNodeScript($j23js, [$apiJsPath, $jumpsJsPath]);
-$j23data = json_decode($j23out, true);
-check($j23rc === 0 && \is_array($j23data), 'J23: node simulation exited cleanly: ' . $j23err . ' | ' . $j23out);
-check(($j23data['threw'] ?? true) === false, 'J23: Play click before scene ready does not throw');
-check(($j23data['callsBeforeReady'] ?? -1) === 0, 'J23: Play before scene ready waits instead of calling start prematurely');
-check(($j23data['callsWhileStarting'] ?? -1) === 1, 'J23: scene ready triggers exactly one start even after double click');
-check(($j23data['playHidden'] ?? false) === true && ($j23data['resultText'] ?? 'x') === '', 'J23: run begins cleanly after scene becomes ready');
-$checks++;
-
-// J24: use the same Phaser and fetch doubles as J19, with explicit frame times.
-$j24base = substr($j19js, 0, strpos($j19js, "\n(async () => {"));
-$j24js = $j24base . <<<'JS'
-(async () => {
-    const results = [];
-    for (const test of [
-        { name: 'shelfSame', kind: 1, jump: 1500 },
-        { name: 'barrierSame', kind: 0, jump: 1500 },
-        { name: 'shelfBefore', kind: 1, jump: 1499 },
-        { name: 'shelfAfter', kind: 1, jump: 1501 },
-        { name: 'frameGap', kind: 0, jump: 2000, noFrame: true },
-        { name: 'lateShelf', kind: 1, jump: 2000, noFrame: true },
-        { name: 'lastBarrier', kind: 0, jump: 4000, at: 4000 }
-    ]) {
-        const at = test.at || 1500;
-        results.push(await runScenario({
-            deal: { durationMs: 4000, jumpMs: 700, obstacles: [{ t: at, kind: test.kind, star: 0 }] },
-            finishAnswer: { ok: true, points: 0 },
-            async play(ctx) {
-                const flush = () => new Promise((r) => setImmediate(r));
-                ctx.playBtn.listeners.click(); await flush();
-                if (!test.noFrame && test.jump >= at) { ctx.setTime(at); ctx.update(); }
-                const atFrame = ctx.clearedEl.textContent;
-                const atFinishes = ctx.fetchCalls.filter((c) => c.url === '/finish').length;
-                ctx.setTime(test.jump); ctx.jump();
-                const afterPress = ctx.clearedEl.textContent;
-                const pressFinishes = ctx.fetchCalls.filter((c) => c.url === '/finish').length;
-                ctx.setTime(Math.max(at, test.jump) + 1); ctx.update();
-                const resolved = ctx.clearedEl.textContent;
-                if (test.jump < 3000) { ctx.setTime(3000); ctx.jump(); }
-                await flush();
-                ctx.setTime(4100); ctx.update(); await flush();
-                const finishes = ctx.fetchCalls.filter((c) => c.url === '/finish');
-                return {
-                    name: test.name, atFrame, atFinishes, afterPress, pressFinishes, resolved,
-                    moves: finishes[0] ? JSON.parse(new URLSearchParams(finishes[0].body).get('moves')) : null,
-                    finishes: finishes.length, recordedMoves: ctx.getJournal()
-                };
-            }
-        }));
-    }
-    console.log(JSON.stringify(results));
-})();
-JS;
-[$j24rc, $j24out, $j24err] = $runNodeScript($j24js, [$apiJsPath, $jumpsJsPath]);
-$j24data = json_decode($j24out, true);
-check($j24rc === 0 && \is_array($j24data) && \count($j24data) === 7, 'J24: boundary scenarios complete: ' . $j24err);
-foreach ($j24data ?? [] as $case) {
-    $name = $case['name'];
-    $hit = \in_array($name, ['shelfSame', 'shelfBefore', 'frameGap'], true);
-    check($case['atFinishes'] === 0 && $case['pressFinishes'] === 0, "J24: $name input does not resolve obstacles or finish");
-    check($case['afterPress'] === $case['atFrame'], "J24: $name input leaves obstacle count alone");
-    check($case['resolved'] === ($hit ? 'Cleared: 0' : 'Cleared: 1'), "J24: $name frame resolves the obstacle once");
-    check($case['finishes'] === 1, "J24: $name sends finish once");
-    if ($hit) {
-        $expectedMove = $name === 'shelfBefore' ? 1499 : ($name === 'frameGap' ? 2000 : 1500);
-        check($case['moves'] === [[$expectedMove]], "J24: $name sends only input before collision");
-        check($case['recordedMoves'] === $case['moves'], "J24: $name records no input after collision, including during finish");
-    }
-    if ($name === 'shelfAfter') {
-        check($case['moves'] === [[1501], [3000]], 'J24: jump 1 ms after a checked shelf is recorded without recounting it');
-    }
-    if ($name === 'shelfSame' || $name === 'barrierSame' || $name === 'lastBarrier') {
-        check($case['atFrame'] === 'Cleared: 0', "J24: $name equal-time frame defers the obstacle");
-    }
-    $kind = \in_array($name, ['barrierSame', 'frameGap', 'lastBarrier'], true) ? 0 : 1;
-    $at = $name === 'lastBarrier' ? 4000 : 1500;
-    $server = $rules->judge(['durationMs' => 4000, 'jumpMs' => 700, 'obstacles' => [['t' => $at, 'kind' => $kind, 'star' => 0]]], $case['moves'] ?? [], 4000, $j4numbers);
+// J24: legacy server retains the timing and elapsed-end boundary.
+foreach ([
+    ['shelfSame', 1, 1500, [[1500]], true],
+    ['barrierSame', 0, 1500, [[1500], [3000]], false],
+    ['shelfBefore', 1, 1500, [[1499]], true],
+    ['shelfAfter', 1, 1500, [[1501], [3000]], false],
+    ['frameGap', 0, 1500, [[2000]], true],
+    ['lateShelf', 1, 1500, [[2000], [3000]], false],
+    ['lastBarrier', 0, 4000, [[4000]], false],
+] as [$name, $kind, $at, $journal, $hit]) {
+    $server = $rules->judge(['durationMs' => 4000, 'jumpMs' => 700, 'obstacles' => [
+        ['t' => $at, 'kind' => $kind, 'star' => 0],
+    ]], $journal, 4000, $j4numbers);
     check($server !== null && $server->stats['hit'] === (int) $hit
         && $server->stats['cleared'] === ($hit ? 0 : 1)
-        && $server->stats['runMs'] === ($hit ? 1500 : 4000), "J24: $name client and server agree on event time and outcome");
+        && $server->stats['runMs'] === ($hit ? 1500 : 4000), "J24: $name legacy server outcome");
 }
 $checks++;
 
@@ -1653,71 +1016,9 @@ check($j26pairs->start($customer, $channel, 'pairs', $utc('2026-04-01 10:00:00')
 $j26actual = new GameSessionService($makeConfig(['HollywoolEngage.config.gamesSessionTtlSeconds' => 30]), new ProfileStore($j26conn), new JumpsPortDouble(), $j26conn, $j12registry);
 $j26start = $j26actual->start($customer, $channel, 'jumps', $utc('2026-04-01 10:00:00'));
 check($j26start['expiresInSeconds'] === 44, 'J26: shipped jumps minimum three and duration forty give forty-four seconds');
-$j26journal = [];
-foreach ($j26start['deal']['obstacles'] as $obstacle) {
-    if ($obstacle['kind'] === 0) {
-        $j26journal[] = [$obstacle['t']];
-    }
-}
+$j26journal = $verticalJournal($j26start['deal']);
 $j26finish = $j26actual->finish($customer, 'jumps', $j26start['token'], json_encode($j26journal), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-04-01 10:00:40'));
 check(($j26finish['ok'] ?? null) === true && ($j26finish['points'] ?? 0) > 0, 'J26: real jumps party at forty seconds is accepted with points');
-$checks++;
-
-// J27: transport trouble and unknown answers must preserve the completed run.
-$j27js = $j24base . <<<'JS'
-(async () => {
-    const results = [];
-    const answers = [
-        { name: 'busy', status: 503, body: { ok: false, reason: 'limit' } },
-        { name: 'busyOk', status: 500, body: { ok: true, points: 99 } },
-        { name: 'unknown', body: { ok: false, reason: 'newReason' } },
-        { name: 'notJson', invalidJson: true },
-        { name: 'offline', offline: true },
-        { name: 'missingOk', body: { reason: 'limit' } },
-        { name: 'limit', body: { ok: false, reason: 'limit' } },
-        { name: 'tooFast', body: { ok: false, reason: 'tooFast' } }
-    ];
-    for (const answer of answers) {
-        results.push(await runScenario({
-            deal: { durationMs: 4000, jumpMs: 700, obstacles: [] },
-            finishResponses: [answer, { body: { ok: false, reason: 'alreadyAccepted', points: 25 } }],
-            async play(ctx) {
-                const flush = () => new Promise((r) => setImmediate(r));
-                ctx.playBtn.listeners.click(); await flush();
-                ctx.setTime(1000); ctx.jump(); ctx.setTime(4100); ctx.update(); await flush();
-                const firstText = ctx.resultEl.textContent;
-                const enabled = !ctx.againBtn.hidden && !ctx.againBtn.disabled;
-                ctx.againBtn.listeners.click(); await flush();
-                const finishes = ctx.fetchCalls.filter((c) => c.url === '/finish');
-                return {
-                    name: answer.name, firstText, enabled,
-                    starts: ctx.fetchCalls.filter((c) => c.url === '/start').length,
-                    finishes: finishes.length,
-                    sameBody: finishes.length === 2 && finishes[0].body === finishes[1].body,
-                    result: ctx.resultEl.textContent
-                };
-            }
-        }));
-    }
-    console.log(JSON.stringify(results));
-})();
-JS;
-[$j27rc, $j27out, $j27err] = $runNodeScript($j27js, [$apiJsPath, $jumpsJsPath]);
-$j27data = json_decode($j27out, true);
-check($j27rc === 0 && \is_array($j27data) && \count($j27data) === 8, 'J27: resend scenarios complete: ' . $j27err);
-foreach ($j27data ?? [] as $case) {
-    $name = $case['name'];
-    check($case['enabled'], "J27: $name enables the button");
-    if ($name === 'limit') {
-        check($case['firstText'] === 'Limit reached' && $case['starts'] === 2 && $case['finishes'] === 1, 'J27: known refusal shows its text and permits a new party');
-    } elseif ($name === 'tooFast') {
-        check(str_contains($case['firstText'], 'Points: 25') && $case['finishes'] === 2 && $case['sameBody'], 'J27: tooFast waits and automatically resends the same run');
-    } else {
-        check($case['firstText'] === 'Error', "J27: $name shows retry error rather than refusal");
-        check($case['starts'] === 1 && $case['finishes'] === 2 && $case['sameBody'], "J27: $name resends the exact token and journal without start");
-        check(str_contains($case['result'], 'Points: 25'), "J27: $name displays saved points after resend");
-    }
-}
 $checks++;
 
 // J28: the elapsed limit includes its endpoint and excludes every later obstacle.

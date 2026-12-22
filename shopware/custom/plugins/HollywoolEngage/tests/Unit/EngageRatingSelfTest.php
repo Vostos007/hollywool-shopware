@@ -82,6 +82,7 @@ $src = $plugin . '/src';
 
 foreach ([
     'Award/AwardPort.php',
+    'Award/TimedAwardPort.php',
     'Award/RefusingAwardPort.php',
     'Award/PointsLedger.php',
     'Award/PromotionPrizeIssuer.php',
@@ -720,10 +721,11 @@ $checks++;
 
 $servicesXml = (string) file_get_contents($src . '/Resources/config/services.xml');
 check(preg_match('/<service\s+id="Hollywool\\\\Engage\\\\Award\\\\PointsLedger">\s*<argument\s+key="\$inner"\s+type="service"\s+id="Hollywool\\\\Engage\\\\Award\\\\RefusingAwardPort"\s*\/>/s', $servicesXml) === 1
-    && preg_match('/<service\s+id="Hollywool\\\\Engage\\\\Award\\\\DayStreakLedger">\s*<argument\s+key="\$inner"\s+type="service"\s+id="Hollywool\\\\Engage\\\\Award\\\\PointsLedger"\s*\/>/s', $servicesXml) === 1
+    && preg_match('/<service\s+id="Hollywool\\\\Engage\\\\Award\\\\BudgetCapAwardPort">\s*<argument\s+key="\$inner"\s+type="service"\s+id="Hollywool\\\\Engage\\\\Award\\\\PointsLedger"\s*\/>/s', $servicesXml) === 1
+    && preg_match('/<service\s+id="Hollywool\\\\Engage\\\\Award\\\\DayStreakLedger">\s*<argument\s+key="\$inner"\s+type="service"\s+id="Hollywool\\\\Engage\\\\Award\\\\BudgetCapAwardPort"\s*\/>/s', $servicesXml) === 1
     && preg_match('/<service\s+id="Hollywool\\\\Engage\\\\Award\\\\AwardPort"\s+alias="Hollywool\\\\Engage\\\\Award\\\\DayStreakLedger"\s*\/>/s', $servicesXml) === 1
     && str_contains($servicesXml, 'id="customer.repository"'),
-    'N7: services.xml wires PointsLedger, DayStreakLedger, AwardPort alias and customer.repository');
+    'N7: services.xml wires PointsLedger, BudgetCapAwardPort, DayStreakLedger, AwardPort alias and customer.repository');
 $checks++;
 
 // --- R21: Twig extension interface and service tag -----------------------------------

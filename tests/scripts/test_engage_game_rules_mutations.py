@@ -32,7 +32,7 @@ MUTATIONS = [
     (
         "M1 зажим баллов паровоза убран",
         SERVICE_REL,
-        [("min(max(0, $result->points), max(0, $numbers['pointsBest']))", "$result->points")],
+        [("min(max(0, $result->points), max(0, (int) ($numbers['pointsBest'] ?? 0)))", "$result->points")],
     ),
     (
         "M2 отрицательные баллы не обнуляются",

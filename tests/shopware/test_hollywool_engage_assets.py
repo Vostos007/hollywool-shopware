@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -14,10 +16,17 @@ VIEWS = SRC / "Resources/views"
 ENGAGE_KEYS = {
     "hollywool.engage.account.title",
     "hollywool.engage.club.title",
+    "hollywool.engage.club.cardTitle",
+    "hollywool.engage.club.balanceLabel",
+    "hollywool.engage.club.tasksEmpty",
+    "hollywool.engage.calendar.bonusClaim",
     "hollywool.engage.club.intro",
     "hollywool.engage.club.tasks",
     "hollywool.engage.club.calendar",
     "hollywool.engage.club.games",
+    "hollywool.engage.club.catalog",
+    "hollywool.engage.club.monthlyAllowance",
+    "hollywool.engage.club.loading",
     "hollywool.engage.calendar.today",
     "hollywool.engage.calendar.open",
     "hollywool.engage.calendar.opened",
@@ -134,6 +143,62 @@ ENGAGE_KEYS = {
     "hollywool.engage.games.error",
     "hollywool.engage.game.pairs.title",
     "hollywool.engage.game.pairs.noEnergy",
+    "hollywool.engage.game.pairs.intro",
+    "hollywool.engage.game.pairs.play",
+    "hollywool.engage.game.pairs.playAgain",
+    "hollywool.engage.game.pairs.level",
+    "hollywool.engage.game.pairs.hudPairs",
+    "hollywool.engage.game.pairs.hudErrors",
+    "hollywool.engage.game.pairs.hudErrorsLimit",
+    "hollywool.engage.game.pairs.cellStatus",
+    "hollywool.engage.game.pairs.cellMove",
+    "hollywool.engage.game.pairs.pairFound",
+    "hollywool.engage.game.pairs.pairMissed",
+    "hollywool.engage.game.pairs.previewDone",
+    "hollywool.engage.game.pairs.result",
+    "hollywool.engage.game.pairs.resultPoints",
+    "hollywool.engage.game.pairs.resultZero",
+    "hollywool.engage.game.pairs.lost",
+    "hollywool.engage.game.pairs.capped",
+    "hollywool.engage.game.pairs.wait",
+    "hollywool.engage.game.pairs.mute",
+    "hollywool.engage.game.pairs.unmute",
+    "hollywool.engage.game.pairs.boardLabel",
+    "hollywool.engage.game.pairs.notConfigured",
+    "hollywool.engage.game.pairs.limit",
+    "hollywool.engage.game.pairs.tooFast",
+    "hollywool.engage.game.pairs.expired",
+    "hollywool.engage.game.pairs.unknownSession",
+    "hollywool.engage.game.pairs.alreadyAccepted",
+    "hollywool.engage.game.pairs.badJournal",
+    "hollywool.engage.game.pairs.badRequest",
+    "hollywool.engage.game.pairs.awardingOff",
+    "hollywool.engage.game.pairs.originDenied",
+    "hollywool.engage.game.pairs.error",
+    "hollywool.engage.game.pairs.motifPlySkein",
+    "hollywool.engage.game.pairs.motifNeedles",
+    "hollywool.engage.game.pairs.motifHook",
+    "hollywool.engage.game.pairs.motifMarkers",
+    "hollywool.engage.game.pairs.motifScissors",
+    "hollywool.engage.game.pairs.motifTapeMeasure",
+    "hollywool.engage.game.pairs.motifButton",
+    "hollywool.engage.game.pairs.motifSock",
+    "hollywool.engage.game.pairs.motifMitten",
+    "hollywool.engage.game.pairs.motifSweater",
+    "hollywool.engage.game.pairs.motifHat",
+    "hollywool.engage.game.pairs.motifYarnBall",
+    "hollywool.engage.game.pairs.defeat",
+    "hollywool.engage.game.pairs.victory",
+    "hollywool.engage.game.pairs.retry",
+    "hollywool.engage.game.pairs.resultCoins",
+    "hollywool.engage.game.pairs.motifHeart",
+    "hollywool.engage.game.pairs.motifStar",
+    "hollywool.engage.game.pairs.motifMagnet",
+    "hollywool.engage.game.pairs.motifSpool",
+    "hollywool.engage.game.pairs.motifCircularNeedles",
+    "hollywool.engage.game.pairs.motifBasket",
+    "hollywool.engage.game.pairs.motifWinder",
+    "hollywool.engage.game.pairs.motifThimble",
     "hollywool.engage.game.jumps.title",
     "hollywool.engage.game.jumps.intro",
     "hollywool.engage.game.jumps.play",
@@ -144,6 +209,8 @@ ENGAGE_KEYS = {
     "hollywool.engage.game.jumps.result",
     "hollywool.engage.game.jumps.resultPoints",
     "hollywool.engage.game.jumps.resultZero",
+    "hollywool.engage.game.jumps.resultCoins",
+    "hollywool.engage.game.jumps.capped",
     "hollywool.engage.game.jumps.hit",
     "hollywool.engage.game.jumps.notConfigured",
     "hollywool.engage.game.jumps.noEnergy",
@@ -158,15 +225,32 @@ ENGAGE_KEYS = {
     "hollywool.engage.game.jumps.originDenied",
     "hollywool.engage.game.jumps.error",
     "hollywool.engage.game.jumps.boardLabel",
+    "hollywool.engage.game.match3.loading",
+    "hollywool.engage.game.match3.progress",
+    "hollywool.engage.game.match3.score",
+    "hollywool.engage.game.jumps.controls",
+    "hollywool.engage.game.jumps.won",
+    "hollywool.engage.game.jumps.lost",
+    "hollywool.engage.game.jumps.checking",
+    "hollywool.engage.game.jumps.retry",
     "hollywool.engage.game.match3.title",
+    "hollywool.engage.game.match3.won",
+    "hollywool.engage.game.match3.lost",
+    "hollywool.engage.game.match3.checking",
+    "hollywool.engage.game.match3.retry",
+    "hollywool.engage.game.match3.pause",
+    "hollywool.engage.game.match3.resume",
+    "hollywool.engage.game.match3.goal",
+    "hollywool.engage.game.match3.matched",
     "hollywool.engage.game.match3.intro",
     "hollywool.engage.game.match3.play",
     "hollywool.engage.game.match3.playAgain",
-    "hollywool.engage.game.match3.hudUnits",
     "hollywool.engage.game.match3.hudTime",
     "hollywool.engage.game.match3.result",
+    "hollywool.engage.game.match3.resultStars",
     "hollywool.engage.game.match3.resultPoints",
     "hollywool.engage.game.match3.resultZero",
+    "hollywool.engage.game.match3.resultCoins",
     "hollywool.engage.game.match3.notConfigured",
     "hollywool.engage.game.match3.noEnergy",
     "hollywool.engage.game.match3.limit",
@@ -182,21 +266,37 @@ ENGAGE_KEYS = {
     "hollywool.engage.game.match3.boardLabel",
     "hollywool.engage.game.match3.cellStatus",
     "hollywool.engage.game.match3.cellSelected",
+    "hollywool.engage.game.match3.capped",
+    "hollywool.engage.game.match3.level",
+    "hollywool.engage.game.match3.movesLeft",
+    "hollywool.engage.game.match3.boosterHammer",
+    "hollywool.engage.game.match3.boosterShuffle",
+    "hollywool.engage.game.match3.boosterExtraMoves",
+    "hollywool.engage.game.match3.soundMute",
+    "hollywool.engage.game.match3.soundUnmute",
     "hollywool.engage.game.match3.tile1",
     "hollywool.engage.game.match3.tile2",
     "hollywool.engage.game.match3.tile3",
     "hollywool.engage.game.match3.tile4",
     "hollywool.engage.game.match3.tile5",
     "hollywool.engage.game.match3.tile6",
+    "hollywool.engage.game.catch.loading",
+    "hollywool.engage.game.catch.progress",
+    "hollywool.engage.game.catch.score",
     "hollywool.engage.game.catch.title",
+    "hollywool.engage.game.catch.won",
+    "hollywool.engage.game.catch.lost",
+    "hollywool.engage.game.catch.checking",
+    "hollywool.engage.game.catch.retry",
     "hollywool.engage.game.catch.intro",
     "hollywool.engage.game.catch.play",
     "hollywool.engage.game.catch.playAgain",
-    "hollywool.engage.game.catch.hudCaught",
     "hollywool.engage.game.catch.hudCombo",
     "hollywool.engage.game.catch.result",
     "hollywool.engage.game.catch.resultPoints",
     "hollywool.engage.game.catch.resultZero",
+    "hollywool.engage.game.catch.resultCoins",
+    "hollywool.engage.game.catch.capped",
     "hollywool.engage.game.catch.notConfigured",
     "hollywool.engage.game.catch.noEnergy",
     "hollywool.engage.game.catch.limit",
@@ -210,6 +310,12 @@ ENGAGE_KEYS = {
     "hollywool.engage.game.catch.originDenied",
     "hollywool.engage.game.catch.error",
     "hollywool.engage.game.catch.boardLabel",
+    "hollywool.engage.game.catch.hudWave",
+    "hollywool.engage.game.catch.touchHint",
+    "hollywool.engage.game.catch.pause",
+    "hollywool.engage.game.catch.resume",
+    "hollywool.engage.game.catch.mute",
+    "hollywool.engage.game.catch.unmute",
     "hollywool.engage.game.quiz.title",
     "hollywool.engage.game.quiz.intro",
     "hollywool.engage.game.quiz.play",
@@ -219,6 +325,43 @@ ENGAGE_KEYS = {
     "hollywool.engage.game.quiz.result",
     "hollywool.engage.game.quiz.resultPoints",
     "hollywool.engage.game.quiz.resultZero",
+    "hollywool.engage.game.quiz.capped",
+    "hollywool.engage.game.quiz.resultTitle",
+    "hollywool.engage.game.quiz.resultStreak",
+    "hollywool.engage.game.quiz.resultCoins",
+    "hollywool.engage.game.quiz.difficulty",
+    "hollywool.engage.game.quiz.difficulty1",
+    "hollywool.engage.game.quiz.difficulty2",
+    "hollywool.engage.game.quiz.difficulty3",
+    "hollywool.engage.game.quiz.fastAnswers",
+    "hollywool.engage.game.quiz.questionsOnly",
+    "hollywool.engage.game.quiz.levelTime",
+    "hollywool.engage.game.quiz.levelPoints",
+    "hollywool.engage.game.quiz.levelCoins",
+    "hollywool.engage.game.quiz.levelNoReward",
+    "hollywool.engage.game.quiz.streak",
+    "hollywool.engage.game.quiz.hint",
+    "hollywool.engage.game.quiz.revealCorrect",
+    "hollywool.engage.game.quiz.revealTooFast",
+    "hollywool.engage.game.quiz.revealLate",
+    "hollywool.engage.game.quiz.timeUp",
+    "hollywool.engage.game.quiz.answerUnsent",
+    "hollywool.engage.game.quiz.openError",
+    "hollywool.engage.game.quiz.retryQuestion",
+    "hollywool.engage.game.quiz.minAnswerTime",
+    "hollywool.engage.game.quiz.revealWrong",
+    "hollywool.engage.game.quiz.optionCorrect",
+    "hollywool.engage.game.quiz.optionWrong",
+    "hollywool.engage.game.quiz.optionRemoved",
+    "hollywool.engage.game.quiz.optionUnpicked",
+    "hollywool.engage.game.quiz.notEnoughCoins",
+    "hollywool.engage.game.quiz.topicFibers",
+    "hollywool.engage.game.quiz.topicNeedles",
+    "hollywool.engage.game.quiz.topicSocks",
+    "hollywool.engage.game.quiz.topicCare",
+    "hollywool.engage.game.quiz.topicBrands",
+    "hollywool.engage.game.quiz.kbdHint",
+    "hollywool.engage.game.quiz.productsTitle",
     "hollywool.engage.game.quiz.notConfigured",
     "hollywool.engage.game.quiz.noEnergy",
     "hollywool.engage.game.quiz.limit",
@@ -274,6 +417,33 @@ def locale_values(locale: str) -> dict[str, str]:
 def test_engage_snippets_cover_all_live_locales() -> None:
     for locale in ENGAGE_LOCALES:
         assert (SNIPPETS / f"storefront.{locale}.json").is_file()
+
+
+def test_pairs_atlas_covers_every_fallback_motif() -> None:
+    from PIL import Image
+
+    public = SRC / "Resources/public"
+    motifs = (public / "hollywool-engage-pairs-art.js").read_text()
+    expected = set(re.findall(r"key: '([a-z_]+)'", motifs))
+    entries = json.loads((public / "pairs-skin.json").read_text())["assets"]
+    atlas = public / "pairs-atlas.webp"
+    assert len(expected) == 20
+    assert len(entries) == 21
+    assert {entry["key"] for entry in entries} == expected | {"card_back"}
+    assert atlas.stat().st_size <= 350_000
+    with Image.open(atlas) as image:
+        seen = set()
+        for entry in entries:
+            assert entry["url"] == "/bundles/hollywoolengage/pairs-atlas.webp"
+            x, y, width, height = entry["frame"]
+            assert min(width, height) >= 128
+            assert 0 <= x < x + width <= image.width
+            assert 0 <= y < y + height <= image.height
+            sprite = image.crop((x, y, x + width, y + height))
+            assert sprite.getchannel("A").getbbox(), entry["key"]
+            pixels = sprite.tobytes()
+            assert pixels not in seen, entry["key"]
+            seen.add(pixels)
 
 
 def test_engage_snippet_keys_match_across_locales() -> None:
@@ -377,7 +547,8 @@ def test_twig_extension_exposes_the_club_function() -> None:
     assert "'hw_engage_club'" in extension
     assert "extends AbstractExtension implements \\Twig\\Extension\\ExtensionInterface" in extension
     services = (SRC / "Resources/config/services.xml").read_text(encoding="utf-8")
-    assert services.count('<tag name="twig.extension"/>') == 1
+    assert services.count('<tag name="twig.extension"/>') == 2
+    assert 'Hollywool\\Engage\\Storefront\\Twig\\ClubCardExtension' in services
 
 
 def test_public_js_is_small_and_safe() -> None:
@@ -423,7 +594,9 @@ def test_jumps_assets_and_template_exist_and_are_safe() -> None:
 def test_match3_engine_js_is_small_and_safe() -> None:
     engine_path = SRC / "Resources/public/hollywool-engage-match3-engine.js"
     engine = engine_path.read_text(encoding="utf-8")
-    assert len(engine) < 15000
+    # Measured 31431 chars (v1 engine plus the v2 level table, generateV2,
+    # playV2, boosters and specials); raised to nearest 36000.
+    assert len(engine) < 36000
     cyrillic = re.compile(r"[\u0410-\u042f\u0430-\u044f\u0401\u0451]")
     assert not cyrillic.search(engine), "the match3 engine script must not carry Cyrillic"
     assert "innerHTML" not in engine, "the match3 engine script must never touch innerHTML"
@@ -432,6 +605,65 @@ def test_match3_engine_js_is_small_and_safe() -> None:
     )
     assert "localStorage" not in engine, "the match3 engine script must not touch localStorage"
     assert "window.HwMatch3" in engine, "the match3 engine script exposes window.HwMatch3"
+
+
+def test_shell_platform_assets_are_safe_and_pinned() -> None:
+    js_path = SRC / "Resources/public/hollywool-engage-shell.js"
+    css_path = SRC / "Resources/public/hollywool-engage-shell.css"
+    assert js_path.is_file()
+    assert css_path.is_file()
+
+    js = js_path.read_text(encoding="utf-8")
+    # 38000 approved: review fixes added about 1 KB to the shell.
+    assert len(js) < 38000
+    cyrillic = re.compile(r"[\u0410-\u042f\u0430-\u044f\u0401\u0451]")
+    assert not cyrillic.search(js), "the shell script must not carry Cyrillic"
+    assert "innerHTML" not in js, "the shell script must build text only through textContent"
+    assert "localStorage" not in js, "the shell script must not touch localStorage"
+    assert "http://" not in js and "https://" not in js, "the shell script requests no foreign hosts"
+    assert "window.HwGameShell" in js, "the shell script exposes window.HwGameShell"
+    assert "module.exports" in js, "the shell script is requireable in node"
+    for factory in (
+        "createInputManager",
+        "createAssetSkinLoader",
+        "createAudioManager",
+        "createJuiceFX",
+        "createSessionBridge",
+        "createStageHost",
+    ):
+        assert factory in js, f"the shell script exposes {factory}"
+
+    css = css_path.read_text(encoding="utf-8")
+    assert len(css) < 12000
+    assert "touch-action: none" in css, "the game surface must block browser gestures"
+    assert "prefers-reduced-motion" in css, "the shell stylesheet honours reduced motion"
+    assert "!important" not in css
+    assert "http://" not in css and "https://" not in css, "the shell stylesheet carries no external urls"
+    for token in (
+        "--hw-linen: #F8F8F6",
+        "--hw-sand: #E5E4D9",
+        "--hw-olive: #4E5340",
+        "--hw-terracotta: #904125",
+        "--hw-espresso: #4A322B",
+    ):
+        assert token in css, f"the shell stylesheet carries the design token {token}"
+
+    # The three platform libraries and their licences keep their exact bytes:
+    # the sums pin them the same way the Phaser pair is pinned in H7.
+    vendor = SRC / "Resources/public/vendor"
+    pinned_sums = {
+        "pixi.min.js": "f049bd1ae2a586a7eb5c66ade02636149e02215f8c524d7863cdbbc5a17efbe1",
+        "pixi-LICENSE.md": "5ce7447bc57f7349ffc48338782fbcabe613696e00712b20d66bc58e780f9473",
+        "gsap.min.js": "3d1bea374ab1b703cc5c4105358eec63c4465efdc573931dc116e34a0a190c1b",
+        "gsap-LICENSE.md": "932911f6655bc8dfb980f161a4053bba32bdee308747f12409c11d9066a650f6",
+        "howler.core.min.js": "e7b836445d8c44bddc99b7678fa336a9d5c5ede27cc709c5fae8b1748ba7431b",
+        "howler-LICENSE.md": "0ad5aef7beeb552832fe01db1c46933f948dfe5da35017bd0efa0006ffd2ced9",
+    }
+    for name, expected in pinned_sums.items():
+        path = vendor / name
+        assert path.is_file(), f"missing vendored file {path}"
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        assert digest == expected, f"{name} carries {digest}, expected the pinned {expected}"
 
 
 def test_match3_page_assets_are_safe_and_complete() -> None:
@@ -446,7 +678,10 @@ def test_match3_page_assets_are_safe_and_complete() -> None:
     assert 'data-hw-engage-game="match3"' in twig
     assert "data-duration=" in twig
     scripts = [
-        "vendor/phaser.min.js",
+        "vendor/pixi.min.js",
+        "vendor/gsap.min.js",
+        "vendor/howler.core.min.js",
+        "hollywool-engage-shell.js",
         "hollywool-engage-match3-engine.js",
         "hollywool-engage-api.js",
         "hollywool-engage-match3.js",
@@ -456,21 +691,29 @@ def test_match3_page_assets_are_safe_and_complete() -> None:
     for line in twig.splitlines():
         if any(name in line for name in scripts):
             assert "defer" in line
+    assert "phaser.min.js" not in twig, "the match3 page left Phaser behind"
+    assert "hollywool-engage-shell.css" in twig
+    assert "hollywool-engage-match3.css" in twig
 
     js = js_path.read_text(encoding="utf-8")
-    assert len(js) < 30000
+    # Includes the workshop screens and board animation.
+    assert len(js) < 42000
     cyrillic = re.compile(r"[\u0410-\u042f\u0430-\u044f\u0401\u0451]")
     assert not cyrillic.search(js)
     assert "innerHTML" not in js
     assert "http://" not in js and "https://" not in js
     assert "localStorage" not in js
-    assert not re.search(r"\b(?:fillStyle|lineStyle)\s*\(\s*['\"]", js)
+    assert not re.search(r"\b(?:fill|fillStyle|lineStyle)\s*\(\s*['\"]", js)
     assert "getBoundingClientRect" in js
 
 
 def test_quiz_assets_and_wiring_are_present_and_safe() -> None:
     assert (SRC / "Service/Game/DealFilter.php").is_file()
+    assert (SRC / "Service/Game/DealHints.php").is_file()
+    assert (SRC / "Service/Game/DealReveal.php").is_file()
     assert (SRC / "Service/Game/QuizRules.php").is_file()
+    assert (SRC / "Service/QuizProductSuggester.php").is_file()
+    assert (SRC / "Storefront/Controller/QuizController.php").is_file()
     assert (SRC / "Resources/public/hollywool-engage-quiz.css").is_file()
 
     quiz_twig_path = VIEWS / "storefront/page/account/club/games/quiz.html.twig"
@@ -481,7 +724,7 @@ def test_quiz_assets_and_wiring_are_present_and_safe() -> None:
     assert "phaser" not in quiz_twig.lower()
 
     quiz_js = (SRC / "Resources/public/hollywool-engage-quiz.js").read_text(encoding="utf-8")
-    assert len(quiz_js) < 15000
+    assert len(quiz_js) < 26000
     cyrillic = re.compile(r"[\u0410-\u042f\u0430-\u044f\u0401\u0451]")
     assert not cyrillic.search(quiz_js), "the quiz script must not carry Cyrillic"
     assert "innerHTML" not in quiz_js, "the quiz script must build text only via textContent"
@@ -499,6 +742,7 @@ def test_quiz_assets_and_wiring_are_present_and_safe() -> None:
         "gamesQuizTargetUnits": "16",
         "gamesQuizMinUnits": "4",
         "gamesQuizPointsBest": "0",
+        "gamesQuizHintCoins": "5",
     }
     for field, default in quiz_defaults.items():
         block = re.search(
@@ -512,6 +756,44 @@ def test_quiz_assets_and_wiring_are_present_and_safe() -> None:
 
     services = (SRC / "Resources/config/services.xml").read_text(encoding="utf-8")
     assert 'id="Hollywool\\Engage\\Service\\Game\\QuizRules"' in services
+    assert 'id="Hollywool\\Engage\\Service\\QuizProductSuggester"' in services
+    assert 'id="Hollywool\\Engage\\Storefront\\Controller\\QuizController"' in services
+
+    # v2 wiring: difficulty choice, hint, reveal and products flow over their
+    # own routes; option cards keep 48px.
+    assert "data-hint=" in quiz_twig
+    assert "data-reveal=" in quiz_twig
+    assert "data-products=" in quiz_twig
+    assert "data-hw-engage-quiz-level" in quiz_twig
+    assert "data-hw-engage-quiz-hint" in quiz_twig
+    assert "data-hw-engage-quiz-feedback" in quiz_twig
+    assert "data-hw-engage-quiz-products" in quiz_twig
+    rendered = subprocess.check_output(
+        ["php", str(PLUGIN / "tests/Unit/RenderEngageQuiz.php"), "en-GB"], text=True
+    )
+    assert re.findall(r'<input[^>]*value="([123])"[^>]*data-hw-engage-quiz-level', rendered) == [
+        "1", "2", "3"
+    ]
+    quiz_css = (SRC / "Resources/public/hollywool-engage-quiz.css").read_text(encoding="utf-8")
+    assert "min-height: 48px" in quiz_css
+    assert "hw-quiz__option--correct" in quiz_css
+    assert "hw-quiz__option--wrong" in quiz_css
+    assert "hw-quiz__option--removed" in quiz_css
+
+
+@pytest.mark.parametrize(("locale", "message"), [
+    ("ru-RU", "Ответы быстрее {seconds} с"),
+    ("de-DE", "Antworten in weniger als {seconds} Sek."),
+    ("en-GB", "Answers in less than {seconds} s"),
+    ("fr-FR", "Une réponse donnée en moins de {seconds} s"),
+])
+@pytest.mark.parametrize("min_ms", [2500, 2000])
+def test_quiz_minimum_answer_time_uses_locale(locale: str, message: str, min_ms: int) -> None:
+    html = subprocess.check_output(
+        ["php", str(PLUGIN / "tests/Unit/RenderEngageQuiz.php"), locale, str(min_ms)], text=True,
+    )
+    seconds = "2" if min_ms == 2000 else "2.5" if locale == "en-GB" else "2,5"
+    assert message.format(seconds=seconds) in html
 
 
 def test_club_styles_live_in_their_own_file() -> None:
@@ -523,8 +805,15 @@ def test_club_styles_live_in_their_own_file() -> None:
     assert ".hw-club__games-card" in club_css
     pairs_css = (SRC / "Resources/public/hollywool-engage-pairs.css").read_text(encoding="utf-8")
     assert ".hw-club__games-card" not in pairs_css
-    assert pairs_css.count("min-height: 44px;") >= 2
-    assert "color: #222;" in pairs_css
+    assert "color: var(--hw-scene-ink);" in pairs_css
+    for selector, css in (
+        (".hw-pairs__tiles span", pairs_css),
+        (".hw-pairs__stage .hw-game-scene__action", pairs_css),
+        (".hw-game-scene__icon", (SRC / "Resources/public/hollywool-engage-shell.css").read_text()),
+    ):
+        rule = css.split(f"{selector} {{", 1)[1].split("}", 1)[0]
+        assert int(re.search(r"min-height: (\d+)px;", rule)[1]) >= 44
+    assert "overflow: hidden;" in pairs_css
     template = (VIEWS / "storefront/page/account/club/index.html.twig").read_text(encoding="utf-8")
     assert template.count("hollywool-engage-club.css") == 1
     assert template.count("hollywool-engage-calendar.css") == 1
@@ -534,22 +823,64 @@ def test_club_styles_live_in_their_own_file() -> None:
     assert "hollywool-engage-club.css" not in pairs_page
 
 
+def test_match3_and_catch_skin_budgets_and_urls() -> None:
+    base = SRC / "Resources/public"
+    for game in ("match3", "catch"):
+        folder = base / "skins" / game
+        files = {path.name: path for path in folder.glob("*.webp")}
+        shared = {path.name: path for path in (folder.parent / "shared").glob("sheep_*.webp")}
+        assert files.keys().isdisjoint(shared)
+        files.update(shared)
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        entries = manifest["assets"]
+        assert sum(path.stat().st_size for path in files.values()) <= 350 * 1024
+        assert {entry["key"] + ".webp" for entry in entries} == files.keys()
+        assert len(entries) == len(files)
+        assert all(re.fullmatch(r"[a-z]+(?:_[a-z]+)*", entry["key"]) for entry in entries)
+        assert all(
+            entry["url"] == f"/bundles/hollywoolengage/{files[entry['key'] + '.webp'].relative_to(base)}"
+            for entry in entries
+        )
+
+
 def test_catch_page_assets_and_translated_texts() -> None:
+    # Catch v2 runs on the shared HwGameShell platform: PixiJS v8 draws the
+    # field, GSAP carries the juice, Howler the cues, and the shell plus the
+    # shared api helper own input and requests. Six deferred scripts in a fixed
+    # order, no phaser on the catch page.
     page_rel = "storefront/page/account/club/games/catch.html.twig"
     page = (VIEWS / page_rel).read_text(encoding="utf-8")
     scripts = re.findall(r"<script\b[^>]*>", page)
-    assert len(scripts) == 3
-    names = ("vendor/phaser.min.js", "hollywool-engage-api.js", "hollywool-engage-catch.js")
+    assert len(scripts) == 6
+    names = (
+        "vendor/pixi.min.js",
+        "vendor/gsap.min.js",
+        "vendor/howler.core.min.js",
+        "hollywool-engage-shell.js",
+        "hollywool-engage-api.js",
+        "hollywool-engage-catch.js",
+    )
     for tag, name in zip(scripts, names, strict=True):
         assert name in tag and "defer" in tag
-    for asset in ("hollywool-engage-catch.js", "hollywool-engage-catch.css"):
+    assert "phaser.min.js" not in page
+    # The shell is shared by all five games; catch assets stay local.
+    match3_page_rel = "storefront/page/account/club/games/match3.html.twig"
+    jumps_page_rel = "storefront/page/account/club/games/jumps.html.twig"
+    pairs_page_rel = "storefront/page/account/club/games/pairs.html.twig"
+    quiz_page_rel = "storefront/page/account/club/games/quiz.html.twig"
+    for asset, expected in (
+        ("hollywool-engage-shell.js", sorted([page_rel, match3_page_rel, jumps_page_rel, pairs_page_rel, quiz_page_rel])),
+        ("hollywool-engage-catch.js", [page_rel]),
+        ("hollywool-engage-catch.css", [page_rel]),
+    ):
         assert (SRC / "Resources/public" / asset).is_file()
-        holders = [
+        holders = sorted(
             p.relative_to(VIEWS).as_posix()
             for p in VIEWS.rglob("*.twig") if asset in p.read_text(encoding="utf-8")
-        ]
-        assert holders == [page_rel]
+        )
+        assert holders == expected
     assert 'data-hw-engage-game="catch"' in page
+    assert 'data-catch-wave' in page and 'data-catch-touchbar' in page
     assert 'aria-live="polite"' in page and 'tabindex="0"' in page
     for key in ENGAGE_KEYS:
         if key.startswith("hollywool.engage.game.catch."):
@@ -568,6 +899,7 @@ def test_catch_page_assets_and_translated_texts() -> None:
 def test_catch_client_uses_only_the_shared_game_api() -> None:
     script = (SRC / "Resources/public/hollywool-engage-catch.js").read_text(encoding="utf-8")
     assert "window.HwEngageApi" in script
+    assert "window.HwGameShell" in script, "the catch client runs on the shared shell"
     assert "api.start(root)" in script and "api.finish(root, token, journal)" in script
     for name in ("fetch(", "XMLHttpRequest", "innerHTML", "localStorage", "http://", "https://"):
         assert name not in script
@@ -577,8 +909,10 @@ def test_catch_client_uses_only_the_shared_game_api() -> None:
 def test_award_port_wiring_and_closed_boundary() -> None:
     award_dir = SRC / "Award"
     assert (award_dir / "AwardPort.php").is_file()
+    assert (award_dir / "TimedAwardPort.php").is_file()
     assert (award_dir / "RefusingAwardPort.php").is_file()
     assert (award_dir / "PointsLedger.php").is_file()
+    assert (award_dir / "BudgetCapAwardPort.php").is_file()
     services = (SRC / "Resources/config/services.xml").read_text(encoding="utf-8")
     assert '<service id="Hollywool\\Engage\\Award\\RefusingAwardPort" />' in services
     assert (
@@ -588,9 +922,15 @@ def test_award_port_wiring_and_closed_boundary() -> None:
         '        </service>'
     ) in services
     assert (
-        '<service id="Hollywool\\Engage\\Award\\DayStreakLedger">\n'
+        '<service id="Hollywool\\Engage\\Award\\BudgetCapAwardPort">\n'
         '            <argument key="$inner" type="service" '
         'id="Hollywool\\Engage\\Award\\PointsLedger" />\n'
+        '        </service>'
+    ) in services
+    assert (
+        '<service id="Hollywool\\Engage\\Award\\DayStreakLedger">\n'
+        '            <argument key="$inner" type="service" '
+        'id="Hollywool\\Engage\\Award\\BudgetCapAwardPort" />\n'
         '        </service>'
     ) in services
     assert (
@@ -684,13 +1024,15 @@ def test_plugin_tree_carries_no_competitor_or_internal_names() -> None:
         "api" + "_key",
     ]
     ipv4 = re.compile(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b")
-    # The two vendored Phaser files are a third-party library: phaser.min.js carries
-    # ordinary English words from the needle list, the licence file pins the pair.
-    # Their bytes stay pinned by the sha256 sums in the game session self-test (H7),
-    # so the word scan skips exactly these two files. Every other file of the plugin,
-    # the rest of the vendor directory included, stays scanned. This is the only
-    # narrowing in order S6-B, declared openly.
-    pinned = {"phaser.min.js", "phaser-LICENSE.md"}
+    # These third-party files are pinned by the game-session self-test.
+    pinned = {
+        "pixi.min.js",
+        "pixi-LICENSE.md",
+        "gsap.min.js",
+        "gsap-LICENSE.md",
+        "howler.core.min.js",
+        "howler-LICENSE.md",
+    }
     vendor_dir = SRC / "Resources/public/vendor"
     for path in sorted(PLUGIN.rglob("*")):
         if not path.is_file():

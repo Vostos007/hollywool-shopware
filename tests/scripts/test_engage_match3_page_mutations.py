@@ -51,9 +51,9 @@ MUTATIONS = [
         )],
     ),
     (
-        "M4 цвет строкой в fillStyle",
+        "M4 цвет строкой в fill",
         JS_REL,
-        [("g.fillStyle(color, 1);", "g.fillStyle('#1d6fa5', 1);")],
+        [("g.fill(fillColor);", "g.fill('#904125');")],
     ),
     (
         "M5 innerHTML в скрипте игры",
@@ -89,16 +89,16 @@ MUTATIONS = [
         "M9 клик по клетке не учитывает масштаб через getBoundingClientRect",
         JS_REL,
         [(
-            "        var rect = canvas.getBoundingClientRect();\n"
-            "        if (!rect.width || !rect.height) {\n"
-            "            return -1;\n"
-            "        }\n"
-            "        var scaleX = BOARD_PX / rect.width;\n"
-            "        var scaleY = BOARD_PX / rect.height;\n"
-            "        var x = (event.clientX - rect.left) * scaleX;\n"
-            "        var y = (event.clientY - rect.top) * scaleY;",
-            "        var x = event.offsetX;\n"
-            "        var y = event.offsetY;",
+            "            var rect = canvas.getBoundingClientRect();\n"
+            "            if (!rect.width || !rect.height) {\n"
+            "                return -1;\n"
+            "            }\n"
+            "            var scaleX = BOARD_PX / rect.width;\n"
+            "            var scaleY = BOARD_PX / rect.height;\n"
+            "            var relX = (pt.x - rect.left) * scaleX - BOARD_PADDING;\n"
+            "            var relY = (pt.y - rect.top) * scaleY - BOARD_PADDING;",
+            "            var relX = pt.x - BOARD_PADDING;\n"
+            "            var relY = pt.y - BOARD_PADDING;",
         )],
     ),
     (

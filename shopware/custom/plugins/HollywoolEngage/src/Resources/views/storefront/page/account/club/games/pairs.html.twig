@@ -1,49 +1,124 @@
 {% sw_extends '@Storefront/storefront/base.html.twig' %}
 
-{# The pairs game page: heading, intro and the game stage. The stage carries the
-   route addresses and every message as data attributes; the engine and the game
-   script load on this page only, with defer, in this order. The page is never
-   indexed. #}
+{# Pairs uses the shared club scene and server-verified opening journal. #}
 {% block base_content %}
-    <div class="hw-pairs container">
-        <header class="hw-pairs__head">
-            <h1 class="hw-pairs__title">{{ 'hollywool.engage.games.title'|trans|sw_sanitize }}</h1>
-            <p class="hw-pairs__intro">{{ 'hollywool.engage.games.intro'|trans|sw_sanitize }}</p>
-        </header>
-
-        <section class="hw-pairs__stage"
-                 data-hw-engage-pairs="true"
+    <div class="hw-pairs container hw-engage-page">
+        <section class="hw-pairs__stage hw-game-shell hw-game-scene" data-pairs-phase="start"
+                 data-hw-engage-game="pairs"
                  data-start="{{ path('frontend.hollywool.engage.games.start', {game: 'pairs'}) }}"
                  data-finish="{{ path('frontend.hollywool.engage.games.finish', {game: 'pairs'}) }}"
-                 data-text-card-closed="{{ 'hollywool.engage.games.cardClosed'|trans }}"
-                 data-text-card-open="{{ 'hollywool.engage.games.cardOpen'|trans }}"
-                 data-text-card-found="{{ 'hollywool.engage.games.cardFound'|trans }}"
-                 data-text-announce="{{ 'hollywool.engage.games.announce'|trans }}"
-                 data-text-result-points="{{ 'hollywool.engage.games.resultPoints'|trans }}"
-                 data-text-result-zero="{{ 'hollywool.engage.games.resultZero'|trans }}"
-                 data-text-wait="{{ 'hollywool.engage.games.wait'|trans }}"
-                 data-text-engine-missing="{{ 'hollywool.engage.games.engineMissing'|trans }}"
-                 data-text-not-configured="{{ 'hollywool.engage.games.notConfigured'|trans }}"
+                 data-skin-manifest="{{ asset('bundles/hollywoolengage/pairs-skin.json') }}"
+                 data-text-hud-pairs="{{ 'hollywool.engage.game.pairs.hudPairs'|trans }}"
+                 data-text-hud-errors="{{ 'hollywool.engage.game.pairs.hudErrors'|trans }}"
+                 data-text-hud-errors-limit="{{ 'hollywool.engage.game.pairs.hudErrorsLimit'|trans }}"
+                 data-text-cell-status="{{ 'hollywool.engage.game.pairs.cellStatus'|trans }}"
+                 data-text-cell-move="{{ 'hollywool.engage.game.pairs.cellMove'|trans }}"
+                 data-text-pair-found="{{ 'hollywool.engage.game.pairs.pairFound'|trans }}"
+                 data-text-pair-missed="{{ 'hollywool.engage.game.pairs.pairMissed'|trans }}"
+                 data-text-preview-done="{{ 'hollywool.engage.game.pairs.previewDone'|trans }}"
+                 data-text-result="{{ 'hollywool.engage.game.pairs.result'|trans }}"
+                 data-text-result-points="{{ 'hollywool.engage.game.pairs.resultPoints'|trans }}"
+                 data-text-result-coins="{{ 'hollywool.engage.game.pairs.resultCoins'|trans }}"
+                 data-text-result-zero="{{ 'hollywool.engage.game.pairs.resultZero'|trans }}"
+                 data-text-defeat="{{ 'hollywool.engage.game.pairs.defeat'|trans }}"
+                 data-text-victory="{{ 'hollywool.engage.game.pairs.victory'|trans }}"
+                 data-text-retry="{{ 'hollywool.engage.game.pairs.retry'|trans }}"
+                 data-text-lost="{{ 'hollywool.engage.game.pairs.lost'|trans }}"
+                 data-text-capped="{{ 'hollywool.engage.game.pairs.capped'|trans }}"
+                 data-text-wait="{{ 'hollywool.engage.game.pairs.wait'|trans }}"
+                 data-text-mute="{{ 'hollywool.engage.game.pairs.mute'|trans }}"
+                 data-text-unmute="{{ 'hollywool.engage.game.pairs.unmute'|trans }}"
+                 data-text-not-configured="{{ 'hollywool.engage.game.pairs.notConfigured'|trans }}"
                  data-text-no-energy="{{ 'hollywool.engage.game.pairs.noEnergy'|trans }}"
-                 data-text-limit="{{ 'hollywool.engage.games.limit'|trans }}"
-                 data-text-too-fast="{{ 'hollywool.engage.games.tooFast'|trans }}"
-                 data-text-expired="{{ 'hollywool.engage.games.expired'|trans }}"
-                 data-text-unknown-session="{{ 'hollywool.engage.games.unknownSession'|trans }}"
-                 data-text-already-accepted="{{ 'hollywool.engage.games.alreadyAccepted'|trans }}"
-                 data-text-bad-journal="{{ 'hollywool.engage.games.badJournal'|trans }}"
-                 data-text-bad-request="{{ 'hollywool.engage.games.badRequest'|trans }}"
-                 data-text-awarding-off="{{ 'hollywool.engage.games.awardingOff'|trans }}"
-                 data-text-origin="{{ 'hollywool.engage.games.originDenied'|trans }}"
-                 data-text-error="{{ 'hollywool.engage.games.error'|trans }}">
-            <div class="hw-pairs__board" data-hw-engage-pairs-board role="group"
-                 aria-label="{{ 'hollywool.engage.games.boardLabel'|trans }}"></div>
-            <ul class="hw-pairs__cards hw-focusable-hidden" data-hw-engage-pairs-cards
-                aria-label="{{ 'hollywool.engage.games.cardsLabel'|trans }}"></ul>
-            <p class="hw-pairs__result" aria-live="polite" data-hw-engage-pairs-result></p>
-            <button type="button" class="hw-pairs__again" data-hw-engage-pairs-again hidden>{{ 'hollywool.engage.games.playAgain'|trans }}</button>
+                 data-text-limit="{{ 'hollywool.engage.game.pairs.limit'|trans }}"
+                 data-text-too-fast="{{ 'hollywool.engage.game.pairs.tooFast'|trans }}"
+                 data-text-expired="{{ 'hollywool.engage.game.pairs.expired'|trans }}"
+                 data-text-unknown-session="{{ 'hollywool.engage.game.pairs.unknownSession'|trans }}"
+                 data-text-already-accepted="{{ 'hollywool.engage.game.pairs.alreadyAccepted'|trans }}"
+                 data-text-bad-journal="{{ 'hollywool.engage.game.pairs.badJournal'|trans }}"
+                 data-text-bad-request="{{ 'hollywool.engage.game.pairs.badRequest'|trans }}"
+                 data-text-awarding-off="{{ 'hollywool.engage.game.pairs.awardingOff'|trans }}"
+                 data-text-origin-denied="{{ 'hollywool.engage.game.pairs.originDenied'|trans }}"
+                 data-text-error="{{ 'hollywool.engage.game.pairs.error'|trans }}"
+                 data-text-motif-heart="{{ 'hollywool.engage.game.pairs.motifHeart'|trans }}"
+                 data-text-motif-star="{{ 'hollywool.engage.game.pairs.motifStar'|trans }}"
+                 data-text-motif-magnet="{{ 'hollywool.engage.game.pairs.motifMagnet'|trans }}"
+                 data-text-motif-spool="{{ 'hollywool.engage.game.pairs.motifSpool'|trans }}"
+                 data-text-motif-ply-skein="{{ 'hollywool.engage.game.pairs.motifPlySkein'|trans }}"
+                 data-text-motif-needles="{{ 'hollywool.engage.game.pairs.motifNeedles'|trans }}"
+                 data-text-motif-hook="{{ 'hollywool.engage.game.pairs.motifHook'|trans }}"
+                 data-text-motif-markers="{{ 'hollywool.engage.game.pairs.motifMarkers'|trans }}"
+                 data-text-motif-scissors="{{ 'hollywool.engage.game.pairs.motifScissors'|trans }}"
+                 data-text-motif-tape-measure="{{ 'hollywool.engage.game.pairs.motifTapeMeasure'|trans }}"
+                 data-text-motif-button="{{ 'hollywool.engage.game.pairs.motifButton'|trans }}"
+                 data-text-motif-sock="{{ 'hollywool.engage.game.pairs.motifSock'|trans }}"
+                 data-text-motif-mitten="{{ 'hollywool.engage.game.pairs.motifMitten'|trans }}"
+                 data-text-motif-sweater="{{ 'hollywool.engage.game.pairs.motifSweater'|trans }}"
+                 data-text-motif-hat="{{ 'hollywool.engage.game.pairs.motifHat'|trans }}"
+                 data-text-motif-circular-needles="{{ 'hollywool.engage.game.pairs.motifCircularNeedles'|trans }}"
+                 data-text-motif-basket="{{ 'hollywool.engage.game.pairs.motifBasket'|trans }}"
+                 data-text-motif-winder="{{ 'hollywool.engage.game.pairs.motifWinder'|trans }}"
+                 data-text-motif-yarn-ball="{{ 'hollywool.engage.game.pairs.motifYarnBall'|trans }}"
+                 data-text-motif-thimble="{{ 'hollywool.engage.game.pairs.motifThimble'|trans }}"
+                 data-text-board-label="{{ 'hollywool.engage.game.pairs.boardLabel'|trans }}">
+            <div class="hw-pairs__toolbar">
+                <div class="hw-pairs__hud hw-game-scene__hud" data-pairs-hud>
+                    <span data-pairs-found></span>
+                    <span class="hw-pairs__errors" data-pairs-errors></span>
+                </div>
+                <button type="button" class="hw-pairs__mute hw-game-scene__icon" data-pairs-mute aria-pressed="false"
+                        aria-label="{{ 'hollywool.engage.game.pairs.mute'|trans }}" data-muted="false">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 9v6h4l5 4V5L7 9z"/>
+                        <path class="hw-pairs__sound-on" d="M15 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>
+                        <path class="hw-pairs__sound-off" d="m16 9 6 6m0-6-6 6"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="hw-game-scene__screen">
+                <div class="hw-game-scene__portrait" aria-hidden="true">
+                    <img alt="" width="512" height="512" loading="eager" data-hw-game-portrait
+                         src="{{ asset('bundles/hollywoolengage/pairs-sheep-portrait.webp') }}" data-pairs-portrait
+                         data-happy="{{ asset('bundles/hollywoolengage/pairs-sheep-happy.webp') }}"
+                         data-victory="{{ asset('bundles/hollywoolengage/pairs-sheep-victory.webp') }}"
+                         data-sleepy="{{ asset('bundles/hollywoolengage/pairs-sheep-sleepy.webp') }}">
+                </div>
+                <div class="hw-game-scene__copy">
+                    <h1 class="hw-game-scene__title" data-pairs-title>{{ 'hollywool.engage.game.pairs.title'|trans|sw_sanitize }}</h1>
+                    <p class="hw-game-scene__intro">{{ 'hollywool.engage.game.pairs.intro'|trans|sw_sanitize }}</p>
+                    <fieldset class="hw-pairs__levels" data-pairs-level>
+                        <legend>{{ 'hollywool.engage.game.pairs.level'|trans }}</legend>
+                        <div class="hw-pairs__tiles">
+                            {% for level in 1..5 %}
+                                <label>
+                                    <input type="radio" name="pairs-level" value="{{ level }}"{% if level == 1 %} checked{% endif %}>
+                                    <span>{{ level }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    <p class="hw-game-scene__result" id="hw-pairs-score" aria-live="polite" data-pairs-result></p>
+                    <p class="hw-game-scene__reward hw-engage-reward" id="hw-pairs-reward" data-pairs-reward hidden></p>
+                    <button type="button" class="hw-game-scene__action" data-pairs-play>{{ 'hollywool.engage.game.pairs.play'|trans }}</button>
+                    <button type="button" class="hw-game-scene__action" data-pairs-again hidden
+                            aria-describedby="hw-pairs-score hw-pairs-reward">{{ 'hollywool.engage.game.pairs.playAgain'|trans }}</button>
+                </div>
+            </div>
+            <div class="hw-pairs__board" data-pairs-board
+                 aria-label="{{ 'hollywool.engage.game.pairs.boardLabel'|trans }}"></div>
+            <p class="hw-pairs__announce" aria-live="polite" aria-atomic="true" data-pairs-announce></p>
         </section>
+        <a class="hw-engage-back hw-game-scene__action" href="{{ path('frontend.hollywool.engage.club') }}">{{ 'hollywool.engage.rating.back'|trans|sw_sanitize }}</a>
     </div>
+    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-shell.css') }}">
     <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-pairs.css') }}">
-    <script src="{{ asset('bundles/hollywoolengage/vendor/phaser.min.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/vendor/pixi.min.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/vendor/gsap.min.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/vendor/howler.core.min.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-shell.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-pairs-engine.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-pairs-art.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-api.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-pairs.js') }}" defer></script>
 {% endblock %}

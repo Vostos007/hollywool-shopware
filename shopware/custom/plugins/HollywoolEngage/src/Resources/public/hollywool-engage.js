@@ -1,7 +1,4 @@
-// Engage club behaviour: opening today's calendar door and the club tasks (collect
-// a reward, answer the code word). The server decides everything (dates, points,
-// answers); this script only sends the POSTs and renders the answers with
-// textContent. The club skeleton keeps the bundle asset path stable.
+// The club renders server responses with textContent.
 (function () {
     'use strict';
 
@@ -124,7 +121,7 @@
             }
             busy = true;
             button.disabled = true;
-            showResult('');
+            showResult(text('loading'));
             window.fetch(endpoint, {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -298,7 +295,7 @@
             }
             busy = true;
             spinButton.disabled = true;
-            result.textContent = '';
+            result.textContent = text('loading');
             window.fetch(endpoint, {
                 method: 'POST',
                 credentials: 'same-origin',
@@ -313,6 +310,11 @@
                         return;
                     }
                     turnTo(String(data.sector));
+                    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                        showAnswer(data);
+                        busy = false;
+                        return;
+                    }
                     // The turn runs four seconds; the answer shows after the stop.
                     window.setTimeout(function () {
                         showAnswer(data);
@@ -371,7 +373,7 @@
                 return;
             }
             button.disabled = true;
-            show('');
+            show(text('loading'));
             var body = new URLSearchParams();
             Object.keys(fields).forEach(function (name) {
                 body.append(name, fields[name]);

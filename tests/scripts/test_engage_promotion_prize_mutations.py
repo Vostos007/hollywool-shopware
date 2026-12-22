@@ -105,7 +105,7 @@ MUTATIONS = [
             (
                 CALENDAR,
                 "throw new CalendarOpeningRefused("
-                "'promotion prize issuing failed: ' . $issueError->getMessage());",
+                "'promotion prize issuing failed');",
                 "$promotion = ['promotionId' => 'dddd0000000000000000000000000000', "
                 "'type' => $prize['type'], 'value' => $prize['value'], "
                 "'validUntil' => $local->format('Y-m-d')];",
@@ -147,8 +147,10 @@ MUTATIONS = [
         [
             (
                 CALENDAR,
-                "if ($prizes === null || !isset($prizes[$door['promotionId']])) {",
-                "if ($prizes === null) {",
+                "$prize = $this->promotionPrize($salesChannelId, $door['promotionId']);\n"
+                "            if ($prize === null) {",
+                "$prize = $this->promotionPrize($salesChannelId, $door['promotionId']);\n"
+                "            if (false) {",
             )
         ],
     ),
@@ -349,9 +351,7 @@ MUTATIONS = [
                 "                    'date' => $date,\n"
                 "                    'door' => $day,\n"
                 "                    'prize' => $door['promotionId'],\n"
-                "                    'customer' => substr($customerId, 0, 8),\n"
                 "                    'exception' => $issueError::class,\n"
-                "                    'message' => $issueError->getMessage(),\n"
                 "                ]);",
                 "",
             )

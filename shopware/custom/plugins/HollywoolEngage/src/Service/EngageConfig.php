@@ -248,6 +248,25 @@ class EngageConfig
         return max(0, $this->config->getInt(self::PREFIX . 'gamesSessionsPerDay', $salesChannelId));
     }
 
+    /** Club point budget caps, all per sales channel; 0 means unlimited, values are
+     * clamped to 0..10000000. Recommended live values: 500 (5 €) before the first
+     * paid order, 1500 (15 €) per customer and month, 20000 (200 €) per channel
+     * and month. */
+    public function capPreFirstOrderPoints(?string $salesChannelId): int
+    {
+        return min(10000000, max(0, $this->config->getInt(self::PREFIX . 'capPreFirstOrderPoints', $salesChannelId)));
+    }
+
+    public function capMonthlyCustomerPoints(?string $salesChannelId): int
+    {
+        return min(10000000, max(0, $this->config->getInt(self::PREFIX . 'capMonthlyCustomerPoints', $salesChannelId)));
+    }
+
+    public function capMonthlyClubPoints(?string $salesChannelId): int
+    {
+        return min(10000000, max(0, $this->config->getInt(self::PREFIX . 'capMonthlyClubPoints', $salesChannelId)));
+    }
+
     public function rating(?string $salesChannelId): bool
     {
         return $this->club($salesChannelId) && $this->config->getBool(self::PREFIX . 'rating', $salesChannelId);

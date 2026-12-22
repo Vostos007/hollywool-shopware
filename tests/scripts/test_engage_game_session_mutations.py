@@ -81,7 +81,10 @@ MUTATIONS = [
     (
         "M8 повторная приёмка проходит",
         SERVICE_REL,
-        [("if ($row['accepted_at'] !== null) {", "if (false) {")],
+        [(
+            "if ($row['accepted_at'] !== null) {\n            return self::acceptedAnswer",
+            "if (false) {\n            return self::acceptedAnswer",
+        )],
     ),
     (
         "M9 срок жизни не проверяется",
@@ -267,8 +270,8 @@ MUTATIONS = [
         SERVICE_REL,
         [
             (
-                "             WHERE `id` = :id AND `accepted_at` IS NULL',",
-                "             WHERE `id` = :id',",
+                " `coins` = :coins, `updated_at` = :n\n             WHERE `id` = :id AND `accepted_at` IS NULL',",
+                " `coins` = :coins, `updated_at` = :n\n             WHERE `id` = :id',",
             )
         ],
     ),

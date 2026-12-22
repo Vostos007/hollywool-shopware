@@ -69,8 +69,7 @@
  * Order S4-B3 additions (the second hole search, the prize line):
  * F10. A DriverException with a constraint text from the issuing: open() answers
  *      awardingOff, no row, no create payload stays behind, and exactly one error
- *      log record carries the date, the door, the prize id, the customer prefix,
- *      the exception class and the text.
+ *      log record carries the date, door, prize id and exception class.
  * F11. The exceptions the core retryable transaction repeats climb out of open()
  *      unchanged and write no log record: TransactionRolledBack, DeadlockException,
  *      LockWaitTimeoutException and a DriverException with the core savepoint text.
@@ -1036,11 +1035,11 @@ $f10Record = $f10Logger->records[0] ?? [];
 check(($f10Record['level'] ?? '') === 'error', 'F10: the log record is level error');
 check(($f10Record['context']['date'] ?? '') === '2026-12-03' && ($f10Record['context']['door'] ?? null) === 3,
     'F10: the log record carries the date and the door');
-check(($f10Record['context']['prize'] ?? '') === 'winter10' && ($f10Record['context']['customer'] ?? '') === substr($customer, 0, 8),
-    'F10: the log record carries the prize id and the customer prefix');
+check(($f10Record['context']['prize'] ?? '') === 'winter10', 'F10: the log record carries the prize id');
 check(($f10Record['context']['exception'] ?? '') === DriverException::class,
     'F10: the log record carries the exception class');
-check(($f10Record['context']['message'] ?? '') !== '', 'F10: the log record carries the exception text');
+check(!array_key_exists('message', $f10Record['context'] ?? []) && !array_key_exists('customer', $f10Record['context'] ?? []),
+    'F10: the log excludes the exception text and customer identifier');
 $checks++;
 
 // --- F11: the retryable classes climb unchanged, the log stays empty -----------------

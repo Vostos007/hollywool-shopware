@@ -175,8 +175,7 @@ MUTATIONS = [
                 "            $this->notifier->notify($customerId, $sector['prize']['label'], "
                 "$date, $notifyAddress, $salesChannelId);\n"
                 "        } catch (\\Throwable $mailError) {\n"
-                "            $this->logger->error('wheel physical prize mail failed: ' "
-                ". $mailError->getMessage());\n"
+                "            $this->logger->error('wheel physical prize mail failed', ['exception' => $mailError::class]);\n"
                 "        }",
                 "$this->notifier->notify($customerId, $sector['prize']['label'], $date, "
                 "$notifyAddress, $salesChannelId);",
@@ -258,13 +257,10 @@ MUTATIONS = [
         "shopware/custom/plugins/HollywoolEngage/src/Service/WheelService.php",
         [
             (
-                "if (!$this->config->wheelPrizes($salesChannelId) "
-                "|| !$this->config->awarding($salesChannelId)) {\n"
-                "                throw new WheelPrizeRefused("
-                "'wheel physical prize issuing is off');",
+                "if (!$this->allowsSector($salesChannelId, $type)) {\n"
+                "                throw new WheelPrizeRefused('wheel physical prize issuing is off');",
                 "if (!$this->config->awarding($salesChannelId)) {\n"
-                "                throw new WheelPrizeRefused("
-                "'wheel physical prize issuing is off');",
+                "                throw new WheelPrizeRefused('wheel physical prize issuing is off');",
             )
         ],
         "",
@@ -280,8 +276,7 @@ MUTATIONS = [
                 "",
             ),
             (
-                "if (!$this->config->wheelPrizes($salesChannelId) "
-                "|| !$this->config->awarding($salesChannelId)) {\n"
+                "if (!$this->allowsSector($salesChannelId, $type)) {\n"
                 "                throw new WheelPrizeRefused('wheel points prize issuing is off');",
                 "if (!$this->config->wheelPrizes($salesChannelId)) {\n"
                 "                throw new WheelPrizeRefused('wheel points prize issuing is off');",
@@ -449,8 +444,7 @@ MUTATIONS = [
                 "",
             ),
             (
-                "if (!$this->config->wheelPrizes($salesChannelId) "
-                "|| !$this->config->awarding($salesChannelId)) {\n"
+                "if (!$this->allowsSector($salesChannelId, $type)) {\n"
                 "                throw new WheelPrizeRefused('wheel code prize issuing is off');",
                 "if (!$this->config->wheelPrizes($salesChannelId)) {\n"
                 "                throw new WheelPrizeRefused('wheel code prize issuing is off');",
@@ -515,9 +509,39 @@ MUTATIONS = [
         ],
         "W6:",
     ),
+    (
+        "R6-1 wheel awarding",
+        PLUGIN_REL + "/src/Service/WheelService.php",
+        [("return $this->config->awarding($salesChannelId)\n            && ($type === 'none' || $this->config->wheelPrizes($salesChannelId));", "return $type === 'none' || $this->config->wheelPrizes($salesChannelId);")],
+        "R6 wheel awarding",
+    ),
+    (
+        "R6-2 wheelPrizes",
+        PLUGIN_REL + "/src/Service/WheelService.php",
+        [("&& ($type === 'none' || $this->config->wheelPrizes($salesChannelId))", '')],
+        "R6 wheel wheelPrizes",
+    ),
+    (
+        "R6-3 unspun day",
+        PLUGIN_REL + "/src/Service/WheelService.php",
+        [("$configured && !$spunToday && $remaining !== false", "$configured && $remaining !== false")],
+        "R6 wheel after normal",
+    ),
+    (
+        "R6-4 claimable spin",
+        PLUGIN_REL + "/src/Service/WheelService.php",
+        [("$canClaim = $this->allowsSector", "$canClaim = false && $this->allowsSector")],
+        "R6 wheel normal",
+    ),
+    (
+        "R6-5 selected prize allowance",
+        PLUGIN_REL + "/src/Service/WheelService.php",
+        [("$points <= $remaining", "true")],
+        "club wheel selected prize fits: points:20",
+    ),
 ]
 
-assert len(MUTATIONS) == 47, len(MUTATIONS)
+assert len(MUTATIONS) == 52, len(MUTATIONS)
 
 
 @pytest.fixture(scope="module")

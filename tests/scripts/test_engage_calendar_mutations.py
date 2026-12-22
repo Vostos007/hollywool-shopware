@@ -396,8 +396,8 @@ MUTATIONS = [
         "shopware/custom/plugins/HollywoolEngage/src/Service/CalendarService.php",
         [
             (
-                "if (!$this->config->calendarPrizes($salesChannelId) || !$this->config->awarding($salesChannelId)) {",
-                "if (!$this->config->calendarPrizes($salesChannelId)) {",
+                "'points' => $this->config->calendarPrizes($salesChannelId) && $this->config->awarding($salesChannelId),",
+                "'points' => $this->config->calendarPrizes($salesChannelId),",
             )
         ],
         "",
@@ -500,6 +500,8 @@ MUTATIONS = [
         [
             (
                 "            if ($number === $todayNumber && $row !== null && (string) $row['prize_type'] !== 'pending' && $this->needsBonusRetry($row, $salesChannelId)) {\n"
+                "                $canClaim = true;\n"
+                "                $claimPoints = $this->config->calendarStreakBonusPoints($salesChannelId);\n"
                 "                $doors[] = [\n"
                 "                    'day' => $number,\n"
                 "                    'status' => 'opened',\n"
@@ -514,9 +516,39 @@ MUTATIONS = [
         ],
         "",
     ),
+    (
+        "R6-1 points awarding",
+        PLUGIN_REL + "/src/Service/CalendarService.php",
+        [("'points' => $this->config->calendarPrizes($salesChannelId) && $this->config->awarding($salesChannelId),", "'points' => $this->config->calendarPrizes($salesChannelId),")],
+        "R6 calendar awarding",
+    ),
+    (
+        "R6-2 calendarPrizes",
+        PLUGIN_REL + "/src/Service/CalendarService.php",
+        [("'points' => $this->config->calendarPrizes($salesChannelId) && $this->config->awarding($salesChannelId),", "'points' => $this->config->awarding($salesChannelId),")],
+        "R6 calendar calendarPrizes",
+    ),
+    (
+        "R6-3 calendarPromotionPrizes",
+        PLUGIN_REL + "/src/Service/CalendarService.php",
+        [("'promotion' => $this->config->calendarPromotionPrizes($salesChannelId) && $this->config->awarding($salesChannelId),", "'promotion' => $this->config->calendarPrizes($salesChannelId) && $this->config->awarding($salesChannelId),")],
+        "R6 calendar calendarPromotionPrizes",
+    ),
+    (
+        "R6-4 missing promotion",
+        PLUGIN_REL + "/src/Service/CalendarService.php",
+        [("&& ($plannedDoor['type'] !== 'promotion' || $this->promotionPrize($salesChannelId, $plannedDoor['promotionId']) !== null)", '')],
+        "R6 calendar missingPrize",
+    ),
+    (
+        "R6-5 claimable day",
+        PLUGIN_REL + "/src/Service/CalendarService.php",
+        [("'canClaim' => $canClaim,", "'canClaim' => false,")],
+        "R6 calendar normal",
+    ),
 ]
 
-assert len(MUTATIONS) == 47, len(MUTATIONS)
+assert len(MUTATIONS) == 52, len(MUTATIONS)
 
 
 @pytest.fixture(scope="module")
@@ -548,7 +580,7 @@ def test_intact_copy_is_green_before_mutations(copy_root) -> None:
 
 @pytest.mark.parametrize("mutation", MUTATIONS, ids=lambda m: m[0].split()[0])
 def test_mutation_turns_selftest_red(copy_root, mutation) -> None:
-    name, rel, pairs, _extra = mutation
+    name, rel, pairs, expected_failure = mutation
     path = copy_root / rel
     original = path.read_text(encoding="utf-8")
     broken = original
@@ -564,6 +596,8 @@ def test_mutation_turns_selftest_red(copy_root, mutation) -> None:
         path.write_text(original, encoding="utf-8")
     red = code != 0 and ("ПРОВАЛ" in out or "провал" in out or PHP_ERROR.search(out) is not None)
     assert red, f"{name}: mutation survived the self-test (exit {code})\n{out[-2000:]}"
+    if expected_failure:
+        assert expected_failure in out, f"{name}: intended check did not fail\n{out[-2000:]}"
 
 
 def test_intact_copy_is_green_after_mutations(copy_root) -> None:

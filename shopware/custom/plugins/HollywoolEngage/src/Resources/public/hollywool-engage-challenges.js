@@ -20,6 +20,7 @@
 
     function claim(root, button) {
         button.disabled = true;
+        show(root, message(root, 'loading'));
         var params = new URLSearchParams();
         params.append('key', button.getAttribute('data-challenge-key') || '');
         window.HwEngageApi.post(root.getAttribute('data-endpoint'), params).then(function (reply) {

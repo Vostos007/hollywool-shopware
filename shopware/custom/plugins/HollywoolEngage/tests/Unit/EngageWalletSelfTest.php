@@ -287,7 +287,9 @@ foreach ([[], ['gamesCoinsBest' => 0], ['gamesPairsPointsBest' => 0], ['gamesCoi
         'sales_channel_id' => hex2bin($channel)]);
     $journal = $i === 3 ? '[[0,2,100],[0,2,200],[0,2,300],[0,1,400],[2,3,500],[4,5,600],[6,7,700],[8,9,800],[10,11,900]]' : $fullJournal;
     $result = $games->finish($customer, 'pairs', $token, $journal, $channel, new \Shopware\Core\Framework\Context(), $now);
-    $expected = $i === 0 ? 9 : ($i === 3 ? 6 : 0);
+    // Case 2 pins the decoupled coins: pointsBest 0 with a completed pairs party
+    // earns the full coinsBest over the shared linear scale (perfect party = best).
+    $expected = [9, 0, 9, 6][$i];
     $assert($result['ok'] && $result['coins'] === $expected, 'K6: scored coins case ' . $i);
     $assert($gameDb->rows[$hash]['coins'] === $expected && $gameCoins->balance($customer) === $expected, 'K6: session and journal agree');
     $assert(count($gameDb->ledger) === ($expected > 0 ? 1 : 0), 'K6: zero never writes ledger');
@@ -367,7 +369,11 @@ $assert($walletFn(new SalesChannelContext($channel, new GameCustomerDouble($cust
 $wallet = $walletFn($member);
 $assert($wallet['enabled'] && $wallet['coins'] === $coins->balance($customer) && $wallet['energy'] === 1 && $wallet['max'] === 7 && $wallet['exchangeCost'] === 4 && $wallet['exchangeEnabled'], 'K8: member sees wallet state');
 $club = (string) file_get_contents($src . '/Resources/views/storefront/page/account/club/index.html.twig');
-$assert(strpos($club, 'block engage_club_wallet') > strpos($club, 'block engage_club_tasks') && strpos($club, 'block engage_club_wallet') < strpos($club, 'block engage_club_calendar'), 'K8: wallet immediately after tasks');
+$gamesBlock = strpos($club, 'block engage_club_games');
+$walletBlock = strpos($club, 'block engage_club_wallet');
+$calendarBlock = strpos($club, 'block engage_club_calendar');
+$assert($gamesBlock !== false && $walletBlock !== false && $calendarBlock !== false
+    && $gamesBlock < $walletBlock && $walletBlock < $calendarBlock, 'K8: wallet between games and calendar');
 foreach (['hollywool-engage-wallet.js', 'hollywool-engage-wallet.css', 'hollywool-engage-api.js'] as $asset) {
     $assert(substr_count($club, $asset) === 1, 'K8: club loads asset once ' . $asset);
 }
@@ -470,40 +476,49 @@ $k13On = new EnergyService($configFor(['energyMax' => 10, 'energyRegenMinutes' =
 $assert($k13On->state($customer, $channel, $now)['energy'] === 4, 'K13: turning regen on grants no units for past two hours');
 $assert($k13On->state($customer, $channel, $now->modify('+15 minutes'))['energy'] === 5, 'K13: next unit arrives after interval');
 
-// K14: pairs script maps noEnergy and shows data-text-no-energy in node.
-$pairsJs = (string) file_get_contents($src . '/Resources/public/hollywool-engage-pairs.js');
-$assert(str_contains($pairsJs, "noEnergy: 'no-energy'"), 'K14: pairs script maps noEnergy');
+// K14: the pairs page shows the shared API's translated noEnergy refusal.
 $k14Code = <<<'JS'
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const result = { textContent: '' };
+let clickPlay;
 const attrs = {
     'data-start': '/start', 'data-finish': '/finish',
     'data-text-no-energy': 'Need more energy', 'data-text-error': 'Generic error'
 };
 const nodes = {
-    '[data-hw-engage-pairs-board]': {},
-    '[data-hw-engage-pairs-cards]': {},
-    '[data-hw-engage-pairs-result]': result,
-    '[data-hw-engage-pairs-again]': null
+    '[data-pairs-result]': result,
+    '[data-pairs-reward]': {},
+    '[data-pairs-title]': { textContent: 'Find the pair' },
+    '[data-pairs-portrait]': { getAttribute: () => '/portrait.webp' },
+    '[data-pairs-level]': { querySelector: () => ({ value: '1' }), addEventListener() {} },
+    '[data-pairs-again]': { textContent: 'Play again', addEventListener() {} },
+    '[data-pairs-play]': { addEventListener: (type, handler) => { clickPlay = handler; } }
 };
 const root = { getAttribute: k => attrs[k] ?? null, querySelector: k => nodes[k] ?? null };
 const win = {
-    Phaser: {},
+    PIXI: {}, HwPairs: {}, HwPairsArt: {},
+    HwGameShell: {
+        createAudioManager: () => ({ unlock() {} }),
+        createStageHost: () => ({ app: { stage: {}, ticker: {} }, async init() {}, destroy() {} })
+    },
     fetch: () => Promise.resolve({ status: 200, json: () => Promise.resolve({ ok: false, reason: 'noEnergy' }) })
 };
-vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'), {
-    window: win,
-    document: { querySelectorAll: s => s === '[data-hw-engage-pairs]' ? [root] : [] },
-    URLSearchParams
-});
+const ctx = vm.createContext({ window: win, document: { querySelector: () => root }, URLSearchParams });
+for (const script of process.argv.slice(1)) {
+    vm.runInContext(fs.readFileSync(script, 'utf8'), ctx);
+}
+clickPlay();
 setImmediate(() => {
     assert.equal(result.textContent, 'Need more energy');
     console.log('OK K14');
 });
 JS;
-[$k14Rc, $k14Out, $k14Err] = $runNode($k14Code, [$src . '/Resources/public/hollywool-engage-pairs.js']);
+[$k14Rc, $k14Out, $k14Err] = $runNode($k14Code, [
+    $src . '/Resources/public/hollywool-engage-api.js',
+    $src . '/Resources/public/hollywool-engage-pairs.js',
+]);
 $assert($k14Rc === 0 && $k14Out === 'OK K14', 'K14: pairs noEnergy shows data-text-no-energy: ' . $k14Err);
 
 // K15: wallet script keeps button disabled on network drop, HTTP 503 and non-JSON; unlocks on known refusal.
@@ -572,14 +587,13 @@ $assert($k15Rc === 0 && $k15Out === 'OK K15', 'K15: wallet unknown outcome keeps
 [$k16Db, $k16Coins, $k16Energy, $k16Cfg] = $fixture([
     'energy' => false,
     'gamesSessionTtlSeconds' => 5,
-    'gamesPairsShowMs' => 10000,
-    'gamesPairsMinSeconds' => 0,
+    'gamesPairsMinSeconds' => 5,
 ]);
 $k16Games = new GameSessionService($k16Cfg, new ProfileStore($k16Db), new GamePortDouble(), $k16Db, null, null, $k16Energy, $k16Coins);
 $k16Show = $k16Games->start($customer, $channel, 'pairs', $now);
-$assert($k16Show['ok'] === true && ($k16Show['expiresInSeconds'] ?? 0) >= 11 && ($k16Show['expiresInSeconds'] ?? 0) === 11, 'K16: showMs 10000 and minSeconds 0 gives ttl 11');
+$assert($k16Show['ok'] === true && ($k16Show['expiresInSeconds'] ?? 0) === 10, 'K16: showMs 3250 and minSeconds 5 give ttl 10');
 $k16Row = $k16Db->rows[hash('sha256', (string) $k16Show['token'])];
-$assert($k16Row['expires_at'] === '2026-03-01 12:00:11.000', 'K16: stored expires_at matches showMs ttl');
+$assert($k16Row['expires_at'] === '2026-03-01 12:00:10.000', 'K16: stored expires_at matches showMs ttl');
 
 $makeTimedRule = static fn (string $type, array $deal, int $minSec): GameRules => new class($type, $deal, $minSec) implements GameRules {
     public function __construct(private readonly string $type, private readonly array $deal, private readonly int $minSec) {}
@@ -648,7 +662,7 @@ $assert($k18Rc === 0 && $k18Out === 'OK K18', 'K18: api reasonText resolves orig
 $extRef = new \ReflectionClass(EngageTwigExtension::class);
 $assert($extRef->isSubclassOf(\Twig\Extension\AbstractExtension::class) && $extRef->implementsInterface(\Twig\Extension\ExtensionInterface::class), 'K18: EngageTwigExtension extends AbstractExtension and implements ExtensionInterface');
 $servicesXml = (string) file_get_contents($src . '/Resources/config/services.xml');
-$assert(substr_count($servicesXml, '<tag name="twig.extension"/>') === 1, 'K18: services.xml carries exactly one twig.extension tag');
+$assert(substr_count($servicesXml, '<tag name="twig.extension"/>') === 2, 'K18: services.xml carries both twig.extension tags');
 $assert(preg_match('/<service id="Hollywool\\\\Engage\\\\Storefront\\\\Twig\\\\EngageTwigExtension">\s*<tag name="twig\.extension"\/>\s*<\/service>/', $servicesXml) === 1, 'K18: EngageTwigExtension service carries twig.extension tag');
 foreach (['de-DE', 'en-GB', 'fr-FR', 'ru-RU'] as $k18Locale) {
     $k18Data = json_decode((string) file_get_contents($src . '/Resources/snippet/storefront.' . $k18Locale . '.json'), true);

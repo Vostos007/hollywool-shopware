@@ -193,7 +193,7 @@
         <input-field type="int">
             <name>gamesPairsCards</name>
             <label>Cards per pairs game, an even number from 4 to 40 (other values fall back to 12)</label>
-            <label lang="de-DE">Karten pro Paare-Spiel, eine gerade Zahl von 4 bis 40 (andere Werte fallen auf 12 zurueck)</label>
+            <label lang="de-DE">Karten pro Paare-Spiel, eine gerade Zahl von 4 bis 40 (andere Werte fallen auf 12 zurück)</label>
             <defaultValue>12</defaultValue>
         </input-field>
         <input-field type="int">
@@ -229,13 +229,13 @@
         <input-field type="int">
             <name>gamesPairsPointsBest</name>
             <label>Best points for a full pairs game (0 switches the points issuing off)</label>
-            <label lang="de-DE">Beste Punkte fuer ein vollstaendiges Paare-Spiel (0 schaltet die Punkteausgabe aus)</label>
+            <label lang="de-DE">Beste Punkte für ein vollständiges Paare-Spiel (0 schaltet die Punkteausgabe aus)</label>
             <defaultValue>0</defaultValue>
         </input-field>
         <input-field type="int">
             <name>gamesPairsPointsWorst</name>
             <label>Worst points for a full pairs game, never above the best value (0 switches the points issuing off)</label>
-            <label lang="de-DE">Schlechteste Punkte fuer ein vollstaendiges Paare-Spiel, nie ueber dem besten Wert (0 schaltet die Punkteausgabe aus)</label>
+            <label lang="de-DE">Schlechteste Punkte für ein vollständiges Paare-Spiel, nie über dem besten Wert (0 schaltet die Punkteausgabe aus)</label>
             <defaultValue>0</defaultValue>
         </input-field>
         <input-field type="int">
@@ -259,13 +259,13 @@
         <input-field type="int">
             <name>gamesJumpsMaxGapMs</name>
             <label>Maximum gap between obstacles in milliseconds (400 to 2500)</label>
-            <label lang="de-DE">Groesster Abstand zwischen Hindernissen in Millisekunden (400 bis 2500)</label>
+            <label lang="de-DE">Größter Abstand zwischen Hindernissen in Millisekunden (400 bis 2500)</label>
             <defaultValue>1600</defaultValue>
         </input-field>
         <input-field type="int">
             <name>gamesJumpsOverhangShare</name>
             <label>Percentage share of overhead shelves (0 to 60)</label>
-            <label lang="de-DE">Anteil ueberhaengender Regale in Prozent (0 bis 60)</label>
+            <label lang="de-DE">Anteil überhängender Regale in Prozent (0 bis 60)</label>
             <defaultValue>30</defaultValue>
         </input-field>
         <input-field type="int">
@@ -277,19 +277,19 @@
         <input-field type="int">
             <name>gamesJumpsTargetUnits</name>
             <label>Score units needed for full points (1 to 1000)</label>
-            <label lang="de-DE">Einheiten fuer volle Punktzahl (1 bis 1000)</label>
+            <label lang="de-DE">Einheiten für volle Punktzahl (1 bis 1000)</label>
             <defaultValue>24</defaultValue>
         </input-field>
         <input-field type="int">
             <name>gamesJumpsMinCleared</name>
             <label>Minimum cleared obstacles to earn points</label>
-            <label lang="de-DE">Mindestzahl ueberwundener Hindernisse fuer Punkte</label>
+            <label lang="de-DE">Mindestzahl überwundener Hindernisse für Punkte</label>
             <defaultValue>5</defaultValue>
         </input-field>
         <input-field type="int">
             <name>gamesJumpsPointsBest</name>
             <label>Best points for the jumps game (0 switches the points issuing off)</label>
-            <label lang="de-DE">Beste Punkte fuer das Sprungspiel (0 schaltet die Punkteausgabe aus)</label>
+            <label lang="de-DE">Beste Punkte für das Sprungspiel (0 schaltet die Punkteausgabe aus)</label>
             <defaultValue>0</defaultValue>
         </input-field>
         <input-field type="int">
@@ -301,19 +301,19 @@
         <input-field type="int">
             <name>gamesMatch3TargetUnits</name>
             <label>Cleared tile units for the full match three score, clamped from 1 to 1000</label>
-            <label lang="de-DE">Einheiten fuer die volle Punktzahl bei Drei in einer Reihe, begrenzt von 1 bis 1000</label>
+            <label lang="de-DE">Einheiten für die volle Punktzahl bei Drei in einer Reihe, begrenzt von 1 bis 1000</label>
             <defaultValue>40</defaultValue>
         </input-field>
         <input-field type="int">
             <name>gamesMatch3MinUnits</name>
             <label>Minimum units for any match three points, clamped from 0 to target units</label>
-            <label lang="de-DE">Mindesteinheiten fuer Punkte bei Drei in einer Reihe, begrenzt von 0 bis Zieleinheiten</label>
+            <label lang="de-DE">Mindesteinheiten für Punkte bei Drei in einer Reihe, begrenzt von 0 bis Zieleinheiten</label>
             <defaultValue>8</defaultValue>
         </input-field>
         <input-field type="int">
             <name>gamesMatch3PointsBest</name>
             <label>Best points for a match three game (0 switches the points issuing off)</label>
-            <label lang="de-DE">Beste Punkte fuer eine Runde Drei in einer Reihe (0 schaltet die Punkteausgabe aus)</label>
+            <label lang="de-DE">Beste Punkte für eine Runde Drei in einer Reihe (0 schaltet die Punkteausgabe aus)</label>
             <defaultValue>0</defaultValue>
         </input-field>
         <input-field type="int">
@@ -413,6 +413,12 @@
             <defaultValue>0</defaultValue>
         </input-field>
         <input-field type="int">
+            <name>gamesQuizHintCoins</name>
+            <label>Coins one 50/50 quiz hint costs, clamped between 0 and 10000 (0 switches the hints off)</label>
+            <label lang="de-DE">Münzen, die eine 50/50-Quizhilfe kostet, begrenzt zwischen 0 und 10000 (0 schaltet die Hilfen aus)</label>
+            <defaultValue>5</defaultValue>
+        </input-field>
+        <input-field type="int">
             <name>ratingTop</name>
             <label>Places shown in the club rating block, clamped between 3 and 50</label>
             <label lang="de-DE">Angezeigte Plätze im Klub-Ranglistenblock, begrenzt zwischen 3 und 50</label>
@@ -423,6 +429,24 @@
             <label>Time zone for calendar, tasks and wheel (PHP name, e.g. Europe/Berlin)</label>
             <label lang="de-DE">Zeitzone für Kalender, Aufgaben und Glücksrad (PHP-Name, z.B. Europe/Berlin)</label>
             <defaultValue>Europe/Berlin</defaultValue>
+        </input-field>
+        <input-field type="int">
+            <name>capPreFirstOrderPoints</name>
+            <label>Club point cap before the first paid order (0 = unlimited, 100 = 1 €)</label>
+            <label lang="de-DE">Klub-Punkte-Limit vor dem ersten bezahlten Auftrag (0 = unbegrenzt, 100 = 1 €)</label>
+            <defaultValue>0</defaultValue>
+        </input-field>
+        <input-field type="int">
+            <name>capMonthlyCustomerPoints</name>
+            <label>Club point cap per customer and month (0 = unlimited, 100 = 1 €)</label>
+            <label lang="de-DE">Klub-Punkte-Limit pro Kunde und Monat (0 = unbegrenzt, 100 = 1 €)</label>
+            <defaultValue>0</defaultValue>
+        </input-field>
+        <input-field type="int">
+            <name>capMonthlyClubPoints</name>
+            <label>Total club point cap per sales channel and month (0 = unlimited, 100 = 1 €)</label>
+            <label lang="de-DE">Gesamtes Klub-Punkte-Limit pro Verkaufskanal und Monat (0 = unbegrenzt, 100 = 1 €)</label>
+            <defaultValue>0</defaultValue>
         </input-field>
     </card>
     <card>

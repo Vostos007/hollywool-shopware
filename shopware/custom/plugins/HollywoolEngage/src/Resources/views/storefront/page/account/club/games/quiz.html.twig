@@ -1,27 +1,49 @@
 {% sw_extends '@Storefront/storefront/base.html.twig' %}
 
-{# The quiz game page: heading, intro, start trigger, active question stage
-   with timer bar and four option buttons, result line and play again trigger.
-   Uses the shared request helper and quiz script only (deferred, in order),
-   with no game engine. The page is never indexed. #}
 {% block base_content %}
-    <div class="hw-quiz container">
+    <div class="hw-quiz container hw-engage-page">
         <header class="hw-quiz__head">
             <h1 class="hw-quiz__title">{{ 'hollywool.engage.game.quiz.title'|trans|sw_sanitize }}</h1>
-            <p class="hw-quiz__intro">{{ 'hollywool.engage.game.quiz.intro'|trans|sw_sanitize }}</p>
         </header>
 
         <section class="hw-quiz__stage"
                  data-hw-engage-game="quiz"
+                 data-skin-manifest="{{ asset('bundles/hollywoolengage/quiz-skin.json') }}"
                  data-start="{{ path('frontend.hollywool.engage.games.start', {game: 'quiz'}) }}"
                  data-finish="{{ path('frontend.hollywool.engage.games.finish', {game: 'quiz'}) }}"
+                 data-hint="{{ path('frontend.hollywool.engage.quiz.hint') }}"
+                 data-reveal="{{ path('frontend.hollywool.engage.quiz.reveal') }}"
+                 data-products="{{ path('frontend.hollywool.engage.quiz.products') }}"
                  data-text-play="{{ 'hollywool.engage.game.quiz.play'|trans }}"
                  data-text-play-again="{{ 'hollywool.engage.game.quiz.playAgain'|trans }}"
                  data-text-question-of="{{ 'hollywool.engage.game.quiz.questionOf'|trans }}"
                  data-text-seconds-left="{{ 'hollywool.engage.game.quiz.secondsLeft'|trans }}"
                  data-text-result="{{ 'hollywool.engage.game.quiz.result'|trans }}"
                  data-text-result-points="{{ 'hollywool.engage.game.quiz.resultPoints'|trans }}"
+                 data-text-result-streak="{{ 'hollywool.engage.game.quiz.resultStreak'|trans }}"
+                 data-text-result-coins="{{ 'hollywool.engage.game.quiz.resultCoins'|trans }}"
+                 data-text-option-correct="{{ 'hollywool.engage.game.quiz.optionCorrect'|trans }}"
+                 data-text-option-wrong="{{ 'hollywool.engage.game.quiz.optionWrong'|trans }}"
+                 data-text-option-removed="{{ 'hollywool.engage.game.quiz.optionRemoved'|trans }}"
+                 data-text-option-unpicked="{{ 'hollywool.engage.game.quiz.optionUnpicked'|trans }}"
                  data-text-result-zero="{{ 'hollywool.engage.game.quiz.resultZero'|trans }}"
+                 data-text-capped="{{ 'hollywool.engage.game.quiz.capped'|trans }}"
+                 data-text-streak="{{ 'hollywool.engage.game.quiz.streak'|trans }}"
+                 data-text-hint="{{ 'hollywool.engage.game.quiz.hint'|trans }}"
+                 data-text-reveal-too-fast="{{ 'hollywool.engage.game.quiz.revealTooFast'|trans }}"
+                 data-text-reveal-late="{{ 'hollywool.engage.game.quiz.revealLate'|trans }}"
+                 data-text-time-up="{{ 'hollywool.engage.game.quiz.timeUp'|trans }}"
+                 data-text-answer-unsent="{{ 'hollywool.engage.game.quiz.answerUnsent'|trans }}"
+                 data-text-open-error="{{ 'hollywool.engage.game.quiz.openError'|trans }}"
+                 data-text-retry-question="{{ 'hollywool.engage.game.quiz.retryQuestion'|trans }}"
+                 data-text-reveal-correct="{{ 'hollywool.engage.game.quiz.revealCorrect'|trans }}"
+                 data-text-reveal-wrong="{{ 'hollywool.engage.game.quiz.revealWrong'|trans }}"
+                 data-text-not-enough-coins="{{ 'hollywool.engage.game.quiz.notEnoughCoins'|trans }}"
+                 data-text-topic-fibers="{{ 'hollywool.engage.game.quiz.topicFibers'|trans }}"
+                 data-text-topic-needles="{{ 'hollywool.engage.game.quiz.topicNeedles'|trans }}"
+                 data-text-topic-socks="{{ 'hollywool.engage.game.quiz.topicSocks'|trans }}"
+                 data-text-topic-care="{{ 'hollywool.engage.game.quiz.topicCare'|trans }}"
+                 data-text-topic-brands="{{ 'hollywool.engage.game.quiz.topicBrands'|trans }}"
                  data-text-not-configured="{{ 'hollywool.engage.game.quiz.notConfigured'|trans }}"
                  data-text-no-energy="{{ 'hollywool.engage.game.quiz.noEnergy'|trans }}"
                  data-text-limit="{{ 'hollywool.engage.game.quiz.limit'|trans }}"
@@ -34,25 +56,94 @@
                  data-text-awarding-off="{{ 'hollywool.engage.game.quiz.awardingOff'|trans }}"
                  data-text-origin-denied="{{ 'hollywool.engage.game.quiz.originDenied'|trans }}"
                  data-text-error="{{ 'hollywool.engage.game.quiz.error'|trans }}">
-            <button type="button" class="hw-quiz__play" data-hw-engage-quiz-play>{{ 'hollywool.engage.game.quiz.play'|trans }}</button>
+            <div class="hw-quiz__figure" data-hw-engage-quiz-figure aria-hidden="true">
+                <img class="hw-quiz__props" data-quiz-art="club_quiz" width="150" height="120" alt="" hidden>
+                <img class="hw-quiz__sheep" data-quiz-art="sheep_calm" data-hw-game-portrait width="368" height="480" loading="eager" alt=""
+                     src="{{ asset('bundles/hollywoolengage/quiz/sheep_calm@2x.webp') }}">
+            </div>
+            <div class="hw-quiz__main">
+                <p class="hw-quiz__intro">
+                    {{ 'hollywool.engage.game.quiz.intro'|trans|sw_sanitize }}
+                    {% if quizPreview.points > 0 or quizPreview.coins > 0 %}
+                        {{ 'hollywool.engage.game.quiz.fastAnswers'|trans|sw_sanitize }}
+                    {% endif %}
+                    {% set minAnswerSeconds = quizPreview.minAnswerMs / 1000 %}
+                    {% set language = app.request.locale|default('en-GB')|lower|slice(0, 2) %}
+                    {% if language in ['ru', 'de', 'fr'] %}
+                        {% set minAnswerSeconds = minAnswerSeconds|replace({'.': ','}) %}
+                    {% endif %}
+                    {{ 'hollywool.engage.game.quiz.minAnswerTime'|trans({'%seconds%': minAnswerSeconds})|sw_sanitize }}
+                </p>
 
-            <div class="hw-quiz__card" data-hw-engage-quiz-card hidden>
-                <p class="hw-quiz__progress" data-hw-engage-quiz-progress aria-live="polite" aria-atomic="true"></p>
-                <div class="hw-quiz__timer-row">
-                    <div class="hw-quiz__timer" aria-hidden="true">
-                        <div class="hw-quiz__timer-bar" data-hw-engage-quiz-bar></div>
+                <div class="hw-quiz__card" data-hw-engage-quiz-card hidden>
+                    <p class="hw-quiz__progress" data-hw-engage-quiz-progress aria-live="polite" aria-atomic="true"></p>
+                    <div class="hw-quiz__timer-row">
+                        <div class="hw-quiz__timer" aria-hidden="true">
+                            <div class="hw-quiz__timer-bar" data-hw-engage-quiz-bar></div>
+                        </div>
+                        <span class="hw-quiz__timer-left" role="timer" data-hw-engage-quiz-left></span>
                     </div>
-                    <span class="hw-quiz__timer-left" role="timer" data-hw-engage-quiz-left></span>
+                    <div class="hw-quiz__meta">
+                        <span class="hw-quiz__topic" data-hw-engage-quiz-topic></span>
+                        <span class="hw-quiz__streak" aria-live="polite" data-hw-engage-quiz-streak></span>
+                    </div>
+                    <h2 id="hw-quiz-question" class="hw-quiz__question" data-hw-engage-quiz-question tabindex="-1"></h2>
+                    <div class="hw-quiz__options" role="group" aria-labelledby="hw-quiz-question" data-hw-engage-quiz-options></div>
+                    <div class="hw-quiz__actions">
+                        <button type="button" class="hw-quiz__hint" data-hw-engage-quiz-hint hidden></button>
+                        <span class="hw-quiz__kbd-hint">{{ 'hollywool.engage.game.quiz.kbdHint'|trans|sw_sanitize }}</span>
+                    </div>
+                    <p class="hw-quiz__feedback" aria-live="polite" data-hw-engage-quiz-feedback></p>
                 </div>
-                <h2 class="hw-quiz__question" data-hw-engage-quiz-question tabindex="-1"></h2>
-                <div class="hw-quiz__options" data-hw-engage-quiz-options></div>
+
+                <div class="hw-quiz__outcome" aria-live="polite" aria-atomic="true">
+                    <h2 class="hw-quiz__result-title" data-hw-engage-quiz-result-title hidden>{{ 'hollywool.engage.game.quiz.resultTitle'|trans }}</h2>
+                    <p class="hw-quiz__score" data-hw-engage-quiz-score hidden></p>
+                    <p class="hw-quiz__result hw-engage-reward" data-hw-engage-quiz-result></p>
+                </div>
+
+                <div class="hw-quiz__controls">
+                    <fieldset class="hw-quiz__difficulty" data-hw-engage-quiz-difficulty>
+                        <legend class="hw-quiz__difficulty-legend">{{ 'hollywool.engage.game.quiz.difficulty'|trans|sw_sanitize }}</legend>
+                        <p class="hw-quiz__round-rules">
+                            <span>{{ 'hollywool.engage.game.quiz.levelTime'|trans({'%seconds%': quizPreview.questionMs / 1000}) }}</span>
+                            {% if quizPreview.points > 0 %}
+                                <span>{{ 'hollywool.engage.game.quiz.levelPoints'|trans({'%points%': quizPreview.points}) }}</span>
+                            {% endif %}
+                            {% if quizPreview.coins > 0 %}
+                                <span>{{ 'hollywool.engage.game.quiz.levelCoins'|trans({'%coins%': quizPreview.coins}) }}</span>
+                            {% endif %}
+                            {% if quizPreview.points == 0 and quizPreview.coins == 0 %}
+                                <span>{{ 'hollywool.engage.game.quiz.levelNoReward'|trans }}</span>
+                            {% endif %}
+                        </p>
+                        <p class="hw-quiz__difficulty-note">{{ 'hollywool.engage.game.quiz.questionsOnly'|trans|sw_sanitize }}</p>
+                        <div class="hw-quiz__difficulty-options">
+                            {% for level in 1..3 %}
+                                <label class="hw-quiz__difficulty-option">
+                                    <input type="radio" name="hw-quiz-difficulty" value="{{ level }}"{% if level == 1 %} checked{% endif %} data-hw-engage-quiz-level>
+                                    <span class="hw-quiz__level-tile">
+                                        <strong>{{ ('hollywool.engage.game.quiz.difficulty' ~ level)|trans }}</strong>
+                                    </span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                    <button type="button" class="hw-quiz__play" data-hw-engage-quiz-play>{{ 'hollywool.engage.game.quiz.play'|trans }}</button>
+                    <button type="button" class="hw-quiz__again" data-hw-engage-quiz-again hidden>{{ 'hollywool.engage.game.quiz.playAgain'|trans }}</button>
+                </div>
             </div>
 
-            <p class="hw-quiz__result" aria-live="polite" data-hw-engage-quiz-result></p>
-            <button type="button" class="hw-quiz__again" data-hw-engage-quiz-again hidden>{{ 'hollywool.engage.game.quiz.playAgain'|trans }}</button>
+            <section class="hw-quiz__products" data-hw-engage-quiz-products hidden>
+                <h2 class="hw-quiz__products-title">{{ 'hollywool.engage.game.quiz.productsTitle'|trans|sw_sanitize }}</h2>
+                <ul class="hw-quiz__products-list" data-hw-engage-quiz-products-list></ul>
+            </section>
         </section>
+        <a class="hw-engage-back hw-game-scene__action" href="{{ path('frontend.hollywool.engage.club') }}">{{ 'hollywool.engage.rating.back'|trans|sw_sanitize }}</a>
     </div>
     <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-quiz.css') }}">
+    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-shell.css') }}">
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-shell.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-api.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-quiz.js') }}" defer></script>
 {% endblock %}

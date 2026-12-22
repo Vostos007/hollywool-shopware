@@ -1,0 +1,52 @@
+{
+  "assets": [
+    {
+      "key": "catch_ruby_ball",
+      "url": "/bundles/hollywoolengage/skins/catch/catch_ruby_ball.webp"
+    },
+    {
+      "key": "catch_olive_ball",
+      "url": "/bundles/hollywoolengage/skins/catch/catch_olive_ball.webp"
+    },
+    {
+      "key": "catch_blue_ball",
+      "url": "/bundles/hollywoolengage/skins/catch/catch_blue_ball.webp"
+    },
+    {
+      "key": "catch_clay_ball",
+      "url": "/bundles/hollywoolengage/skins/catch/catch_clay_ball.webp"
+    },
+    {
+      "key": "gold_skein",
+      "url": "/bundles/hollywoolengage/skins/catch/gold_skein.webp"
+    },
+    {
+      "key": "dark_knot",
+      "url": "/bundles/hollywoolengage/skins/catch/dark_knot.webp"
+    },
+    {
+      "key": "basket_empty",
+      "url": "/bundles/hollywoolengage/skins/catch/basket_empty.webp"
+    },
+    {
+      "key": "basket_full",
+      "url": "/bundles/hollywoolengage/skins/catch/basket_full.webp"
+    },
+    {
+      "key": "basket_wide",
+      "url": "/bundles/hollywoolengage/skins/catch/basket_wide.webp"
+    },
+    {
+      "key": "sheep_calm",
+      "url": "/bundles/hollywoolengage/skins/shared/sheep_calm.webp"
+    },
+    {
+      "key": "sheep_victory",
+      "url": "/bundles/hollywoolengage/skins/shared/sheep_victory.webp"
+    },
+    {
+      "key": "sheep_sleepy",
+      "url": "/bundles/hollywoolengage/skins/shared/sheep_sleepy.webp"
+    }
+  ]
+}

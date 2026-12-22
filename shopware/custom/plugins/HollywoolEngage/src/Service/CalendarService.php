@@ -51,11 +51,11 @@ class CalendarService
      * is not configured (an empty field or an invalid string) answers the same shape as
      * a switched off calendar, so the page hides the calendar section.
      *
-     * @return array{enabled: bool, date: string|null, today: int|null, doors: list<array<string, mixed>>, streak: int}
+     * @return array{enabled: bool, canClaim: bool, claimPoints?: int|null, date: string|null, today: int|null, doors: list<array<string, mixed>>, streak: int}
      */
     public function state(string $customerId, string $salesChannelId, \DateTimeImmutable $now): array
     {
-        $off = ['enabled' => false, 'date' => null, 'today' => null, 'doors' => [], 'streak' => 0];
+        $off = ['enabled' => false, 'canClaim' => false, 'date' => null, 'today' => null, 'doors' => [], 'streak' => 0];
         if (!$this->config->calendar($salesChannelId)) {
             return $off;
         }
@@ -69,12 +69,16 @@ class CalendarService
         $today = $todayNumber >= 1 && $todayNumber <= 24 && isset($plan[$todayNumber]) ? $todayNumber : null;
         $rows = $this->openedRows($customerId);
         $doors = [];
+        $canClaim = false;
+        $claimPoints = null;
         $year = (int) $local->format('Y');
         $month = (int) $local->format('n');
         foreach (range(1, 24) as $number) {
             $date = $local->setDate($year, $month, $number)->format('Y-m-d');
             $row = $rows[$date] ?? null;
             if ($number === $todayNumber && $row !== null && (string) $row['prize_type'] !== 'pending' && $this->needsBonusRetry($row, $salesChannelId)) {
+                $canClaim = true;
+                $claimPoints = $this->config->calendarStreakBonusPoints($salesChannelId);
                 $doors[] = [
                     'day' => $number,
                     'status' => 'opened',
@@ -95,16 +99,20 @@ class CalendarService
                 $door['status'] = 'opened';
                 $door['prizeType'] = (string) $row['prize_type'];
                 $door['prizeValue'] = (int) $row['prize_value'];
-                $door['bonusPending'] = $today !== null && $number === $today && $this->needsBonusRetry($row, $salesChannelId);
+                $door['bonusPending'] = false;
             } elseif ($today !== null && $number === $today) {
                 $door['status'] = 'today';
+                $plannedDoor = $plan[$number];
+                $canClaim = $this->allowsDoorPrize($salesChannelId, $plannedDoor['type'])
+                    && ($plannedDoor['type'] !== 'promotion' || $this->promotionPrize($salesChannelId, $plannedDoor['promotionId']) !== null);
+                $claimPoints = $plannedDoor['type'] === 'points' ? $plannedDoor['value'] : 0;
             } elseif ($number < (int) $local->format('j')) {
                 $door['status'] = 'missed';
             }
             $doors[] = $door;
         }
 
-        return ['enabled' => true, 'date' => $local->format('Y-m-d'), 'today' => $today, 'doors' => $doors, 'streak' => $this->currentStreak($local, $rows, $plan)];
+        return ['enabled' => true, 'canClaim' => $canClaim, 'claimPoints' => $claimPoints, 'date' => $local->format('Y-m-d'), 'today' => $today, 'doors' => $doors, 'streak' => $this->currentStreak($local, $rows, $plan)];
     }
 
     /**
@@ -157,11 +165,10 @@ class CalendarService
         }
         $prize = null;
         if ($door['type'] === 'promotion') {
-            $prizes = PromotionPrizePlan::parse($this->config->promotionPrizes($salesChannelId));
-            if ($prizes === null || !isset($prizes[$door['promotionId']])) {
+            $prize = $this->promotionPrize($salesChannelId, $door['promotionId']);
+            if ($prize === null) {
                 return ['ok' => false, 'reason' => 'notConfigured'];
             }
-            $prize = $prizes[$door['promotionId']];
         }
 
         try {
@@ -171,6 +178,23 @@ class CalendarService
         } catch (CalendarOpeningRefused) {
             return ['ok' => false, 'reason' => 'awardingOff'];
         }
+    }
+
+    private function allowsDoorPrize(string $salesChannelId, string $type): bool
+    {
+        return match ($type) {
+            'points' => $this->config->calendarPrizes($salesChannelId) && $this->config->awarding($salesChannelId),
+            'promotion' => $this->config->calendarPromotionPrizes($salesChannelId) && $this->config->awarding($salesChannelId),
+            default => true,
+        };
+    }
+
+    /** @return array{type: string, value: float, days: int}|null */
+    private function promotionPrize(string $salesChannelId, string $promotionId): ?array
+    {
+        $prizes = PromotionPrizePlan::parse($this->config->promotionPrizes($salesChannelId));
+
+        return $prizes[$promotionId] ?? null;
     }
 
     /**
@@ -211,7 +235,7 @@ class CalendarService
         $prizePayload = null;
         $promotionAnswer = null;
         if ($type === 'points') {
-            if (!$this->config->calendarPrizes($salesChannelId) || !$this->config->awarding($salesChannelId)) {
+            if (!$this->allowsDoorPrize($salesChannelId, $type)) {
                 throw new CalendarOpeningRefused('calendar prize issuing is off');
             }
             $prizeKey = 'calendar:' . $date;
@@ -225,7 +249,7 @@ class CalendarService
             }
         }
         if ($type === 'promotion') {
-            if (!$this->config->calendarPromotionPrizes($salesChannelId) || !$this->config->awarding($salesChannelId)) {
+            if (!$this->allowsDoorPrize($salesChannelId, $type)) {
                 throw new CalendarOpeningRefused('calendar promotion prize issuing is off');
             }
             try {
@@ -248,11 +272,9 @@ class CalendarService
                     'date' => $date,
                     'door' => $day,
                     'prize' => $door['promotionId'],
-                    'customer' => substr($customerId, 0, 8),
                     'exception' => $issueError::class,
-                    'message' => $issueError->getMessage(),
                 ]);
-                throw new CalendarOpeningRefused('promotion prize issuing failed: ' . $issueError->getMessage());
+                throw new CalendarOpeningRefused('promotion prize issuing failed');
             }
             $prizeKey = 'promotion:' . $door['promotionId'] . ':' . $promotion['promotionId'];
             $promotionAnswer = [

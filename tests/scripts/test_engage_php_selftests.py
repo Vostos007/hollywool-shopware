@@ -19,6 +19,8 @@ PLUGIN = ROOT / "shopware/custom/plugins/HollywoolEngage"
 UNIT = PLUGIN / "tests/Unit"
 NAMES = [
     "Engage",
+    "EngageClubCard",
+    "EngageBudgetCap",
     "EngageCalendar",
     "EngageTasks",
     "EngageTaskEvents",
@@ -30,6 +32,7 @@ NAMES = [
     "EngageGameSession",
     "EngageGameRules",
     "EngageJumps",
+    "EngageVerticalJumps",
     "EngageMatch3",
     "EngageMatch3Page",
     "EngageCatch",

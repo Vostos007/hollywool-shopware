@@ -203,25 +203,32 @@ $twigPath = $src . '/Resources/views/storefront/page/account/club/games/catch.ht
 check(is_file($twigPath), 'C11: page file exists');
 $checks++;
 
-// C12: three deferred scripts, common typed routes and translated accessible text.
+// C12: six deferred scripts of the shared shell platform, the wave hud, the touch strip
+// and the common typed routes with translated accessible text.
 $twig = is_file($twigPath) ? (string) file_get_contents($twigPath) : '';
 preg_match_all('/<script\b[^>]*>/', $twig, $scripts);
-check(count($scripts[0]) === 3, 'C12: three scripts');
-foreach (['vendor/phaser.min.js', 'hollywool-engage-api.js', 'hollywool-engage-catch.js'] as $i => $name) {
+check(count($scripts[0]) === 6, 'C12: six scripts');
+foreach (['vendor/pixi.min.js', 'vendor/gsap.min.js', 'vendor/howler.core.min.js', 'hollywool-engage-shell.js', 'hollywool-engage-api.js', 'hollywool-engage-catch.js'] as $i => $name) {
     check(str_contains($scripts[0][$i] ?? '', $name) && str_contains($scripts[0][$i] ?? '', 'defer'), 'C12: deferred order ' . $name);
 }
-foreach (['start', 'finish', 'page'] as $route) {
+check(!str_contains($twig, 'phaser.min.js'), 'C12: the catch page carries no phaser');
+check(str_contains($twig, 'data-catch-wave') && str_contains($twig, 'data-catch-touchbar') && str_contains($twig, 'hw-catch__touchbar'), 'C12: wave hud and touch strip');
+foreach (['start', 'finish'] as $route) {
     check(str_contains($twig, "path('frontend.hollywool.engage.games." . $route . "', {game: 'catch'})"), 'C12: shared ' . $route);
 }
 check(str_contains($twig, 'data-hw-engage-game="catch"') && str_contains($twig, 'aria-live="polite"') && str_contains($twig, '|trans'), 'C12: root, translation and live result');
 $checks++;
 
-// C13: execute the real client with the node doubles below.
+// C13: execute the real client with the node doubles below: a HwGameShell double
+// (stage host, skin loader, audio, juice), PIXI v8 style Graphics and Container
+// doubles, and the shared api double. The harness proves the journal contract, the
+// wave hud, the touch strip wiring, the 8 ms and 16 ms move cadence, the 390px and
+// 320px stage scaling, the retries, the alreadyAccepted fallback and the 120 s round.
 $jsPath = $src . '/Resources/public/hollywool-engage-catch.js';
 check(is_file($jsPath), 'C13: client exists');
 if (is_file($jsPath)) {
     $js = (string) file_get_contents($jsPath);
-    foreach (['inner' . 'HTML', 'local' . 'Storage', 'http' . '://', 'https' . '://', 'fetch('] as $forbidden) {
+    foreach (['inner' . 'HTML', 'local' . 'Storage', 'http' . '://', 'https' . '://', 'fetch(', 'fillStyle', 'Phaser'] as $forbidden) {
         check(!str_contains($js, $forbidden), 'C13: client hygiene');
     }
     exec('node --check ' . escapeshellarg($jsPath) . ' 2>&1', $out, $code);
@@ -231,64 +238,154 @@ const fs = require('fs');
 const vm = require('vm');
 const assert = require('assert/strict');
 const source = fs.readFileSync(process.argv[2], 'utf8');
+const apiSource = fs.readFileSync(process.argv[3], 'utf8');
 const settle = () => new Promise(resolve => setImmediate(resolve));
 const answer = {ok: true, points: 7, stats: {caught: 2, golden: 1, units: 5, bestCombo: 3}};
+const DESIGN_WIDTH = 760;
+const DESIGN_HEIGHT = 560;
 async function boot(options = {}) {
-    let clock = 0, starts = 0, scene, calls = [], reloads = 0;
+    let clock = 0, starts = 0, stages = 0, destroyed = 0;
+    const calls = [];
+    const containers = [];
     const nodes = {};
-    for (const key of ['play', 'again', 'board', 'result', 'caught', 'combo']) {
-        nodes[key] = {hidden: key === 'again', disabled: false, textContent: '', handlers: {},
-            addEventListener(name, fn) { this.handlers[name] = fn; }, focus() {}};
+    for (const key of ['play', 'again', 'board', 'touchbar', 'runner', 'result', 'caught', 'combo', 'wave']) {
+        nodes[key] = {hidden: key === 'again', disabled: false, textContent: '', style: {},
+            handlers: {}, addEventListener(name, fn) { this.handlers[name] = fn; }, focus() {}};
     }
-    const texts = {'hud-caught': 'Caught %d', 'hud-combo': 'Streak %d', result: 'Caught %d Golden %d Units %d',
-        'result-points': 'Points %d', 'result-zero': 'No points', error: 'Error'};
-    const root = {querySelector(s) { return nodes[s.slice(12, -1)]; },
-        getAttribute(s) { return texts[s.slice(10)] || s; }};
-    function graphic() {
-        const obj = {x: 0, y: 0, data: {}, setData(k, v) { this.data[k] = v; return this; },
-            setPosition(x, y) { this.x = x; this.y = y; return this; }};
-        return new Proxy(obj, {get(o, p) { return o[p] || (() => obj); }});
+    nodes.board.getBoundingClientRect = () => ({width: DESIGN_WIDTH, left: 0});
+    nodes.touchbar.getBoundingClientRect = nodes.board.getBoundingClientRect;
+    nodes.touchbar.setPointerCapture = () => {};
+    const texts = {'hud-caught': 'Caught %d', 'hud-combo': 'Streak %d', 'hud-wave': 'Wave %d/5',
+        result: 'Caught %d Golden %d Units %d', 'result-points': 'Points %d', 'result-zero': 'No points', error: 'Error'};
+    const root = {setAttribute() {}, querySelector(s) { return nodes[s.slice(12, -1)]; },
+        getAttribute(s) { return texts[s.slice(10)] || s; },
+        classList: {add() {}, remove() {}, contains() { return false; }}};
+    class Display {
+        constructor() {
+            this.x = 0; this.y = 0; this.width = 64; this.visible = true; this.alpha = 1;
+            this.scale = {x: 1, y: 1, set(x, y = x) { this.x = x; this.y = y; }};
+        }
     }
-    const controls = {left: {isDown: false}, right: {isDown: false}};
-    const pointer = {};
-    const drawn = [];
-    const deal = {durationMs: 3000, basketHalfWidth: 90, maxSpeedPerSec: 1500,
-        items: [{t: 1500, x: 500, k: 0}, {t: 2000, x: 500, k: 2}, {t: 2500, x: 500, k: 0}]};
-    const window = {location: {assign() { reloads++; }}, HwEngageApi: {
-        start() { starts++; return Promise.resolve({body: options.start || {ok: true, token: 'test', deal: options.deal || deal}}); },
+    for (const method of ['roundRect', 'circle', 'ellipse', 'moveTo', 'lineTo', 'quadraticCurveTo', 'fill', 'stroke']) {
+        Display.prototype[method] = function () { return this; };
+    }
+    class Container extends Display {
+        constructor() { super(); containers.push(this); }
+        addChild() {}
+    }
+    class Graphics extends Display {}
+    const ticker = {cbs: [], stopped: false, add(fn) { this.cbs.push(fn); },
+        stop() { this.stopped = true; }, start() { this.stopped = false; }};
+    const stage = new Display();
+    stage.children = [];
+    stage.addChild = function (child) { this.children.push(child); };
+    const app = {stage, ticker, screen: {width: DESIGN_WIDTH, height: DESIGN_HEIGHT}, canvas: {}};
+    const deal = options.deal || {durationMs: 3000, basketHalfWidth: 90, maxSpeedPerSec: 1500,
+        items: [{t: 1500, x: 500, k: 0, w: 1}, {t: 2000, x: 500, k: 2, w: 2}, {t: 2500, x: 500, k: 0, w: 5}]};
+    const shell = {
+        reducedMotion: () => false,
+        createAudioManager() {
+            return {play() { return true; }, isMuted: () => false, setMuted() {}, toggleMute() {}, unlock() {}, destroy() {}};
+        },
+        createJuiceFX() {
+            const slots = Array.from({length: 20}, (_, i) => ({active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, index: i}));
+            return {popText() { return null; }, nudge() { return true; }, createParticlePool() {
+                return {slots, spawn(props) { return Object.assign(slots[0], props, {active: true}); }, release(slot) { slot.active = false; }};
+            }};
+        },
+        createAssetSkinLoader() {
+            return {load: async () => ({textures: {}})};
+        },
+        createStageHost() {
+            stages++;
+            const host = {get app() { return app; }, dpr: 1, async init() { return host; },
+                pause() { ticker.stop(); }, resume() { ticker.start(); }, destroy() { destroyed++; }};
+            return host;
+        }
+    };
+    // iOS Safari proof: the synth context must be born and resumed inside the
+    // play click (a user gesture), never from the ticker, and every cue of the
+    // round must reuse that one context.
+    const audioContexts = [];
+    class FakeParam {
+        constructor() { this.sets = []; }
+        setValueAtTime(v, t) { this.sets.push([v, t]); return this; }
+        exponentialRampToValueAtTime(v, t) { this.sets.push([v, t]); return this; }
+    }
+    class FakeAudioNode {
+        constructor(ctx) { this.ctx = ctx; this.frequency = new FakeParam(); this.gain = new FakeParam();
+            this.type = ''; this.connections = []; this.started = false; this.stopped = false; }
+        connect(other) { this.connections.push(other); return other; }
+        start() { this.started = true; this.ctx.played.push(this); }
+        stop() { this.stopped = true; }
+    }
+    class FakeAudioContext {
+        constructor() { this.state = 'suspended'; this.currentTime = 0; this.destination = {};
+            this.resumes = 0; this.played = []; audioContexts.push(this); }
+        resume() { this.resumes++; this.state = 'running'; return Promise.resolve(); }
+        createOscillator() { return new FakeAudioNode(this); }
+        createGain() { return new FakeAudioNode(this); }
+    }
+    const window = {addEventListener() {}, AudioContext: FakeAudioContext, HwGameShell: shell, PIXI: {Graphics, Container}};
+    const sandbox = vm.createContext({window, document: {querySelector: () => root, addEventListener() {}, removeEventListener() {}, hidden: false},
+        AbortController, performance: {now: () => clock}});
+    vm.runInContext(apiSource, sandbox);
+    Object.assign(window.HwEngageApi, {
+        start() { starts++; return Promise.resolve({body: (starts > 1 && options.restart) || options.start || {ok: true, token: 'test', deal}}); },
         finish(root, token, moves) {
             calls.push(JSON.parse(JSON.stringify(moves)));
             if (options.network && calls.length === 1) { return Promise.reject(new Error('offline')); }
-            return Promise.resolve({status: options.status || 200, body: options.tooFast && calls.length === 1 ? {ok: false, reason: 'tooFast'} : (options.finish || answer)});
+            return Promise.resolve({status: options.status || 200,
+                body: options.tooFast && calls.length === 1 ? {ok: false, reason: 'tooFast'} : (options.finish || answer)});
         }, reasonText(root, body) { return body ? body.reason : 'error'; }
-    }, Phaser: {AUTO: 0, Scale: {FIT: 1, CENTER_BOTH: 2}, Game: function (config) {
-        scene = {add: {graphics() { const g = graphic(); drawn.push(g); return g; }},
-            input: {on(k, fn) { pointer[k] = fn; }, keyboard: {enabled: true, createCursorKeys() { return controls; }}},
-            tweens: {add() {}}};
-        this.destroy = () => {};
-        scene.update = config.scene.update;
-        config.scene.create.call(scene);
-    }}};
-    vm.runInNewContext(source, {window, document: {querySelector: () => root}, performance: {now: () => clock}});
+    });
+    vm.runInContext(source, sandbox);
     assert.equal(starts, 0, 'no session before play');
     nodes.play.handlers.click();
     nodes.play.handlers.click();
-    assert.equal(starts, 1, 'repeated starts locked');
+    assert.equal(starts, 0, 'start waits for stage and skin');
     await settle();
-    return {nodes, calls, controls, pointer, drawn, tick(t) {clock = t; scene.update.call(scene);},
-        get reloads() {return reloads;}, get scene() {return scene;}};
+    assert.equal(starts, 1, 'repeated starts locked');
+    return {nodes, calls, containers, stage, app,
+        get stages() { return stages; },
+        get destroyed() { return destroyed; },
+        get starts() { return starts; },
+        get audio() { return audioContexts; },
+        drag(nx) { nodes.board.handlers.pointermove({pointerType: 'mouse', clientX: nx * DESIGN_WIDTH}); },
+        press(key) { nodes.board.handlers.keydown({key, preventDefault() {}}); },
+        release(key) { nodes.board.handlers.keyup({key}); },
+        tick(t) { clock = t; ticker.cbs.forEach(fn => fn()); }};
 }
 (async () => {
     const play = await boot();
+    assert.equal(play.audio.length, 1, 'the synth context is created inside the play click, not later');
+    assert(play.audio[0].resumes >= 1 && play.audio[0].state === 'running', 'the play click resumes the suspended context');
     assert(play.nodes.play.hidden, 'play hidden during round');
-    play.pointer.pointermove({x: 760});
-    const basket = play.drawn.find(g => g.data.catchBasket);
+    // The basket is the last PIXI Container the client builds: the items layer, the
+    // item sprites and then the basket itself.
+    const basket = play.containers[play.containers.length - 1];
+    assert(basket, 'the woven basket container exists');
+    assert(play.nodes.touchbar.handlers.pointermove, 'the touch strip handles a drag');
+    assert.equal(play.nodes.wave.textContent, 'Wave 1/5', 'the wave hud starts at wave one');
+    play.drag(1);
     play.tick(8);
-    assert.equal(basket.x, 500 * 760 / 1000, 'a frame below 16 ms does not move the basket');
+    assert.equal(basket.x, 512 * DESIGN_WIDTH / 1000, 'the first 8 ms frame moves the basket without a journal sample');
     play.tick(16); play.tick(32);
     assert(basket.x > 380 && basket.x < 430, 'pointer jump is speed limited');
-    for (let t = 48; t < 3000; t += 16) {
-        play.pointer.pointermove({x: t % 800 < 400 ? 760 : 0});
+    play.app.screen = {width: 390, height: Math.round(390 * DESIGN_HEIGHT / DESIGN_WIDTH)};
+    play.tick(48);
+    assert(Math.abs(play.stage.scale.x - 390 / DESIGN_WIDTH) < 1e-9 && play.stage.scale.y === play.stage.scale.x,
+        'the stage scales one to one onto a 390px screen');
+    assert(DESIGN_WIDTH * play.stage.scale.x <= play.app.screen.width + 1
+        && DESIGN_HEIGHT * play.stage.scale.y <= play.app.screen.height + 1, 'no field coordinate is cut at 390px');
+    play.app.screen = {width: 320, height: Math.round(320 * DESIGN_HEIGHT / DESIGN_WIDTH)};
+    play.tick(64);
+    assert(Math.abs(play.stage.scale.x - 320 / DESIGN_WIDTH) < 1e-9 && play.stage.scale.y === play.stage.scale.x,
+        'the stage scales one to one onto a 320px screen');
+    assert(DESIGN_WIDTH * play.stage.scale.x <= play.app.screen.width + 1
+        && DESIGN_HEIGHT * play.stage.scale.y <= play.app.screen.height + 1, 'no field coordinate is cut at 320px');
+    for (let t = 80; t < 3000; t += 16) {
+        play.drag(t % 800 < 400 ? 1 : 0);
         play.tick(t);
     }
     play.tick(3000);
@@ -307,18 +404,30 @@ async function boot(options = {}) {
         }
     });
     assert.equal(journal[1][1], 16, 'the first recorded move waits 16 ms');
-    assert.equal(basket.x, journal[journal.length - 1][0] * 760 / 1000, 'visible basket is the recorded basket');
+    const [lastX] = journal[journal.length - 1];
+    assert.equal(basket.x, lastX * DESIGN_WIDTH / 1000, 'the final frame matches the journal');
     assert(play.nodes.result.textContent.includes('Caught 3') && play.nodes.result.textContent.includes('Units 5') && play.nodes.result.textContent.includes('Points 7'));
-    assert.equal(play.nodes.combo.textContent, 'Streak 3');
+    assert(play.nodes.result.textContent.includes('Streak 3'));
+    assert.equal(play.nodes.wave.textContent, 'Wave 5/5', 'five waves run to the last');
     assert(!play.nodes.again.hidden);
+    assert.equal(play.audio.length, 1, 'the whole round reuses the single play-click context');
+    assert(play.audio[0].played.length >= 1, 'cues play over the primed context');
     play.nodes.again.handlers.click();
-    assert.equal(play.reloads, 1, 'again follows page route');
+    await settle();
+    assert.equal(play.starts, 2, 'again requests a new party in the scene');
     const keys = await boot();
-    keys.controls.left.isDown = true;
+    keys.press('ArrowLeft');
     keys.tick(100);
-    assert.equal(keys.drawn.find(g => g.data.catchBasket).x, 350 * 760 / 1000, 'arrow speed');
+    assert.equal(keys.containers[keys.containers.length - 1].x, 350 * DESIGN_WIDTH / 1000, 'arrow speed');
+    keys.press('a');
+    keys.release('ArrowLeft');
+    keys.tick(116);
+    assert.equal(keys.containers[keys.containers.length - 1].x, 326 * DESIGN_WIDTH / 1000, 'the other left key stays active');
+    keys.release('A');
+    keys.tick(132);
+    assert.equal(keys.containers[keys.containers.length - 1].x, 326 * DESIGN_WIDTH / 1000, 'released keyboard stops movement');
     const limit = await boot({start: {ok: false, reason: 'limit'}});
-    assert(!limit.nodes.play.hidden && !limit.nodes.play.disabled && !limit.scene);
+    assert(!limit.nodes.play.hidden && !limit.nodes.play.disabled && limit.stages === 1 && limit.destroyed === 1);
     assert.equal(limit.nodes.result.textContent, 'limit');
     for (const options of [
         {network: true}, {tooFast: true}, {status: 503, finish: {ok: false, reason: 'limit'}},
@@ -333,11 +442,19 @@ async function boot(options = {}) {
         await settle();
         assert.equal(retry.calls.length, 2, 'one retry while pending');
         assert.deepEqual(retry.calls[0], retry.calls[1], 'retry keeps journal');
-        assert.equal(retry.reloads, 0, 'retry does not reload');
+        assert.equal(retry.starts, 1, 'retry does not start a new round');
     }
+    const rounding = await boot({deal: {durationMs: 48, basketHalfWidth: 90, maxSpeedPerSec: 1029, items: []}});
+    rounding.drag(1);
+    rounding.tick(16);
+    rounding.tick(32);
+    rounding.tick(48);
+    await settle();
+    assert.deepEqual(rounding.calls[0].slice(0, 3), [[500, 0], [516, 16], [532, 32]],
+        'fractional motion still obeys the server speed limit when rounded');
     const longRound = await boot({deal: {durationMs: 120000, basketHalfWidth: 90, maxSpeedPerSec: 1500, items: []}});
     for (let t = 16; t <= 120000; t += 16) {
-        longRound.pointer.pointermove({x: t % 800 < 400 ? 760 : 0});
+        longRound.drag(t % 800 < 400 ? 1 : 0);
         longRound.tick(t);
     }
     await settle();
@@ -348,16 +465,17 @@ async function boot(options = {}) {
     await settle();
     assert.equal(refused.nodes.result.textContent, 'limit', 'known refusal uses its text');
     refused.nodes.again.handlers.click();
-    assert.equal(refused.reloads, 1, 'known refusal starts a new game');
+    await settle();
+    assert.equal(refused.starts, 2, 'known refusal starts a new game');
     const repeated = await boot({finish: {ok: false, reason: 'alreadyAccepted', points: 9}});
     repeated.tick(3000);
     await settle();
-    assert(repeated.nodes.result.textContent.includes('alreadyAccepted') && repeated.nodes.result.textContent.includes('Caught 3') && repeated.nodes.result.textContent.includes('Points 9'));
-    assert.equal(repeated.nodes.caught.textContent, 'Caught 3', 'already accepted keeps the local HUD');
+    assert(repeated.nodes.result.textContent.includes('alreadyAccepted') && repeated.nodes.result.textContent.includes('Points 9'));
+    assert(!repeated.nodes.result.textContent.includes('Caught'), 'already accepted has no server stats');
     console.log('client OK');
 })().catch(error => { console.error('C13: ' + error.stack); process.exitCode = 1; });
 JS;
-    $process = proc_open(['node', '-', $jsPath], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+    $process = proc_open(['node', '-', $jsPath, $src . '/Resources/public/hollywool-engage-api.js'], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
     check(is_resource($process), 'C13: node starts');
     if (is_resource($process)) {
         fwrite($pipes[0], $node);
@@ -421,7 +539,8 @@ $checks += 2;
 $apiSource = (string) file_get_contents($src . '/Resources/public/hollywool-engage-api.js');
 check(str_contains($apiSource, "['origin-denied', 'origin']"), 'C20: origin checks both shared reason text names');
 check(is_a(\Hollywool\Engage\Storefront\Twig\EngageTwigExtension::class, \Twig\Extension\ExtensionInterface::class, true), 'C20: Twig extension implements the Twig interface');
-check(str_contains($services, '<tag name="twig.extension"/>'), 'C20: Twig extension has its service tag');
+check(preg_match('~<service id="' . preg_quote(\Hollywool\Engage\Storefront\Twig\EngageTwigExtension::class, '~')
+    . '">\s*<tag name="twig.extension"\s*/>~', $services) === 1, 'C20: Twig extension has its service tag');
 $controller = new GameController($flags(), new RulesServiceDouble(), new OriginGuard(), $registry);
 foreach (['start', 'finish'] as $method) {
     try {

@@ -46,8 +46,9 @@
  *      already removed card does not count; a full party in pairs moves gives
  *      matched pairs and best points; an incomplete party is accepted with 0 points
  *      and no port call.
- * G14. Awarding off with positive points: awardingOff, the row stays open, no port
- *      call; with the flag on the same session is accepted.
+ * G14. Awarding off with positive points: the session is accepted with points 0
+ *      and no port call; the scored coins are still credited and the day streak is
+ *      recorded; with the flag on a session earns the scored points.
  * G15. The port refuses: awardingOff, the row stays open, the port ran exactly once
  *      with game_pairs, game:<session id hex>, the scored points and the three
  *      field payload.
@@ -158,12 +159,15 @@ foreach ([
     'Service/GameRulesRegistry.php',
     'Service/Game/DealFilter.php',
     'Service/Game/PairsGame.php',
+    'Service/Game/DealHints.php',
+    'Service/Game/DealReveal.php',
     'Service/Game/QuizRules.php',
     'Service/GameSessionRefused.php',
     'Service/GameSessionService.php',
     'Service/OriginGuard.php',
     'Service/PairsRules.php',
     'Service/ProfileStore.php',
+    'Service/StreakService.php',
     'Storefront/Controller/GameController.php',
     'Storefront/Twig/EngageTwigExtension.php',
 ] as $file) {
@@ -493,9 +497,9 @@ final class GameServiceDouble extends GameSessionService
         );
     }
 
-    public function start(string $customerId, string $salesChannelId, string $gameType, \DateTimeImmutable $now, ?string $locale = null): array
+    public function start(string $customerId, string $salesChannelId, string $gameType, \DateTimeImmutable $now, ?string $locale = null, array $options = []): array
     {
-        $this->startCalls[] = ['customer' => $customerId, 'channel' => $salesChannelId, 'game' => $gameType, 'locale' => $locale];
+        $this->startCalls[] = ['customer' => $customerId, 'channel' => $salesChannelId, 'game' => $gameType, 'locale' => $locale, 'options' => $options];
 
         return ['ok' => true, 'token' => str_repeat('a', 64), 'deck' => [0, 0, 1, 1], 'cards' => 4, 'showMs' => 1, 'minSeconds' => 1, 'expiresInSeconds' => 300];
     }
@@ -578,6 +582,24 @@ $journalFor = static function (array $deck): string {
     $t = 1000;
     foreach ($byPair as $positions) {
         $moves[] = [$positions[0], $positions[1], $t];
+        $t += 1000;
+    }
+
+    return (string) json_encode($moves);
+};
+
+/** The full v2 party journal over a dealt deck: one opening per card, the two
+ * positions of every pair number opened one after another. */
+$openingsFor = static function (array $deck): string {
+    $byPair = [];
+    foreach ($deck as $position => $pair) {
+        $byPair[$pair][] = $position;
+    }
+    $moves = [];
+    $t = 1000;
+    foreach ($byPair as $positions) {
+        $moves[] = [$positions[0], $t];
+        $moves[] = [$positions[1], $t + 100];
         $t += 1000;
     }
 
@@ -705,10 +727,10 @@ check($flags(['HollywoolEngage.config.gamesSessionTtlSeconds' => -5])->gamesSess
 check($pairsOf(['HollywoolEngage.config.gamesPairsMinSeconds' => 700])['minSeconds'] === 700, 'G4: the minimum keeps its configured value');
 $g4raised = $service($flags(['HollywoolEngage.config.gamesPairsShowMs' => 0, 'HollywoolEngage.config.gamesPairsMinSeconds' => 700]), null, new GameConnectionDouble())
     ->start($customer, $channel, 'pairs', $now('2026-03-01 12:00:00'));
-check(($g4raised['expiresInSeconds'] ?? null) === 701, 'G4: a life at or below the minimum is raised to the minimum plus one second');
+check(($g4raised['expiresInSeconds'] ?? null) === 705, 'G4: a life at or below the minimum is raised to the minimum plus one second plus the level preview');
 $g4raised = $service($flags(['HollywoolEngage.config.gamesPairsShowMs' => 0, 'HollywoolEngage.config.gamesSessionTtlSeconds' => 60, 'HollywoolEngage.config.gamesPairsMinSeconds' => 700]), null, new GameConnectionDouble())
     ->start($customer, $channel, 'pairs', $now('2026-03-01 12:00:00'));
-check(($g4raised['expiresInSeconds'] ?? null) === 701, 'G4: a short configured life is raised above the minimum too');
+check(($g4raised['expiresInSeconds'] ?? null) === 705, 'G4: a short configured life is raised above the minimum and the preview too');
 check($flags(['HollywoolEngage.config.gamesSessionsPerHour' => -2])->gamesSessionsPerHour($channel) === -2, 'G4: the hourly limit passes through and stays a service decision');
 check($flags(['HollywoolEngage.config.gamesSessionsPerDay' => -5])->gamesSessionsPerDay($channel) === 0, 'G4: a negative day limit reads as 0');
 check($flags(['HollywoolEngage.config.gamesSessionsPerDay' => 0])->gamesSessionsPerDay($channel) === 0, 'G4: a day limit of 0 stays 0');
@@ -734,6 +756,9 @@ check((json_decode((string) $row['deal'], true)['deck'] ?? null) === ($g5['deal'
 check(($g5['game'] ?? null) === 'pairs', 'G5: the answer names the game type');
 check(($g5['deal']['cards'] ?? null) === 12, 'G5: the answer carries the card count');
 check(($g5['deal']['showMs'] ?? null) === 3250, 'G5: the answer carries showMs');
+check(($g5['deal']['rulesVersion'] ?? null) === 2, 'G5: the answer carries the v2 rules version');
+check(($g5['deal']['levelId'] ?? null) === 1, 'G5: a start without a level deals the first level');
+check(($g5['deal']['errorLimit'] ?? null) === 0, 'G5: the first level carries no error limit');
 check(($g5['minSeconds'] ?? null) === 10, 'G5: the answer carries minSeconds');
 check(($g5['expiresInSeconds'] ?? null) === 300, 'G5: the answer carries expiresInSeconds');
 $checks++;
@@ -971,26 +996,31 @@ check($port->calls === [], 'G13: an incomplete party never calls the port');
 check(($connection->rows[$hash]['result_points'] ?? null) === 0, 'G13: the row stores 0 points for the incomplete party');
 $checks++;
 
-// --- G14: awarding off ---------------------------------------------------------------
+// --- G14: awarding off keeps the game running without points -------------------------
 
 $port = new GamePortDouble();
 $connection = new GameConnectionDouble();
 $g14token = $seedOpen($connection);
 $g14 = $service($flags(['HollywoolEngage.config.awarding' => false]), $port, $connection)
     ->finish($customer, 'pairs', $g14token, $fullJournal, $channel, new \Shopware\Core\Framework\Context(), $now('2026-03-01 11:01:00.000'));
-check(($g14['ok'] ?? null) === false && ($g14['reason'] ?? '') === 'awardingOff', 'G14: awarding off with positive points answers awardingOff');
+check(($g14['ok'] ?? null) === true && ($g14['points'] ?? null) === 0 && ($g14['capped'] ?? null) === false, 'G14: awarding off accepts the session with points 0 and capped false');
 $rowValues = array_values($connection->rows);
-check(($rowValues[0]['accepted_at'] ?? null) === null, 'G14: the refused acceptance leaves the row open');
+check(($rowValues[0]['accepted_at'] ?? null) !== null && ($rowValues[0]['result_points'] ?? null) === 0, 'G14: the awarding off acceptance closes the row with points 0');
 check($port->calls === [], 'G14: awarding off never calls the port');
-$g14Zero = $service($flags(['HollywoolEngage.config.awarding' => false]), $port, $connection)
-    ->finish($customer, 'pairs', $g14token, '[]', $channel, new \Shopware\Core\Framework\Context(), $now('2026-03-01 11:01:00.000'));
-check(($g14Zero['ok'] ?? null) === false && ($g14Zero['reason'] ?? '') === 'awardingOff', 'G14: awarding off with zero points also answers awardingOff');
-$rowValues = array_values($connection->rows);
-check(($rowValues[0]['accepted_at'] ?? null) === null, 'G14: zero-point awardingOff leaves the row open');
-check($port->calls === [], 'G14: zero-point awardingOff never calls the port');
+$g14Coins = $service($flags(['HollywoolEngage.config.awarding' => false, 'HollywoolEngage.config.gamesCoinsBest' => 9]), $port, $connection)
+    ->finish($customer, 'pairs', $seedOpen($connection), $fullJournal, $channel, new \Shopware\Core\Framework\Context(), $now('2026-03-01 11:02:00.000'));
+check(($g14Coins['ok'] ?? null) === true && ($g14Coins['coins'] ?? null) === 9, 'G14: awarding off still earns the scored coins');
+$g14Empty = $service($flags(['HollywoolEngage.config.awarding' => false]), $port, $connection)
+    ->finish($customer, 'pairs', $seedOpen($connection), '[]', $channel, new \Shopware\Core\Framework\Context(), $now('2026-03-01 11:02:30.000'));
+check(($g14Empty['ok'] ?? null) === true && ($g14Empty['points'] ?? null) === 0, 'G14: awarding off accepts an empty party with points 0');
+$service($flags(['HollywoolEngage.config.awarding' => false, 'HollywoolEngage.config.streak' => true, 'HollywoolEngage.config.timeZone' => 'UTC']), $port, $connection)
+    ->finish($customer, 'pairs', $seedOpen($connection), $fullJournal, $channel, new \Shopware\Core\Framework\Context(), $now('2026-03-01 11:03:00.000'));
+$g14StreakWrites = array_values(array_filter($connection->statements, static fn (array $s): bool => str_contains($s['sql'], 'INTO `engage_day_streak`')));
+check($port->calls === [], 'G14: no awarding off case ever calls the port');
+check(\count($g14StreakWrites) === 1, 'G14: awarding off still records the day streak');
 $g14 = $service($flags(), $port, $connection)
-    ->finish($customer, 'pairs', $g14token, $fullJournal, $channel, new \Shopware\Core\Framework\Context(), $now('2026-03-01 11:01:00.000'));
-check(($g14['ok'] ?? null) === true && ($g14['points'] ?? null) === 80, 'G14: with the flag on the same session is accepted');
+    ->finish($customer, 'pairs', $seedOpen($connection), $fullJournal, $channel, new \Shopware\Core\Framework\Context(), $now('2026-03-01 11:04:00.000'));
+check(($g14['ok'] ?? null) === true && ($g14['points'] ?? null) === 80, 'G14: with the flag on a session earns the scored points');
 $checks++;
 
 // --- G15: the port refuses -----------------------------------------------------------
@@ -1274,6 +1304,7 @@ $checks++;
 
 // --- H3: the game scripts stay on the game page templates only ------------------------
 
+// All five games use HwGameShell. No game loads Phaser.
 $h3PairsRel = 'storefront/page/account/club/games/pairs.html.twig';
 $h3JumpsRel = 'storefront/page/account/club/games/jumps.html.twig';
 $h3Match3Rel = 'storefront/page/account/club/games/match3.html.twig';
@@ -1286,7 +1317,7 @@ foreach ($h3Iterator as $h3File) {
     }
     $h3Content = (string) file_get_contents($h3File->getPathname());
     $h3Rel = str_replace('\\', '/', substr($h3File->getPathname(), strlen($src . '/Resources/views/')));
-    foreach (['vendor/phaser.min.js', 'hollywool-engage-pairs.js', 'hollywool-engage-catch.js'] as $h3Needle) {
+    foreach (['vendor/phaser.min.js', 'vendor/pixi.min.js', 'vendor/gsap.min.js', 'vendor/howler.core.min.js', 'hollywool-engage-shell.js', 'hollywool-engage-pairs.js', 'hollywool-engage-pairs-engine.js', 'hollywool-engage-pairs-art.js', 'hollywool-engage-catch.js'] as $h3Needle) {
         if (str_contains($h3Content, $h3Needle)) {
             $h3Holders[$h3Needle][] = $h3Rel;
         }
@@ -1294,21 +1325,61 @@ foreach ($h3Iterator as $h3File) {
 }
 $h3PhaserHolders = $h3Holders['vendor/phaser.min.js'] ?? [];
 sort($h3PhaserHolders);
-check($h3PhaserHolders === [$h3CatchRel, $h3JumpsRel, $h3Match3Rel, $h3PairsRel], 'H3: the vendor/phaser.min.js script stays on the game page templates only');
+check($h3PhaserHolders === [], 'H3: the vendor/phaser.min.js script is absent from all templates');
+foreach (['vendor/pixi.min.js', 'vendor/gsap.min.js', 'vendor/howler.core.min.js', 'hollywool-engage-shell.js'] as $h3ShellNeedle) {
+    $h3ShellHolders = $h3Holders[$h3ShellNeedle] ?? [];
+    sort($h3ShellHolders);
+    $expectedHolders = \in_array($h3ShellNeedle, ['vendor/pixi.min.js', 'hollywool-engage-shell.js'], true)
+        ? [$h3CatchRel, $h3JumpsRel, $h3Match3Rel, $h3PairsRel] : [$h3CatchRel, $h3Match3Rel, $h3PairsRel];
+    if ($h3ShellNeedle === 'hollywool-engage-shell.js') {
+        $expectedHolders[] = 'storefront/page/account/club/games/quiz.html.twig';
+    }
+    check($h3ShellHolders === $expectedHolders, 'H3: the ' . $h3ShellNeedle . ' script stays on the shell game page templates only');
+}
 check(($h3Holders['hollywool-engage-pairs.js'] ?? []) === [$h3PairsRel], 'H3: the hollywool-engage-pairs.js script stays on the pairs page template only');
+check(($h3Holders['hollywool-engage-pairs-engine.js'] ?? []) === [$h3PairsRel], 'H3: the hollywool-engage-pairs-engine.js script stays on the pairs page template only');
+check(($h3Holders['hollywool-engage-pairs-art.js'] ?? []) === [$h3PairsRel], 'H3: the hollywool-engage-pairs-art.js script stays on the pairs page template only');
 check(($h3Holders['hollywool-engage-catch.js'] ?? []) === [$h3CatchRel], 'H3: the hollywool-engage-catch.js script stays on the catch page template only');
+$h3PairsTwigCheck = (string) file_get_contents($src . '/Resources/views/' . $h3PairsRel);
+check(!str_contains($h3PairsTwigCheck, 'phaser.min.js'), 'H3: the pairs template carries no phaser');
+
+$h3Match3Twig = (string) file_get_contents($src . '/Resources/views/' . $h3Match3Rel);
+check(!str_contains($h3Match3Twig, 'phaser.min.js'), 'H3: the match3 template carries no phaser');
+foreach (['vendor/pixi.min.js', 'vendor/gsap.min.js', 'vendor/howler.core.min.js', 'hollywool-engage-shell.js'] as $h3Match3Script) {
+    check(str_contains($h3Match3Twig, $h3Match3Script), "H3: the match3 template loads $h3Match3Script");
+}
+$h3ShellDeferred = true;
+foreach (preg_split('/\r?\n/', $h3Match3Twig) as $h3Line) {
+    if (str_contains($h3Line, 'hollywool-engage-shell.js')) {
+        $h3ShellDeferred = $h3ShellDeferred && str_contains($h3Line, 'defer');
+    }
+}
+check($h3ShellDeferred, 'H3: the hollywool-engage-shell.js script loads with defer');
 $checks++;
 
-// --- H4: hygiene of the pairs script ---------------------------------------------------
+// --- H4: hygiene of the pairs scripts (game, engine and art) --------------------------
 
+// The pairs game runs on the shared shell: the requests live in the shared api
+// helper, the input and the stage host in the shell, so the game script, the
+// pairs engine and the pairs art module stay pure front end files.
 $pairsJsPath = $src . '/Resources/public/hollywool-engage-pairs.js';
 $pairsJs = (string) file_get_contents($pairsJsPath);
 check(filesize($pairsJsPath) < 30000, 'H4: the pairs script stays under 30000 bytes');
 check(!str_contains($pairsJs, 'innerHTML'), 'H4: the pairs script builds text only through textContent');
 check(preg_match('/[\x{0410}-\x{044F}\x{0401}\x{0451}]/u', $pairsJs) !== 1, 'H4: the pairs script carries no Cyrillic');
 check(!str_contains($pairsJs, 'http://') && !str_contains($pairsJs, 'https://'), 'H4: the pairs script requests no foreign hosts');
-check(str_contains($pairsJs, "credentials: 'same-origin'"), 'H4: the pairs script sends the session cookie');
-check(str_contains($pairsJs, 'URLSearchParams'), 'H4: the pairs script posts form bodies');
+check(str_contains($pairsJs, 'window.HwEngageApi'), 'H4: the pairs script plays its requests through the shared game api');
+check(str_contains($pairsJs, 'window.HwGameShell'), 'H4: the pairs script runs on the shared shell');
+check(!str_contains($pairsJs, 'window.fetch') && !str_contains($pairsJs, 'fetch('), 'H4: the pairs script owns no fetch call of its own');
+foreach (['hollywool-engage-pairs-engine.js' => 8000, 'hollywool-engage-pairs-art.js' => 22000] as $h4Module => $h4Limit) {
+    $h4Path = $src . '/Resources/public/' . $h4Module;
+    $h4Source = (string) file_get_contents($h4Path);
+    check(filesize($h4Path) < $h4Limit, 'H4: the ' . $h4Module . ' module stays under ' . $h4Limit . ' bytes');
+    check(!str_contains($h4Source, 'innerHTML'), 'H4: the ' . $h4Module . ' module builds no markup');
+    check(preg_match('/[\x{0410}-\x{044F}\x{0401}\x{0451}]/u', $h4Source) !== 1, 'H4: the ' . $h4Module . ' module carries no Cyrillic');
+    check(!str_contains($h4Source, 'http://') && !str_contains($h4Source, 'https://'), 'H4: the ' . $h4Module . ' module requests no foreign hosts');
+    check(str_contains($h4Source, 'module.exports'), 'H4: the ' . $h4Module . ' module loads in node for the twin test');
+}
 $checks++;
 
 // --- H5: the games snippet group over the four locales ---------------------------------
@@ -1344,24 +1415,33 @@ $pairsTwigPath = $src . '/Resources/views/storefront/page/account/club/games/pai
 $pairsTwig = (string) file_get_contents($pairsTwigPath);
 check(str_contains($pairsTwig, "path('frontend.hollywool.engage.games.start', {game: 'pairs'})"), 'H6: the page template names the shared start route');
 check(str_contains($pairsTwig, "path('frontend.hollywool.engage.games.finish', {game: 'pairs'})"), 'H6: the page template names the shared finish route');
-foreach (['not-configured', 'limit', 'bad-request', 'bad-journal', 'unknown-session', 'already-accepted', 'expired', 'too-fast', 'awarding-off', 'origin', 'error'] as $h6Reason) {
+foreach (['not-configured', 'limit', 'bad-request', 'bad-journal', 'unknown-session', 'already-accepted', 'expired', 'too-fast', 'awarding-off', 'origin-denied', 'error'] as $h6Reason) {
     check(str_contains($pairsTwig, 'data-text-' . $h6Reason), 'H6: the page template carries data-text-' . $h6Reason);
 }
-foreach (['vendor/phaser.min.js', 'hollywool-engage-pairs.js'] as $h6Script) {
-    $h6Deferred = true;
-    foreach (preg_split('/\r?\n/', $pairsTwig) as $h6Line) {
-        if (str_contains($h6Line, $h6Script)) {
-            $h6Deferred = $h6Deferred && str_contains($h6Line, 'defer');
-        }
-    }
-    check($h6Deferred, 'H6: the ' . $h6Script . ' script loads with defer');
-}
+$h6Order = [
+    'vendor/pixi.min.js', 'vendor/gsap.min.js', 'vendor/howler.core.min.js',
+    'hollywool-engage-shell.js', 'hollywool-engage-pairs-engine.js', 'hollywool-engage-pairs-art.js',
+    'hollywool-engage-api.js', 'hollywool-engage-pairs.js',
+];
+preg_match_all("~<script src=\"\{\{ asset\('bundles/hollywoolengage/([^']+)'\) \}\}\" defer></script>~", $pairsTwig, $h6Scripts);
+check($h6Scripts[1] === $h6Order, 'H6: the pairs scripts load in dependency order with defer');
 $checks++;
 
 // --- H7: the vendored files keep their pinned sums --------------------------------------
 
-check(hash_file('sha256', $src . '/Resources/public/vendor/phaser.min.js') === 'e92ddef111ba42e92d316979c732311757093688ea1810591cb7aa2858eba7a7', 'H7: the vendored engine keeps its pinned sum');
-check(hash_file('sha256', $src . '/Resources/public/vendor/phaser-LICENSE.md') === 'c3123cd25de4eccf1fd5a5a0a6fc872299116d1dbbb48b00f2554a4c35220a65', 'H7: the vendored license keeps its pinned sum');
+foreach (['phaser.min.js', 'phaser-LICENSE.md'] as $removedArtifact) {
+    check(!file_exists($src . '/Resources/public/vendor/' . $removedArtifact), 'H7: the unused Phaser files are absent');
+}
+foreach ([
+    'pixi.min.js' => 'f049bd1ae2a586a7eb5c66ade02636149e02215f8c524d7863cdbbc5a17efbe1',
+    'pixi-LICENSE.md' => '5ce7447bc57f7349ffc48338782fbcabe613696e00712b20d66bc58e780f9473',
+    'gsap.min.js' => '3d1bea374ab1b703cc5c4105358eec63c4465efdc573931dc116e34a0a190c1b',
+    'gsap-LICENSE.md' => '932911f6655bc8dfb980f161a4053bba32bdee308747f12409c11d9066a650f6',
+    'howler.core.min.js' => 'e7b836445d8c44bddc99b7678fa336a9d5c5ede27cc709c5fae8b1748ba7431b',
+    'howler-LICENSE.md' => '0ad5aef7beeb552832fe01db1c46933f948dfe5da35017bd0efa0006ffd2ced9',
+] as $h7Name => $h7Sum) {
+    check(hash_file('sha256', $src . '/Resources/public/vendor/' . $h7Name) === $h7Sum, 'H7: the vendored ' . $h7Name . ' keeps its pinned sum');
+}
 $checks++;
 
 // --- G22: the awarding master switch needs no tasks flag (order S6-A2) ----------------
@@ -1407,19 +1487,19 @@ $checks++;
 
 // --- G25: the session life stays above the minimum, times live in UTC -------------------
 
-$g25flags = $flags(['HollywoolEngage.config.gamesPairsShowMs' => 0, 'HollywoolEngage.config.gamesSessionTtlSeconds' => 10, 'HollywoolEngage.config.gamesPairsMinSeconds' => 10]);
+$g25flags = $flags(['HollywoolEngage.config.gamesSessionTtlSeconds' => 10, 'HollywoolEngage.config.gamesPairsMinSeconds' => 10]);
 $g25raised = $service($g25flags, null, new GameConnectionDouble())->start($customer, $channel, 'pairs', $utc('2026-03-01 11:00:00'));
-check(($g25raised['expiresInSeconds'] ?? null) === 11, 'G25: a life at the minimum is counted as the minimum plus one second');
+check(($g25raised['expiresInSeconds'] ?? null) === 15, 'G25: the life covers the minimum seconds plus the level preview of 3250 ms');
 $port = new GamePortDouble();
 $connection = new GameConnectionDouble();
 $games = $service($g25flags, $port, $connection);
 $g25start = $games->start($customer, $channel, 'pairs', $utc('2026-03-01 11:00:00'));
-check(($g25start['expiresInSeconds'] ?? null) === 11, 'G25: start answers the raised life');
-$g25first = $games->finish($customer, 'pairs', (string) $g25start['token'], $journalFor((array) $g25start['deal']['deck']), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:10.500'));
+check(($g25start['expiresInSeconds'] ?? null) === 15, 'G25: start answers the raised life');
+$g25first = $games->finish($customer, 'pairs', (string) $g25start['token'], $openingsFor((array) $g25start['deal']['deck']), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:10.500'));
 check(($g25first['ok'] ?? null) === true, 'G25: at 10.5 seconds the party is accepted, past the minimum and inside the raised life');
 $g25second = $games->start($customer, $channel, 'pairs', $utc('2026-03-01 11:00:00'));
-$g25late = $games->finish($customer, 'pairs', (string) $g25second['token'], $journalFor((array) $g25second['deal']['deck']), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:11.500'));
-check(($g25late['ok'] ?? null) === false && ($g25late['reason'] ?? '') === 'expired', 'G25: at 11.5 seconds the session answers expired');
+$g25late = $games->finish($customer, 'pairs', (string) $g25second['token'], $openingsFor((array) $g25second['deal']['deck']), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:15.500'));
+check(($g25late['ok'] ?? null) === false && ($g25late['reason'] ?? '') === 'expired', 'G25: at 15.5 seconds the session answers expired');
 $g25connection = new GameConnectionDouble();
 $service($g25flags, null, $g25connection)
     ->start($customer, $channel, 'pairs', new \DateTimeImmutable('2026-03-01 13:00:00', new \DateTimeZone('Europe/Berlin')));
@@ -1537,7 +1617,7 @@ $g31filteredRule = new class implements \Hollywool\Engage\Service\GameRules, \Ho
     public function type(): string { return 'filtered'; }
     public function page(): ?string { return null; }
     public function defaults(): array { return []; }
-    public function numbers(EngageConfig $config, ?string $salesChannelId): array { return ['pointsBest' => 10, 'minSeconds' => 0]; }
+    public function numbers(EngageConfig $config, ?string $salesChannelId): array { return ['pointsBest' => 10, 'minSeconds' => 5]; }
     public function deal(array $numbers, \Closure $random): array
     {
         $this->seenDealNumbers[] = $numbers;
@@ -1556,12 +1636,13 @@ $g31filteredRule = new class implements \Hollywool\Engage\Service\GameRules, \Ho
 };
 $g31conn = new GameConnectionDouble();
 $g31port = new GamePortDouble();
-$g31service = $service($flags(), $g31port, $g31conn, new GameRulesRegistry([$g31filteredRule]));
+$g31service = $service($flags(['HollywoolEngage.config.gamesSessionTtlSeconds' => 1]), $g31port, $g31conn, new GameRulesRegistry([$g31filteredRule]));
 $g31start = $g31service->start($customer, $channel, 'filtered', $utc('2026-03-01 11:00:00.000'), 'de-DE');
 check(($g31start['deal'] ?? null) === ['shown' => 'yes'], 'G31: start returns publicDeal() when DealFilter is implemented');
+check(($g31start['expiresInSeconds'] ?? null) === 6, 'G31: a game without a timed deal still gets the minimum play time plus one second');
 $g31row = array_values($g31conn->rows)[0] ?? [];
 $g31stored = json_decode((string) ($g31row['deal'] ?? ''), true);
-check($g31stored === ['shown' => 'yes', 'answerKey' => [1, 2], 'numbers' => ['pointsBest' => 10, 'minSeconds' => 0, 'locale' => 'de-DE', 'coinsBest' => 0]], 'G31: session row stores the full deal with numbers');
+check($g31stored === ['shown' => 'yes', 'answerKey' => [1, 2], 'numbers' => ['pointsBest' => 10, 'minSeconds' => 5, 'locale' => 'de-DE', 'coinsBest' => 0]], 'G31: session row stores the full deal with numbers');
 $g31finish = $g31service->finish($customer, 'filtered', (string) $g31start['token'], '[]', $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:05.000'), 'de-DE');
 check(($g31finish['points'] ?? null) === 10, 'G31: judge receives full stored deal');
 check(($g31filteredRule->seenDealNumbers[0]['locale'] ?? null) === 'de-DE'
@@ -1594,7 +1675,7 @@ $g32finishFlags = $flags([
     'HollywoolEngage.config.gamesPairsPointsWorst' => 5,
 ]);
 $g32finish = $service($g32finishFlags, $g32port, $g32conn)
-    ->finish($customer, 'pairs', (string) $g32start['token'], $journalFor((array) $g32start['deal']['deck']), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:10.000'), 'en-GB');
+    ->finish($customer, 'pairs', (string) $g32start['token'], $openingsFor((array) $g32start['deal']['deck']), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:10.000'), 'en-GB');
 check(($g32finish['ok'] ?? null) === true && ($g32finish['points'] ?? null) === 40,
     'G32: finish uses stored minSeconds and pointsBest after config change');
 
@@ -1606,7 +1687,7 @@ check(($g32legacy['ok'] ?? null) === true && ($g32legacy['points'] ?? null) === 
     'G32: legacy row without numbers falls back to current config');
 $checks++;
 
-// --- G33: quiz session life covers questionCount * questionMs + questionMs + minSeconds + 1 (S10-A5)
+// --- G33: quiz session life covers questionCount * (questionMs + transport) + questionMs + minSeconds + 1 (S10-A5)
 
 $g33QuizDir = $src . '/Resources/quiz';
 if (!is_file($g33QuizDir . '/en-GB.json')) {
@@ -1636,12 +1717,12 @@ $g33defaultFlags = $flags([
 ]);
 $g33default = $service($g33defaultFlags, null, $g33conn, $g33registry)
     ->start($customer, $channel, 'quiz', $utc('2026-03-01 11:00:00.000'), 'en-GB');
-$g33defaultMinTtl = intdiv(8 * 15000 + 15000 + 999, 1000) + 5 + 1;
-check(($g33default['expiresInSeconds'] ?? 0) >= $g33defaultMinTtl && ($g33default['expiresInSeconds'] ?? null) === 141,
-    'G33: default quiz session life is raised to 141s (8 * 15s + 15s + 5s + 1s)');
+$g33defaultMinTtl = intdiv(8 * (15000 + 12000) + 15000 + 999, 1000) + 5 + 1;
+check(($g33default['expiresInSeconds'] ?? 0) >= $g33defaultMinTtl && ($g33default['expiresInSeconds'] ?? null) === 237,
+    'G33: default quiz session life is raised to 237s including 96s for transport and feedback');
 $g33defaultRow = $g33conn->rows[hash('sha256', (string) ($g33default['token'] ?? ''))] ?? [];
-check(($g33defaultRow['expires_at'] ?? '') === '2026-03-01 11:02:21.000',
-    'G33: default quiz session expires_at matches raised 141s life');
+check(($g33defaultRow['expires_at'] ?? '') === '2026-03-01 11:03:57.000',
+    'G33: default quiz session expires_at matches raised 237s life');
 
 $g33ceilConn = new GameConnectionDouble();
 $g33ceilFlags = $flags([
@@ -1651,12 +1732,12 @@ $g33ceilFlags = $flags([
 ]);
 $g33ceil = $service($g33ceilFlags, null, $g33ceilConn, $g33registry)
     ->start($customer, $channel, 'quiz', $utc('2026-03-01 11:00:00.000'), 'en-GB');
-$g33ceilMinTtl = intdiv(3 * 5100 + 5100 + 999, 1000) + 5 + 1;
-check(($g33ceil['expiresInSeconds'] ?? 0) >= $g33ceilMinTtl && ($g33ceil['expiresInSeconds'] ?? null) === 27,
-    'G33: fractional quiz duration rounds up in seconds (ceil(20.4s) + 5s + 1s = 27s)');
+$g33ceilMinTtl = intdiv(3 * (5100 + 12000) + 5100 + 999, 1000) + 5 + 1;
+check(($g33ceil['expiresInSeconds'] ?? 0) >= $g33ceilMinTtl && ($g33ceil['expiresInSeconds'] ?? null) === 63,
+    'G33: fractional quiz duration rounds up in seconds (ceil(56.4s) + 5s + 1s = 63s)');
 $g33ceilRow = $g33ceilConn->rows[hash('sha256', (string) ($g33ceil['token'] ?? ''))] ?? [];
-check(($g33ceilRow['expires_at'] ?? '') === '2026-03-01 11:00:27.000',
-    'G33: fractional quiz session expires_at matches 27s life');
+check(($g33ceilRow['expires_at'] ?? '') === '2026-03-01 11:01:03.000',
+    'G33: fractional quiz session expires_at matches 63s life');
 
 $g33longConn = new GameConnectionDouble();
 $g33longFlags = $flags([
@@ -1670,24 +1751,36 @@ check(($g33long['expiresInSeconds'] ?? 0) >= $g33defaultMinTtl && ($g33long['exp
     'G33: configured TTL above quiz minimum stays 300s');
 $checks++;
 
-// --- H8: the pairs script draws with numeric colours and object points ------------------
+// --- H8: the pairs art module and the drawing contracts --------------------------------
 
+// The art module draws the twenty motifs by code with numeric colours in the
+// PixiJS v8 fill and stroke objects; the game script takes every motif through
+// the skin loader by its snake_case name, keeps the stable card index in the
+// journal and closes a missed pair on the third tap without a timer.
 $h8JsPath = $src . '/Resources/public/hollywool-engage-pairs.js';
 $h8Js = (string) file_get_contents($h8JsPath);
-check(preg_match_all('/fillStyle\(\s*[\x27\x22]/', $h8Js) === 0, 'H8: no fillStyle call takes a string colour');
-check(preg_match_all('/lineStyle\([^)]*[\x27\x22]/', $h8Js) === 0, 'H8: no lineStyle call takes a string colour');
-check(substr_count($h8Js, 'fillStyle(color,') === 0, 'H8: no fillStyle call passes the palette string');
-check(substr_count($h8Js, 'lineStyle(2, color,') === 0, 'H8: no lineStyle call passes the palette string');
-check(substr_count($h8Js, 'points.push({') === 2, 'H8: both point builders push object points');
-check(substr_count($h8Js, 'points.push(x +') === 0 && substr_count($h8Js, 'points.push(y +') === 0, 'H8: no point builder pushes flat numbers');
-check(preg_match_all('/fillPoints\(\[\s*\{/', $h8Js) === 1 && preg_match_all('/fillPoints\(\[/', $h8Js) === 1, 'H8: every inline fillPoints call receives object points');
-check(substr_count($h8Js, 'g.fillTriangle(') === 2, 'H8: hourglass is drawn with two fillTriangle calls');
-check(str_contains($h8Js, 'var MIN_CARD_PX = 44;') && str_contains($h8Js, 'minWidth = minBoardWidth'), 'H8: pairs board enforces the 44px minimum touch target width');
-check(substr_count($h8Js, 'container.setInteractive(new Phaser.Geom.Rectangle(-size / 2, -size / 2, size, size), Phaser.Geom.Rectangle.Contains)') === 1, 'H8: the click area is the card rectangle');
-check(substr_count($h8Js, 'container.setSize(') === 0, 'H8: no container size overrides the origin');
-check(substr_count($h8Js, 'again.hidden = false') === 1, 'H8: the play again button is shown from one place');
-check(substr_count($h8Js, 'revealAgain();') === 5, 'H8: every answer path reveals the play again button');
-check(str_contains($h8Js, "function finishGame() {\n            finished = true;\n            sendFinish();\n        }"), 'H8: finishGame sends the finish without showing the button');
+$h8ArtPath = $src . '/Resources/public/hollywool-engage-pairs-art.js';
+$h8Art = (string) file_get_contents($h8ArtPath);
+check(preg_match_all('/fill\(\{\s*color:\s*[\x27\x22]/', $h8Art) === 0, 'H8: no fill call takes a string colour');
+check(preg_match_all('/stroke\(\{[^}]*color:\s*[\x27\x22]/', $h8Art) === 0, 'H8: no stroke call takes a string colour');
+check(preg_match_all('/key:\s*[\x27\x22][a-z0-9_]+[\x27\x22]/', $h8Art) === 20, 'H8: the art module carries exactly twenty snake_case motif keys');
+check(substr_count($h8Art, 'g.ellipse(0, r * 0.92, r * 0.8, r * 0.16);') === 1, 'H8: every motif stands on the shared grounded shadow');
+check(substr_count($h8Art, 'g.roundRect(-half, -half, size, size, size * 0.12);') >= 2, 'H8: the card back and face share the rounded card shape');
+check(substr_count($h8Art, 'g.moveTo(x - size * 0.085, y);') === 1 && substr_count($h8Art, 'g.lineTo(x, y + size * 0.075);') === 1, 'H8: the card back knits the stockinette chevron columns');
+check(str_contains($h8Js, 'createAssetSkinLoader'), 'H8: the pairs script loads its motifs through the shared skin loader');
+check(str_contains($h8Js, 'skinSprite(MOTIFS[motifIndex].key'), 'H8: a motif texture is looked up by its snake_case name');
+check(str_contains($h8Js, 'journal.push([index, Math.max(0, Math.floor(now - game.startAt))]);'), 'H8: the v2 journal records every opening with its stable card index');
+check(str_contains($h8Js, 'game.journal.push([a, b, Math.max(0, Math.floor(now - game.startAt))]);'), 'H8: an old v1 deal keeps the v1 pair journal');
+check(str_contains($h8Js, "if (game.openCard === -1) {\n            for (var i = 0; i < game.state.length; i++) {\n                if (game.state[i] === 1) {"), 'H8: the third tap closes the open mismatched pair without a timer');
+check(preg_match_all('/\bsetTimeout\s*\(/', $h8Js) === 2
+    && str_contains($h8Js, 'window.setTimeout(sendFinish, ms);')
+    && str_contains($h8Js, 'timer = window.setTimeout(function () {'),
+    'H8: only the shared finish wait and the preview stay on timers');
+check(str_contains($h8Js, 'name === \'enter\' || name === \'space\''), 'H8: Enter and Space open the card under the cursor');
+check(str_contains($h8Js, 'neighborOf(game.cursor, name)'), 'H8: the arrows walk the grid cell by cell');
+check(str_contains($h8Js, 'gridOf(cards, portrait)'), 'H8: the grid follows the card count and the screen orientation');
+check(str_contains($h8Js, 'portrait ? [rows, cols] : [cols, rows]'), 'H8: a narrow phone transposes the grid, the card indices stay stable');
+check(str_contains($h8Js, 'errorLimit > 0 && game.errors > game.errorLimit'), 'H8: the round ends when the misses pass the level error limit');
 $checks++;
 
 // --- H9: the club card styles live in their own stylesheet -------------------------------
@@ -1698,7 +1791,9 @@ check(str_contains($h9ClubCss, '.hw-club__games-card'), 'H9: the club stylesheet
 $h9PairsCss = (string) file_get_contents($src . '/Resources/public/hollywool-engage-pairs.css');
 check(!str_contains($h9PairsCss, '.hw-club__games-card'), 'H9: the pairs stylesheet keeps no club card style');
 check(!str_contains($h9PairsCss, '.hw-club__games-list'), 'H9: the pairs stylesheet keeps no club games list style');
-check(str_contains($h9PairsCss, 'overflow-x: auto;'), 'H9: the pairs board container scrolls horizontally when needed');
+check(str_contains($h9PairsCss, 'overflow: hidden;'), 'H9: the pairs board never scrolls: the grid always fits');
+check(str_contains($h9PairsCss, 'touch-action: pinch-zoom'), 'H9: the pairs board allows browser magnification');
+check(str_contains($h9PairsCss, 'min-height: 44px;'), 'H9: the pairs buttons keep the 44px touch target');
 $checks++;
 
 // --- H10: the club template links each stylesheet exactly once ---------------------------
@@ -1802,10 +1897,10 @@ foreach ($h12connection->statements as $h12statement) {
 check($h12found, 'H12: the page creates the member profile with INSERT IGNORE');
 $checks++;
 
-// --- H13: the word scan skips exactly the two pinned vendor files -------------------------
+// --- H13: the word scan reaches the vendor directory -------------------------
 
 $h13Needle = 'pass' . 'word';
-$h13Pinned = ['phaser.min.js', 'phaser-LICENSE.md'];
+$h13Pinned = ['pixi.min.js', 'pixi-LICENSE.md'];
 $h13Scan = static function (string $root) use ($h13Needle, $h13Pinned): array {
     $hits = [];
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
@@ -1872,17 +1967,16 @@ $checks++;
 $b21Connection = new GameConnectionDouble();
 $b21ShowOnly = $service(
     $flags([
-        'HollywoolEngage.config.gamesSessionTtlSeconds' => 5,
+        'HollywoolEngage.config.gamesSessionTtlSeconds' => 1,
         'HollywoolEngage.config.gamesPairsMinSeconds' => 0,
-        'HollywoolEngage.config.gamesPairsShowMs' => 10000,
     ]),
     null,
     $b21Connection,
 )->start($customer, $channel, 'pairs', $utc('2026-03-01 12:00:00'));
-check(($b21ShowOnly['ok'] ?? null) === true && ($b21ShowOnly['expiresInSeconds'] ?? 0) >= 11, 'B21: showMs 10000 with minSeconds 0 gives session life of at least 11 seconds');
-check(($b21ShowOnly['expiresInSeconds'] ?? 0) === 11, 'B21: showMs 10000 with minSeconds 0 raises session life to 11 seconds');
+check(($b21ShowOnly['ok'] ?? null) === true && ($b21ShowOnly['expiresInSeconds'] ?? 0) >= 5, 'B21: the level showMs 3250 with minSeconds 0 gives session life of at least 5 seconds');
+check(($b21ShowOnly['expiresInSeconds'] ?? 0) === 5, 'B21: the level showMs 3250 with minSeconds 0 raises session life to 5 seconds');
 $b21Row = array_values($b21Connection->rows);
-check(($b21Row[0]['expires_at'] ?? '') === '2026-03-01 12:00:11.000', 'B21: stored expires_at matches the raised showMs life');
+check(($b21Row[0]['expires_at'] ?? '') === '2026-03-01 12:00:05.000', 'B21: stored expires_at matches the raised showMs life');
 
 $b21Rules = new GameRulesRegistry([
     new class implements \Hollywool\Engage\Service\GameRules {
@@ -1977,13 +2071,134 @@ $g34finishFlags = $flags([
     'HollywoolEngage.config.gamesPairsPointsWorst' => 20,
 ]);
 $g34svc = $service($g34finishFlags, $g34port, $g34conn);
-$g34journal = $journalFor((array) $g34start['deal']['deck']);
+$g34journal = $openingsFor((array) $g34start['deal']['deck']);
 $g34first = $g34svc->finish($customer, 'pairs', (string) $g34start['token'], $g34journal, $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:10.000'), 'en-GB');
 $g34repeat = $g34svc->finish($customer, 'pairs', (string) $g34start['token'], $g34journal, $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:11.000'), 'en-GB');
 check(($g34first['ok'] ?? null) === true && ($g34first['coins'] ?? null) === 0,
     'G34: finish uses deal-time coinsBest=0 even after config changed to 9');
 check(($g34repeat['reason'] ?? '') === 'alreadyAccepted' && ($g34repeat['coins'] ?? null) === 0,
     'G34: repeat finish also returns coins 0');
+$checks++;
+
+// --- G35: the v2 opening journal, the levels and the error limit ------------------------
+
+// The level table: five levels, the grid grows 4x3, 4x4, 5x4, the preview
+// shortens 3250 to 1800 ms and only the fifth level carries the error limit.
+$g35AllMotifs = [];
+for ($g35Offset = 0; $g35Offset < 20; $g35Offset++) {
+    $g35MotifDeck = (new PairsGame())->deal(
+        ['levelId' => 5],
+        static fn (int $min, int $max): int => $max === 19 ? $g35Offset : $max,
+    )['deck'];
+    $g35MotifCounts = array_count_values($g35MotifDeck);
+    check(count($g35MotifCounts) === 10 && array_unique(array_values($g35MotifCounts)) === [2], 'G35: each deal shows ten distinct motifs in pairs');
+    $g35AllMotifs += $g35MotifCounts;
+}
+check(count($g35AllMotifs) === 20, 'G35: deals can display all twenty motifs');
+
+$g35level = PairsRules::levelConfig(1);
+check(($g35level['cards'] ?? null) === 12 && ($g35level['showMs'] ?? null) === 3250 && ($g35level['errorLimit'] ?? null) === 0, 'G35: level 1 is 12 cards, 3250 ms, no error limit');
+$g35level = PairsRules::levelConfig(2);
+check(($g35level['cards'] ?? null) === 16 && ($g35level['showMs'] ?? null) === 2750, 'G35: level 2 is 16 cards at 2750 ms');
+$g35level = PairsRules::levelConfig(3);
+check(($g35level['cards'] ?? null) === 20 && ($g35level['showMs'] ?? null) === 2250 && ($g35level['errorLimit'] ?? null) === 0, 'G35: level 3 is 20 cards at 2250 ms');
+check(PairsRules::levelConfig(4)['showMs'] === 2000 && PairsRules::levelConfig(5)['showMs'] === 1800, 'G35: the preview shortens to 2000 and 1800 ms');
+check(PairsRules::levelConfig(5)['errorLimit'] === 7, 'G35: level 5 carries the error limit 7');
+check(PairsRules::levelConfig(0)['id'] === 1 && PairsRules::levelConfig(9)['id'] === 5, 'G35: a level outside the ladder clamps to the nearest level');
+
+// The opening replay: attempts of two openings, a match removes both cards,
+// a mismatch closes both and counts one error, a broken journal answers null.
+$g35deck = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5];
+$g35replay = PairsRules::simulateOpenings($g35deck, [[0, 100], [2, 200]]);
+check(($g35replay['matched'] ?? null) === 0 && ($g35replay['errors'] ?? null) === 1 && ($g35replay['moves'] ?? null) === 1, 'G35: a mismatch counts one error and no match');
+$g35replay = PairsRules::simulateOpenings($g35deck, [[0, 100], [2, 200], [4, 300], [6, 400]]);
+check(($g35replay['errors'] ?? null) === 2 && ($g35replay['matched'] ?? null) === 0, 'G35: a reopened card counts as a new attempt');
+$g35replay = PairsRules::simulateOpenings($g35deck, [[0, 100], [1, 200]]);
+check(($g35replay['matched'] ?? null) === 1 && ($g35replay['errors'] ?? null) === 0, 'G35: two equal pair numbers match');
+foreach ([
+    'an opening of the open card' => [[0, 100], [0, 200]],
+    'an opening of a found card' => [[0, 100], [1, 200], [0, 300]],
+    'a card outside the deck' => [[12, 100]],
+    'a move of one element' => [[0]],
+    'a float card' => [[0.5, 100]],
+    '1001 openings' => array_fill(0, 1001, [0, 1]),
+] as $g35label => $g35journal) {
+    check(PairsRules::simulateOpenings($g35deck, $g35journal) === null, 'G35: ' . $g35label . ' answers null');
+}
+
+// A v2 full party over the level sheet earns the best points; the start
+// options fold the level into the numbers before the deal.
+$g35conn = new GameConnectionDouble();
+$g35port = new GamePortDouble();
+$g35games = $service($flags(), $g35port, $g35conn);
+$g35start = $g35games->start($customer, $channel, 'pairs', $utc('2026-03-01 11:00:00.000'), 'en-GB', ['level' => 3]);
+check(($g35start['deal']['levelId'] ?? null) === 3 && ($g35start['deal']['cards'] ?? null) === 20, 'G35: the start option level 3 deals 20 cards');
+$g35start = $g35games->start($customer, $channel, 'pairs', $utc('2026-03-01 11:00:00.000'), 'en-GB', ['level' => 99]);
+check(($g35start['deal']['levelId'] ?? null) === 5, 'G35: a level above the ladder clamps to the fifth level');
+$g35finish = $g35games->finish($customer, 'pairs', (string) $g35start['token'], $openingsFor((array) $g35start['deal']['deck']), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:12.000'), 'en-GB');
+check(($g35finish['ok'] ?? null) === true && ($g35finish['points'] ?? null) === 80
+    && ($g35finish['stats']['matched'] ?? null) === 10 && ($g35finish['stats']['errors'] ?? null) === 0
+    && ($g35finish['stats']['levelId'] ?? null) === 5, 'G35: a v2 full party earns best points and carries the level stats');
+
+// A larger level must keep the actual card count in the score snapshot.
+$g35coinConn = new GameConnectionDouble();
+$g35coinGames = $service($flags([
+    'HollywoolEngage.config.gamesCoinsBest' => 9,
+    'HollywoolEngage.config.gamesPairsPointsBest' => 0,
+    'HollywoolEngage.config.gamesPairsPointsWorst' => 0,
+]), null, $g35coinConn);
+$g35coinStart = $g35coinGames->start($customer, $channel, 'pairs', $utc('2026-03-01 11:00:00.000'), 'en-GB', ['level' => 3]);
+$g35coinFinish = $g35coinGames->finish($customer, 'pairs', (string) $g35coinStart['token'], $openingsFor((array) $g35coinStart['deal']['deck']), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:15.000'), 'en-GB');
+check(($g35coinFinish['ok'] ?? null) === true && ($g35coinFinish['coins'] ?? null) === 9, 'G35: completing level 3 earns the configured coins when points are off');
+
+// Level five ends on the eighth miss. A journal that continues past it is invalid.
+$g35lostStart = $g35games->start($customer, $channel, 'pairs', $utc('2026-03-01 11:00:00.000'), 'en-GB', ['level' => 5]);
+$g35lostDeck = (array) $g35lostStart['deal']['deck'];
+$g35byPair = [];
+foreach ($g35lostDeck as $g35position => $g35pair) {
+    $g35byPair[$g35pair][] = $g35position;
+}
+// Eight misses over two closed cards of different pair numbers, then the full
+// party: the misses return both cards to the closed state, so the same two
+// positions may miss again, and the full party still finds every pair.
+$g35lost = [];
+$g35t = 100;
+[$g35missA, $g35missB] = array_map(
+    static fn (array $positions): int => $positions[0],
+    array_slice(array_values($g35byPair), 0, 2),
+);
+for ($g35miss = 0; $g35miss < 8; $g35miss++) {
+    $g35lost[] = [$g35missA, $g35t];
+    $g35lost[] = [$g35missB, $g35t + 100];
+    $g35t += 200;
+}
+$g35t += 1000;
+foreach ($g35byPair as $g35positions) {
+    $g35lost[] = [$g35positions[0], $g35t];
+    $g35lost[] = [$g35positions[1], $g35t + 100];
+    $g35t += 1000;
+}
+$g35lostFinish = $g35games->finish($customer, 'pairs', (string) $g35lostStart['token'], (string) json_encode($g35lost), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:12.000'), 'en-GB');
+check(($g35lostFinish['ok'] ?? null) === false && ($g35lostFinish['reason'] ?? null) === 'badJournal', 'G35: openings after the error limit are rejected');
+$g35lostFinish = $g35games->finish($customer, 'pairs', (string) $g35lostStart['token'], (string) json_encode(array_slice($g35lost, 0, 16)), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:00:12.000'), 'en-GB');
+check(($g35lostFinish['ok'] ?? null) === true && ($g35lostFinish['points'] ?? null) === 0
+    && ($g35lostFinish['stats']['errors'] ?? null) === 8, 'G35: eight misses over the limit of seven lose the points');
+
+// A forged v2 deal with a sheet that disagrees with the level table answers
+// badJournal, and the v1 rows of sessions started before the switch keep the
+// v1 pair journal and the v1 stats.
+$g35v1conn = new GameConnectionDouble();
+$g35v1token = $seedOpen($g35v1conn);
+$g35v1answer = $service($flags(), null, $g35v1conn)
+    ->finish($customer, 'pairs', $g35v1token, (string) json_encode([[0, 1, 1000]]), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:01:00.000'));
+check(($g35v1answer['ok'] ?? null) === true && ($g35v1answer['stats']['matched'] ?? null) === 1, 'G35: a v1 row still replays the v1 pair journal');
+$g35forgedConn = new GameConnectionDouble();
+$g35forgedToken = $seedOpen($g35forgedConn, [
+    'deal' => (string) json_encode(['rulesVersion' => 2, 'levelId' => 5, 'deck' => $g35deck, 'cards' => 12, 'showMs' => 1800, 'errorLimit' => 0]),
+]);
+$g35forgedAnswer = $service($flags(), null, $g35forgedConn)
+    ->finish($customer, 'pairs', $g35forgedToken, $openingsFor($g35deck), $channel, new \Shopware\Core\Framework\Context(), $utc('2026-03-01 11:01:00.000'));
+check(($g35forgedAnswer['ok'] ?? null) === false && ($g35forgedAnswer['reason'] ?? '') === 'badJournal', 'G35: a deal sheet that disagrees with the level table answers badJournal');
 $checks++;
 
 if (!defined('HW_EMBEDDED_SELFTEST')) {

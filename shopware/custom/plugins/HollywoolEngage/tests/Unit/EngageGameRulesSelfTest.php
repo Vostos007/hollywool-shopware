@@ -114,6 +114,7 @@ foreach ([
     'Service/OriginGuard.php',
     'Service/PairsRules.php',
     'Service/ProfileStore.php',
+    'Service/StreakService.php',
     'Service/TaskCatalog.php',
     'Service/TaskClaimRefused.php',
     'Service/TaskService.php',
@@ -480,7 +481,7 @@ final class RulesServiceDouble extends GameSessionService
         );
     }
 
-    public function start(string $customerId, string $salesChannelId, string $gameType, \DateTimeImmutable $now, ?string $locale = null): array
+    public function start(string $customerId, string $salesChannelId, string $gameType, \DateTimeImmutable $now, ?string $locale = null, array $options = []): array
     {
         return ['ok' => true, 'token' => str_repeat('a', 64), 'game' => $gameType, 'deal' => ['deck' => [0, 0]], 'minSeconds' => 1, 'expiresInSeconds' => 300];
     }
@@ -543,7 +544,7 @@ $seedOpen = static function (RulesConnectionDouble $connection, array $fields = 
     return $token;
 };
 
-/** The full party journal over a dealt deck: one matching move per pair number. */
+/** The full party journal over a dealt deck: two matching openings per pair. */
 $journalFor = static function (array $deck): string {
     $byPair = [];
     foreach ($deck as $position => $pair) {
@@ -552,7 +553,8 @@ $journalFor = static function (array $deck): string {
     $moves = [];
     $t = 1000;
     foreach ($byPair as $positions) {
-        $moves[] = [$positions[0], $positions[1], $t];
+        $moves[] = [$positions[0], $t - 100];
+        $moves[] = [$positions[1], $t];
         $t += 1000;
     }
 
@@ -768,7 +770,7 @@ $checks++;
 // --- R10: the club games list --------------------------------------------------------
 
 $r10Registry = new GameRulesRegistry([new PairsGame(), new RulesFakeGame('hidden')]);
-$r10Extension = new EngageTwigExtension($flags(), new \Hollywool\Engage\Service\CalendarService($flags(), new RulesPortDouble(), new RulesConnectionDouble(), new \Hollywool\Engage\Award\PromotionPrizeIssuer(new \Shopware\Core\Framework\DataAbstractionLayer\EntityRepository())), new \Hollywool\Engage\Service\TaskService(
+$r10Extension = new EngageTwigExtension($flags(['HollywoolEngage.config.gamesEnergyCost' => 0]), new \Hollywool\Engage\Service\CalendarService($flags(), new RulesPortDouble(), new RulesConnectionDouble(), new \Hollywool\Engage\Award\PromotionPrizeIssuer(new \Shopware\Core\Framework\DataAbstractionLayer\EntityRepository())), new \Hollywool\Engage\Service\TaskService(
     $flags(),
     new \Hollywool\Engage\Service\TaskCatalog($flags()),
     new ProfileStore(new RulesConnectionDouble()),
@@ -791,6 +793,7 @@ $r10Member = ($r10Functions['hw_engage_games'])(new RulesChannelContextDouble($c
 check(($r10Member['enabled'] ?? null) === true, 'R10: a member with the flag on gets enabled true');
 check(($r10Member['list'] ?? null) === [['type' => 'pairs', 'title' => 'hollywool.engage.game.pairs.title', 'pointsBest' => 80]], 'R10: the list carries only the games with a page, with title key and best points');
 check(($r10Member['pointsBest'] ?? null) === 80, 'R10: pointsBest outside the list is the highest among the games');
+check(($r10Member['energyCost'] ?? null) === 0, 'R10: the configured zero game energy cost reaches Twig');
 $clubTwig = (string) file_get_contents($src . '/Resources/views/storefront/page/account/club/index.html.twig');
 check(str_contains($clubTwig, '{% for game in games.list %}'), 'R10: the club template loops over the list');
 check(str_contains($clubTwig, "path('frontend.hollywool.engage.games.page', {game: game.type})"), 'R10: the club template links the shared page route');

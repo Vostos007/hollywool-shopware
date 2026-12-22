@@ -1,0 +1,60 @@
+{
+  "assets": [
+    {
+      "key": "shelf_wood",
+      "url": "/bundles/hollywoolengage/skins/jumps/shelf_wood.webp"
+    },
+    {
+      "key": "shelf_moving",
+      "url": "/bundles/hollywoolengage/skins/jumps/shelf_moving.webp"
+    },
+    {
+      "key": "shelf_fragile",
+      "url": "/bundles/hollywoolengage/skins/jumps/shelf_fragile.webp"
+    },
+    {
+      "key": "shelf_cracked",
+      "url": "/bundles/hollywoolengage/skins/jumps/shelf_cracked.webp"
+    },
+    {
+      "key": "spring_compressed",
+      "url": "/bundles/hollywoolengage/skins/jumps/spring_compressed.webp"
+    },
+    {
+      "key": "spring_extended",
+      "url": "/bundles/hollywoolengage/skins/jumps/spring_extended.webp"
+    },
+    {
+      "key": "wool_cloud",
+      "url": "/bundles/hollywoolengage/skins/jumps/wool_cloud.webp"
+    },
+    {
+      "key": "gold_button",
+      "url": "/bundles/hollywoolengage/skins/jumps/gold_button.webp"
+    },
+    {
+      "key": "sheep_jump",
+      "url": "/bundles/hollywoolengage/skins/jumps/sheep_jump.webp"
+    },
+    {
+      "key": "sheep_fall",
+      "url": "/bundles/hollywoolengage/skins/jumps/sheep_fall.webp"
+    },
+    {
+      "key": "sheep_happy",
+      "url": "/bundles/hollywoolengage/skins/jumps/sheep_happy.webp"
+    },
+    {
+      "key": "sheep_victory",
+      "url": "/bundles/hollywoolengage/skins/jumps/sheep_victory.webp"
+    },
+    {
+      "key": "sheep_calm",
+      "url": "/bundles/hollywoolengage/skins/jumps/sheep_calm.webp"
+    },
+    {
+      "key": "sheep_sleepy",
+      "url": "/bundles/hollywoolengage/skins/jumps/sheep_sleepy.webp"
+    }
+  ]
+}

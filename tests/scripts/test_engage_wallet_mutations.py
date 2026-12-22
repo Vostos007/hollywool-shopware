@@ -16,7 +16,6 @@ COIN = "src/Service/CoinService.php"
 GAME = "src/Service/GameSessionService.php"
 GAME_CONTROLLER = "src/Storefront/Controller/GameController.php"
 CONTROLLER = "src/Storefront/Controller/WalletController.php"
-PAIRS_JS = "src/Resources/public/hollywool-engage-pairs.js"
 WALLET_JS = "src/Resources/public/hollywool-engage-wallet.js"
 API_JS = "src/Resources/public/hollywool-engage-api.js"
 SERVICES_XML = "src/Resources/config/services.xml"
@@ -76,10 +75,12 @@ MUTATIONS = [
     (GAME, "if ($coins > 0) {", "if (false) {", "K6: session and journal agree"),
     (
         GAME,
-        "if ($row['accepted_at'] !== null) {",
+        "if ($row['accepted_at'] !== null) {\n"
+        "            return self::acceptedAnswer($row) + ['coins' => (int) $row['coins']];",
         "if ($row['accepted_at'] !== null) {\n"
         "            $this->coins?->earn($customerId, 1, 'game', "
-        "'game:' . bin2hex(random_bytes(16)), $now);",
+        "'game:' . bin2hex(random_bytes(16)), $now);\n"
+        "            return self::acceptedAnswer($row) + ['coins' => (int) $row['coins']];",
         "K6: replay carries saved coins without another entry",
     ),
     (
@@ -91,8 +92,10 @@ MUTATIONS = [
     ),
     (
         "src/Resources/snippet/storefront.fr-FR.json",
-        '"title": "Trouve la paire",\n          "noEnergy":',
-        '"title": "Trouve la paire",\n          "noEnergyRemoved":',
+        '          "noEnergy": "Il vous faut plus d’énergie pour commencer une partie.",\n'
+        '          "limit": "Vous avez beaucoup joué cette heure. Revenez un peu plus tard.",',
+        '          "noEnergyRemoved": "Il vous faut plus d’énergie pour commencer une partie.",\n'
+        '          "limit": "Vous avez beaucoup joué cette heure. Revenez un peu plus tard.",',
         "K9: translated noEnergy pairs fr-FR",
     ),
     (
@@ -142,9 +145,9 @@ MUTATIONS = [
         "K13: regen off writes now",
     ),
     (
-        PAIRS_JS,
-        "        noEnergy: 'no-energy',\n",
-        "",
+        API_JS,
+        "var names = reason === 'origin' ? ['origin-denied', 'origin'] : [kebab(reason)];",
+        "var names = reason === 'noEnergy' ? [] : reason === 'origin' ? ['origin-denied', 'origin'] : [kebab(reason)];",
         "K14: pairs noEnergy shows data-text-no-energy",
     ),
     (
@@ -162,7 +165,7 @@ MUTATIONS = [
         GAME,
         "+ (\\is_int($showMs) && $showMs > 0 ? $showMs : 0);",
         "+ 0;",
-        "K16: showMs 10000 and minSeconds 0 gives ttl 11",
+        "K16: showMs 3250 and minSeconds 5 give ttl 10",
     ),
     (
         GAME_CONTROLLER,
@@ -186,9 +189,9 @@ MUTATIONS = [
     ),
     (
         SERVICES_XML,
-        '            <tag name="twig.extension"/>\n',
-        "",
-        "K18: services.xml carries exactly one twig.extension tag",
+        '<service id="Hollywool\\Engage\\Storefront\\Twig\\EngageTwigExtension">\n            <tag name="twig.extension"/>',
+        '<service id="Hollywool\\Engage\\Storefront\\Twig\\EngageTwigExtension">',
+        "K18: services.xml carries both twig.extension tags",
     ),
     (
         CONTROLLER,

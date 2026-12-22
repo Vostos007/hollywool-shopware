@@ -12,7 +12,7 @@
             <h1 class="hw-rating__title">{{ 'hollywool.engage.rating.pageTitle'|trans|sw_sanitize }}</h1>
             <p class="hw-rating__intro">{{ 'hollywool.engage.rating.intro'|trans|sw_sanitize }}</p>
             {% if rating.from is not null and rating.to is not null %}
-            <p class="hw-engage-rating__week">{{ 'hollywool.engage.rating.week'|trans|format(rating.from, rating.to)|sw_sanitize }}</p>
+            {% include '@HollywoolEngage/storefront/page/account/club/rating-week.html.twig' with {from: rating.from, to: rating.to} %}
             {% endif %}
         </header>
 

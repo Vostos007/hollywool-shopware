@@ -1,8 +1,5 @@
-// Shared request helper for the club games. No dependencies and no game engine:
-// window.HwEngageApi only carries the POST plumbing and the reason texts, so a
-// game page never builds its own fetch calls. Requests carry the session cookie,
-// the XMLHttpRequest marker and accept JSON only; answers keep their status even
-// when the body is not JSON; no external requests exist.
+// Shared club requests and portrait state. Game requests carry the session
+// cookie and XMLHttpRequest marker, and retain the status on non-JSON answers.
 (function () {
     'use strict';
 
@@ -47,8 +44,18 @@
         });
     }
 
-    function start(root) {
-        return post(root.getAttribute('data-start'), new URLSearchParams());
+    function start(root, extra) {
+        var params = new URLSearchParams();
+        if (extra && typeof extra === 'object') {
+            Object.keys(extra).forEach(function (key) {
+                var value = extra[key];
+                if (value !== undefined && value !== null) {
+                    params.append(key, String(value));
+                }
+            });
+        }
+
+        return post(root.getAttribute('data-start'), params);
     }
 
     function finish(root, token, journal) {
@@ -59,7 +66,7 @@
         return post(root.getAttribute('data-finish'), params);
     }
 
-    function reasonText(root, answer) {
+    function reasonText(root, answer, fallback) {
         var reason = answer && answer.reason;
         if (REASONS.indexOf(reason) !== -1) {
             var names = reason === 'origin' ? ['origin-denied', 'origin'] : [kebab(reason)];
@@ -71,8 +78,50 @@
             }
         }
 
-        return root.getAttribute('data-text-error') || '';
+        return fallback === undefined ? root.getAttribute('data-text-error') || '' : fallback;
     }
 
-    window.HwEngageApi = { post: post, start: start, finish: finish, reasonText: reasonText };
+    function setPortrait(image, url) {
+        if (!image || image.getAttribute('src') === (url || null)) { return; }
+        image.removeAttribute('data-portrait-ready');
+        if (url) { image.src = url; }
+        else { image.removeAttribute('src'); }
+    }
+
+    function watchPortrait(image) {
+        function update() {
+            image.toggleAttribute('data-portrait-ready', image.complete && image.naturalWidth > 0);
+        }
+        image.addEventListener('load', update);
+        image.addEventListener('error', update);
+        new MutationObserver(update).observe(image, { attributeFilter: ['src'] });
+        update();
+    }
+
+    function rewardText(root, answer, points) {
+        var lines = [points];
+        var coins = root.getAttribute('data-text-result-coins');
+        var capped = root.getAttribute('data-text-capped');
+        if (coins && Number.isInteger(answer.coins) && answer.coins > 0) {
+            lines.push(coins.replace('%d', String(answer.coins)));
+        }
+        if (capped && answer.capped === true) { lines.push(capped); }
+        return lines.filter(Boolean).join('\n');
+    }
+
+    function showPlayingStage(root) {
+        var target = root.getAttribute('data-hw-engage-game') === 'quiz'
+            ? root.closest?.('.hw-engage-page') || root
+            : root;
+        var reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView?.({ block: 'start', behavior: reduce ? 'instant' : 'smooth' });
+    }
+
+    window.HwEngageApi = {
+        post: post, start: start, finish: finish, reasonText: reasonText, setPortrait: setPortrait,
+        rewardText: rewardText, showPlayingStage: showPlayingStage
+    };
+    if (window.document) {
+        window.document.querySelectorAll('[data-hw-game-portrait]').forEach(watchPortrait);
+    }
 })();

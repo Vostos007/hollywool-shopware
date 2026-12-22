@@ -589,7 +589,7 @@ def test_tasks_two_pending_mutation_turns_red(tmp_path: Path) -> None:
     [
         (
             "wheel-xhr",
-            "            result.textContent = '';\n"
+            "            result.textContent = text('loading');\n"
             "            window.fetch(endpoint, {\n"
             "                method: 'POST',\n"
             "                credentials: 'same-origin',\n"

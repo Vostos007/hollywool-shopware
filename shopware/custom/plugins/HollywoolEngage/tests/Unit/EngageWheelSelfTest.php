@@ -127,8 +127,10 @@ $src = $plugin . '/src';
 foreach ([
     'Award/AwardCall.php',
     'Award/AwardPort.php',
+    'Award/TimedAwardPort.php',
     'Award/DayStreakLedger.php',
     'Award/CodePrizeIssuer.php',
+    'Award/BudgetCapAwardPort.php',
     'Award/PointsLedger.php',
     'Award/PromotionPrizeIssuer.php',
     'Award/RefusingAwardPort.php',
@@ -140,6 +142,7 @@ foreach ([
     'Service/CalendarService.php',
     'Service/ChallengeRefused.php',
     'Service/ChallengeService.php',
+    'Service/BudgetCapService.php',
     'Service/CoinService.php',
     'Service/EnergyService.php',
     'Service/EngageConfig.php',
@@ -151,6 +154,8 @@ foreach ([
     'Service/Game/Match3Rules.php',
     'Service/Game/PairsGame.php',
     'Service/Game/ReadyCheck.php',
+    'Service/Game/DealHints.php',
+    'Service/Game/DealReveal.php',
     'Service/Game/QuizRules.php',
     'Service/GameResult.php',
     'Service/GameRulesRegistry.php',
@@ -162,6 +167,7 @@ foreach ([
     'Service/PhysicalPrizeNotifier.php',
     'Service/ProfileStore.php',
     'Service/RatingService.php',
+    'Service/QuizProductSuggester.php',
     'Service/TaskCatalog.php',
     'Service/TaskClaimRefused.php',
     'Service/TaskService.php',
@@ -173,6 +179,7 @@ foreach ([
     'Storefront/Controller/CalendarController.php',
     'Storefront/Controller/ChallengesController.php',
     'Storefront/Controller/ClubController.php',
+    'Storefront/Controller/QuizController.php',
     'Storefront/Controller/RatingController.php',
     'Storefront/Controller/TaskController.php',
     'Storefront/Controller/WalletController.php',
@@ -182,6 +189,7 @@ foreach ([
     'ScheduledTask/EngageBirthdayTask.php',
     'ScheduledTask/EngageBirthdayTaskHandler.php',
     'Storefront/Twig/EngageTwigExtension.php',
+    'Storefront/Twig/ClubCardExtension.php',
 ] as $file) {
     require $src . '/' . $file;
 }
@@ -486,7 +494,7 @@ final class WheelLoggerDouble implements \Psr\Log\LoggerInterface
 
     public function error(string|\Stringable $message, array $context = []): void
     {
-        $this->records[] = ['error', (string) $message];
+        $this->records[] = ['error', (string) $message, $context];
     }
 
     public function warning(string|\Stringable $message, array $context = []): void
@@ -909,6 +917,55 @@ check(abs($w5Count['alpha'] / 10 - 30) <= 5 && abs($w5Count['beta'] / 10 - 70) <
     'W5: the sector shares stay within 5 percentage points of the weights');
 $checks++;
 
+// Preview and spin agree on the configured eligibility, including no-prize spins.
+foreach ([
+    'normal' => [[], true],
+    'awarding' => [['HollywoolEngage.config.awarding' => false], false],
+    'wheelPrizes' => [['HollywoolEngage.config.wheelPrizes' => false], false],
+    'noPrize' => [['HollywoolEngage.config.wheelSectors' => $basicSectors, 'HollywoolEngage.config.wheelPrizes' => false], true],
+    'notConfigured' => [['HollywoolEngage.config.wheelSectors' => ''], false],
+] as $case => [$overrides, $expected]) {
+    $wheel = $wheelWith($overrides + [
+        'HollywoolEngage.config.wheelPickKey' => 'fixed-pick-key-01',
+        'HollywoolEngage.config.wheelSectors' => "alpha|30|points:15|Alpha en|||\nbeta|70|none|Beta en|||",
+        'HollywoolEngage.config.wheelPrizes' => true,
+        'HollywoolEngage.config.awarding' => true,
+    ], $stack());
+    $at = $now('2027-01-15 12:00:00');
+    check(($wheel->state($customer, $channel, 'en-GB', $at)['canClaim'] ?? null) === $expected, 'R6 wheel ' . $case);
+    check($wheel->spin($customer, $channel, new \Shopware\Core\Framework\Context(), $at)['ok'] === $expected, 'R6 spin ' . $case);
+    check(($wheel->state($customer, $channel, 'en-GB', $at)['canClaim'] ?? null) === false, 'R6 wheel after ' . $case);
+}
+
+$clubWheelPreviews = [];
+// The club button checks only the predetermined prize against the remaining allowance.
+foreach ([
+    'points:20' => 20,
+    'promotion:winter10' => 0,
+    'code:' . str_repeat('c', 32) => 0,
+    'physical:socks' => 0,
+    'none' => 0,
+] as $prize => $points) {
+    $otherPrize = $points > 0 ? 'none' : 'points:20';
+    $wheel = $wheelWith([
+        'HollywoolEngage.config.wheelPickKey' => 'fixed-pick-key-01',
+        'HollywoolEngage.config.wheelSectors' => "alpha|30|$prize|Alpha en|||\nbeta|70|$otherPrize|Beta en|||",
+        'HollywoolEngage.config.promotionPrizes' => 'winter10|percent|10|14',
+        'HollywoolEngage.config.wheelPrizes' => true,
+        'HollywoolEngage.config.awarding' => true,
+    ], $stack());
+    $at = $now('2027-01-15 12:00:00');
+    $preview = $wheel->state($customer, $channel, 'en-GB', $at, 5);
+    check($preview['canClaim'] === ($points <= 5), 'club wheel selected prize fits: ' . $prize);
+    check($wheel->state($customer, $channel, 'en-GB', $at, $points)['canClaim'], 'club wheel exact fit: ' . $prize);
+    check(!$wheel->state($customer, $channel, 'en-GB', $at, false)['canClaim'], 'club wheel unknown allowance: ' . $prize);
+    check(!isset($preview['claimPoints']) && $preview['lastResult'] === null
+        && array_keys($preview['sectors'][0]) === ['key', 'weight', 'title', 'label'],
+        'club wheel page state has only public sector information: ' . $prize);
+    $clubWheelPreviews[] = $preview;
+    $checks++;
+}
+
 // --- W6: none sector, awarding off vs awarding on with prizes off ----------------
 
 $w6OffStack = $stack();
@@ -1185,7 +1242,9 @@ check(($w15Broken['ok'] ?? null) === true && ($w15Broken['issued'] ?? null) === 
 $w15BrokenRow = $w15BrokenStack['connection']->rows[$customerBytes . '|2027-01-15'] ?? null;
 check($w15BrokenRow !== null && $w15BrokenRow['issued_at'] !== null, 'W15: the prize row stays complete');
 check($w15BrokenStack['logger']->records !== []
-    && ($w15BrokenStack['logger']->records[0][0] ?? '') === 'error',
+    && ($w15BrokenStack['logger']->records[0][0] ?? '') === 'error'
+    && ($w15BrokenStack['logger']->records[0][2]['exception'] ?? null) === \RuntimeException::class
+    && !str_contains(json_encode($w15BrokenStack['logger']->records, JSON_THROW_ON_ERROR), 'mail down'),
     'W15: the mail failure lands in the journal as an error');
 $checks++;
 
@@ -1706,16 +1765,57 @@ $w37Twig->addFunction(new \Twig\TwigFunction('hw_engage_wheel', static function 
 $w37Twig->addFunction(new \Twig\TwigFunction('path', static fn (string $value): string => '/spin'));
 $w37Twig->addFunction(new \Twig\TwigFunction('asset', static fn (string $value): string => $value));
 $w37Template = $w37Twig->createTemplate($w37Match[1] ?? '');
+$w37Stored = $w37State;
+$w37Context = ['context' => [], 'app' => ['request' => ['locale' => 'en']]];
+$w37State = $clubWheelPreviews[0];
+$w37BeforeSpin = $w37Template->render($w37Context);
+$w37State = $clubWheelPreviews[4];
+check($w37Template->render($w37Context) === $w37BeforeSpin
+    && str_contains($w37BeforeSpin, 'data-last-result=""'),
+    'W37: the wheel markup reveals no selected sector before spinning');
+$w37State = $w37Stored;
 $w37Html = $w37Template->render(['context' => [], 'app' => ['request' => ['locale' => 'en']]]);
 check(preg_match('/data-hw-engage-wheel-result[^>]*>[^<]*HW-KEPT/s', $w37Html) === 1
     && str_contains($w37Html, 'hollywool.engage.wheel.notConfigured')
     && !str_contains($w37Html, 'data-hw-engage-wheel-disc'), 'W37: a disabled plan still renders the issued code as visible text');
 $checks++;
 $w37State['configured'] = true;
-$w37State['sectors'] = [['key' => 'alpha', 'weight' => 30, 'label' => null], ['key' => 'beta', 'weight' => 70, 'label' => null]];
+$w37State['sectors'] = [
+    ['key' => 'alpha', 'weight' => 30, 'title' => 'Alpha', 'label' => null],
+    ['key' => 'beta', 'weight' => 70, 'title' => 'Beta <gift>', 'label' => null],
+];
 $w37ConfiguredHtml = $w37Template->render(['context' => [], 'app' => ['request' => ['locale' => 'en']]]);
 check(strpos($w37ConfiguredHtml, 'data-hw-engage-wheel-result') < strpos($w37ConfiguredHtml, 'data-hw-engage-wheel-disc'),
     'W37: the stored result precedes the configured wheel');
+check(str_contains($w37ConfiguredHtml, '0deg 108deg')
+    && str_contains($w37ConfiguredHtml, '108deg 360deg')
+    && str_contains($w37ConfiguredHtml, '>Alpha</span>')
+    && str_contains($w37ConfiguredHtml, '>Beta &lt;gift&gt;</span>'),
+    'W37: configured weights set the sector widths and configured titles are escaped');
+$checks++;
+$w37OriginalSectors = $w37State['sectors'];
+for ($count = 2; $count <= 12; ++$count) {
+    $w37State['sectors'] = array_map(
+        static fn (int $number): array => ['key' => 'sector' . $number, 'weight' => 1, 'title' => 'Sector ' . $number, 'label' => null],
+        range(1, $count),
+    );
+    $html = $w37Template->render(['context' => [], 'app' => ['request' => ['locale' => 'en']]]);
+    preg_match('/conic-gradient\(([^)]*)\)/', $html, $gradient);
+    preg_match_all('/#[a-f0-9]{6}/', $gradient[1] ?? '', $colors);
+    $stops = $colors[0];
+    check(\count($stops) === $count && !in_array(true, array_map(
+        static fn (string $one, string $next): bool => $one === $next,
+        $stops,
+        [...array_slice($stops, 1), $stops[0] ?? ''],
+    ), true), 'W37: adjacent sectors differ at count ' . $count);
+}
+$w37State['sectors'] = $w37OriginalSectors;
+$w37State['spunToday'] = false;
+$w37State['awarding'] = false;
+$w37Paused = $w37Template->render(['context' => [], 'app' => ['request' => ['locale' => 'en']]]);
+check(preg_match('/data-hw-engage-wheel-spin\s+disabled/', $w37Paused) === 1,
+    'W37: the spin button is disabled when awarding is paused');
+$checks++;
 $w37State['lastResult']['prize']['code'] = '<b>HW-KEPT</b>';
 $w37Escaped = $w37Template->render(['context' => [], 'app' => ['request' => ['locale' => 'en']]]);
 check(str_contains($w37Escaped, '&lt;b&gt;HW-KEPT&lt;/b&gt;') && !str_contains($w37Escaped, '<b>HW-KEPT</b>'),
@@ -1727,7 +1827,7 @@ $w38Script = <<<'JS'
 const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
-async function run(last, answer, withDisc = true) {
+async function run(last, answer, withDisc = true, reducedMotion = false) {
     const result = { textContent: '' }, note = { hidden: true }, disc = { style: {} };
     const button = { disabled: false, addEventListener: (_, fn) => { button.click = fn; } };
     const timers = [];
@@ -1742,7 +1842,8 @@ async function run(last, answer, withDisc = true) {
     const root = { getAttribute: key => attrs[key] || '', querySelector: key => nodes[key] || null };
     vm.runInNewContext(fs.readFileSync(process.argv[1], 'utf8'), {
         document: { querySelectorAll: key => key === '[data-hw-engage-wheel]' ? [root] : [] },
-        window: { fetch: () => Promise.resolve({ json: () => Promise.resolve(answer) }), setTimeout: fn => timers.push(fn) }
+        window: { fetch: () => Promise.resolve({ json: () => Promise.resolve(answer) }), setTimeout: fn => timers.push(fn),
+            matchMedia: query => ({ matches: reducedMotion && query === '(prefers-reduced-motion: reduce)' }) }
     });
     if (!last) { button.click(); await new Promise(resolve => setImmediate(resolve)); }
     return { result, disc, button, timers };
@@ -1764,6 +1865,10 @@ async function run(last, answer, withDisc = true) {
     assert.strictEqual(known.result.textContent, '');
     known.timers[0]();
     assert.strictEqual(known.result.textContent, 'Code HW-NEW');
+    const reduced = await run(null, { ok: true, sector: 'alpha', prize: { type: 'code', code: 'HW-NEW' } }, true, true);
+    assert.strictEqual(reduced.disc.style.transform, 'rotate(2106deg)');
+    assert.strictEqual(reduced.timers.length, 0, 'reduced motion skips the timer');
+    assert.strictEqual(reduced.result.textContent, 'Code HW-NEW');
     console.log('OK W38');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 JS;

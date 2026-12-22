@@ -806,8 +806,8 @@ foreach ($cases as $type => $call) {
     $expectedWarnings++;
     $warnings = $logger->level('warning');
     $last = $warnings ? $warnings[\count($warnings) - 1] : null;
-    check(\count($warnings) === $expectedWarnings && ($last['context']['task'] ?? '') === $type,
-        "V6: the $type failure lands as one warning carrying the task type");
+    check(\count($warnings) === $expectedWarnings && ($last['context'] ?? []) === ['task' => $type, 'exception' => \RuntimeException::class],
+        "V6: the $type failure lands as one warning carrying only the task key and exception class");
     $checks++;
 }
 

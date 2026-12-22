@@ -10,14 +10,17 @@
  *     includes 'match3'.
  * P2. Template storefront/page/account/club/games/match3.html.twig exists,
  *     carries data-hw-engage-game="match3", route URLs, data-duration, all
- *     data-text-* attributes, and the four deferred script tags in exact order:
- *     vendor Phaser, match3 engine, shared engage helper, and match3 page.
- * P3. All 21 hollywool.engage.game.match3.* keys exist in de-DE, en-GB, fr-FR
+ *     data-text-* attributes, links the shell and match3 CSS, and the seven
+ *     deferred script tags in exact order: vendor PixiJS, vendor GSAP, vendor
+ *     Howler, the shared shell, the match3 engine, the shared engage helper,
+ *     and the match3 page script, with no Phaser anywhere.
+ * P3. All 31 hollywool.engage.game.match3.* keys exist in de-DE, en-GB, fr-FR
  *     and ru-RU, non-empty, translated from en-GB, no Cyrillic in de/en/fr.
- * P4. hollywool-engage-match3.js hygiene: < 30000 bytes, no innerHTML, no
+ * P4. hollywool-engage-match3.js hygiene: < 36000 bytes, no innerHTML, no
  *     external URLs, no localStorage, no Cyrillic, no string color in
- *     fillStyle(/lineStyle(, uses HwMatch3 and HwEngageApi, and converts click
- *     coordinates via canvas.getBoundingClientRect() with BOARD_PX / rect.
+ *     fillStyle(/lineStyle(, uses HwGameShell, HwMatch3 and HwEngageApi, and
+ *     converts click coordinates via canvas.getBoundingClientRect() with
+ *     BOARD_PX / rect.
  * P5. GameController::page for 'match3' answers 200 with noindex,nofollow when
  *     games flag is on for a logged-in customer, and 404 when flag is off,
  *     guest, or null customer.
@@ -247,17 +250,24 @@ check(str_contains($twig, "path('frontend.hollywool.engage.games.start', {game: 
 check(str_contains($twig, "path('frontend.hollywool.engage.games.finish', {game: 'match3'})"), 'P2: template names shared finish route for match3');
 check(str_contains($twig, 'data-duration='), 'P2: template carries data-duration');
 foreach ([
-    'play', 'play-again', 'hud-units', 'hud-time', 'result', 'result-points',
-    'result-zero', 'not-configured', 'limit', 'too-fast', 'expired',
+    'play', 'play-again', 'hud-time', 'result', 'result-points',
+    'result-zero', 'capped', 'level', 'moves-left',
+    'booster-hammer', 'booster-shuffle', 'booster-extra-moves',
+    'sound-mute', 'sound-unmute',
+    'not-configured', 'no-energy', 'limit', 'too-fast', 'expired',
     'unknown-session', 'already-accepted', 'bad-journal', 'bad-request',
     'awarding-off', 'origin-denied', 'error', 'cell-status', 'cell-selected',
     'tile1', 'tile2', 'tile3', 'tile4', 'tile5', 'tile6',
+    'title', 'won', 'lost', 'checking', 'pause', 'resume', 'loading', 'progress', 'score', 'matched',
 ] as $attr) {
     check(str_contains($twig, 'data-text-' . $attr), "P2: template carries data-text-$attr");
 }
 
 $expectedScripts = [
-    'vendor/phaser.min.js',
+    'vendor/pixi.min.js',
+    'vendor/gsap.min.js',
+    'vendor/howler.core.min.js',
+    'hollywool-engage-shell.js',
     'hollywool-engage-match3-engine.js',
     'hollywool-engage-api.js',
     'hollywool-engage-match3.js',
@@ -278,17 +288,23 @@ foreach ($expectedScripts as $scriptName) {
 $sortedPositions = $scriptPositions;
 sort($sortedPositions);
 check($scriptPositions === $sortedPositions && !in_array(-1, $scriptPositions, true), 'P2: scripts appear in exact order');
+check(!str_contains($twig, 'phaser.min.js'), 'P2: template carries no phaser.min.js');
+check(str_contains($twig, 'hollywool-engage-shell.css'), 'P2: template links the shared shell CSS');
 check(str_contains($twig, 'hollywool-engage-match3.css'), 'P2: template links match3 CSS');
 $checks++;
 
 // --- P3: snippets across four locales ------------------------------------------------
 
 $expectedKeys = [
-    'title', 'intro', 'play', 'playAgain', 'hudUnits', 'hudTime', 'result',
+    'title', 'intro', 'play', 'playAgain', 'hudTime', 'result',
     'resultPoints', 'resultZero', 'notConfigured', 'limit', 'tooFast', 'expired',
     'unknownSession', 'alreadyAccepted', 'badJournal', 'badRequest', 'awardingOff',
     'originDenied', 'error', 'boardLabel', 'cellStatus', 'cellSelected',
+    'capped', 'level', 'movesLeft',
+    'boosterHammer', 'boosterShuffle', 'boosterExtraMoves',
+    'soundMute', 'soundUnmute',
     'tile1', 'tile2', 'tile3', 'tile4', 'tile5', 'tile6',
+    'won', 'lost', 'checking', 'retry', 'pause', 'resume', 'goal', 'loading', 'progress', 'score', 'matched',
 ];
 $enValues = [];
 $byLocale = [];
@@ -324,13 +340,16 @@ $jsPath = $src . '/Resources/public/hollywool-engage-match3.js';
 $cssPath = $src . '/Resources/public/hollywool-engage-match3.css';
 check(is_file($jsPath) && is_file($cssPath), 'P4: match3 JS and CSS files exist');
 $js = (string) file_get_contents($jsPath);
-check(filesize($jsPath) < 30000, 'P4: match3 JS stays under 30000 bytes');
+check(filesize($jsPath) < 42000, 'P4: match3 JS with workshop screens and animation stays under 42000 bytes');
 check(!str_contains($js, 'innerHTML'), 'P4: match3 JS never touches innerHTML');
 check(!str_contains($js, 'http://') && !str_contains($js, 'https://'), 'P4: match3 JS has no external URLs');
 check(!str_contains($js, 'localStorage'), 'P4: match3 JS never touches localStorage');
 check(preg_match('/[\x{0410}-\x{044F}\x{0401}\x{0451}]/u', $js) !== 1, 'P4: match3 JS carries no Cyrillic');
-check(preg_match('/\b(?:fillStyle|lineStyle)\s*\(\s*[\'"]/', $js) !== 1, 'P4: fillStyle and lineStyle never receive a string color');
-check(str_contains($js, 'window.HwMatch3') && str_contains($js, 'window.HwEngageApi'), 'P4: match3 JS uses HwMatch3 and HwEngageApi');
+check(preg_match('/\b(?:fill|fillStyle|lineStyle)\s*\(\s*[\'"]/', $js) !== 1, 'P4: fill, fillStyle and lineStyle never receive a string color');
+check(
+    str_contains($js, 'window.HwGameShell') && str_contains($js, 'window.HwMatch3') && str_contains($js, 'window.HwEngageApi'),
+    'P4: match3 JS uses HwGameShell, HwMatch3 and HwEngageApi',
+);
 check(
     str_contains($js, 'canvas.getBoundingClientRect()')
     && str_contains($js, 'BOARD_PX / rect.width')

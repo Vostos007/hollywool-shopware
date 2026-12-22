@@ -478,8 +478,8 @@ class TaskService
                 $card['value'] = (string) $entry['value'];
                 $card['title'] = $this->manualTitle($manualTitles[$entry['key']] ?? [], $language);
             } else {
-                $card['title'] = $this->translator->trans('hollywool.engage.tasks.' . $entry['key'] . '.title', [], 'storefront');
-                $card['text'] = $this->translator->trans('hollywool.engage.tasks.' . $entry['key'] . '.text', [], 'storefront');
+                $card['title'] = $this->translator->trans('hollywool.engage.tasks.' . $entry['key'] . '.title');
+                $card['text'] = $this->translator->trans('hollywool.engage.tasks.' . $entry['key'] . '.text');
             }
             if ($entry['key'] === self::CODEWORD_TASK) {
                 $card['attemptsLeft'] = max(0, $codeLimit - $codeUsed);

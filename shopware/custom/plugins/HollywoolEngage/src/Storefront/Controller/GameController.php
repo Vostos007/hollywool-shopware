@@ -68,7 +68,21 @@ class GameController extends StorefrontController
             $game,
             new \DateTimeImmutable('now'),
             $context->getLanguageInfo()->localeCode,
+            self::extractLevelOptions($request),
         ));
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private static function extractLevelOptions(Request $request): array
+    {
+        $rawLevel = $request->request->get('level');
+        if (\is_int($rawLevel) || (\is_string($rawLevel) && preg_match('/^[0-9]+$/', $rawLevel) === 1)) {
+            return ['level' => (int) $rawLevel];
+        }
+
+        return [];
     }
 
     #[Route(path: '/account/club/games/{game}/finish', name: 'frontend.hollywool.engage.games.finish', methods: ['POST'], requirements: ['game' => '[a-z0-9_]{1,32}'], defaults: ['XmlHttpRequest' => true])]
@@ -138,9 +152,19 @@ class GameController extends StorefrontController
         $page->getMetaInformation()?->setRobots('noindex,nofollow');
         $this->profiles->ensureProfile($customer->getId(), $context->getSalesChannelId());
 
-        return $this->renderStorefront($template, [
-            'page' => $page,
-        ]);
+        $parameters = ['page' => $page];
+        if ($game === 'quiz') {
+            $channelId = $context->getSalesChannelId();
+            $numbers = $rules->numbers($this->config, $channelId);
+            $parameters['quizPreview'] = [
+                'questionMs' => $numbers['questionMs'],
+                'minAnswerMs' => $numbers['minAnswerMs'],
+                'points' => $this->config->awarding($channelId) ? $numbers['pointsBest'] : 0,
+                'coins' => $this->config->gamesCoinsBest($channelId),
+            ];
+        }
+
+        return $this->renderStorefront($template, $parameters);
     }
 
     private function assertKnownGame(string $game): void

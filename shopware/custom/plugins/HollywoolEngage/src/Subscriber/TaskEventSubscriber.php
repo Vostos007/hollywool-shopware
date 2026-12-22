@@ -36,7 +36,6 @@ class TaskEventSubscriber implements EventSubscriberInterface
 
     public function onOrderPaid(OrderStateMachineStateChangeEvent $event): void
     {
-        $orderCustomerId = null;
         try {
             $orderCustomerId = $event->getOrder()->getOrderCustomer()?->getCustomerId();
             if ($orderCustomerId === null || $orderCustomerId === '') {
@@ -44,13 +43,12 @@ class TaskEventSubscriber implements EventSubscriberInterface
             }
             $this->tasks->record($event->getOrder()->getSalesChannelId(), $orderCustomerId, 'order_paid', 'once', new \DateTimeImmutable());
         } catch (\Throwable $error) {
-            $this->warn('order_paid', $orderCustomerId, $error);
+            $this->warn('order_paid', $error);
         }
     }
 
     public function onReview(ReviewFormEvent $event): void
     {
-        $reviewCustomerId = null;
         try {
             $reviewCustomerId = $event->getCustomerId();
             if ($reviewCustomerId === '') {
@@ -58,12 +56,12 @@ class TaskEventSubscriber implements EventSubscriberInterface
             }
             $this->tasks->record($event->getSalesChannelId(), $reviewCustomerId, 'review', 'once', new \DateTimeImmutable());
         } catch (\Throwable $error) {
-            $this->warn('review', $reviewCustomerId, $error);
+            $this->warn('review', $error);
         }
     }
 
-    private function warn(string $taskKey, ?string $customerId, \Throwable $error): void
+    private function warn(string $taskKey, \Throwable $error): void
     {
-        $this->logger->warning('engage task listener skipped a completion', ['task' => $taskKey, 'customer' => $customerId, 'error' => $error->getMessage()]);
+        $this->logger->warning('engage task listener skipped a completion', ['task' => $taskKey, 'exception' => $error::class]);
     }
 }

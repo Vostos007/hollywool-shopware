@@ -47,17 +47,18 @@ class WheelService
      * carries the code of a code prize (read back for its owner) and the value, the
      * discount type and the last day of a promotion prize from its issued snapshot.
      *
-     * @return array{enabled: bool, configured: bool, sectors: list<array<string, mixed>>, spunToday: bool, lastResult: array<string, mixed>|null}
+     * @return array{enabled: bool, configured: bool, canClaim: bool, sectors: list<array<string, mixed>>, spunToday: bool, awarding?: bool, lastResult: array<string, mixed>|null}
      */
-    public function state(string $customerId, string $salesChannelId, string $locale, \DateTimeImmutable $now): array
+    public function state(string $customerId, string $salesChannelId, string $locale, \DateTimeImmutable $now, int|false|null $remaining = null): array
     {
-        $disabled = ['enabled' => false, 'configured' => false, 'sectors' => [], 'spunToday' => false, 'lastResult' => null];
+        $disabled = ['enabled' => false, 'configured' => false, 'canClaim' => false, 'sectors' => [], 'spunToday' => false, 'lastResult' => null];
         if (!$this->config->wheel($salesChannelId)) {
             return $disabled;
         }
         $sectors = WheelPlan::parse($this->config->wheelSectors($salesChannelId));
+        $pickKey = $this->config->wheelPickKey($salesChannelId);
         $configured = WheelPlan::isConfigured(
-            $this->config->wheelPickKey($salesChannelId),
+            $pickKey,
             $sectors,
             PromotionPrizePlan::parse($this->config->promotionPrizes($salesChannelId)),
         );
@@ -75,13 +76,23 @@ class WheelService
             ];
         }
 
+        $canClaim = false;
+        if ($configured && !$spunToday && $remaining !== false) {
+            $prize = $this->pickSector($customerId, $date, $pickKey, $sectors)['prize'];
+            $points = $prize['type'] === 'points' ? $prize['value'] : 0;
+            $canClaim = $this->allowsSector($salesChannelId, $prize['type'])
+                && ($remaining === null || $points <= $remaining);
+        }
+
         // The stored code read runs with a CLI context: the page state has no
         // request context of its own.
         return [
             'enabled' => true,
             'configured' => $configured,
+            'canClaim' => $canClaim,
             'sectors' => $visible,
             'spunToday' => $spunToday,
+            'awarding' => $this->config->awarding($salesChannelId),
             'lastResult' => $spunToday
                 ? $this->storedResult($customerId, $salesChannelId, Context::createCLIContext(), $date, $stored, $sectors, $locale)
                 : null,
@@ -135,6 +146,12 @@ class WheelService
         return $answer;
     }
 
+    private function allowsSector(string $salesChannelId, string $type): bool
+    {
+        return $this->config->awarding($salesChannelId)
+            && ($type === 'none' || $this->config->wheelPrizes($salesChannelId));
+    }
+
     /**
      * @param array<string, mixed> $sector
      * @param array{type: string, value: float, days: int}|null $prize
@@ -164,7 +181,7 @@ class WheelService
         if ($type === 'none') {
             // A sector without a prize opens whenever the wheel is on.
         } elseif ($type === 'points') {
-            if (!$this->config->wheelPrizes($salesChannelId) || !$this->config->awarding($salesChannelId)) {
+            if (!$this->allowsSector($salesChannelId, $type)) {
                 throw new WheelPrizeRefused('wheel points prize issuing is off');
             }
             $issued = AwardCall::call(
@@ -180,7 +197,7 @@ class WheelService
             $answer['value'] = $sector['prize']['value'];
             $snapshot['value'] = $answer['value'];
         } elseif ($type === 'promotion') {
-            if (!$this->config->wheelPrizes($salesChannelId) || !$this->config->awarding($salesChannelId)) {
+            if (!$this->allowsSector($salesChannelId, $type)) {
                 throw new WheelPrizeRefused('wheel promotion prize issuing is off');
             }
             try {
@@ -201,7 +218,7 @@ class WheelService
                     'source' => 'wheel_promotion',
                     'exception' => $issueError::class,
                 ]);
-                throw new WheelPrizeRefused('wheel promotion prize issuing failed: ' . $issueError->getMessage());
+                throw new WheelPrizeRefused('wheel promotion prize issuing failed');
             }
             $prizeKey = 'promotion:' . $sector['prize']['promotionId'] . ':' . $issuedPrize['promotionId'];
             $answer['value'] = $issuedPrize['value'];
@@ -209,7 +226,7 @@ class WheelService
             $answer['discountType'] = $issuedPrize['type'];
             $snapshot += ['value' => $answer['value'], 'discountType' => $answer['discountType'], 'validUntil' => $answer['validUntil']];
         } elseif ($type === 'code') {
-            if (!$this->config->wheelPrizes($salesChannelId) || !$this->config->awarding($salesChannelId)) {
+            if (!$this->allowsSector($salesChannelId, $type)) {
                 throw new WheelPrizeRefused('wheel code prize issuing is off');
             }
             try {
@@ -222,12 +239,12 @@ class WheelService
                     'source' => 'wheel_code',
                     'exception' => $issueError::class,
                 ]);
-                throw new WheelPrizeRefused('wheel code prize issuing failed: ' . $issueError->getMessage());
+                throw new WheelPrizeRefused('wheel code prize issuing failed');
             }
             $prizeKey = 'code:' . $sector['prize']['promotionId'] . ':' . $issuedCode['id'];
             $answer['code'] = $issuedCode['code'];
         } elseif ($type === 'physical') {
-            if (!$this->config->wheelPrizes($salesChannelId) || !$this->config->awarding($salesChannelId)) {
+            if (!$this->allowsSector($salesChannelId, $type)) {
                 throw new WheelPrizeRefused('wheel physical prize issuing is off');
             }
             // Nothing to issue right now: the staff processes the prize by hand.
@@ -283,7 +300,7 @@ class WheelService
         try {
             $this->notifier->notify($customerId, $sector['prize']['label'], $date, $notifyAddress, $salesChannelId);
         } catch (\Throwable $mailError) {
-            $this->logger->error('wheel physical prize mail failed: ' . $mailError->getMessage());
+            $this->logger->error('wheel physical prize mail failed', ['exception' => $mailError::class]);
         }
     }
 

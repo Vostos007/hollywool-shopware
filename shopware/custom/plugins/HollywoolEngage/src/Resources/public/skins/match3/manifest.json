@@ -1,0 +1,64 @@
+{
+  "assets": [
+    {
+      "key": "ruby_heart",
+      "url": "/bundles/hollywoolengage/skins/match3/ruby_heart.webp"
+    },
+    {
+      "key": "olive_skein",
+      "url": "/bundles/hollywoolengage/skins/match3/olive_skein.webp"
+    },
+    {
+      "key": "cobalt_spool",
+      "url": "/bundles/hollywoolengage/skins/match3/cobalt_spool.webp"
+    },
+    {
+      "key": "brass_button",
+      "url": "/bundles/hollywoolengage/skins/match3/brass_button.webp"
+    },
+    {
+      "key": "plum_star",
+      "url": "/bundles/hollywoolengage/skins/match3/plum_star.webp"
+    },
+    {
+      "key": "terracotta_ball",
+      "url": "/bundles/hollywoolengage/skins/match3/terracotta_ball.webp"
+    },
+    {
+      "key": "thread_glow",
+      "url": "/bundles/hollywoolengage/skins/match3/thread_glow.webp"
+    },
+    {
+      "key": "yarn_bomb",
+      "url": "/bundles/hollywoolengage/skins/match3/yarn_bomb.webp"
+    },
+    {
+      "key": "rainbow_skein",
+      "url": "/bundles/hollywoolengage/skins/match3/rainbow_skein.webp"
+    },
+    {
+      "key": "crochet_hook",
+      "url": "/bundles/hollywoolengage/skins/match3/crochet_hook.webp"
+    },
+    {
+      "key": "shuffle_basket",
+      "url": "/bundles/hollywoolengage/skins/match3/shuffle_basket.webp"
+    },
+    {
+      "key": "gold_button",
+      "url": "/bundles/hollywoolengage/skins/match3/gold_button.webp"
+    },
+    {
+      "key": "sheep_calm",
+      "url": "/bundles/hollywoolengage/skins/shared/sheep_calm.webp"
+    },
+    {
+      "key": "sheep_victory",
+      "url": "/bundles/hollywoolengage/skins/shared/sheep_victory.webp"
+    },
+    {
+      "key": "sheep_sleepy",
+      "url": "/bundles/hollywoolengage/skins/shared/sheep_sleepy.webp"
+    }
+  ]
+}

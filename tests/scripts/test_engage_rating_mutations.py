@@ -154,8 +154,14 @@ MUTATIONS = [
     (
         "M15 тег twig.extension убран из services.xml",
         "shopware/custom/plugins/HollywoolEngage/src/Resources/config/services.xml",
-        [('<tag name="twig.extension"/>', "")],
-        "",
+        [
+            (
+                '        <service id="Hollywool\\Engage\\Storefront\\Twig\\EngageTwigExtension">\n'
+                '            <tag name="twig.extension"/>\n',
+                '        <service id="Hollywool\\Engage\\Storefront\\Twig\\EngageTwigExtension">\n',
+            )
+        ],
+        "R21: services.xml carries one twig.extension tag on EngageTwigExtension",
     ),
     (
         "M16 ExtensionInterface убран из EngageTwigExtension",

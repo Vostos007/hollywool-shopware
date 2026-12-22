@@ -143,6 +143,8 @@ namespace Shopware\Core {
         class Defaults
         {
             public const STORAGE_DATE_TIME_FORMAT = 'Y-m-d H:i:s.v';
+
+            public const LIVE_VERSION = 'ffffffffffffffffffffffffffffffff';
         }
     }
 
@@ -205,6 +207,10 @@ namespace Shopware\Core\Framework\DataAbstractionLayer\Search {
             /** @var list<string> */
             public array $associations = [];
 
+            public ?int $limit = null;
+
+            public int $offset = 0;
+
             /** @param list<string> $ids */
             public function __construct(public readonly array $ids = [])
             {
@@ -229,6 +235,25 @@ namespace Shopware\Core\Framework\DataAbstractionLayer\Search {
 
                 return $this;
             }
+
+            public function addSorting(\Shopware\Core\Framework\DataAbstractionLayer\Search\Sorting\FieldSorting $sorting): static
+            {
+                return $this;
+            }
+
+            public function setOffset(int $offset): static
+            {
+                $this->offset = $offset;
+
+                return $this;
+            }
+
+            public function setLimit(int $limit): static
+            {
+                $this->limit = $limit;
+
+                return $this;
+            }
         }
     }
 
@@ -244,6 +269,17 @@ namespace Shopware\Core\Framework\DataAbstractionLayer\Search {
             public function getEntities(): array
             {
                 return $this->entities;
+            }
+        }
+    }
+}
+
+namespace Shopware\Core\Framework\DataAbstractionLayer\Search\Sorting {
+    if (!class_exists(FieldSorting::class)) {
+        class FieldSorting
+        {
+            public function __construct(public readonly string $field)
+            {
             }
         }
     }
@@ -265,11 +301,137 @@ namespace Shopware\Core\Framework\DataAbstractionLayer\Search\Filter {
         }
     }
 
+    if (!class_exists(ContainsFilter::class)) {
+        class ContainsFilter implements FilterInterface
+        {
+            public function __construct(public readonly string $field, public readonly string $value)
+            {
+            }
+        }
+    }
+
+    if (!class_exists(MultiFilter::class)) {
+        class MultiFilter implements FilterInterface
+        {
+            public const CONNECTION_OR = 'OR';
+            public const CONNECTION_AND = 'AND';
+
+            public function __construct(public readonly string $operator, public readonly array $queries)
+            {
+            }
+        }
+    }
+
     if (!class_exists(PrefixFilter::class)) {
         class PrefixFilter implements FilterInterface
         {
             public function __construct(public readonly string $field, public readonly string $value)
             {
+            }
+        }
+    }
+
+    if (!class_exists(RangeFilter::class)) {
+        class RangeFilter implements FilterInterface
+        {
+            public const GT = 'gt';
+
+            /** @param array<string, mixed> $parameters */
+            public function __construct(public readonly string $field, public readonly array $parameters)
+            {
+            }
+        }
+    }
+}
+
+namespace Shopware\Core\Content\Product\SalesChannel {
+    if (!class_exists(ProductAvailableFilter::class)) {
+        class ProductAvailableFilter implements \Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\FilterInterface
+        {
+            public function __construct(public readonly string $salesChannelId)
+            {
+            }
+        }
+    }
+}
+
+namespace Shopware\Core\System\SalesChannel\Entity {
+    if (!class_exists(SalesChannelRepository::class)) {
+        class SalesChannelRepository
+        {
+        }
+    }
+}
+
+namespace Shopware\Core\Content\Product {
+    if (!class_exists(ProductEntity::class)) {
+        class ProductEntity
+        {
+            public function __construct(
+                private readonly ?string $id = null,
+                private readonly ?string $name = null,
+                private readonly ?object $cover = null,
+            ) {
+            }
+
+            public function getTranslated(): array
+            {
+                return ['name' => $this->name];
+            }
+
+            public function getId(): string
+            {
+                return (string) $this->id;
+            }
+
+            public function getName(): ?string
+            {
+                return $this->name;
+            }
+
+            public function getCover(): ?object
+            {
+                return $this->cover;
+            }
+
+            /** @return iterable<object>|null */
+        }
+    }
+
+    if (!class_exists(ProductMediaEntity::class)) {
+        class ProductMediaEntity
+        {
+            public function __construct(private readonly ?object $media = null)
+            {
+            }
+
+            public function getMedia(): ?object
+            {
+                return $this->media;
+            }
+        }
+    }
+}
+
+namespace Shopware\Core\Content\Product\SalesChannel {
+    if (!class_exists(SalesChannelProductEntity::class)) {
+        class SalesChannelProductEntity extends \Shopware\Core\Content\Product\ProductEntity
+        {
+        }
+    }
+}
+
+namespace Shopware\Core\Content\Media {
+    if (!class_exists(MediaEntity::class)) {
+        class MediaEntity
+        {
+            public function __construct(private readonly ?string $url = null)
+            {
+            }
+
+            public function getUrl(): ?string
+            {
+                return $this->url;
             }
         }
     }
@@ -498,6 +660,16 @@ namespace Shopware\Core\System\SalesChannel\Context {
     }
 }
 
+namespace Symfony\Contracts\Cache {
+    if (!interface_exists(CacheInterface::class)) {
+        interface CacheInterface
+        {
+            public function get(string $key, callable $callback, ?float $beta = null, ?array &$metadata = null): mixed;
+            public function delete(string $key): bool;
+        }
+    }
+}
+
 namespace Symfony\Contracts\Translation {
     if (!interface_exists(TranslatorInterface::class)) {
         interface TranslatorInterface
@@ -527,6 +699,9 @@ namespace Symfony\Component\HttpFoundation {
                     public function get(string $name): ?string { return $this->values[$name] ?? null; }
                 };
             }
+
+            public function getContent(): string { return $this->body; }
+            public function getStatusCode(): int { return $this->status; }
         }
     }
 }
@@ -689,6 +864,11 @@ namespace Shopware\Storefront\Controller {
         {
             /** @var list<array{template: string, parameters: array<string,mixed>}> */
             public array $rendered = [];
+
+            protected function generateUrl(string $route, array $parameters = []): string
+            {
+                return $route === 'frontend.detail.page' ? '/detail/' . $parameters['productId'] : '/' . $route;
+            }
 
             protected function renderStorefront(string $template, array $parameters = []): \Symfony\Component\HttpFoundation\Response
             {

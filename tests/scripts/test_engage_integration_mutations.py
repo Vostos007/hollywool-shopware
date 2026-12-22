@@ -43,9 +43,8 @@ PHP_MUTATIONS = [
         CALENDAR_SVC,
         [
             (
-                "if (!$this->config->calendarPromotionPrizes($salesChannelId) "
-                "|| !$this->config->awarding($salesChannelId)) {",
-                "if (!$this->config->calendarPromotionPrizes($salesChannelId)) {",
+                "'promotion' => $this->config->calendarPromotionPrizes($salesChannelId) && $this->config->awarding($salesChannelId),",
+                "'promotion' => $this->config->calendarPromotionPrizes($salesChannelId),",
             )
         ],
         "J1:",
@@ -62,8 +61,7 @@ PHP_MUTATIONS = [
                 "",
             ),
             (
-                "if (!$this->config->wheelPrizes($salesChannelId) "
-                "|| !$this->config->awarding($salesChannelId)) {\n"
+                "if (!$this->allowsSector($salesChannelId, $type)) {\n"
                 "                throw new WheelPrizeRefused('wheel physical prize issuing is off');",
                 "if (!$this->config->wheelPrizes($salesChannelId)) {\n"
                 "                throw new WheelPrizeRefused('wheel physical prize issuing is off');",
@@ -96,27 +94,18 @@ PHP_MUTATIONS = [
         [
             (
                 "            $issued = AwardCall::call(\n"
-                "                fn (): bool => $this->awards->award(\n"
-                "                    $customerId,\n"
-                "                    $actionKey,\n"
-                "                    'game:' . bin2hex((string) $row['id']),\n"
-                "                    $points,\n"
-                "                    $salesChannelId,\n"
-                "                    $context,\n"
-                "                    ['moves' => $moves, 'seconds' => $seconds] + $result->stats,\n"
-                "                ),\n"
+                "                // The session's own clock governs the whole chain: cap check, ledger\n"
+                "                // day, budget month and streak day all use this one moment, so a\n"
+                "                // midnight boundary cannot split a check from its write.\n"
+                "                fn (): bool => $this->awards instanceof TimedAwardPort\n"
+                "                    ? $this->awards->awardAt($customerId, $actionKey, $reference, $points, $salesChannelId, $context, $now, $payload)\n"
+                "                    : $this->awards->award($customerId, $actionKey, $reference, $points, $salesChannelId, $context, $payload),\n"
                 "                $actionKey,\n"
                 "                $this->logger,\n"
                 "            );",
-                "            $issued = $this->awards->award(\n"
-                "                $customerId,\n"
-                "                $actionKey,\n"
-                "                'game:' . bin2hex((string) $row['id']),\n"
-                "                $points,\n"
-                "                $salesChannelId,\n"
-                "                $context,\n"
-                "                ['moves' => $moves, 'seconds' => $seconds] + $result->stats,\n"
-                "            );",
+                "            $issued = $this->awards instanceof TimedAwardPort\n"
+                "                ? $this->awards->awardAt($customerId, $actionKey, $reference, $points, $salesChannelId, $context, $now, $payload)\n"
+                "                : $this->awards->award($customerId, $actionKey, $reference, $points, $salesChannelId, $context, $payload);",
             )
         ],
         "",

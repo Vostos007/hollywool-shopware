@@ -64,6 +64,9 @@ final class JumpsRules implements GameRules
 
     public function deal(array $numbers, \Closure $random): array
     {
+        if (($numbers['legacyJumps'] ?? false) !== true) {
+            return VerticalJumps::deal($random(0, 0x7fffffff), (int) ($numbers['levelId'] ?? 1), $numbers['durationSeconds'] * 1000);
+        }
         $durationMs = $numbers['durationSeconds'] * 1000;
         $minGapMs = $numbers['minGapMs'];
         $maxGapMs = $numbers['maxGapMs'];
@@ -88,6 +91,9 @@ final class JumpsRules implements GameRules
 
     public function judge(array $deal, array $journal, int $elapsedMs, array $numbers): ?GameResult
     {
+        if (($deal['rulesVersion'] ?? null) === 2) {
+            return VerticalJumps::judge($deal, $journal, $elapsedMs, $numbers);
+        }
         $obstacles = $deal['obstacles'] ?? null;
         $durationMs = $deal['durationMs'] ?? null;
         $jumpMs = $deal['jumpMs'] ?? null;

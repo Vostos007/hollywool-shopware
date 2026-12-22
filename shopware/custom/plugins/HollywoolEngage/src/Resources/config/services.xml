@@ -55,6 +55,11 @@
             <tag name="hollywool.engage.game_rules"/>
         </service>
         <service id="Hollywool\Engage\Service\GameSessionService" />
+        <service id="Hollywool\Engage\Service\BudgetCapService" />
+        <service id="Hollywool\Engage\Service\QuizProductSuggester">
+            <argument type="service" id="sales_channel.product.repository" />
+            <argument type="service" id="cache.app" />
+        </service>
         <service id="Hollywool\Engage\Service\RatingService">
             <argument type="service" id="Hollywool\Engage\Service\EngageConfig" />
             <argument type="service" id="Doctrine\DBAL\Connection" />
@@ -63,17 +68,25 @@
         <service id="Hollywool\Engage\Storefront\Twig\EngageTwigExtension">
             <tag name="twig.extension"/>
         </service>
+        <service id="Hollywool\Engage\Storefront\Twig\ClubCardExtension">
+            <tag name="twig.extension"/>
+        </service>
 
         <!-- Seed award port: PointsLedger decorates the concrete award service so
-             every accepted point lands in engage_points_day; after merging with
-             the real adapter, point $inner at that adapter service (never name
-             the closed plugin here). -->
+             every accepted point lands in engage_points_day, BudgetCapAwardPort
+             enforces the club budget caps atomically with the award, and
+             DayStreakLedger records the club day on every accepted award; after
+             merging with the real adapter, point PointsLedger's $inner at that
+             adapter service (never name the closed plugin here). -->
         <service id="Hollywool\Engage\Award\RefusingAwardPort" />
         <service id="Hollywool\Engage\Award\PointsLedger">
             <argument key="$inner" type="service" id="Hollywool\Engage\Award\RefusingAwardPort" />
         </service>
-        <service id="Hollywool\Engage\Award\DayStreakLedger">
+        <service id="Hollywool\Engage\Award\BudgetCapAwardPort">
             <argument key="$inner" type="service" id="Hollywool\Engage\Award\PointsLedger" />
+        </service>
+        <service id="Hollywool\Engage\Award\DayStreakLedger">
+            <argument key="$inner" type="service" id="Hollywool\Engage\Award\BudgetCapAwardPort" />
         </service>
         <service id="Hollywool\Engage\Award\AwardPort"
                  alias="Hollywool\Engage\Award\DayStreakLedger"/>
@@ -144,6 +157,12 @@
 
         <service id="Hollywool\Engage\Storefront\Controller\GameController" public="true">
             <argument key="$twig" type="service" id="twig"/>
+            <call method="setContainer">
+                <argument type="service" id="service_container" />
+            </call>
+        </service>
+
+        <service id="Hollywool\Engage\Storefront\Controller\QuizController" public="true">
             <call method="setContainer">
                 <argument type="service" id="service_container" />
             </call>

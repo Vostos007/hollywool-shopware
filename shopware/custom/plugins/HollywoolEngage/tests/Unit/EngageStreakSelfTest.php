@@ -22,6 +22,7 @@ require __DIR__ . '/CalendarStubs.php';
 foreach ([
     'Award/AwardCall.php',
     'Award/AwardPort.php',
+    'Award/TimedAwardPort.php',
     'Award/DayStreakLedger.php',
     'Award/PointsLedger.php',
     'Service/ChallengeRefused.php',
@@ -60,6 +61,8 @@ final class StreakConnection extends Connection
 {
     public array $days = [];
     public array $dayCreatedAt = [];
+    /** @var array<string, string|null> day => bonus claim stamp, NULL until claimed */
+    public array $dayUpdatedAt = [];
     public array $claims = [];
     public array $claimRows = [];
     public array $done = [];
@@ -78,6 +81,7 @@ final class StreakConnection extends Connection
         $snapshot = [
             $this->days,
             $this->dayCreatedAt,
+            $this->dayUpdatedAt,
             $this->claims,
             $this->claimRows,
             $this->tasks,
@@ -90,6 +94,7 @@ final class StreakConnection extends Connection
             [
                 $this->days,
                 $this->dayCreatedAt,
+                $this->dayUpdatedAt,
                 $this->claims,
                 $this->claimRows,
                 $this->tasks,
@@ -149,12 +154,31 @@ final class StreakConnection extends Connection
     public function executeStatement(string $sql, array $params = [], array $types = []): int
     {
         parent::executeStatement($sql, $params, $types);
+        if (str_contains($sql, 'UPDATE `engage_day_streak`')) {
+            $day = (string) $params['d'];
+            if (!isset($this->days[$day])) {
+                return 0;
+            }
+            if (str_contains($sql, '`updated_at` IS NULL')) {
+                if (($this->dayUpdatedAt[$day] ?? null) !== null) {
+                    return 0;
+                }
+                $this->dayUpdatedAt[$day] = (string) $params['n'];
+
+                return 1;
+            }
+            $this->dayUpdatedAt[$day] = null;
+
+            return 1;
+        }
         if (str_contains($sql, '`engage_day_streak`')) {
             if (isset($this->days[$params['d']])) {
                 return 0;
             }
             $this->days[$params['d']] = $params['s'];
             $this->dayCreatedAt[$params['d']] = $params['n'];
+            $this->dayUpdatedAt[$params['d']] = null;
+
             return 1;
         }
         if (str_contains($sql, '`engage_challenge_claim`')) {
@@ -234,6 +258,14 @@ final class StreakConnection extends Connection
 
     public function fetchAssociative(string $sql, array $params = [], array $types = []): array|false
     {
+        if (str_contains($sql, 'FROM `engage_day_streak`')) {
+            if (!isset($this->days[$params['d']])) {
+                return false;
+            }
+
+            return ['streak' => $this->days[$params['d']], 'updated_at' => $this->dayUpdatedAt[$params['d']] ?? null];
+        }
+
         return false;
     }
 }
@@ -340,7 +372,8 @@ $plugin = dirname(__DIR__, 2);
 $controller = file_get_contents($plugin . '/src/Storefront/Controller/ChallengesController.php');
 $challengeSource = file_get_contents($plugin . '/src/Service/ChallengeService.php');
 $ledgerSource = file_get_contents($plugin . '/src/Award/DayStreakLedger.php');
-check(str_contains($ledgerSource, 'if ($this->connection->fetchOne(') && str_contains($ledgerSource, '$streak % $every === 0') && str_contains($ledgerSource, '$this->config->awarding($salesChannelId)') && substr_count($challengeSource, 'if (!$this->config->challenges($salesChannelId))') === 2 && str_contains($challengeSource, 'if ($inserted !== 1)') && str_contains($challengeSource, 'in_array($key, self::KEYS, true)') && str_contains($challengeSource, 'throw new ChallengeRefused'), 'streak and challenge guards remain in their shared services');
+$streakSource = file_get_contents($plugin . '/src/Service/StreakService.php');
+check(str_contains($ledgerSource, '->recordDay(') && str_contains($streakSource, 'if ($this->connection->fetchOne(') && str_contains($ledgerSource, '$streak % $every === 0') && str_contains($ledgerSource, '$this->config->awarding($salesChannelId)') && substr_count($challengeSource, 'if (!$this->config->challenges($salesChannelId))') === 2 && str_contains($challengeSource, 'if ($inserted !== 1)') && str_contains($challengeSource, 'in_array($key, self::KEYS, true)') && str_contains($challengeSource, 'throw new ChallengeRefused'), 'streak day record lives in StreakService::recordDay, the bonus gate stays in the shared services');
 $checks++;
 check(str_contains($controller, "methods: ['POST']") && str_contains($controller, "'_loginRequired' => true") && str_contains($controller, 'if (!$this->origins->allows($request))') && str_contains($controller, 'request->request->all()') && str_contains($controller, 'mb_strlen($key) > 32') && str_contains($controller, "'origin'"), 'challenge route guards member, origin and key length');
 $checks++;
@@ -436,9 +469,14 @@ if (is_resource($t24Process)) {
     fclose($t24Pipes[2]);
     check(proc_close($t24Process) === 0 && trim($t24Out) === 'OK T24', 'T24: origin reason text in api.js: ' . $t24Err);
 }
+$serviceXml = simplexml_load_string($services);
+if ($serviceXml !== false) {
+    $serviceXml->registerXPathNamespace('di', 'http://symfony.com/schema/dic/services');
+}
 check((new \ReflectionClass(EngageTwigExtension::class))->implementsInterface(\Twig\Extension\ExtensionInterface::class)
-    && preg_match_all('/<tag\s+name="twig\.extension"\s*\/>/', $services) === 1,
-    'T24: EngageTwigExtension implements ExtensionInterface and services.xml carries one twig.extension tag');
+    && $serviceXml !== false
+    && count($serviceXml->xpath('//di:service[@id="' . EngageTwigExtension::class . '"]/di:tag[@name="twig.extension"]')) === 1,
+    'T24: EngageTwigExtension implements ExtensionInterface and its service carries one twig.extension tag');
 $checks += 2;
 
 // D5: StreakService::state() casts string streak rows from PDO to int without a TypeError.
@@ -456,7 +494,7 @@ check($d5Today['current'] === 7 && $d5Today['best'] === 7
     'D5: StreakService::state() converts string streak values from PDO to int');
 $checks++;
 
-// D6: ChallengeService::state() exposes awarding and points, and the club template disables the claim button when awarding is false or points <= 0.
+// D6: ChallengeService::state() exposes awarding and points, and the club template only renders a claim button when there is a reward to claim.
 $d6OffChallenges = new ChallengeService(new EngageConfig(new SystemConfigService($noAwardSettings)), $awards, $connection);
 $d6OffState = $d6OffChallenges->state($customer, $channel, new DateTimeImmutable('2026-01-10 12:00:00+00:00'));
 $zeroPtsSettings = $settings;
@@ -468,12 +506,12 @@ check(($challengeState['awarding'] ?? null) === true && ($d6OffState['awarding']
     && ($d6ZeroState['awarding'] ?? null) === true && ($d6ZeroState['points'] ?? null) === 0
     && $d6ZeroClaim === ['ok' => false, 'reason' => 'awardingOff'],
     'D6: ChallengeService::state() exposes awarding and zero points refuses with awardingOff');
-$d6Start = strpos($template, '{% set challenges = hw_engage_challenges(context) %}');
+$d6Start = strpos($template, '<section class="hw-club__challenges"');
 $d6End = $d6Start === false ? false : strpos($template, '</section>', $d6Start);
 $d6Section = ($d6Start !== false && $d6End !== false) ? substr($template, $d6Start, $d6End - $d6Start) : '';
-check(preg_match('/<button\b[^>]*data-hw-engage-challenge-claim[^>]*\{%\s*if\s+not\s+challenges\.awarding\s+or\s+challenges\.points\s*<=\s*0\s*%\}\s*disabled\s*\{%\s*endif\s*%\}/s', $d6Section) === 1
-    && preg_match('/data-hw-engage-challenges-result[^>]*>\{%\s*if\s+not\s+challenges\.awarding\s+or\s+challenges\.points\s*<=\s*0\s*%\}\{\{\s*\'hollywool\.engage\.challenges\.awardingOff\'\|trans\s*\}\}\{%\s*endif\s*%\}/s', $d6Section) === 1,
-    'D6: club template disables the claim button and shows awardingOff when awarding is false or points <= 0');
+check(preg_match('/\{%\s*if\s+challenge\.done\s+and\s+not\s+challenge\.claimed\s+and\s+challenges\.awarding\s+and\s+challenges\.points\s*>\s*0\s*%\}\s*<button\b[^>]*data-hw-engage-challenge-claim/s', $d6Section) === 1
+    && preg_match('/data-hw-engage-challenges-result[^>]*>\{%\s*if\s+not\s+challenges\.awarding\s+and\s+challenges\.points\s*>\s*0\s*%\}\{\{\s*\'hollywool\.engage\.challenges\.awardingOff\'\|trans\s*\}\}\{%\s*endif\s*%\}/s', $d6Section) === 1,
+    'D6: club template hides unavailable claims and explains paused configured rewards');
 $checks += 2;
 
 // D7: challenge script keeps the button disabled and shows the refusal message on awardingOff.

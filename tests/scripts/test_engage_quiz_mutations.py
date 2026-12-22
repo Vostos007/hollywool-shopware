@@ -28,15 +28,15 @@ MUTATIONS = [
     (
         "M1 publicDeal() оставляет ключ correct",
         QUIZ_REL,
-        [("            unset($question['correct']);\n", "")],
+        [("        unset($question['correct'], $question['tip']);\n", "        unset($question['tip']);\n")],
     ),
     (
         "M2 MinAnswerMs не проверяется",
         QUIZ_REL,
         [
             (
-                "if ($answerIndex === $question['correct'] && $dt >= $minAnswerMs) {",
-                "if ($answerIndex === $question['correct']) {",
+                " && $dt >= $minAnswerMs",
+                "",
             )
         ],
     ),
@@ -58,7 +58,7 @@ MUTATIONS = [
     (
         "M6 выбор вопросов допускает повторы",
         QUIZ_REL,
-        [("[$bank[$i], $bank[$j]] = [$bank[$j], $bank[$i]];", "$bank[$i] = $bank[$j];")],
+        [("[$entries[$k], $entries[$swap]] = [$entries[$swap], $entries[$k]];", "$entries[$k] = $entries[$swap];")],
     ),
     (
         "M7 язык без файла даёт пустой список вопросов",
@@ -101,7 +101,7 @@ MUTATIONS = [
     (
         "M11 шаг больше QuestionMs принимается",
         QUIZ_REL,
-        [("if ($answerIndex !== -1 && $dt > $questionMs) {", "if (false) {")],
+        [("if (!$timed && $answerIndex !== -1 && $dt > $questionMs) {", "if (false) {")],
     ),
     (
         "M12 MinAnswerMs не ограничен сверху QuestionMs minus 500",
@@ -123,8 +123,8 @@ MUTATIONS = [
         QUIZ_REL,
         [
             (
-                "$bounded = static fn (int $min, int $max): int => max($min, min($max, (int) $random($min, $max)));",
-                "$bounded = static fn (int $min, int $max): int => (int) $random($min, $max);",
+                "$bounded = static fn (int $min, int $max): int => max($min, min($max, (int) $random($min, $max)));\n\n        $byTopic",
+                "$bounded = static fn (int $min, int $max): int => (int) $random($min, $max);\n\n        $byTopic",
             )
         ],
     ),
@@ -133,7 +133,7 @@ MUTATIONS = [
         QUIZ_REL,
         [
             (
-                "'durationMs' => $pickCount * $questionMs + $questionMs,",
+                "'durationMs' => \\count($questions) * $questionMs + $questionMs,",
                 "'durationMs' => $questionCount * $questionMs + $questionMs,",
             )
         ],
@@ -252,8 +252,8 @@ MUTATIONS = [
         QUIZ_REL,
         [
             (
-                "if ($answerIndex !== -1 && $dt > $questionMs) {",
-                "if ($dt > $questionMs) {",
+                "if (!$timed && $answerIndex !== -1 && $dt > $questionMs) {",
+                "if (!$timed && $dt > $questionMs) {",
             )
         ],
     ),
@@ -279,8 +279,8 @@ MUTATIONS = [
         QUIZ_REL,
         [
             (
-                "'durationMs' => $pickCount * $questionMs + $questionMs,",
-                "'durationMs' => $pickCount * $questionMs,",
+                "'durationMs' => \\count($questions) * $questionMs + $questionMs,",
+                "'durationMs' => \\count($questions) * $questionMs,",
             )
         ],
     ),
@@ -320,9 +320,59 @@ MUTATIONS = [
             )
         ],
     ),
+    (
+        "M31 параллельные подсказки читают баланс без блокировки кошелька",
+        SERVICE_REL,
+        [
+            (
+                "'SELECT `customer_id` FROM `engage_profile` WHERE `customer_id` = :c FOR UPDATE',\n            ['c' => Uuid::fromHexToBytes($customerId)],",
+                "'SELECT `customer_id` FROM `engage_profile` WHERE `customer_id` = :c',\n            ['c' => Uuid::fromHexToBytes($customerId)],",
+            )
+        ],
+    ),
+    (
+        "M32 раскрытие после пропуска снова запрещено",
+        SERVICE_REL,
+        [("if ($questionIndex <= $last) {", "if ($questionIndex !== \\count($reveals)) {")],
+    ),
+    (
+        "M33 часы сервера больше не сверяются с ответом",
+        QUIZ_REL,
+        [
+            (
+                "max($answerMs, $revealedAt - $openedAt - self::NETWORK_ALLOWANCE_MS)",
+                "$answerMs",
+            )
+        ],
+    ),
+    (
+        "M34 бесплатные товары снова предлагаются",
+        PLUGIN_REL + "/src/Service/QuizProductSuggester.php",
+        [("if ($unitPrice <= 0) {", "if (false) {")],
+    ),
+    (
+        "M35 варианты одного товара снова занимают выдачу",
+        PLUGIN_REL + "/src/Service/QuizProductSuggester.php",
+        [("isset($seen['group:' . $group])", "false")],
+    ),
+    (
+        "M36 кэш смешивает разные валюты",
+        PLUGIN_REL + "/src/Service/QuizProductSuggester.php",
+        [("$context->getCurrencyId(),", "")],
+    ),
+    (
+        "M37 подсказка снова отвергает раскрытия с отметками времени",
+        SERVICE_REL,
+        [("!\\in_array(\\count($pair), [2, 5], true)", "\\count($pair) !== 2")],
+    ),
+    (
+        "M38 повторное открытие снова получает полное время",
+        SERVICE_REL,
+        [("max(0, $nowMs - $deal['openedQuestion'][1])", "0")],
+    ),
 ]
 
-assert len(MUTATIONS) == 30, len(MUTATIONS)
+assert len(MUTATIONS) == 38, len(MUTATIONS)
 
 
 @pytest.fixture(scope="module")
@@ -370,6 +420,22 @@ def test_mutation_turns_selftest_red(copy_root, mutation) -> None:
         path.write_text(original, encoding="utf-8")
     red = code != 0 and ("ПРОВАЛ" in out or "провал" in out or PHP_ERROR.search(out) is not None)
     assert red, f"{name}: mutation survived the self-test (exit {code})\n{out[-2000:]}"
+    if name.startswith("M31 "):
+        assert "ПРОВАЛ: Q38: two overlapping sessions cannot spend the same coins" in out
+        print(next(line for line in out.splitlines() if line.startswith("ПРОВАЛ: Q38:")))
+    diagnostic = {
+        "M32": "Q39: skipped reveal permits the next answer",
+        "M33": "Q39: a minute on the server scores zero for that question and preserves the other answer",
+        "M34": "Q40: zero and negative prices and sixty sibling variants cannot crowd out other products",
+        "M35": "Q40: zero and negative prices and sixty sibling variants cannot crowd out other products",
+        "M36": "Q40: channel, language, currency, rules and topics isolate the cache",
+        "M37": "Q39: a paid hint works after a previous timed reveal",
+        "M38": "Q39: a lost open response retains the original clock at both retries",
+    }.get(name.split()[0])
+    if diagnostic:
+        assert code == 1 and f"ПРОВАЛ: {diagnostic}" in out, out
+        print(f"ПРОВАЛ: {diagnostic}")
+
 
 
 def test_intact_copy_is_green_after_mutations(copy_root) -> None:

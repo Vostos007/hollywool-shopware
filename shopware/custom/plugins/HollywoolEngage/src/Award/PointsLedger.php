@@ -14,7 +14,7 @@ use Shopware\Core\Framework\Uuid\Uuid;
  * (false) and infrastructure exceptions from the inner port are passed through
  * untouched without writing to the ledger.
  */
-final class PointsLedger implements AwardPort
+final class PointsLedger implements TimedAwardPort
 {
     private readonly \Closure $now;
 
@@ -29,12 +29,18 @@ final class PointsLedger implements AwardPort
 
     public function award(string $customerId, string $actionKey, string $referenceId, int $points, string $salesChannelId, Context $context, array $payload = []): bool
     {
-        $awarded = $this->inner->award($customerId, $actionKey, $referenceId, $points, $salesChannelId, $context, $payload);
+        return $this->awardAt($customerId, $actionKey, $referenceId, $points, $salesChannelId, $context, ($this->now)(), $payload);
+    }
+
+    public function awardAt(string $customerId, string $actionKey, string $referenceId, int $points, string $salesChannelId, Context $context, \DateTimeImmutable $moment, array $payload = []): bool
+    {
+        $awarded = $this->inner instanceof TimedAwardPort
+            ? $this->inner->awardAt($customerId, $actionKey, $referenceId, $points, $salesChannelId, $context, $moment, $payload)
+            : $this->inner->award($customerId, $actionKey, $referenceId, $points, $salesChannelId, $context, $payload);
         if (!$awarded || $points <= 0) {
             return $awarded;
         }
 
-        $moment = ($this->now)();
         $day = $moment->setTimezone(new \DateTimeZone($this->config->timeZone($salesChannelId)))->format('Y-m-d');
         $stamp = $moment->setTimezone(new \DateTimeZone('UTC'))->format(Defaults::STORAGE_DATE_TIME_FORMAT);
 

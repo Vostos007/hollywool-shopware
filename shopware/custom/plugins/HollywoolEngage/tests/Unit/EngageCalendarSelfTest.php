@@ -112,6 +112,7 @@ $src = $plugin . '/src';
 foreach ([
     'Award/AwardCall.php',
     'Award/AwardPort.php',
+    'Award/TimedAwardPort.php',
     'Award/PointsLedger.php',
     'Award/PromotionPrizeIssuer.php',
     'Award/RefusingAwardPort.php',
@@ -1211,6 +1212,37 @@ check(($k29b['ok'] ?? null) === false && ($k29b['reason'] ?? '') === 'notConfigu
     'K29: the flag off answers notConfigured even with a stored row');
 $checks++;
 
+// Preview uses the same configured eligibility as opening today's door.
+foreach ([
+    'normal' => [[], true],
+    'awarding' => [['awarding' => false], false],
+    'calendarPrizes' => [['calendarPrizes' => false], false],
+    'calendarPromotionPrizes' => [['calendarDoors' => '3:promotion:winter10', 'calendarPromotionPrizes' => false], false],
+    'promotionOpen' => [['calendarDoors' => '3:promotion:winter10'], true],
+    'missingPrize' => [['calendarDoors' => '3:promotion:missing'], false],
+    'noDoor' => [['calendarDoors' => '4:none'], false],
+    'noPrize' => [['calendarDoors' => '3:none', 'calendarPrizes' => false, 'awarding' => false], true],
+] as $case => [$overrides, $expected]) {
+    $values = $overrides + [
+        'calendarDoors' => '3:points:10',
+        'calendarPrizes' => true,
+        'calendarPromotionPrizes' => true,
+        'promotionPrizes' => 'winter10|percent|10|14',
+    ];
+    $calendar = $service($flags(array_combine(
+        array_map(static fn (string $key): string => 'HollywoolEngage.config.' . $key, array_keys($values)),
+        array_values($values),
+    )));
+    $at = $now('2026-12-03 12:00:00');
+    $preview = $calendar->state($customer, $channel, $at);
+    check(($preview['canClaim'] ?? null) === $expected, 'R6 calendar ' . $case);
+    if ($expected) {
+        check(($preview['claimPoints'] ?? null) === ($case === 'normal' ? 10 : 0), 'R6 calendar claim points ' . $case);
+    }
+    check($calendar->open($customer, $channel, new \Shopware\Core\Framework\Context(), $at)['ok'] === $expected, 'R6 open ' . $case);
+    check(($calendar->state($customer, $channel, $at)['canClaim'] ?? null) === false, 'R6 calendar after ' . $case);
+}
+
 // --- C1: promotion door, the money flag off -----------------------------------------
 
 $c1Repo = new CalendarPromotionRepositoryDouble();
@@ -1333,6 +1365,7 @@ check(($c5Logger->records[0]['context']['date'] ?? '') === '2026-12-03'
     'C5: the record carries the date, the door and the prize id');
 check(($c5Logger->records[0]['context']['exception'] ?? '') === \Doctrine\DBAL\Exception\DriverException::class,
     'C5: the record carries the exception class');
+check(!array_key_exists('message', $c5Logger->records[0]['context'] ?? []), 'C5: the record omits the exception text');
 check(\count($c5Connection->rows) === 0, 'C5: the failed opening leaves no row');
 $checks++;
 
@@ -1672,6 +1705,7 @@ if ($k46Xml !== false) {
 }
 check(($k46Fields['awarding'] ?? null) === 'false', 'K46: config.xml carries the awarding bool flag with default false');
 $k46Source = (string) file_get_contents($src . '/Service/CalendarService.php');
+$k46DoorGuard = substr($k46Source, strpos($k46Source, 'function allowsDoorPrize('), strpos($k46Source, 'function promotionPrize(') - strpos($k46Source, 'function allowsDoorPrize('));
 $k46Calls = 0;
 $k46Offset = 0;
 while (($k46Pos = strpos($k46Source, '->award(', $k46Offset)) !== false) {
@@ -1679,7 +1713,8 @@ while (($k46Pos = strpos($k46Source, '->award(', $k46Offset)) !== false) {
     $k46Start = (int) strrpos(substr($k46Source, 0, $k46Pos), 'function ');
     $k46Next = strpos($k46Source, 'function ', $k46Pos);
     $k46Method = substr($k46Source, $k46Start, ($k46Next === false ? \strlen($k46Source) : (int) $k46Next) - $k46Start);
-    check(str_contains($k46Method, 'awarding('), "K46: the port call at offset $k46Pos sits in a method that checks awarding()");
+    check(str_contains($k46Method, 'awarding(')
+        || (str_contains($k46Method, 'allowsDoorPrize(') && str_contains($k46DoorGuard, 'awarding(')), "K46: the port call at offset $k46Pos sits in a method that checks awarding()");
     $k46Offset = $k46Pos + 1;
 }
 check($k46Calls === 2, 'K46: the calendar calls the port for the door prize and the streak bonus');
@@ -1722,6 +1757,8 @@ check(($k47First['ok'] ?? null) === true
     && $k47RatingTotal === 5,
     'K47: failed bonus rating write leaves loyalty=5, rating=5 and bonusPending=true');
 $k47StateBefore = $k47Service->state($customer, $channel, $k47Moment);
+check(($k47StateBefore['claimPoints'] ?? null) === 10, 'K47: retry preview uses the bonus value (10), not the door value (5)');
+$checks++;
 $k47DoorBefore = null;
 foreach ($k47StateBefore['doors'] as $k47Door) {
     if ($k47Door['day'] === 7) {

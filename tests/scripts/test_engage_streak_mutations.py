@@ -15,8 +15,8 @@ CORE_SELFTEST_REL = PLUGIN_REL + "/tests/Unit/EngageSelfTest.php"
 PHP_ERROR = re.compile(r"PHP (Fatal|Parse) error|Fatal error|Uncaught (Error|Exception)")
 
 MUTATIONS = [
-    ("M1 streak does not grow", "src/Award/DayStreakLedger.php", "+ 1;", "+ 0;"),
-    ("M2 repeat changes a streak", "src/Award/DayStreakLedger.php", "if ($this->connection->fetchOne(", "if (false && $this->connection->fetchOne("),
+    ("M1 streak does not grow", "src/Service/StreakService.php", "+ 1;", "+ 0;"),
+    ("M2 repeat changes a streak", "src/Service/StreakService.php", "if ($this->connection->fetchOne(", "if (false && $this->connection->fetchOne("),
     ("M3 bonus happens every day", "src/Award/DayStreakLedger.php", "$streak % $every === 0", "true"),
     ("M4 bonus ignores issuing switch", "src/Award/DayStreakLedger.php", "$this->config->awarding($salesChannelId)", "true"),
     ("M5 bonus ignores divisibility", "src/Award/DayStreakLedger.php", "$streak % $every === 0", "$streak % 1 === 0"),
@@ -37,7 +37,13 @@ MUTATIONS = [
     ("M15 record drops UTC conversion", "src/Service/TaskService.php", "'r' => $reference,\n                'n' => $this->utc($now),", "'r' => $reference,\n                'n' => $now->format(Defaults::STORAGE_DATE_TIME_FORMAT),"),
     ("M16 play_game ignores sales channel", "src/Service/ChallengeService.php", "AND `sales_channel_id` = :s ", ""),
     ("M17 origin reason removed from api script", "src/Resources/public/hollywool-engage-api.js", "        'origin',\n", ""),
-    ("M18 twig.extension tag removed", "src/Resources/config/services.xml", "            <tag name=\"twig.extension\"/>\n", ""),
+    (
+        "M18 twig.extension tag removed",
+        "src/Resources/config/services.xml",
+        '        <service id="Hollywool\\Engage\\Storefront\\Twig\\EngageTwigExtension">\n'
+        '            <tag name="twig.extension"/>\n',
+        '        <service id="Hollywool\\Engage\\Storefront\\Twig\\EngageTwigExtension">\n',
+    ),
     (
         "M19 POST route drops XmlHttpRequest default",
         "src/Storefront/Controller/ChallengesController.php",
@@ -71,10 +77,10 @@ MUTATIONS = [
         "return $value;",
     ),
     (
-        "M24 challenge claim button stays enabled when awarding is off",
+        "M24 challenge claim button is shown when awarding is off",
         "src/Resources/views/storefront/page/account/club/index.html.twig",
-        'data-hw-engage-challenge-claim data-challenge-key="{{ challenge.key }}"{% if not challenges.awarding or challenges.points <= 0 %} disabled{% endif %}',
-        'data-hw-engage-challenge-claim data-challenge-key="{{ challenge.key }}"',
+        "challenge.done and not challenge.claimed and challenges.awarding and challenges.points > 0",
+        "challenge.done and not challenge.claimed and challenges.points > 0",
     ),
     (
         "M25 challenge script re-enables button after awardingOff",
@@ -91,8 +97,10 @@ MUTATIONS = [
     (
         "M27 streak bonus runs outside nested transaction",
         "src/Award/DayStreakLedger.php",
-        "fn (): bool => (bool) $this->connection->transactional(\n                    fn (): bool => $this->inner->award($customerId, 'streak_bonus', 'streak:' . $day, $bonus, $salesChannelId, $context, []),\n                ),",
-        "fn (): bool => $this->inner->award($customerId, 'streak_bonus', 'streak:' . $day, $bonus, $salesChannelId, $context, []),",
+        "fn (): bool => (bool) $this->connection->transactional(\n"
+        "                    function () use ($customerId, $customerBytes, $day, $stamp, $bonus, $salesChannelId, $context, $moment): bool {",
+        "fn (): bool => (bool) \\call_user_func(\n"
+        "                    function () use ($customerId, $customerBytes, $day, $stamp, $bonus, $salesChannelId, $context, $moment): bool {",
     ),
     (
         "M28 challengePoints default reverts to 5",
@@ -101,10 +109,10 @@ MUTATIONS = [
         "<name>challengePoints</name>\n            <label>Points for one daily challenge</label>\n            <label lang=\"de-DE\">Punkte für eine tägliche Herausforderung</label>\n            <defaultValue>5</defaultValue>",
     ),
     (
-        "M29 challenge claim button stays enabled when challengePoints is zero",
+        "M29 challenge claim button is shown when challengePoints is zero",
         "src/Resources/views/storefront/page/account/club/index.html.twig",
-        'data-challenge-key="{{ challenge.key }}"{% if not challenges.awarding or challenges.points <= 0 %} disabled{% endif %}',
-        'data-challenge-key="{{ challenge.key }}"{% if not challenges.awarding %} disabled{% endif %}',
+        "challenge.done and not challenge.claimed and challenges.awarding and challenges.points > 0",
+        "challenge.done and not challenge.claimed and challenges.awarding",
     ),
 ]
 

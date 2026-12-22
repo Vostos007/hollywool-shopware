@@ -26,6 +26,7 @@
                 return;
             }
             button.disabled = true;
+            result.textContent = text('loading');
             api.post(root.getAttribute('data-energy'), new URLSearchParams()).then(function (answer) {
                 var body = answer && answer.body;
                 if (!answer || answer.status >= 500 || !body || typeof body !== 'object') {

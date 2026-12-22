@@ -478,7 +478,7 @@ final class TasksTranslatorDouble implements \Symfony\Contracts\Translation\Tran
     {
         $this->calls[] = $id;
 
-        return '[t] ' . $id;
+        return $domain === null ? '[t] ' . $id : $id;
     }
 }
 
@@ -951,7 +951,7 @@ check($byKey['codeword']['status'] === 'todo' && $byKey['codeword']['attemptsLef
 $checks++;
 check($byKey['order_paid']['title'] === '[t] hollywool.engage.tasks.order_paid.title'
     && $byKey['order_paid']['text'] === '[t] hollywool.engage.tasks.order_paid.text',
-    'T16: title and text come from the translator');
+    'T16: title and text use the storefront snippet catalogue');
 $checks++;
 $offState = $build($flags(['HollywoolEngage.config.tasks' => false]))[0]->state($customer, $channel, $now('2026-03-05 09:00:00'));
 check($offState === ['enabled' => false, 'tasks' => [], 'awarding' => false],

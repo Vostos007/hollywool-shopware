@@ -33,8 +33,8 @@ MUTATIONS = [
         JS_REL,
         [
             (
-                "resultEl.textContent = summary + ' ' + pointsText;",
-                "resultEl.innerHTML = summary + ' ' + pointsText;",
+                "resultEl.textContent = api.rewardText(root, body, pointsText);",
+                "resultEl.innerHTML = api.rewardText(root, body, pointsText);",
             )
         ],
     ),
@@ -53,17 +53,16 @@ MUTATIONS = [
         JS_REL,
         [
             (
+                "            playBtn.disabled = false;\n"
                 "            if (journal.length === 0 && currentIndex === 0 && !token) {\n"
                 "                playBtn.hidden = false;\n"
-                "                playBtn.disabled = false;\n"
                 "            } else {\n"
                 "                againBtn.hidden = false;\n"
                 "                againBtn.disabled = false;\n"
-                "                playBtn.disabled = false;\n"
                 "            }",
+                "            playBtn.disabled = true;\n"
                 "            if (journal.length === 0 && currentIndex === 0 && !token) {\n"
                 "                playBtn.hidden = false;\n"
-                "                playBtn.disabled = true;\n"
                 "            } else {\n"
                 "                againBtn.hidden = false;\n"
                 "                againBtn.disabled = true;\n"
@@ -74,7 +73,7 @@ MUTATIONS = [
     (
         "M5 журнал отправляется до минимума секунд",
         JS_REL,
-        [("var waitMs = Math.max(0, minSeconds * 1000 - elapsed);", "var waitMs = 0;")],
+        [("var waitMs = startAt + minSeconds * 1000 - Date.now();", "var waitMs = 0;")],
     ),
     (
         "M6 503 снова теряет токен",
@@ -84,7 +83,7 @@ MUTATIONS = [
     (
         "M7 alreadyAccepted снова отказ",
         JS_REL,
-        [("if (reason === 'alreadyAccepted' && Number.isInteger(body.points)) {", "if (false) {")],
+        [("(reason === 'alreadyAccepted' && Number.isInteger(body.points))", "false")],
     ),
     (
         "M8 reasonText не знает origin",
@@ -101,7 +100,7 @@ MUTATIONS = [
         CSS_REL,
         [
             (
-                ".hw-quiz__play,\n.hw-quiz__again {\n    min-height: 44px;",
+                ".hw-quiz__play,\n.hw-quiz__again {\n    min-height: 56px;",
                 ".hw-quiz__play,\n.hw-quiz__again {\n    min-height: 36px;",
             )
         ],
@@ -111,7 +110,7 @@ MUTATIONS = [
         JS_REL,
         [
             (
-                "var t = Math.max(lastMoveMs, elapsed);",
+                "var t = questionClock ? lastMoveMs + elapsed : Math.max(lastMoveMs, elapsed);",
                 "var t = Math.min(Math.max(lastMoveMs, elapsed), lastMoveMs + questionMs);",
             )
         ],
@@ -121,7 +120,7 @@ MUTATIONS = [
         JS_REL,
         [
             (
-                "if (answerIndex !== -1 && t - lastMoveMs > questionMs) {",
+                "if (questionStart + elapsed > questionDeadline) {",
                 "if (false) {",
             )
         ],
@@ -131,8 +130,8 @@ MUTATIONS = [
         JS_REL,
         [
             (
-                "leftEl.textContent = formatNumbers(text(root, 'seconds-left'), [secs]);",
-                "leftEl.innerHTML = formatNumbers(text(root, 'seconds-left'), [secs]);",
+                "leftEl.textContent = formatNumbers(text('seconds-left'), [secs]);",
+                "leftEl.innerHTML = formatNumbers(text('seconds-left'), [secs]);",
             )
         ],
     ),
@@ -161,22 +160,22 @@ MUTATIONS = [
         JS_REL,
         [
             (
-                "            var elapsed = Math.max(0, Date.now() - startAt);\n"
-                "            var t = Math.max(lastMoveMs, elapsed);\n"
+                "            var questionStart = questionClock ? questionShownAt : startAt;\n"
+                "            var elapsed = Math.max(0, Date.now() - questionStart);\n"
+                "            var t = questionClock ? lastMoveMs + elapsed : Math.max(lastMoveMs, elapsed);\n"
                 "            questionLocked = true;\n"
                 "            stopQuestionTimers();\n"
-                "            var buttons = optionsEl.querySelectorAll('button');\n"
-                "            Array.prototype.forEach.call(buttons, function (btn) {\n"
+                "            optionButtons().forEach(btn => {\n"
                 "                btn.disabled = true;\n"
                 "            });",
                 "            questionLocked = true;\n"
                 "            stopQuestionTimers();\n"
-                "            var buttons = optionsEl.querySelectorAll('button');\n"
-                "            Array.prototype.forEach.call(buttons, function (btn) {\n"
+                "            optionButtons().forEach(btn => {\n"
                 "                btn.disabled = true;\n"
                 "            });\n"
-                "            var elapsed = Math.max(0, Date.now() - startAt);\n"
-                "            var t = Math.max(lastMoveMs, elapsed);",
+                "            var questionStart = questionClock ? questionShownAt : startAt;\n"
+                "            var elapsed = Math.max(0, Date.now() - questionStart);\n"
+                "            var t = questionClock ? lastMoveMs + elapsed : Math.max(lastMoveMs, elapsed);",
             )
         ],
     ),
@@ -185,8 +184,8 @@ MUTATIONS = [
         JS_REL,
         [
             (
-                "if (answerIndex !== -1 && t - lastMoveMs > questionMs) {",
-                "if (answerIndex !== -1 && t - lastMoveMs >= questionMs) {",
+                "if (questionStart + elapsed > questionDeadline) {",
+                "if (questionStart + elapsed >= questionDeadline) {",
             )
         ],
     ),
