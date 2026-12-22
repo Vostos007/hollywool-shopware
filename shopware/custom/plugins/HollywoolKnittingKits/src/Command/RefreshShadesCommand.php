@@ -12,10 +12,11 @@ use Symfony\Component\Console\Output\OutputInterface;
 /**
  * Appends newly published yarn shades to kit recipes (published and drafts). Dry-run
  * by default: shows what would be appended; pass --apply to write. Never removes or
- * deactivates existing options; only parent-sourced yarn roles are refreshed. A role
- * whose saved state diverged from the compiled source (another yarn, another skein
- * count) is never extended: it is counted as role_source_mismatch in the stats line
- * and logged, so the counter explains a quiet run.
+ * deactivates existing options; only parent-sourced yarn roles are refreshed. When the
+ * saved skein count differs from the compiled source, the whole role is left alone. A
+ * source yarn that has no saved shade in the role is skipped on its own; the other yarns
+ * of the role are still refreshed. Both cases are counted as role_source_mismatch in the
+ * stats line and logged, so the counter explains a quiet run.
  */
 #[AsCommand(
     name: 'hollywool:kit:refresh-shades',
