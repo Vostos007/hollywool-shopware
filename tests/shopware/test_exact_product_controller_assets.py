@@ -1,3 +1,5 @@
+import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -77,3 +79,85 @@ def test_exact_product_route_rejects_non_sku_queries_and_is_registered(haystack,
 
     _texts = {'services': services, 'source': source}
     assert (needle in _texts[haystack]) is expected
+
+
+VARIANT_THUMBNAIL = "https://hollywool.eu/thumbnail/variant_160x160.jpg?ts=123"
+PARENT_THUMBNAIL = "/thumbnail/parent_160x160.jpg"
+VARIANT_ORIGINAL = "/media/variant.jpg"
+
+
+@pytest.mark.parametrize(
+    ("variant", "parent", "expected"),
+    [
+        pytest.param(
+            {"url": VARIANT_ORIGINAL, "thumbnails": [
+                (800, 800, "/thumbnail/variant_800x800.jpg"),
+                (280, 280, "/thumbnail/variant_280x280.jpg"),
+                (160, 100, "/thumbnail/variant_160x100.jpg"),
+                (160, 160, VARIANT_THUMBNAIL),
+                (400, 60, "/thumbnail/variant_400x60.jpg"),
+            ]},
+            {"thumbnails": [(160, 160, PARENT_THUMBNAIL)]},
+            VARIANT_THUMBNAIL,
+            id="exact-variant-smallest-sharp-thumbnail",
+        ),
+        pytest.param(
+            {"url": VARIANT_ORIGINAL, "thumbnails": [
+                (401, 200, "/thumbnail/variant_401x200.jpg"),
+                (400, 60, "/thumbnail/variant_400x60.jpg"),
+                (120, 120, "/thumbnail/variant_120x120.jpg"),
+            ]},
+            {"thumbnails": [(160, 160, PARENT_THUMBNAIL)]},
+            "/thumbnail/variant_400x60.jpg",
+            id="largest-eligible-narrow-thumbnail",
+        ),
+        pytest.param(
+            {"url": VARIANT_ORIGINAL},
+            {"thumbnails": [(160, 160, PARENT_THUMBNAIL)]},
+            VARIANT_ORIGINAL,
+            id="variant-original-without-thumbnails",
+        ),
+        pytest.param(
+            {"url": VARIANT_ORIGINAL, "thumbnails": [(800, 800, "/thumbnail/variant_800x800.jpg")]},
+            None,
+            VARIANT_ORIGINAL,
+            id="variant-original-with-oversized-thumbnail",
+        ),
+        pytest.param(
+            None,
+            {"thumbnails": [(160, 160, PARENT_THUMBNAIL)]},
+            PARENT_THUMBNAIL,
+            id="parent-fallback",
+        ),
+        pytest.param(
+            None,
+            {"url": "/media/parent.jpg"},
+            "/media/parent.jpg",
+            id="parent-original",
+        ),
+        pytest.param(None, {}, None, id="variant-and-parent-without-photo"),
+        pytest.param({"thumbnails": [(800, 800, "/thumbnail/variant_800x800.jpg")]}, None, None, id="oversized"),
+        pytest.param(None, None, None, id="no-photo"),
+    ],
+)
+def test_exact_product_image(variant, parent, expected) -> None:
+    result = subprocess.run(
+        [
+            "php",
+            str(Path(__file__).with_name("exact_product_image_runtime.php")),
+            str(CONTROLLER),
+            json.dumps([variant, parent]),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=True,
+    )
+    body = json.loads(result.stdout)
+    assert body["item"] == {
+        "name": "Ochre",
+        "productNumber": "154-0501523-000172",
+        "url": "/fr/detail/variant-id",
+        "image": expected,
+    }
+    assert body["lookups"] == ([[], ["parent-id"]] if parent is not None and variant is None else [[]])

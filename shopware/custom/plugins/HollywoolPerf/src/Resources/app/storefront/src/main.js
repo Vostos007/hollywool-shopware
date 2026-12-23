@@ -6280,6 +6280,17 @@
           return items;
         }
 
+        function fastSearchImageUrl(value) {
+          if (typeof value !== 'string' || !/^(?:https?:\/\/|\/(?:thumbnail|media)\/)/i.test(value)
+              || /[\u0000-\u0020\u007f\\]/.test(value)) return '';
+          try {
+            var url = new URL(value, window.location.origin);
+            return !url.username && !url.password && /^\/(?:thumbnail|media)\//.test(url.pathname) ? url.href : '';
+          } catch (error) {
+            return '';
+          }
+        }
+
         function renderFastSearchResults(panel, payload, query) {
           var items = applyFastSearchSegmentRanking(payload).slice(0, 6);
           if (!items.length) {
@@ -6298,8 +6309,9 @@
             var optionId = panel.listboxId + '-option-' + index;
             var name = item.name || productCardLabels.genericProduct;
             var url = storefrontUrl(item.url || (item.id ? '/detail/' + encodeURIComponent(item.id) : '/search?search=' + encodeURIComponent(query)));
-            var image = item.image
-              ? '<img class="hollywool-fast-search__image" src="' + escapeHtml(item.image) + '" alt="" loading="lazy" decoding="async">'
+            var imageUrl = fastSearchImageUrl(item.image);
+            var image = imageUrl
+              ? '<img class="hollywool-fast-search__image" src="' + escapeHtml(imageUrl) + '" alt="" loading="lazy" decoding="async">'
               : '<span class="hollywool-fast-search__image hollywool-fast-search__image--empty"></span>';
             var meta = [item.manufacturer, item.productNumber].filter(Boolean).join(' · ');
             var price = formatFastSearchPrice(item.unitPrice);

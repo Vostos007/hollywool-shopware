@@ -1,10 +1,72 @@
+import json
 import re
+import subprocess
 from pathlib import Path
 
 import pytest
+from bs4 import BeautifulSoup
 from tests.storefront_assets import hollywool_perf_global_assets
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.parametrize(
+    ("query", "image", "expected"),
+    [
+        ("154-0501523-000172", "/thumbnail/ochre_160x160.jpg", True),
+        ("154-0501523-000172", "/media/original.jpg", True),
+        ("154-0501523-000172", "http://cdn.example.com/media/original.jpg", True),
+        ("154-0501523-000172", "javascript:alert(1)", False),
+        ("154-0501523-000172", "/assets/original.jpg", False),
+        ("154-0501523-000172", "https://hollywool.eu/thumbnail/%2e%2e/assets/original.jpg", False),
+        ("154-0501523-000172", "https://user:pass@hollywool.eu/media/original.jpg", False),
+        ("154-0501523-000172", "/media/with space.jpg", False),
+        ("154-0501523-000172", "/media/with\ttab.jpg", False),
+        ("154-0501523-000172", None, False),
+        ("cotton", "https://hollywool.eu/thumbnail/cotton_160x160.jpg?ts=123", True),
+        ("cotton", "https://hollywool.eu/media/original.jpg", True),
+    ],
+)
+def test_fast_search_renders_only_safe_image_urls(query, image, expected) -> None:
+    source = hollywool_perf_global_assets(ROOT)
+    render = source[
+        source.index("function applyFastSearchSegmentRanking") :
+        source.index("function fallbackFastSearchQueries")
+    ]
+    escape = re.search(r"function escapeHtml\(value\) \{.*?\n        \}", source, re.S)
+    assert escape is not None
+    result = subprocess.run(
+        [
+            "node", "-e",
+            escape.group() + render + """
+            var window = {location: {origin: 'https://hollywool.eu'}};
+            var searchLabels = {resultCountTemplate: '__count__'};
+            function storefrontUrl(value) { return value; }
+            function formatFastSearchPrice() { return ''; }
+            function collectFastSearchFacetChips() { return []; }
+            function normalizeFastSearchSlug(value) { return value; }
+            function prefetchFastSearchQueries() {}
+            function sendFastSearchTelemetry() {}
+            var panel = {listboxId: 'results', dataset: {}};
+            renderFastSearchResults(panel, {items: [JSON.parse(process.argv[2])]}, process.argv[1]);
+            process.stdout.write(panel.innerHTML);
+            """,
+            query, json.dumps({"name": "Result", "url": "/detail/result", "image": image}),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=True,
+    )
+    row = BeautifulSoup(result.stdout, "html.parser")
+    assert row.select_one("a.hollywool-fast-search__link")["href"] == "/detail/result"
+    thumbnail = row.select_one("img.hollywool-fast-search__image")
+    if expected:
+        assert thumbnail is not None
+        assert thumbnail["src"] == (f"https://hollywool.eu{image}" if image.startswith("/") else image)
+    else:
+        assert thumbnail is None
+        assert row.select_one(".hollywool-fast-search__image--empty") is not None
 
 
 @pytest.mark.parametrize(

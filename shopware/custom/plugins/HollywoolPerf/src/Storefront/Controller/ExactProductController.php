@@ -51,6 +51,7 @@ class ExactProductController extends StorefrontController
 
         $criteria = (new Criteria())
             ->setLimit(1)
+            ->addAssociation('cover.media.thumbnails')
             ->addFilter(new EqualsFilter('productNumber', $productNumber))
             ->addFilter(new EqualsFilter('active', true))
             ->addFilter(new MultiFilter(MultiFilter::CONNECTION_OR, [
@@ -81,12 +82,53 @@ class ExactProductController extends StorefrontController
         }
 
         $translated = $product->getTranslated();
+        $image = $this->thumbnail($product);
+        $parentId = $product->getParentId();
+        if ($image === null && $parentId !== null) {
+            // Shopware's DAL disallows loading the parent association on products.
+            $parentCriteria = (new Criteria([$parentId]))->addAssociation('cover.media.thumbnails');
+            $parent = $this->productRepository->search($parentCriteria, $context->getContext())->first();
+            if ($parent instanceof ProductEntity) {
+                $image = $this->thumbnail($parent);
+            }
+        }
 
         return $this->response([
             'name' => trim((string) ($translated['name'] ?? $product->getName() ?? $product->getProductNumber())),
             'productNumber' => $product->getProductNumber(),
             'url' => $this->generateUrl('frontend.detail.page', ['productId' => $product->getId()]),
+            'image' => $image,
         ]);
+    }
+
+    private function thumbnail(ProductEntity $product): ?string
+    {
+        $media = $product->getCover()?->getMedia();
+        $best = null;
+        $bestSize = 401;
+        $fallback = null;
+        $fallbackSize = 0;
+        foreach ($media?->getThumbnails() ?? [] as $thumbnail) {
+            $width = $thumbnail->getWidth();
+            $height = $thumbnail->getHeight();
+            $size = max($width, $height);
+            $url = $thumbnail->getUrl();
+            if ($size > 400 || $url === '') {
+                continue;
+            }
+
+            // The desktop tile is 52 CSS pixels, or 156 pixels at 3x.
+            if (min($width, $height) >= 156 && $size < $bestSize) {
+                $best = $url;
+                $bestSize = $size;
+            }
+            if ($size > $fallbackSize) {
+                $fallback = $url;
+                $fallbackSize = $size;
+            }
+        }
+
+        return $best ?? $fallback ?? ($media?->getUrl() ?: null);
     }
 
     private function productNumber(Request $request): ?string
@@ -105,7 +147,7 @@ class ExactProductController extends StorefrontController
                 : null;
     }
 
-    /** @param array{name: string, productNumber: string, url: string}|null $item */
+    /** @param array{name: string, productNumber: string, url: string, image: ?string}|null $item */
     private function response(?array $item, int $status = Response::HTTP_OK): JsonResponse
     {
         $response = new JsonResponse(['item' => $item], $status);
