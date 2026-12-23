@@ -1,15 +1,22 @@
 {% sw_extends '@Storefront/storefront/base.html.twig' %}
 
+{% set engagePageStyles = ['hollywool-engage-rating.css', 'hollywool-engage-shell.css'] %}
+
+{% block base_body_classes %}{{ parent() }} is-hw-club{% endblock %}
+
 {# Full weekly rating page of the club (up to 50 places). Never indexed or cached. #}
 {% block base_content %}
+    {% include '@HollywoolEngage/storefront/page/account/club/watch.html.twig' %}
+    {% import '@HollywoolEngage/storefront/page/account/club/rating-member.html.twig' as member %}
     {% set rating = rating ?? hw_engage_rating(context) %}
     <div class="hw-rating container">
         <p class="hw-rating__back">
             <a href="{{ path('frontend.hollywool.engage.club') }}">{{ 'hollywool.engage.rating.back'|trans|sw_sanitize }}</a>
         </p>
 
+        <div class="hw-rating__content">
         <header class="hw-rating__head">
-            <h1 class="hw-rating__title">{{ 'hollywool.engage.rating.pageTitle'|trans|sw_sanitize }}</h1>
+            <h1 class="hw-rating__title" id="hw-club-rating-title">{{ 'hollywool.engage.rating.pageTitle'|trans|sw_sanitize }}</h1>
             <p class="hw-rating__intro">{{ 'hollywool.engage.rating.intro'|trans|sw_sanitize }}</p>
             {% if rating.from is not null and rating.to is not null %}
             {% include '@HollywoolEngage/storefront/page/account/club/rating-week.html.twig' with {from: rating.from, to: rating.to} %}
@@ -18,20 +25,27 @@
 
         <p class="hw-engage-rating__me">
             {% if rating.me is not null %}
-                {{ 'hollywool.engage.rating.me'|trans|format(rating.me.rank, rating.me.points)|sw_sanitize }}
+                {% set myPoints = 'hollywool.engage.rating.points'|trans({'%count%': rating.me.points}) %}
+                {{ 'hollywool.engage.rating.me'|trans({'%rank%': rating.me.rank, '%points%': myPoints})|sw_sanitize }}
             {% else %}
                 {{ 'hollywool.engage.rating.noPoints'|trans|sw_sanitize }}
             {% endif %}
         </p>
 
+        {% if rating.member is defined and rating.top|filter(entry => entry.me) is empty %}
+            <div data-hw-member-self>{{ member.identity(rating.member, true, 'rating') }}</div>
+        {% endif %}
         {% if rating.top is not empty %}
         <table class="hw-engage-rating__table">
             <tbody>
                 {% for entry in rating.top %}
-                <tr class="hw-engage-rating__row{% if entry.me %} is-me{% endif %}">
+                <tr class="hw-engage-rating__row{% if entry.me %} is-me{% endif %}"{% if entry.me %} data-hw-member-self{% endif %}>
                     <td class="hw-engage-rating__rank">{{ entry.rank }}</td>
-                    <td class="hw-engage-rating__name">{{ entry.name }}{% if entry.me %} ({{ 'hollywool.engage.rating.you'|trans|sw_sanitize }}){% endif %}</td>
-                    <td class="hw-engage-rating__points">{{ 'hollywool.engage.rating.points'|trans({'%d': entry.points})|sw_sanitize }}</td>
+                    <td class="hw-rating__participant">
+                        {% if entry.rank == 1 %}<img src="{{ asset('bundles/hollywoolengage/award-first.webp') }}" width="24" height="24" loading="lazy" alt="">{% endif %}
+                        {{ member.identity(entry, entry.me, 'rating') }}
+                    </td>
+                    <td class="hw-engage-rating__points">{{ 'hollywool.engage.rating.points'|trans({'%count%': entry.points})|sw_sanitize }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -39,6 +53,12 @@
         {% else %}
         <p class="hw-engage-rating__empty">{{ 'hollywool.engage.rating.empty'|trans|sw_sanitize }}</p>
         {% endif %}
+        </div>
+        {% set portrait = 'bundles/hollywoolengage/edik-rating-' ~ (rating.top is empty ? 'duo-comfort' : 'calm') %}
+        <img class="hw-rating__companion" src="{{ asset(portrait ~ '.webp') }}"
+             srcset="{{ asset(portrait ~ '-224.webp') }} 224w, {{ asset(portrait ~ '.webp') }} 448w"
+             sizes="(max-width: 767px) 126px, 224px" width="448" height="448"
+             {% if rating.top|length > 8 %}loading="lazy"{% else %}loading="eager" fetchpriority="high"{% endif %} alt="">
     </div>
-    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-rating.css') }}">
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-member.js') }}" defer></script>
 {% endblock %}

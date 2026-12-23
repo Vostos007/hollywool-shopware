@@ -9,18 +9,18 @@ final class ClubAction
     {
         if ($remaining !== false) {
             $fits = static fn (int $points): bool => $remaining === null || $points <= $remaining;
-            if (($tasks['enabled'] ?? false) && ($tasks['awarding'] ?? false)) {
-                foreach ($tasks['tasks'] ?? [] as $task) {
-                    if (($task['status'] ?? '') === 'claimable' && $fits($task['points'])) {
-                        return 'tasks';
-                    }
-                }
-            }
             $challengePoints = $challenges['points'] ?? 0;
             if (($challenges['enabled'] ?? false) && ($challenges['awarding'] ?? false) && $challengePoints > 0 && $fits($challengePoints)) {
                 foreach ($challenges['list'] ?? [] as $challenge) {
                     if (($challenge['done'] ?? false) && !($challenge['claimed'] ?? false)) {
                         return 'challenges';
+                    }
+                }
+            }
+            if (($tasks['enabled'] ?? false) && ($tasks['awarding'] ?? false)) {
+                foreach ($tasks['tasks'] ?? [] as $task) {
+                    if (($task['status'] ?? '') === 'claimable' && $fits($task['points'])) {
+                        return 'tasks';
                     }
                 }
             }

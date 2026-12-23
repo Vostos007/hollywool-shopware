@@ -1,9 +1,14 @@
 {% sw_extends '@Storefront/storefront/base.html.twig' %}
 
+{% set engagePageStyles = ['hollywool-engage-shell.css', 'hollywool-engage-match3.css'] %}
+
+{% block base_body_classes %}{{ parent() }} is-hw-game{% endblock %}
+
 {% block base_content %}
+    {% include '@HollywoolEngage/storefront/page/account/club/watch.html.twig' %}
     <div class="hw-match3 container hw-engage-page">
 
-        <section class="hw-match3__stage hw-game-shell"
+        <section class="hw-match3__stage hw-game-scene"
                  data-hw-engage-game="match3" data-match3-screen="start"
                  data-skin-manifest="{{ asset('bundles/hollywoolengage/skins/match3/manifest.json') }}"
                  data-start="{{ path('frontend.hollywool.engage.games.start', {game: 'match3'}) }}"
@@ -40,6 +45,9 @@
                  data-text-cell-status="{{ 'hollywool.engage.game.match3.cellStatus'|trans }}"
                  data-text-cell-selected="{{ 'hollywool.engage.game.match3.cellSelected'|trans }}"
                  data-text-tile1="{{ 'hollywool.engage.game.match3.tile1'|trans }}"
+                 {% for tile in 1..6 %}
+                 data-text-art-tile{{ tile }}="{{ ('hollywool.engage.game.match3.art-tile' ~ tile)|trans }}"
+                 {% endfor %}
                  data-text-tile2="{{ 'hollywool.engage.game.match3.tile2'|trans }}"
                  data-text-tile3="{{ 'hollywool.engage.game.match3.tile3'|trans }}"
                  data-text-tile4="{{ 'hollywool.engage.game.match3.tile4'|trans }}"
@@ -48,47 +56,31 @@
                  data-text-title="{{ 'hollywool.engage.game.match3.title'|trans }}"
                  data-text-won="{{ 'hollywool.engage.game.match3.won'|trans }}"
                  data-text-lost="{{ 'hollywool.engage.game.match3.lost'|trans }}"
-                 data-text-loading="{{ 'hollywool.engage.game.match3.loading'|trans }}"
+                 data-text-loading="{{ 'hollywool.engage.game.layout.loading'|trans }}"
                  data-text-progress="{{ 'hollywool.engage.game.match3.progress'|trans }}"
                  data-text-score="{{ 'hollywool.engage.game.match3.score'|trans }}"
                  data-text-checking="{{ 'hollywool.engage.game.match3.checking'|trans }}"
                  data-text-retry="{{ 'hollywool.engage.game.match3.retry'|trans }}"
                  data-text-pause="{{ 'hollywool.engage.game.match3.pause'|trans }}"
                  data-text-resume="{{ 'hollywool.engage.game.match3.resume'|trans }}"
+                 data-text-praise="{{ 'hollywool.engage.game.match3.praise'|trans }}"
                  data-text-matched="{{ 'hollywool.engage.game.match3.matched'|trans }}">
-            <div class="hw-match3__game" data-hw-engage-match3-game hidden>
-                <div class="hw-match3__hud">
-                    <div class="hw-match3__stats">
-                        <div class="hw-match3__counters">
-                            <span class="hw-match3__moves" data-hw-engage-match3-moves></span>
-                            <span class="hw-match3__goal">
-                                <img alt="" data-hw-engage-match3-goal-art hidden>
-                                <span class="hw-match3__target" data-hw-engage-match3-target></span>
-                            </span>
-                        </div>
-                        <div class="hw-match3__timer">
-                            <span class="hw-match3__time-label" data-hw-engage-match3-time>{{ 'hollywool.engage.game.match3.hudTime'|trans({'%d': 0}) }}</span>
-                            <div class="hw-match3__time-track" aria-hidden="true">
-                                <div class="hw-match3__time-fill" data-hw-engage-match3-time-fill></div>
-                            </div>
-                        </div>
-                    </div>
-                    <button type="button" class="hw-match3__icon-button" data-hw-engage-match3-mute aria-pressed="false"
-                            aria-label="{{ 'hollywool.engage.game.match3.soundMute'|trans }}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path d="M3 9v6h4l5 4V5L7 9z"/>
-                            <path class="hw-match3__icon-off" d="M15 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>
-                            <path class="hw-match3__icon-on" d="m16 9 6 6m0-6-6 6"/>
-                        </svg>
-                    </button>
-                    <button type="button" class="hw-match3__icon-button" data-hw-engage-match3-pause aria-pressed="false"
-                            aria-label="{{ 'hollywool.engage.game.match3.pause'|trans }}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path class="hw-match3__icon-off" d="M9 5H6v14h3zM18 5h-3v14h3z"/>
-                            <path class="hw-match3__icon-on" d="m8 5 11 7-11 7z"/>
-                        </svg>
-                    </button>
-                </div>
+            {% set score %}
+                <span data-hw-engage-match3-moves></span>
+                <span class="hw-match3__goal">
+                    <img alt="" data-hw-engage-match3-goal-art hidden>
+                    <span data-hw-engage-match3-target></span>
+                </span>
+            {% endset %}
+            {% set timer %}
+                <span data-hw-engage-match3-time>{{ 'hollywool.engage.game.match3.hudTime'|trans({'%d': 0}) }}</span>
+            {% endset %}
+            {% include '@HollywoolEngage/storefront/page/account/club/games/frame.html.twig' with {
+                soundAttribute: 'data-hw-engage-match3-mute', soundLabel: 'hollywool.engage.game.match3.soundMute',
+                pauseAttribute: 'data-hw-engage-match3-pause', pauseLabel: 'hollywool.engage.game.match3.pause',
+                fillAttribute: 'data-hw-engage-match3-time-fill'
+            } %}
+            <div class="hw-match3__game hw-game-field" data-hw-engage-match3-game hidden>
                 <div class="hw-match3__board" data-hw-engage-match3-board role="group"
                      aria-label="{{ 'hollywool.engage.game.match3.boardLabel'|trans }}"></div>
                 <input type="range" class="hw-match3__pan" data-hw-engage-match3-pan min="0" max="100" value="0"
@@ -101,45 +93,62 @@
                 <p class="hw-match3__announce" aria-live="polite" data-hw-engage-match3-announce></p>
                 <p class="hw-match3__announce" role="status" data-hw-engage-match3-gain></p>
             </div>
-            <div class="hw-match3__workshop" aria-hidden="true"></div>
-            <div class="hw-match3__overlay" data-hw-engage-match3-overlay>
-                <div class="hw-match3__portrait" aria-hidden="true">
-                    <img data-hw-engage-match3-portrait data-hw-game-portrait alt="" width="289" height="436" loading="eager"
-                         src="{{ asset('bundles/hollywoolengage/skins/shared/sheep_calm.webp') }}">
+            <div class="hw-match3__overlay hw-game-scene__screen" data-hw-engage-match3-overlay>
+                <div class="hw-match3__portrait hw-game-scene__portrait" aria-hidden="true">
+                    <img data-hw-engage-match3-portrait data-hw-game-portrait alt="" width="384" height="384" loading="eager" fetchpriority="high"
+                         srcset="{{ asset('bundles/hollywoolengage/skins/shared/edik-calm-192.webp') }} 192w, {{ asset('bundles/hollywoolengage/skins/shared/edik-calm.webp') }} 384w"
+                         sizes="(max-width: 767px) 172px, 192px"
+                         src="{{ asset('bundles/hollywoolengage/skins/shared/edik-calm.webp') }}">
                 </div>
-                <div class="hw-match3__panel">
-                    <h1 class="hw-match3__title" data-hw-engage-match3-title tabindex="-1">{{ 'hollywool.engage.game.match3.title'|trans|sw_sanitize }}</h1>
-                    <p class="hw-match3__intro" data-hw-engage-match3-intro>{{ 'hollywool.engage.game.match3.intro'|trans|sw_sanitize }}</p>
+                <div class="hw-match3__panel hw-game-scene__copy">
+                    <h1 class="hw-match3__title hw-game-scene__title" data-hw-engage-match3-title tabindex="-1">{{ 'hollywool.engage.game.match3.title'|trans|sw_sanitize }}</h1>
+                    {% include '@HollywoolEngage/storefront/page/account/club/games/refusal.html.twig' %}
+                    <p class="hw-match3__intro hw-game-scene__intro" data-hw-engage-match3-intro>{{ 'hollywool.engage.game.match3.intro'|trans|sw_sanitize }}</p>
                     <div class="hw-match3__outcome" role="status">
                         <p data-hw-engage-match3-result></p>
-                        <p class="hw-match3__reward hw-engage-reward" data-hw-engage-match3-reward></p>
+                        <p class="hw-match3__reward hw-game-scene__reward hw-engage-reward" data-hw-engage-match3-reward></p>
                     </div>
+                    <button type="button" class="hw-match3__btn hw-game-scene__action" data-hw-engage-match3-again hidden>{{ 'hollywool.engage.game.match3.playAgain'|trans }}</button>
                     <fieldset class="hw-match3__levels" data-hw-engage-match3-level>
                         <legend>{{ 'hollywool.engage.game.match3.level'|trans }}</legend>
-                        <div class="hw-match3__tiles">
-                            {% for n in 1..25 %}
+                        <div class="hw-match3__tiles" data-first-levels>
+                            {% for n in 1..5 %}
                                 <label>
                                     <input type="radio" name="hw-match3-level" value="{{ n }}"{% if n == 1 %} checked{% endif %}>
                                     <span>{{ n }}</span>
                                 </label>
                             {% endfor %}
                         </div>
+
+                        <details class="hw-match3__more-levels" data-levels>
+                            <summary>{{ 'hollywool.engage.game.layout.allLevels'|trans|sw_sanitize }}</summary>
+                            <div class="hw-match3__tiles">
+                                {% for n in 6..25 %}
+                                    <label>
+                                        <input type="radio" name="hw-match3-level" value="{{ n }}">
+                                        <span>{{ n }}</span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                        </details>
                     </fieldset>
-                    <button type="button" class="hw-match3__btn hw-match3__play" data-hw-engage-match3-play>{{ 'hollywool.engage.game.match3.play'|trans }}</button>
-                    <button type="button" class="hw-match3__btn" data-hw-engage-match3-again hidden>{{ 'hollywool.engage.game.match3.playAgain'|trans }}</button>
-                    <button type="button" class="hw-match3__btn" data-hw-engage-match3-retry hidden>{{ 'hollywool.engage.game.match3.retry'|trans }}</button>
+                    <button type="button" class="hw-match3__btn hw-game-scene__action hw-match3__play" data-hw-engage-match3-play>{{ 'hollywool.engage.game.match3.play'|trans }}</button>
+                    <button type="button" class="hw-match3__btn hw-game-scene__action" data-hw-engage-match3-retry hidden>{{ 'hollywool.engage.game.match3.retry'|trans }}</button>
                 </div>
             </div>
         </section>
-        <a class="hw-engage-back hw-game-scene__action" href="{{ path('frontend.hollywool.engage.club') }}">{{ 'hollywool.engage.rating.back'|trans|sw_sanitize }}</a>
     </div>
-    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-shell.css') }}">
-    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-match3.css') }}">
-    <script src="{{ asset('bundles/hollywoolengage/vendor/pixi.min.js') }}" defer></script>
-    <script src="{{ asset('bundles/hollywoolengage/vendor/gsap.min.js') }}" defer></script>
+    {% set match3Fx = asset('bundles/hollywoolengage/hollywool-engage-match3-fx.js') %}
+    <script defer src="{{ asset('bundles/hollywoolengage/hollywool-engage-game-assets.js') }}"
+            data-pixi="{{ asset('bundles/hollywoolengage/vendor/pixi.min.js') }}"
+            data-gsap="{{ asset('bundles/hollywoolengage/vendor/gsap.min.js') }}"
+            data-match3-fx="{{ match3Fx }}"></script>
     <script src="{{ asset('bundles/hollywoolengage/vendor/howler.core.min.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-shell.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-match3-engine.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-api.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-points.js') }}" defer></script>
+    <script src="{{ match3Fx }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-countdown.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-match3.js') }}" defer></script>
 {% endblock %}

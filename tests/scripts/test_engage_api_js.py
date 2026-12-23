@@ -268,3 +268,94 @@ def test_api_js_origin_mutations_turn_check_red(tmp_path: Path, names: str) -> N
     report = _run_harness(tmp_path, mutated)
     with pytest.raises(AssertionError):
         _assert_origin_texts(report)
+
+
+def test_start_waits_for_storefront_overlays():
+    node = shutil.which("node")
+    assert node, "node is required for the Engage API tests"
+    script = r"""
+const assert = require('node:assert/strict');
+let cookie = true;
+let settings = true;
+let language = true;
+let requests = 0;
+const panel = {
+    getBoundingClientRect: () => ({width: 390, height: 184}),
+};
+globalThis.window = {
+    setTimeout,
+    fetch: async () => {
+        requests++;
+        return {status: 200, json: async () => ({ok: true})};
+    },
+};
+require(process.argv[1]);
+window.document = {
+    querySelectorAll: selector => {
+        const open = [];
+        if (cookie && selector.includes('.cookie-permission-container')) open.push(panel);
+        if (settings && selector.includes('.offcanvas-cookie')) open.push(panel);
+        if (language && selector.includes('.hw-ls.is-hw-ls-visible')) open.push(panel);
+        return open;
+    },
+};
+window.getComputedStyle = () => ({visibility: 'visible'});
+(async function () {
+    const start = window.HwEngageApi.start({getAttribute: () => '/start'});
+    assert.equal(requests, 0, 'consent and language are visible');
+    cookie = false;
+    await new Promise(resolve => setTimeout(resolve, 120));
+    assert.equal(requests, 0, 'cookie settings and language are still visible');
+    settings = false;
+    await new Promise(resolve => setTimeout(resolve, 120));
+    assert.equal(requests, 0, 'language is still visible');
+    language = false;
+    assert.equal((await start).status, 200);
+    assert.equal(requests, 1, 'starts once after both are closed');
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""
+    result = subprocess.run(
+        [node, "-e", script, str(ROOT / API_REL)], capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_no_energy_updates_time_from_the_same_page():
+    node = shutil.which("node")
+    assert node, "node is required for the Engage API tests"
+    script = r"""
+const assert = require('node:assert/strict');
+const requests = [];
+const time = {textContent: 'old'};
+globalThis.window = {
+    location: {href: 'http://fixture/game'},
+    fetch: async (url, options) => {
+        requests.push([url, options.method || 'GET']);
+        return options.method === 'POST'
+            ? {status: 200, json: async () => ({ok: false, reason: 'noEnergy'})}
+            : {ok: true, text: async () => '<p>12 minutes</p>'};
+    },
+    DOMParser: class {
+        parseFromString(html, type) {
+            assert.equal(type, 'text/html');
+            assert.equal(html, '<p>12 minutes</p>');
+            return {querySelector: () => ({textContent: '12 minutes'})};
+        }
+    },
+};
+require(process.argv[1]);
+(async function () {
+    const root = {
+        getAttribute: () => '/start',
+        querySelector: () => time,
+        setAttribute: (name, value) => assert.deepEqual([name, value], ['data-hw-game-refusal', 'noEnergy']),
+    };
+    assert.equal((await window.HwEngageApi.start(root)).body.reason, 'noEnergy');
+    assert.deepEqual(requests, [['/start', 'POST'], ['http://fixture/game', 'GET']]);
+    assert.equal(time.textContent, '12 minutes');
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""
+    result = subprocess.run(
+        [node, "-e", script, str(ROOT / API_REL)], capture_output=True, text=True, timeout=10,
+    )
+    assert result.returncode == 0, result.stderr

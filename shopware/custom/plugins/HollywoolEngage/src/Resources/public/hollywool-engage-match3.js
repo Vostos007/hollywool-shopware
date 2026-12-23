@@ -4,65 +4,28 @@
     var BOARD_PADDING = 1;
     var BOARD_GAP = 2;
     var CELL_SIZE = 58;
-  var SWAP_MS = 90, RETRY_LIMIT = 3, MAX_MOVES = 500, HINT_DELAY_MS = 5000;
+  var RETRY_LIMIT = 3, MAX_MOVES = 500, HINT_DELAY_MS = 5000;
   var EXTRA_MOVES_GRANT = 5;
   var BOOSTER_TYPES = ['hammer', 'shuffle', 'extraMoves'];
   var REFUSAL_REASONS = ('originDenied,origin,notConfigured,limit,tooFast,expired,unknownSession,' +
     'alreadyAccepted,badJournal,badRequest,awardingOff,noEnergy,notEnoughCoins,energyFull').split(',');
-  var KIND_BALL = [0, 0x904125, 0x6B7A4F, 0x3E5C76, 0xC49A3A, 0x6E3B5C, 0xD9CFC0];
-  var KIND_STITCH = [0, 0xF3E7DC, 0xE9EFE0, 0xD9E4F0, 0xF7EBD2, 0xEDDFE9, 0x8A6F5C];
   var TILE_BG = 0x32221d, TILE_SELECTED_BG = 0x543728, TILE_BORDER = 0x654738;
   var TILE_SELECTED_BORDER = 0xc49a3a;
   var TILE_KEYS = ['', 'ruby_heart', 'olive_skein', 'cobalt_spool', 'brass_button', 'plum_star', 'terracotta_ball'];
-  var SPECIAL_KEYS = ['', 'thread_glow', 'thread_glow', 'yarn_bomb', 'rainbow_skein'];
-  var BOOSTER_KEYS = { hammer: 'crochet_hook', shuffle: 'shuffle_basket', extraMoves: 'gold_button' };
+  var SPECIAL_KEYS = ['', 'thread_glow', 'thread_glow', 'yarn_bomb'];
+  var BOOSTER_KEYS = { hammer: 'crochet_hook', shuffle: 'shuffle_basket', extraMoves: 'extra_moves' };
   var LINEN = 0xF8F8F6, GOLD = 0xC49A3A;
   var SHIFT_DIRS = { arrowleft: 'left', arrowright: 'right', arrowup: 'up', arrowdown: 'down' };
   function text(root, key) { return root.getAttribute('data-text-' + key) || ''; }
-  function format1(tpl, a) { return tpl.replace('%d', String(a)); }
+  var format1 = window.hwEngageFormatPoints || ((tpl, a) => tpl.replace('%d', String(a)));
   function format3(tpl, a, b, c) {
     return tpl.replace('%d', String(a)).replace('%d', String(b)).replace('%d', String(c));
   }
-  function reasonMessage(root, answer) { return window.HwEngageApi.reasonText(root, answer); }
-  function drawTileArt(g, kind, px, isSelected) {
-    g.clear();
-    var half = px / 2, r = px * 0.31, lineWidth = Math.max(2, px * 0.05);
-    g.roundRect(-half, -half, px, px, px * 0.14);
-    g.fill(isSelected ? TILE_SELECTED_BG : TILE_BG);
-    var fillColor = KIND_BALL[kind] || KIND_BALL[1];
-    g.circle(0, 0, r);
-    g.fill(fillColor);
-    var stitch = KIND_STITCH[kind] || KIND_STITCH[1];
-    if (kind === 1 || kind === 2) {
-      for (var i = -1; i <= 1; i++) {
-        var across = i * r * 0.42;
-        if (kind === 1) { g.moveTo(-r * 0.62, across); g.lineTo(r * 0.62, across); }
-        else { g.moveTo(across, -r * 0.62); g.lineTo(across, r * 0.62); }
-      }
-      g.stroke({ width: lineWidth, color: stitch });
-    } else if (kind === 3) {
-      g.moveTo(-r * 0.58, r * 0.58); g.lineTo(r * 0.58, -r * 0.58);
-      g.moveTo(-r * 0.58, r * 0.18); g.lineTo(r * 0.18, -r * 0.58);
-      g.stroke({ width: lineWidth, color: stitch });
-    } else if (kind === 4) {
-      g.star(0, 0, 5, r * 0.55, r * 0.24);
-      g.fill(stitch);
-    } else if (kind === 5) {
-      g.moveTo(-r * 0.5, -r * 0.5); g.lineTo(r * 0.5, r * 0.5);
-      g.moveTo(r * 0.5, -r * 0.5); g.lineTo(-r * 0.5, r * 0.5);
-      g.stroke({ width: lineWidth, color: stitch });
-    } else {
-      g.roundRect(-r * 0.42, -r * 0.42, r * 0.84, r * 0.84, px * 0.05);
-      g.stroke({ width: lineWidth, color: stitch });
-    }
-  }
   function init(root) {
-    function el(key) {
-      return root.querySelector('[data-hw-engage-match3-' + key + ']');
-    }
-    var startUrl = root.getAttribute('data-start'), finishUrl = root.getAttribute('data-finish');
+    var api = window.HwEngageApi;
+    var el = key => root.querySelector('[data-hw-engage-match3-' + key + ']');
     var boardEl = el('board'), panEl = el('pan'), gainEl = el('gain'), timeEl = el('time');
-    var timeFillEl = el('time-fill'), playBtn = el('play'), levelEl = el('level'), announceEl = el('announce');
+    var playBtn = el('play'), levelEl = el('level'), announceEl = el('announce');
     var movesEl = el('moves'), targetEl = el('target'), muteBtn = el('mute'), pauseBtn = el('pause');
     var title = el('title'), intro = el('intro'), portrait = el('portrait'), reward = el('reward');
     var calmPortrait = portrait && portrait.getAttribute('src');
@@ -72,48 +35,69 @@
     BOOSTER_TYPES.forEach(function (type) {
       boosterEls[type] = root.querySelector('[data-hw-engage-match3-booster="' + type + '"]');
     });
-    if (!startUrl || !finishUrl || !boardEl || !timeEl || !playBtn || !resultEl || !againBtn) {
+    if (!boardEl || !timeEl || !playBtn || !resultEl || !againBtn ||
+        !root.getAttribute('data-start') || !root.getAttribute('data-finish')) {
       return;
     }
-    if (!window.HwGameShell || !window.HwMatch3 || !window.HwEngageApi || !window.PIXI) {
+    if (!window.HwGameShell || !window.HwMatch3 || !window.HwCountdown || !api) {
       resultEl.textContent = text(root, 'error');
       return;
     }
     var shell = window.HwGameShell;
     var HwMatch3 = window.HwMatch3;
-    var PIXI = window.PIXI;
-    var gsap = window.gsap || null;
+    var PIXI, stage, stageReady, skinReady, warmSkin, fx;
     var audio = shell.createAudioManager({});
-    var juice = shell.createJuiceFX({ gsap: gsap });
     var skin = null;
-    var skinReady = shell.createAssetSkinLoader({ PIXI: PIXI })
-      .load('match3', root.getAttribute('data-skin-manifest'))
-      .then(function (loaded) {
-        skin = loaded;
-        showPortrait(pose);
-        setImage(el('goal-art'), 'gold_button');
-        BOOSTER_TYPES.forEach(function (type) {
-          var button = boosterEls[type];
-          if (!button || !skin.textures[BOOSTER_KEYS[type]]) { return; }
-          var image = document.createElement('img');
-          image.alt = '';
-          setImage(image, BOOSTER_KEYS[type]);
-          button.prepend(image);
+    var manifest = root.getAttribute('data-skin-manifest');
+    var loadAssets = window.HwEngageGameAssets?.(playBtn, function () {
+      warmSkin ??= shell.createAssetSkinLoader({}).load('match3', manifest);
+    });
+
+    async function prepareStage() {
+      PIXI = window.PIXI;
+      if (!PIXI || typeof window.HwMatch3FX?.drawTileArt !== 'function') {
+        throw new Error('Match three renderer unavailable');
+      }
+      if (!skinReady) {
+        var gsap = window.gsap;
+        fx = gsap && window.HwMatch3FX && window.HwMatch3FX(root, gsap, shell, targetEl);
+        skinReady = shell.createAssetSkinLoader({ PIXI: PIXI }).load('match3', manifest).then(function (loaded) {
+          skin = loaded;
+          showPortrait(pose);
+          setImage(el('goal-art'), 'gold_button');
+          BOOSTER_TYPES.forEach(function (type) {
+            var button = boosterEls[type];
+            if (!button || !skin.textures[BOOSTER_KEYS[type]]) { return; }
+            var image = document.createElement('img');
+            image.alt = '';
+            setImage(image, BOOSTER_KEYS[type]);
+            button.prepend(image);
+          });
         });
-      });
-    var stage = shell.createStageHost(boardEl, { PIXI: PIXI, width: BOARD_PX, height: BOARD_PX });
+      }
+      if (!stageReady) {
+        stage = shell.createStageHost(boardEl, { PIXI: PIXI, preference: 'canvas', width: BOARD_PX, height: BOARD_PX });
+        stageReady = wireStage().catch(function (error) {
+          stage.destroy();
+          stageReady = null;
+          throw error;
+        });
+      }
+      return Promise.all([stageReady, skinReady]);
+    }
     var app = null, canvas = null, layer = null, hintRing = null, tiles = [], lastScreenW = 0;
     var size = 8, cells = size * size, cellSize = CELL_SIZE, kinds = 6;
     var board = [], specials = [], engineState = 0, isV2 = false, levelId = 1;
     var movesAllowed = 0, movesUsed = 0, units = 0, targetUnits = 0, selected = -1, cursor = 0;
     var boostersLeft = { hammer: 0, shuffle: 0, extraMoves: 0 };
-    var focused = false, animating = false, queuedMove = null, armedBooster = null;
+    var dirty = true, focused = false, animating = false, queuedMove = null, armedBooster = null;
     var hintPair = null, playing = false, paused = false, pausedAt = 0, pendingAfterMove = false, finished = false, finishing = false, seq = 0;
     var token = '', minSeconds = 0, timerId = 0, startAt = 0, lastMoveMs = 0, lastInputAt = 0;
+    var offscreenPause = false;
     var journal = [], retries = 0, starting = false, animation;
     var durationMs = Number(root.getAttribute('data-duration')) || 60000;
     var synthCtx = null;
-    function playCue(name) {
+    function playCue(name, depth) {
       if (audio.isMuted()) { return; }
       audio.play(name);
       var Ctx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
@@ -123,12 +107,13 @@
         if (synthCtx.state === 'suspended' && synthCtx.resume) { synthCtx.resume(); }
         var osc = synthCtx.createOscillator();
         var gain = synthCtx.createGain();
-        var freqs = { swap: 330, invalid: 185, match: 523, special: 659, booster: 587, finish: 784 };
-        var f = freqs[name] || 440;
+        var freqs = { invalid: 185, match: 523, booster: 587, finish: 784 };
+        var rise = Math.min(depth || 0, 10);
+        var f = (freqs[name] || 440) * Math.pow(2, rise / 12);
         var now = synthCtx.currentTime;
         osc.type = name === 'invalid' ? 'triangle' : 'sine';
         osc.frequency.setValueAtTime(f, now);
-        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.setValueAtTime(0.06 + rise * 0.006, now);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
         osc.connect(gain);
         gain.connect(synthCtx.destination);
@@ -150,6 +135,7 @@
       var screenW = (app.screen && app.screen.width) || (app.renderer && app.renderer.width) || BOARD_PX;
       var scale = screenW > 0 ? screenW / BOARD_PX : 1;
       lastScreenW = screenW;
+      dirty = true;
       if (layer.scale && typeof layer.scale.set === 'function') {
         layer.scale.set(scale, scale);
       }
@@ -165,21 +151,38 @@
         }
       }
       tiles = [];
+      if (fx) { fx.clearCache(); }
     }
+    var countdown = window.HwCountdown(el('time-fill'), updateTime, 100);
+
+    function updateTime(leftMs) {
+      var label = format1(text(root, 'hud-time'), Math.ceil(leftMs / 1000));
+      if (timeEl.textContent !== label) { timeEl.textContent = label; }
+    }
+
+    function startCountdown() {
+      countdown.start(durationMs, () => startAt + durationMs - (pausedAt || Date.now()));
+    }
+
     function togglePause() {
       if (!playing || finished) { return; }
       if (!paused) {
         paused = true;
         if (animation) { animation.pause(); }
         pausedAt = Date.now();
+        countdown.stop();
+        clearTimer();
         clearHint();
         stage.pause();
+        updateBoosterButtons();
       } else {
         var delta = Math.max(0, Date.now() - pausedAt);
         paused = false;
         pausedAt = 0;
         startAt += delta;
         lastInputAt += delta;
+        startCountdown();
+        startTimer();
         stage.resume();
         if (animation) { animation.resume(); }
         updateHud();
@@ -190,7 +193,6 @@
       }
       if (pauseBtn) {
         pauseBtn.setAttribute('aria-label', text(root, paused ? 'resume' : 'pause'));
-        pauseBtn.setAttribute('data-active', String(paused));
         pauseBtn.setAttribute('aria-pressed', String(paused));
       }
     }
@@ -202,8 +204,13 @@
     }
     function showPortrait(key) {
       pose = key;
-      window.HwEngageApi.setPortrait(portrait, key === 'sheep_calm' ? calmPortrait : skin && skin.textures[key]);
+      api.setPortrait(portrait, key === 'sheep_calm' ? calmPortrait : skin && skin.textures[key]);
     }
+    var firstLevels = root.querySelector('[data-first-levels]');
+    var moreLevels = root.querySelector('[data-levels]');
+    var desktop = moreLevels && window.matchMedia('(min-width: 768px)');
+    if (desktop) { moreLevels.open = desktop.matches; }
+
     function showScreen(screen, heading, key) {
       var active = screen === 'play';
       root.setAttribute('data-match3-screen', screen);
@@ -214,13 +221,22 @@
       if (reward) { reward.textContent = ''; }
       showPortrait(key || 'sheep_calm');
       if (levelEl) { levelEl.hidden = screen === 'checking'; }
+      if (moreLevels && screen === 'result') {
+        moreLevels.firstElementChild.after(firstLevels);
+        moreLevels.open = false;
+      } else if (moreLevels && screen === 'start' && moreLevels.contains(firstLevels)) {
+        moreLevels.before(firstLevels);
+        moreLevels.open = desktop.matches;
+      }
     }
     function showResult(message) { resultEl.textContent = message; }
     function announceCell(index, isSelected) {
       if (!announceEl || index < 0 || index >= cells || board.length !== cells) { return; }
       var row = Math.floor(index / size) + 1;
       var col = (index % size) + 1;
-      var tileName = text(root, 'tile' + String(board[index])) || String(board[index]);
+      var kind = board[index];
+      var tileName = (skin?.textures[TILE_KEYS[kind]] && text(root, 'art-tile' + kind))
+        || text(root, 'tile' + kind) || String(kind);
       var tpl = text(root, isSelected ? 'cell-selected' : 'cell-status');
       if (!tpl) { return; }
             announceEl.textContent = tpl
@@ -244,31 +260,28 @@
         muteBtn.setAttribute('aria-label', text(root, muted ? 'sound-unmute' : 'sound-mute'));
       }
     }
+    function canUseBooster(type) {
+      return isV2 && playing && !finished && !paused && !animating && (boostersLeft[type] || 0) > 0;
+    }
     function updateBoosterButtons() {
       BOOSTER_TYPES.forEach(function (type) {
         var btn = boosterEls[type];
         if (btn) {
-          btn.disabled = !isV2 || !playing || finished || (boostersLeft[type] || 0) <= 0;
+          btn.disabled = !canUseBooster(type);
           btn.setAttribute('aria-pressed', armedBooster === type ? 'true' : 'false');
           btn.hidden = !isV2;
         }
       });
     }
-    function updateScore() {
+    function updateScore(value = units) {
       if (!targetEl) { return; }
       targetEl.textContent = targetUnits > 0
-        ? format1(format1(text(root, 'progress'), Math.min(units, targetUnits)), targetUnits)
-        : format1(text(root, 'score'), units);
+        ? format1(format1(text(root, 'progress'), Math.min(value, targetUnits)), targetUnits)
+        : format1(text(root, 'score'), value);
     }
     function updateHud() {
-      var leftMs = playing ? Math.max(0, durationMs - Math.max(0, Date.now() - startAt)) : 0;
-      timeEl.textContent = format1(text(root, 'hud-time'), Math.ceil(leftMs / 1000));
-      if (timeFillEl) {
-        var pct = durationMs > 0 ? Math.max(0, Math.min(100, (leftMs / durationMs) * 100)) : 0;
-        timeFillEl.style.width = String(pct) + '%';
-      }
-      if (isV2) {
-        if (movesEl) { movesEl.textContent = format1(text(root, 'moves-left'), Math.max(0, movesAllowed - movesUsed)); }
+      if (isV2 && movesEl) {
+        movesEl.textContent = format1(text(root, 'moves-left'), Math.max(0, movesAllowed - movesUsed));
       }
       updateBoosterButtons();
     }
@@ -299,10 +312,10 @@
       }
       return row * size + col;
     }
-    function drawTileMarks(g, index) {
+    function drawTileMarks(g, index, special) {
       g.clear();
       var px = cellSize, half = px / 2;
-      var isSelected = index === selected;
+      var isSelected = !animating && index === selected;
       var isFocused = focused && playing && index === cursor;
       g.roundRect(-half + 1, -half + 1, px - 2, px - 2, px * 0.14);
       g.stroke({ width: isSelected ? 3 : 1, color: isSelected ? TILE_SELECTED_BORDER : TILE_BORDER });
@@ -313,7 +326,6 @@
         g.stroke({ width: 3, color: 0xfff3e1 });
       }
       if (tiles[index].badge) { return; }
-      var special = specials[index] || 0;
       if (special === 1 || special === 2) {
         if (special === 1) { g.moveTo(-half + 3, 0); g.lineTo(half - 3, 0); }
         else { g.moveTo(0, -half + 3); g.lineTo(0, half - 3); }
@@ -333,12 +345,19 @@
       tile.node.addChildAt(sprite, tile.node.children.indexOf(tile.marks));
       return sprite;
     }
-    function drawTile(index) {
+    function drawTile(index, wave) {
       var tile = tiles[index];
       if (!tile || index >= board.length) { return; }
-      var kind = board[index];
+      var kind = (wave ? wave.board : board)[index];
       var key = TILE_KEYS[kind];
-      var special = specials[index] || 0;
+      var special = (wave ? wave.specials : specials)[index] || 0;
+      var active = !animating && index === selected;
+      var style = (active ? 1 : 0) + (focused && playing && index === cursor ? 2 : 0);
+      if (tile.kind === kind && tile.special === special && tile.style === style) { return; }
+      dirty = true;
+      tile.style = style;
+      tile.kind = kind;
+      if (fx && fx.cached(tile, !special && !style)) { return; }
       var url = skin && skin.textures[key];
       var badgeUrl = skin && skin.textures[SPECIAL_KEYS[special]];
       if (tile.skinKey !== url) {
@@ -360,13 +379,14 @@
         var half = cellSize / 2;
         tile.art.clear();
         tile.art.roundRect(-half, -half, cellSize, cellSize, cellSize * 0.14);
-        tile.art.fill(index === selected ? TILE_SELECTED_BG : TILE_BG);
+        tile.art.fill(active ? TILE_SELECTED_BG : TILE_BG);
       } else {
-        drawTileArt(tile.art, kind, cellSize, index === selected);
+        window.HwMatch3FX.drawTileArt(tile.art, kind, cellSize, active ? TILE_SELECTED_BG : TILE_BG);
       }
-      drawTileMarks(tile.marks, index);
+      drawTileMarks(tile.marks, index, special);
+      if (fx && !special && !style) { fx.storeTile(tile, app.renderer); }
     }
-    function renderBoard() {
+    function renderBoard(wave) {
       if (!layer || board.length !== cells) {
         return;
       }
@@ -390,15 +410,26 @@
           var pos = cellCenter(i);
           tile.node.x = pos.x;
           tile.node.y = pos.y;
-          drawTile(i);
+          drawTile(i, wave);
         }
       }
     }
     function redrawTile(index) {
-      if (index >= 0 && index < cells && tiles[index] && board.length === cells) { drawTile(index); }
+      if (!animating && index >= 0 && index < cells && tiles[index] && board.length === cells) { drawTile(index); }
+    }
+    function selectCell(index) {
+      var previous = selected;
+      selected = index;
+      redrawTile(previous);
+      redrawTile(selected);
+      if (animating && fx.select) { fx.select(layer, index < 0 ? null : cellCenter(index), cellSize, TILE_SELECTED_BORDER); }
     }
     function clearTimer() { if (timerId) { window.clearInterval(timerId); timerId = 0; } }
-    function clearHint() { hintPair = null; if (hintRing) { hintRing.clear(); } }
+    function clearHint() {
+      if (hintPair) { dirty = true; hintPair.forEach(i => { tiles[i].node.rotation = 0; }); }
+      hintPair = null;
+      if (hintRing) { hintRing.clear(); }
+    }
     function maybeShowHint() {
       if (!playing || finished || animating || hintPair || board.length !== cells
         || Date.now() - lastInputAt < HINT_DELAY_MS) { return; }
@@ -419,17 +450,18 @@
       var won = hasGoal && (isV2 ? stats.stars >= 1 : stats.units >= targetUnits);
       showScreen('result', hasGoal ? (won ? 'won' : 'lost') : 'title',
         hasGoal ? (won ? 'sheep_victory' : 'sheep_sleepy') : 'sheep_calm');
+      if (won && fx && !shell.reducedMotion()) { fx.shower(movesAllowed - movesUsed, portrait); }
       if (stats) {
         showResult(isV2 ? format1(text(root, 'result-stars'), stats.stars)
           : format3(text(root, 'result'), stats.units, stats.cascades, stats.valid));
       } else {
-        showResult(reasonMessage(root, data));
+        showResult(api.reasonText(root, data));
       }
       if (reward) {
         var points = Number.isInteger(data.points)
           ? (data.points > 0 ? format1(text(root, 'result-points'), data.points) : text(root, 'result-zero'))
           : '';
-        reward.textContent = window.HwEngageApi.rewardText(root, data, points);
+        api.rewardText(root, data, points, reward);
       }
       if (title) { title.focus({ preventScroll: true }); }
     }
@@ -453,7 +485,7 @@
       againBtn.disabled = true;
       showChecking();
       if (retryBtn) { retryBtn.hidden = true; retryBtn.disabled = true; }
-      window.HwEngageApi.finish(root, activeToken, journal).then(function (answer) {
+      api.finish(root, activeToken, journal).then(function (answer) {
         if (activeSeq !== seq || activeToken !== token) { return; }
         var status = answer && typeof answer.status === 'number' ? answer.status : 0;
         var data = answer && answer.body;
@@ -481,13 +513,13 @@
         if (data.reason === 'tooFast' && retries < RETRY_LIMIT) {
           retries += 1;
           var waitMs = Math.max(500, minSeconds * 1000 - (Date.now() - startAt) + 250);
-          showResult(reasonMessage(root, data));
+          showResult(api.reasonText(root, data));
           window.setTimeout(sendFinish, waitMs);
           return;
         }
         finishing = false;
         showScreen('result', 'title');
-        showResult(reasonMessage(root, data));
+        showResult(api.reasonText(root, data));
         againBtn.hidden = false;
         againBtn.disabled = false;
       }).catch(function () {
@@ -500,7 +532,12 @@
         return;
       }
       playing = false;
+      countdown.stop();
+      updateTime(0);
       if (animation) { animation.kill(); animation = null; }
+      if (fx) { fx.reset(); }
+      animating = false;
+      updateScore();
       showChecking();
       paused = false;
       pausedAt = 0;
@@ -512,53 +549,34 @@
       clearHint();
       if (levelEl) { levelEl.disabled = false; }
       playCue('finish');
-      var prev = selected;
-      selected = -1;
       armedBooster = null;
-      redrawTile(prev);
+      selectCell(-1);
       updateHud();
       var waitMs = Math.max(0, minSeconds * 1000 - (Date.now() - startAt));
       if (waitMs > 0) { window.setTimeout(sendFinish, waitMs); } else { sendFinish(); }
     }
-    function animateSwap(a, b, reverse, done) {
-      if (shell.reducedMotion() || !gsap || !tiles[a] || !tiles[b]) { done(); return; }
-      var posA = cellCenter(a), posB = cellCenter(b);
+    function animateMove(waves, action, a, b) {
+      if (waves.some(w => !w)) { waves = []; }
+      if (!fx || tiles.length !== cells || shell.reducedMotion() || (action === 'hammer' && !waves.length)) {
+        if (waves.length || action === 'swap') { playCue('match'); }
+        updateScore();
+        afterMove();
+        if (fx && playing) { fx.dissolve(canvas); }
+        return;
+      }
       animating = true;
-      animation = gsap.timeline({
-        repeat: reverse ? 1 : 0, yoyo: reverse,
-        onComplete: function () { animation = null; animating = false; done(); }
-      });
-      animation.to(tiles[a].node, { x: posB.x, y: posB.y, duration: SWAP_MS / 1000 }, 0)
-        .to(tiles[b].node, { x: posA.x, y: posA.y, duration: SWAP_MS / 1000 }, 0);
-    }
-    function animateClear(gone, done) {
-      if (!gone || shell.reducedMotion() || !gsap || tiles.length !== cells) { done(); return; }
-      var removed = tiles.filter(function (tile, index) { return gone[index]; });
-      animating = true;
-      animation = gsap.timeline({onComplete: function () {
-        removed.forEach(function (tile) { tile.node.alpha = 1; });
-        renderBoard();
-        animation = gsap.timeline({onComplete: function () {
-          animation = null;
-          animating = false;
-          done();
-        }});
-        for (var col = 0; col < size; col++) {
-          var gaps = 0;
-          for (var row = size - 1; row >= 0; row--) {
-            var index = row * size + col;
-            var node = tiles[index].node;
-            if (gone[index]) { gaps++; }
-            if (gaps) {
-              var y = node.y;
-              node.y -= gaps * (cellSize + BOARD_GAP);
-              node.alpha = 0.7;
-              animation.to(node, { y: y, alpha: 1, duration: 0.16, ease: 'power2.in' }, 0);
-            }
-          }
-        }
-      }});
-      animation.to(removed.map(function (tile) { return tile.node; }), { alpha: 0.18, duration: 0.1 });
+      armedBooster = null;
+      updateBoosterButtons();
+      var shown = units - waves.reduce((sum, w) => sum + w.units, 0);
+      animation = fx.play(tiles, size, waves, action, a, b, canvas, renderBoard, playCue, function (delta) {
+        shown += delta;
+        updateScore(shown);
+      }, function () {
+        animation = null;
+        animating = false;
+        updateScore();
+        afterMove();
+      }, isV2 && movesUsed === movesAllowed);
     }
     function trySwap(a, b) {
       if (!playing || finished || paused) { return; }
@@ -575,21 +593,17 @@
       var elapsed = Date.now() - startAt;
       if (elapsed >= durationMs) { finishGame(); return; }
       var t = Math.min(durationMs, Math.max(lastMoveMs, elapsed));
-      var gone;
-      function capture(cleared) { if (!gone) { gone = cleared; } }
+      var waves = [];
+      function capture(gone, wave) { waves.push(wave); }
       var played = isV2
         ? HwMatch3.playV2(board, specials, engineState, size, kinds, a, b, capture)
         : HwMatch3.play(board, engineState, a, b, capture);
       if (played === null) {
         playCue('invalid');
-        juice.nudge(boardEl, 4, 160);
-        animateSwap(a, b, true, function () {
-          renderBoard();
-          announceCell(cursor, false);
-        });
+        animateMove([], 'invalid', a, b);
+        announceCell(cursor, false);
         return;
       }
-      playCue(played.cascades > 1 ? 'special' : 'match');
       lastMoveMs = t;
       journal.push([a, b, t]);
       board = played.board;
@@ -597,17 +611,9 @@
       if (isV2) { specials = played.specials; }
       movesUsed += 1;
       units += played.units;
-      updateScore();
       updateHud();
-      animateSwap(a, b, false, function () {
-        var swapTile = tiles[a];
-        if (swapTile && tiles[b]) {
-          tiles[a] = tiles[b];
-          tiles[b] = swapTile;
-        }
-        if (gainEl) { gainEl.textContent = text(root, 'matched'); }
-        animateClear(gone, afterMove);
-      });
+      if (gainEl) { gainEl.textContent = text(root, 'matched'); }
+      animateMove(waves, 'swap', a, b);
     }
     function afterMove() {
       if (paused) {
@@ -620,6 +626,7 @@
         finishGame();
         return;
       }
+      updateBoosterButtons();
       if (queuedMove && playing && !finished && !paused) {
         var q = queuedMove;
         queuedMove = null;
@@ -629,7 +636,7 @@
       queuedMove = null;
     }
     function applyBooster(type, cell) {
-      if (!isV2 || !playing || finished || paused || animating || (boostersLeft[type] || 0) <= 0) { return; }
+      if (!canUseBooster(type)) { return; }
       var elapsed = Date.now() - startAt;
       if (elapsed >= durationMs) { finishGame(); return; }
       var t = Math.min(durationMs, Math.max(lastMoveMs, elapsed));
@@ -644,9 +651,10 @@
         return;
       }
       if (type === 'hammer' && (cell < 0 || cell >= cells)) { return; }
-      var gone;
+      clearHint();
+      var waves = [];
       var applied = HwMatch3.applyBoosterV2(board, specials, engineState, size, kinds, type, cell,
-        function (cleared) { if (!gone) { gone = cleared; } });
+        function (gone, wave) { waves.push(wave); });
       if (applied === null) {
         return;
       }
@@ -657,11 +665,9 @@
       specials = applied.specials;
       engineState = applied.state;
       units += applied.units;
-      updateScore();
       updateHud();
       announceBooster(type);
-      if (type === 'shuffle' && !shell.reducedMotion()) { juice.nudge(boardEl, 4, 200); }
-      animateClear(gone, afterMove);
+      animateMove(waves, type, cell);
     }
     function announceBooster(type) {
       if (gainEl) {
@@ -687,15 +693,8 @@
         applyBooster('hammer', index);
         return;
       }
-      if (selected === -1) {
-        selected = index;
-        redrawTile(selected);
-        announceCell(selected, true);
-        return;
-      }
       if (selected === index) {
-        selected = -1;
-        redrawTile(index);
+        selectCell(-1);
         announceCell(index, false);
         return;
       }
@@ -703,17 +702,13 @@
       var colA = selected % size;
       var rowB = Math.floor(index / size);
       var colB = index % size;
-      if (Math.abs(rowA - rowB) + Math.abs(colA - colB) !== 1) {
-        var old = selected;
-        selected = index;
-        redrawTile(old);
-        redrawTile(index);
+      if (selected < 0 || Math.abs(rowA - rowB) + Math.abs(colA - colB) !== 1) {
+        selectCell(index);
         announceCell(index, true);
         return;
       }
       var a = selected, b = index;
-      selected = -1;
-      redrawTile(a);
+      selectCell(-1);
       trySwap(a, b);
     }
     function swipeSwap(dir, startPoint) {
@@ -727,7 +722,7 @@
       cursor = index;
       redrawTile(prevCursor);
       redrawTile(cursor);
-      selected = -1;
+      selectCell(-1);
       trySwap(index, target);
     }
     function startDeal(data) {
@@ -735,8 +730,6 @@
       var seed = Number(deal.seed) || 0;
       if (seed < 1) {
         showResult(text(root, 'error'));
-        playBtn.disabled = false;
-        playBtn.hidden = false;
         return;
       }
       isV2 = deal.rulesVersion === 2;
@@ -785,6 +778,7 @@
       boardEl.scrollLeft = 0;
       animating = finished = finishing = paused = pendingAfterMove = false;
       pausedAt = 0;
+      offscreenPause = false;
       stage.resume();
       seq += 1;
       playing = true;
@@ -793,9 +787,9 @@
       updateScore();
       if (pauseBtn) {
         pauseBtn.setAttribute('aria-label', text(root, 'pause'));
-        pauseBtn.setAttribute('data-active', 'false');
         pauseBtn.setAttribute('aria-pressed', 'false');
       }
+      startCountdown();
       if (document.hidden) { togglePause(); }
       showResult('');
       playBtn.hidden = true;
@@ -803,19 +797,24 @@
       againBtn.disabled = true;
       if (retryBtn) { retryBtn.hidden = true; retryBtn.disabled = true; }
       clearHint();
+      if (fx) { fx.reset(); }
       destroyTiles();
+      var width = boardEl.clientWidth;
+      if (width) { app.renderer.resize(width, width); }
       renderBoard();
+      app.render();
       updateHud();
       if (gamePanel && canvas) {
         canvas.focus({ preventScroll: true });
-        window.HwEngageApi.showPlayingStage(root);
+        api.showPlayingStage(root);
       }
+      if (!paused) { startTimer(); }
+    }
+    function startTimer() {
       clearTimer();
       timerId = window.setInterval(function () {
         if (!playing) { clearTimer(); return; }
-        if (paused) { return; }
         if (Date.now() - startAt >= durationMs) { finishGame(); return; }
-        updateHud();
         maybeShowHint();
       }, 100);
     }
@@ -829,20 +828,22 @@
       againBtn.hidden = true;
       if (retryBtn) { retryBtn.hidden = true; }
       audio.unlock();
-      var level = levelEl && levelEl.querySelector('input:checked');
+      var level = levelEl?.querySelector('input:checked');
       try {
-        var ready = await Promise.all([stageReady, skinReady]);
-        if (ready[0] === false || !app) { throw new Error('stage unavailable'); }
-        var answer = await window.HwEngageApi.start(root, { level: level ? level.value : '1' });
-        var data = answer && answer.body;
-        if (!data || data.ok !== true) { showResult(reasonMessage(root, data)); return; }
+        await Promise.all([api.prepareStart(root), loadAssets?.()]);
+        await prepareStage();
+        if (!app) { throw new Error('Match three stage unavailable'); }
+        var data = (await api.start(root, { level: level?.value ?? '1' }))?.body;
+        if (!data || data.ok !== true) { showResult(api.reasonText(root, data)); return; }
         startDeal(data);
       } catch (error) {
         showResult(text(root, 'error'));
       } finally {
         starting = false;
         playBtn.disabled = false;
-        if (!playing && gamePanel) { playBtn.focus({ preventScroll: true }); }
+        if (!playing && gamePanel && !root.getAttribute('data-hw-game-refusal')) {
+          playBtn.focus({ preventScroll: true });
+        }
       }
     }
     function scrollCellIntoView(index) {
@@ -879,12 +880,7 @@
       if (name === 'escape') { togglePause(); return; }
       if (paused) { return; }
       if (name === 'enter' || name === 'space') { pickCell(cursor); return; }
-      if (name === '1') {
-        armedBooster = armedBooster === 'hammer' ? null : 'hammer';
-        updateBoosterButtons();
-        return;
-      }
-      if (name === '2' || name === '3') { applyBooster(name === '2' ? 'shuffle' : 'extraMoves', -1); return; }
+      if (name === '1' || name === '2' || name === '3') { onBoosterClick(BOOSTER_TYPES[Number(name) - 1]); return; }
       var next = neighborOf(cursor, name);
       if (next >= 0) { moveCursor(next); }
     }
@@ -894,13 +890,13 @@
       if (target < 0) { return; }
       if (event.stopPropagation) { event.stopPropagation(); }
       if (event.preventDefault) { event.preventDefault(); }
-      selected = -1;
+      selectCell(-1);
       lastInputAt = Date.now();
       clearHint();
       trySwap(cursor, target);
     }
     function onBoosterClick(type) {
-      if (!isV2 || !playing || finished || paused || animating || (boostersLeft[type] || 0) <= 0) { return; }
+      if (!canUseBooster(type)) { return; }
       if (type === 'hammer') {
         armedBooster = armedBooster === 'hammer' ? null : 'hammer';
         updateBoosterButtons();
@@ -912,7 +908,11 @@
     function wireStage() {
       return stage.init().then(function () {
         app = stage.app;
-        if (!app) { return; }
+        if (!app || !app.stage || !app.ticker) { throw new Error('stage unavailable'); }
+        stage.pause();
+        document.addEventListener('visibilitychange', function () {
+          if (!playing || paused) { stage.pause(); }
+        });
         canvas = app.canvas;
         canvas.setAttribute('tabindex', '0');
         canvas.setAttribute('role', 'grid');
@@ -937,12 +937,17 @@
           scaleObserver.observe(boardEl);
         }
         if (app.ticker) {
+          if (fx) { app.ticker.remove(app.render, app); }
           app.ticker.add(function () {
             var curW = (app.screen && app.screen.width) || (app.renderer && app.renderer.width) || BOARD_PX;
             if (curW !== lastScreenW) { syncLayerScale(); }
-            if (!shell.reducedMotion() && hintPair && hintRing) {
-              hintRing.alpha = 0.45 + 0.3 * Math.sin(Date.now() / 280);
+            if (hintPair && !shell.reducedMotion()) {
+              var sway = Math.sin(Date.now() / 280);
+              hintRing.alpha = 0.45 + 0.3 * sway;
+              tiles[hintPair[0]].node.rotation = sway * 0.095;
+              tiles[hintPair[1]].node.rotation = -sway * 0.095;
             }
+            if (fx && (dirty || animating || hintPair)) { app.render(); dirty = false; }
           });
         }
         var keyNames = { enter: 'enter', ' ': 'space', escape: 'escape', a: 'left', d: 'right', w: 'up', s: 'down' };
@@ -970,18 +975,41 @@
           else { swipeSwap(Math.abs(dx) >= Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down'), origin); }
         });
         canvas.addEventListener('lostpointercapture', function () { pointer = null; });
-        if (board.length === cells) { renderBoard(); }
       });
     }
     function refocusBoard(event) {
       if (event.detail > 0 && playing && canvas) { canvas.focus({ preventScroll: true }); }
     }
     if (pauseBtn) {
-      pauseBtn.addEventListener('click', function (event) { togglePause(); refocusBoard(event); });
+      pauseBtn.addEventListener('click', function (event) {
+        offscreenPause = false;
+        togglePause();
+        refocusBoard(event);
+      });
+    }
+    if (typeof IntersectionObserver === 'function') {
+      new IntersectionObserver(function ([entry]) {
+        if (!playing) { return; }
+        if (!entry.isIntersecting && !paused) {
+          offscreenPause = true;
+          togglePause();
+        } else if (entry.isIntersecting && offscreenPause && !document.hidden) {
+          offscreenPause = false;
+          togglePause();
+        }
+      }).observe(boardEl);
+    }
+    function hide() {
+      if (playing && !paused) { togglePause(); }
+      if (fx && !playing) { fx.reset(); }
     }
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden && playing && !paused) { togglePause(); }
+      if (document.hidden) {
+        offscreenPause = false;
+        hide();
+      }
     });
+    if (window.addEventListener) { window.addEventListener('pagehide', hide); }
     if (panEl && boardEl) {
       panEl.addEventListener('keydown', function (event) {
         if (event.stopPropagation) { event.stopPropagation(); }
@@ -1003,18 +1031,10 @@
       }
     });
     updateMuteButton();
-    updateBoosterButtons();
-    var stageReady = wireStage().catch(function () {
-      showResult(text(root, 'error'));
-      playBtn.disabled = true;
-      return false;
-    });
     updateHud();
     playBtn.addEventListener('click', requestStart);
     againBtn.addEventListener('click', requestStart);
-    if (retryBtn) {
-      retryBtn.addEventListener('click', sendFinish);
-    }
+    retryBtn?.addEventListener('click', sendFinish);
   }
   var roots = document.querySelectorAll('[data-hw-engage-game="match3"]');
   Array.prototype.forEach.call(roots, init);

@@ -7,9 +7,9 @@ export COMPOSER_ALLOW_SUPERUSER=1
 export COMPOSER_HOME=/tmp/composer-home
 mkdir -p "${COMPOSER_HOME}"
 # Pinned shopware/production:6.7.12.1 — ignore only advisories that block fixture install (see README).
-# shopware/core and shopware/administration are exempt from blocking (still reported by audit):
-# new advisories against the pinned core broke the stand for everyone (10.12). Composer applies
-# this rule to every version of the package, so drop it when the pin above changes.
+# Package rules keep advisories visible in audit unless an existing ignore-id matches.
+# They unblock the pinned Shopware packages and Twig, whose upgrade shopware/conflicts blocks.
+# Composer applies each rule by package name, so drop these rules when the pin above changes.
 cat > "${COMPOSER_HOME}/config.json" <<'EOF'
 {
   "config": {
@@ -34,7 +34,9 @@ cat > "${COMPOSER_HOME}/config.json" <<'EOF'
         ],
         "ignore": {
           "shopware/core": {"on-audit": false, "reason": "local sf-01 stand only: composer ignores this by package name, remove it when the pinned version changes"},
-          "shopware/administration": {"on-audit": false, "reason": "local sf-01 stand only: composer ignores this by package name, remove it when the pinned version changes"}
+          "shopware/administration": {"on-audit": false, "reason": "local sf-01 stand only: composer ignores this by package name, remove it when the pinned version changes"},
+          "shopware/storefront": {"on-audit": false, "reason": "local sf-01 stand only: composer ignores this by package name, remove it when the pinned version changes"},
+          "twig/twig": {"on-audit": false, "reason": "local sf-01 stand only: shopware/conflicts blocks the patched Twig versions, remove it when the pinned version changes"}
         }
       }
     }

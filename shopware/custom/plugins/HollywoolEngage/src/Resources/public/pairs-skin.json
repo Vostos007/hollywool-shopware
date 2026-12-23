@@ -2,52 +2,46 @@
   "assets": [
     {
       "key": "heart",
-      "url": "/bundles/hollywoolengage/pairs-atlas.webp",
-      "frame": [
-        2,
-        2,
-        224,
-        224
-      ]
+      "url": "/bundles/hollywoolengage/edik-pairs-portrait.webp"
     },
     {
       "key": "star",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        230,
+        190,
         2,
-        224,
-        224
+        184,
+        184
       ]
     },
     {
       "key": "magnet",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        458,
+        378,
         2,
-        224,
-        224
+        184,
+        184
       ]
     },
     {
       "key": "spool",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        686,
+        566,
         2,
-        224,
-        224
+        184,
+        184
       ]
     },
     {
       "key": "ply_skein",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        914,
+        754,
         2,
-        224,
-        224
+        184,
+        184
       ]
     },
     {
@@ -55,49 +49,49 @@
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
         2,
-        230,
-        224,
-        224
+        190,
+        184,
+        184
       ]
     },
     {
       "key": "hook",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        230,
-        230,
-        224,
-        224
+        190,
+        190,
+        184,
+        184
       ]
     },
     {
       "key": "markers",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        458,
-        230,
-        224,
-        224
+        378,
+        190,
+        184,
+        184
       ]
     },
     {
       "key": "scissors",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        686,
-        230,
-        224,
-        224
+        566,
+        190,
+        184,
+        184
       ]
     },
     {
       "key": "tape_measure",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        914,
-        230,
-        224,
-        224
+        754,
+        190,
+        184,
+        184
       ]
     },
     {
@@ -105,49 +99,49 @@
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
         2,
-        458,
-        224,
-        224
+        378,
+        184,
+        184
       ]
     },
     {
       "key": "sock",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        230,
-        458,
-        224,
-        224
+        190,
+        378,
+        184,
+        184
       ]
     },
     {
       "key": "mitten",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        458,
-        458,
-        224,
-        224
+        378,
+        378,
+        184,
+        184
       ]
     },
     {
       "key": "sweater",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        686,
-        458,
-        224,
-        224
+        566,
+        378,
+        184,
+        184
       ]
     },
     {
       "key": "hat",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        914,
-        458,
-        224,
-        224
+        754,
+        378,
+        184,
+        184
       ]
     },
     {
@@ -155,59 +149,59 @@
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
         2,
-        686,
-        224,
-        224
+        566,
+        184,
+        184
       ]
     },
     {
       "key": "basket",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        230,
-        686,
-        224,
-        224
+        190,
+        566,
+        184,
+        184
       ]
     },
     {
       "key": "winder",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        458,
-        686,
-        224,
-        224
+        378,
+        566,
+        184,
+        184
       ]
     },
     {
       "key": "yarn_ball",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        686,
-        686,
-        224,
-        224
+        566,
+        566,
+        184,
+        184
       ]
     },
     {
       "key": "thimble",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        914,
-        686,
-        224,
-        224
+        754,
+        566,
+        184,
+        184
       ]
     },
     {
       "key": "card_back",
       "url": "/bundles/hollywoolengage/pairs-atlas.webp",
       "frame": [
-        2,
-        914,
-        224,
-        224
+        22,
+        754,
+        143,
+        184
       ]
     }
   ]

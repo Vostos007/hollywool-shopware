@@ -31,16 +31,6 @@
     var DARK_STITCH = 0x51443B;
     var GOLD = 0xC49A3A;
 
-    function drawDepth(g, size) {
-        var half = size / 2;
-        g.roundRect(-half + 1, -half + 6, size + 1, size, size * 0.13);
-        g.fill({ color: 0x170F0C, alpha: 0.67 });
-        g.roundRect(-half, -half + 2, size, size + 3, size * 0.12);
-        g.fill({ color: 0x6C4736 });
-        g.roundRect(-half, -half + 1, size, size + 1, size * 0.12);
-        g.fill({ color: 0x694B3B });
-    }
-
     function drawBack(g, size) {
         g.clear();
         var half = size / 2;
@@ -337,7 +327,6 @@
 
     var api = {
         MOTIFS: MOTIFS,
-        drawDepth: drawDepth,
         drawBack: drawBack,
         drawFaceBase: drawFaceBase,
         drawMotif: drawMotif

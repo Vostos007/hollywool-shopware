@@ -1,9 +1,14 @@
 {% sw_extends '@Storefront/storefront/base.html.twig' %}
 
+{% set engagePageStyles = ['hollywool-engage-shell.css', 'hollywool-engage-jumps.css'] %}
+
 {# The stage carries the routes and translated messages for the vertical game. #}
+{% block base_body_classes %}{{ parent() }} is-hw-game{% endblock %}
+
 {% block base_content %}
+    {% include '@HollywoolEngage/storefront/page/account/club/watch.html.twig' %}
     <div class="hw-jumps container hw-engage-page">
-        <section class="hw-jumps__stage hw-game-shell"
+        <section class="hw-jumps__stage hw-game-scene"
                  data-hw-engage-game="jumps" data-jumps-screen="start"
                  data-skin-manifest="{{ asset('bundles/hollywoolengage/skins/jumps/manifest.json') }}"
                  data-start="{{ path('frontend.hollywool.engage.games.start', {game: 'jumps'}) }}"
@@ -32,32 +37,37 @@
                  data-text-bad-request="{{ 'hollywool.engage.game.jumps.badRequest'|trans }}"
                  data-text-awarding-off="{{ 'hollywool.engage.game.jumps.awardingOff'|trans }}"
                  data-text-origin-denied="{{ 'hollywool.engage.game.jumps.originDenied'|trans }}"
+                 data-text-loading="{{ 'hollywool.engage.game.layout.loading'|trans }}"
                  data-text-error="{{ 'hollywool.engage.game.jumps.error'|trans }}">
-            <div class="hw-jumps__workshop" aria-hidden="true"></div>
-            <div class="hw-jumps__hud" data-hw-jumps-hud hidden>
-                <span class="hw-jumps__stat" data-hw-jumps-cleared></span>
-                <span class="hw-jumps__stat" data-hw-jumps-stars></span>
-                <div class="hw-jumps__time-wrap" role="progressbar"
-                     aria-label="{{ 'hollywool.engage.game.jumps.hudTime'|trans }}"
-                     aria-valuenow="100" data-hw-jumps-time>
-                    <div class="hw-jumps__time-bar" data-hw-jumps-time-bar></div>
-                </div>
-            </div>
-            <div class="hw-jumps__board" data-hw-jumps-board role="group" tabindex="0"
+            {% set score %}
+                <span data-hw-jumps-cleared></span>
+                <span data-hw-jumps-stars></span>
+            {% endset %}
+            {% set track %}role="progressbar" aria-label="{{ 'hollywool.engage.game.jumps.hudTime'|trans }}" aria-valuenow="100" data-hw-jumps-time{% endset %}
+            {% set timer %}<span>{{ 'hollywool.engage.game.jumps.hudTime'|trans|sw_sanitize }}</span>{% endset %}
+            {% include '@HollywoolEngage/storefront/page/account/club/games/frame.html.twig' with {
+                statusAttributes: 'data-hw-jumps-hud hidden', trackAttributes: track,
+                fillAttribute: 'data-hw-jumps-time-bar'
+            } %}
+            <div class="hw-jumps__board hw-game-field" data-hw-jumps-board role="group" tabindex="0"
                  aria-label="{{ 'hollywool.engage.game.jumps.boardLabel'|trans }}"
-                 aria-describedby="hw-jumps-controls"></div>
+                 aria-describedby="hw-jumps-controls">
+                <div class="hw-jumps__workshop" aria-hidden="true"></div>
+            </div>
             <p class="hw-jumps__controls" id="hw-jumps-controls">{{ 'hollywool.engage.game.jumps.controls'|trans|sw_sanitize }}</p>
-            <div class="hw-jumps__overlay" data-hw-jumps-overlay>
-                <div class="hw-jumps__portrait" aria-hidden="true">
-                    <img data-hw-jumps-portrait data-hw-game-portrait alt="" width="292" height="440" loading="eager"
-                         src="{{ asset('bundles/hollywoolengage/skins/jumps/sheep_calm.webp') }}">
+            <div class="hw-jumps__overlay hw-game-scene__screen" data-hw-jumps-overlay>
+                <div class="hw-jumps__portrait hw-game-scene__portrait" aria-hidden="true">
+                    <img data-hw-jumps-portrait data-hw-game-portrait alt="" width="384" height="384" loading="eager" fetchpriority="high"
+                         srcset="{{ asset('bundles/hollywoolengage/skins/jumps/edik-calm-192.webp') }} 192w, {{ asset('bundles/hollywoolengage/skins/jumps/edik-calm.webp') }} 384w"
+                         sizes="(max-width: 767px) 172px, 192px"
+                         src="{{ asset('bundles/hollywoolengage/skins/jumps/edik-calm.webp') }}">
                 </div>
-                <div class="hw-jumps__panel">
-                    <h1 class="hw-jumps__title" data-hw-jumps-title tabindex="-1">{{ 'hollywool.engage.game.jumps.title'|trans|sw_sanitize }}</h1>
-                    <p class="hw-jumps__intro" data-hw-jumps-intro>{{ 'hollywool.engage.game.jumps.intro'|trans|sw_sanitize }}</p>
+                <div class="hw-jumps__panel hw-game-scene__copy">
+                    <h1 class="hw-jumps__title hw-game-scene__title" data-hw-jumps-title tabindex="-1">{{ 'hollywool.engage.game.jumps.title'|trans|sw_sanitize }}</h1>
+                    <p class="hw-jumps__intro hw-game-scene__intro" data-hw-jumps-intro>{{ 'hollywool.engage.game.jumps.intro'|trans|sw_sanitize }}</p>
                     <div class="hw-jumps__outcome" role="status">
                         <p data-hw-jumps-result></p>
-                        <p class="hw-jumps__reward hw-engage-reward" data-hw-jumps-reward></p>
+                        <p class="hw-jumps__reward hw-game-scene__reward hw-engage-reward" data-hw-jumps-reward></p>
                     </div>
                     <fieldset class="hw-jumps__levels" data-hw-jumps-level>
                         <legend>{{ 'hollywool.engage.game.match3.level'|trans|sw_sanitize }}</legend>
@@ -70,18 +80,18 @@
                             {% endfor %}
                         </div>
                     </fieldset>
-                    <button type="button" class="hw-jumps__btn" data-hw-jumps-play>{{ 'hollywool.engage.game.jumps.play'|trans|sw_sanitize }}</button>
-                    <button type="button" class="hw-jumps__btn" data-hw-jumps-again hidden>{{ 'hollywool.engage.game.jumps.playAgain'|trans|sw_sanitize }}</button>
+                    {% include '@HollywoolEngage/storefront/page/account/club/games/refusal.html.twig' %}
+                    <button type="button" class="hw-jumps__btn hw-game-scene__action" data-hw-jumps-play>{{ 'hollywool.engage.game.jumps.play'|trans|sw_sanitize }}</button>
+                    <button type="button" class="hw-jumps__btn hw-game-scene__action" data-hw-jumps-again hidden>{{ 'hollywool.engage.game.jumps.playAgain'|trans|sw_sanitize }}</button>
                 </div>
             </div>
         </section>
-        <a class="hw-engage-back hw-game-scene__action" href="{{ path('frontend.hollywool.engage.club') }}">{{ 'hollywool.engage.rating.back'|trans|sw_sanitize }}</a>
     </div>
-    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-shell.css') }}">
-    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-jumps.css') }}">
-    <script src="{{ asset('bundles/hollywoolengage/vendor/pixi.min.js') }}" defer></script>
+    <script defer src="{{ asset('bundles/hollywoolengage/hollywool-engage-game-assets.js') }}"
+            data-pixi="{{ asset('bundles/hollywoolengage/vendor/pixi.min.js') }}"></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-shell.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-api.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-jumps-engine.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-points.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-jumps.js') }}" defer></script>
 {% endblock %}

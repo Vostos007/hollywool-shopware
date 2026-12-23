@@ -1,8 +1,13 @@
 {% sw_extends '@Storefront/storefront/base.html.twig' %}
 
+{% set engagePageStyles = ['hollywool-engage-shell.css', 'hollywool-engage-catch.css'] %}
+
+{% block base_body_classes %}{{ parent() }} is-hw-game{% endblock %}
+
 {% block base_content %}
+    {% include '@HollywoolEngage/storefront/page/account/club/watch.html.twig' %}
     <div class="hw-catch container hw-engage-page">
-        <section class="hw-catch__stage hw-game-shell"
+        <section class="hw-catch__stage hw-game-scene"
                  data-hw-engage-game="catch" data-catch-screen="start"
                  data-skin-manifest="{{ asset('bundles/hollywoolengage/skins/catch/manifest.json') }}"
                  data-start="{{ path('frontend.hollywool.engage.games.start', {game: 'catch'}) }}"
@@ -34,34 +39,21 @@
                  data-text-title="{{ 'hollywool.engage.game.catch.title'|trans }}"
                  data-text-won="{{ 'hollywool.engage.game.catch.won'|trans }}"
                  data-text-lost="{{ 'hollywool.engage.game.catch.lost'|trans }}"
-                 data-text-loading="{{ 'hollywool.engage.game.catch.loading'|trans }}"
+                 data-text-loading="{{ 'hollywool.engage.game.layout.loading'|trans }}"
                  data-text-progress="{{ 'hollywool.engage.game.catch.progress'|trans }}"
                  data-text-score="{{ 'hollywool.engage.game.catch.score'|trans }}"
                  data-text-checking="{{ 'hollywool.engage.game.catch.checking'|trans }}"
                  data-text-retry="{{ 'hollywool.engage.game.catch.retry'|trans }}"
                  data-text-play-again="{{ 'hollywool.engage.game.catch.playAgain'|trans }}">
-            <div class="hw-catch__game" data-catch-game hidden>
-                <div class="hw-catch__hud">
-                    <div class="hw-catch__counters">
-                        <span data-catch-wave></span>
-                        <span data-catch-score></span>
-                    </div>
-                    <button type="button" class="hw-catch__icon-button" data-catch-pause aria-pressed="false" hidden
-                            aria-label="{{ 'hollywool.engage.game.catch.pause'|trans }}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path class="hw-catch__icon-off" d="M9 5H6v14h3zM18 5h-3v14h3z"/>
-                            <path class="hw-catch__icon-on" d="m8 5 11 7-11 7z"/>
-                        </svg>
-                    </button>
-                    <button type="button" class="hw-catch__icon-button" data-catch-mute aria-pressed="false"
-                            aria-label="{{ 'hollywool.engage.game.catch.mute'|trans }}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                            <path d="M3 9v6h4l5 4V5L7 9z"/>
-                            <path class="hw-catch__icon-off" d="M15 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/>
-                            <path class="hw-catch__icon-on" d="m16 9 6 6m0-6-6 6"/>
-                        </svg>
-                    </button>
-                </div>
+            {% set score %}
+                <span data-catch-wave></span>
+                <span data-catch-score></span>
+            {% endset %}
+            {% include '@HollywoolEngage/storefront/page/account/club/games/frame.html.twig' with {
+                soundAttribute: 'data-catch-mute', soundLabel: 'hollywool.engage.game.catch.mute',
+                pauseAttribute: 'data-catch-pause', pauseLabel: 'hollywool.engage.game.catch.pause', pauseHidden: true
+            } %}
+            <div class="hw-catch__game hw-game-field" data-catch-game hidden>
                 <div class="hw-catch__board" data-catch-board tabindex="0" role="group"
                      aria-label="{{ 'hollywool.engage.game.catch.boardLabel'|trans }}"></div>
                 <div class="hw-catch__touchbar" data-catch-touchbar
@@ -72,32 +64,33 @@
                     <span class="hw-catch__touch-hint">{{ 'hollywool.engage.game.catch.touchHint'|trans|sw_sanitize }}</span>
                 </div>
             </div>
-            <div class="hw-catch__workshop" aria-hidden="true"></div>
-            <div class="hw-catch__overlay" data-catch-overlay>
-                <div class="hw-catch__portrait" aria-hidden="true">
-                    <img data-catch-portrait data-hw-game-portrait alt="" width="289" height="436" loading="eager"
-                         src="{{ asset('bundles/hollywoolengage/skins/shared/sheep_calm.webp') }}">
+            <div class="hw-catch__overlay hw-game-scene__screen" data-catch-overlay>
+                <div class="hw-catch__portrait hw-game-scene__portrait" aria-hidden="true">
+                    <img data-catch-portrait data-hw-game-portrait alt="" width="384" height="384" loading="eager" fetchpriority="high"
+                         srcset="{{ asset('bundles/hollywoolengage/skins/shared/edik-calm-192.webp') }} 192w, {{ asset('bundles/hollywoolengage/skins/shared/edik-calm.webp') }} 384w"
+                         sizes="(max-width: 767px) 172px, 192px"
+                         src="{{ asset('bundles/hollywoolengage/skins/shared/edik-calm.webp') }}">
                 </div>
-                <div class="hw-catch__panel">
-                    <h1 class="hw-catch__title" data-catch-title tabindex="-1">{{ 'hollywool.engage.game.catch.title'|trans|sw_sanitize }}</h1>
-                    <p class="hw-catch__intro" data-catch-intro>{{ 'hollywool.engage.game.catch.intro'|trans|sw_sanitize }}</p>
+                <div class="hw-catch__panel hw-game-scene__copy">
+                    <h1 class="hw-catch__title hw-game-scene__title" data-catch-title tabindex="-1">{{ 'hollywool.engage.game.catch.title'|trans|sw_sanitize }}</h1>
+                    <p class="hw-catch__intro hw-game-scene__intro" data-catch-intro>{{ 'hollywool.engage.game.catch.intro'|trans|sw_sanitize }}</p>
                     <div class="hw-catch__outcome" role="status" aria-live="polite">
                         <p data-catch-result></p>
-                        <p class="hw-catch__reward hw-engage-reward" data-catch-reward></p>
+                        <p class="hw-catch__reward hw-game-scene__reward hw-engage-reward" data-catch-reward></p>
                     </div>
-                    <button type="button" class="hw-catch__btn hw-catch__play" data-catch-play>{{ 'hollywool.engage.game.catch.play'|trans }}</button>
-                    <button type="button" class="hw-catch__btn" data-catch-again hidden>{{ 'hollywool.engage.game.catch.playAgain'|trans }}</button>
+                    {% include '@HollywoolEngage/storefront/page/account/club/games/refusal.html.twig' %}
+                    <button type="button" class="hw-catch__btn hw-game-scene__action hw-catch__play" data-catch-play>{{ 'hollywool.engage.game.catch.play'|trans }}</button>
+                    <button type="button" class="hw-catch__btn hw-game-scene__action" data-catch-again hidden>{{ 'hollywool.engage.game.catch.playAgain'|trans }}</button>
                 </div>
             </div>
         </section>
-        <a class="hw-engage-back hw-game-scene__action" href="{{ path('frontend.hollywool.engage.club') }}">{{ 'hollywool.engage.rating.back'|trans|sw_sanitize }}</a>
     </div>
-    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-shell.css') }}">
-    <link rel="stylesheet" href="{{ asset('bundles/hollywoolengage/hollywool-engage-catch.css') }}">
-    <script src="{{ asset('bundles/hollywoolengage/vendor/pixi.min.js') }}" defer></script>
-    <script src="{{ asset('bundles/hollywoolengage/vendor/gsap.min.js') }}" defer></script>
+    <script defer src="{{ asset('bundles/hollywoolengage/hollywool-engage-game-assets.js') }}"
+            data-pixi="{{ asset('bundles/hollywoolengage/vendor/pixi.min.js') }}"
+            data-gsap="{{ asset('bundles/hollywoolengage/vendor/gsap.min.js') }}"></script>
     <script src="{{ asset('bundles/hollywoolengage/vendor/howler.core.min.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-shell.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-api.js') }}" defer></script>
+    <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-points.js') }}" defer></script>
     <script src="{{ asset('bundles/hollywoolengage/hollywool-engage-catch.js') }}" defer></script>
 {% endblock %}

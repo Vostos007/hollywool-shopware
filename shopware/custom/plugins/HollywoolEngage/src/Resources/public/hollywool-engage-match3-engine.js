@@ -165,7 +165,7 @@
             for (var m = 0; m < cells.length; m++) {
                 gone[cells[m]] = true;
             }
-            if (onClear) { onClear(gone); }
+            var before = onClear && next.slice();
             for (var col = 0; col < SIZE; col++) {
                 var survivors = [];
                 for (var row = 0; row < SIZE; row++) {
@@ -181,6 +181,9 @@
                 for (var drop = missing; drop < SIZE; drop++) {
                     next[drop * SIZE + col] = survivors[drop - missing];
                 }
+            }
+            if (onClear) {
+                onClear(gone, waveSnapshot(before, next, [], gone, SIZE, cascades));
             }
         }
         return { board: next, state: state, units: units, cascades: cascades };
@@ -415,7 +418,7 @@
             }
             detonateV2(gone, marks, next, size, [a, b], []);
             run.units += countGone(gone);
-            settleV2(run, gone, size, kinds);
+            settleV2(run, gone, size, kinds, [], combo);
         } else {
             var scan = findMatchesV2(next, size, kinds);
             if (scan.groups.length === 0) {
@@ -632,11 +635,28 @@
         }
     }
 
+    // Distance in rows by destination. The new tiles start in consecutive rows above the board.
+    function waveSnapshot(before, board, marks, gone, size, number, births, combo) {
+        var drop = [];
+        for (var x = 0; x < size; x++) {
+            var gaps = 0;
+            for (var i = board.length - size + x; i >= 0; i -= size) {
+                if (gone[i]) { gaps++; }
+                else { drop[i + gaps * size] = gaps; }
+            }
+            for (var y = 0; y < gaps; y++) { drop[y * size + x] = gaps; }
+        }
+        return {
+            before: before, board: board.slice(), specials: marks.slice(), gone: gone,
+            drop: drop, births: births || [], combo: combo, units: countGone(gone) * number
+        };
+    }
+
     // Gravity and refill after a wave: every column keeps the order of its
     // surviving kind and special pairs, and the empty tops draw new kinds from
     // the stream top to bottom with no special.
-    function settleV2(run, gone, size, kinds) {
-        if (run.onClear) { run.onClear(gone); }
+    function settleV2(run, gone, size, kinds, births, combo) {
+        var before = run.onClear && run.board.slice();
         for (var cx = 0; cx < size; cx++) {
             var keep = [];
             for (var ry = 0; ry < size; ry++) {
@@ -655,6 +675,9 @@
                 run.board[ry2 * size + cx] = keep[ry2 - vacant][0];
                 run.marks[ry2 * size + cx] = keep[ry2 - vacant][1];
             }
+        }
+        if (run.onClear) {
+            run.onClear(gone, waveSnapshot(before, run.board, run.marks, gone, size, run.waves, births, combo));
         }
     }
 
@@ -675,6 +698,7 @@
                 gone.push(false);
             }
             var spawnCells = [];
+            var births = run.onClear && [];
             for (var gi = 0; gi < scan.groups.length; gi++) {
                 var group = scan.groups[gi];
                 if (group.special === SPECIAL_NONE) {
@@ -692,6 +716,7 @@
                 run.marks[spawnCell] = group.special;
                 run.spawned += 1;
                 spawnCells.push(spawnCell);
+                if (births) { births.push({ at: spawnCell, cells: group.cells, special: group.special }); }
                 for (var c2 = 0; c2 < group.cells.length; c2++) {
                     if (group.cells[c2] !== spawnCell) {
                         gone[group.cells[c2]] = true;
@@ -704,7 +729,7 @@
                 break;
             }
             run.units += cleared * run.waves;
-            settleV2(run, gone, size, kinds);
+            settleV2(run, gone, size, kinds, births);
         }
     }
 

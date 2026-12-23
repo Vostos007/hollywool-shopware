@@ -56,11 +56,11 @@
     var DIRECTION = { arrowleft: -1, a: -1, arrowright: 1, d: 1 };
     var skin = { textures: {} };
     var pose = 'sheep_calm';
-    var skinReady = shell && shell.createAssetSkinLoader({ PIXI: window.PIXI })
-        .load('catch', root.getAttribute('data-skin-manifest')).then(function (loaded) {
-            skin = loaded;
-            showPortrait(pose);
-        });
+    var skinReady, warmSkin;
+    var manifest = root.getAttribute('data-skin-manifest');
+    var loadAssets = window.HwEngageGameAssets?.(play, function () {
+        warmSkin ??= shell.createAssetSkinLoader({}).load('catch', manifest);
+    });
     var GOLDEN = 0xd9a441;
     var KNOT = 1;
     var GOLD = 2;
@@ -106,12 +106,13 @@
             parts.push(format(text('result'), [stats.caught + stats.golden, stats.golden, stats.units]));
             parts.push(format(text('hud-combo'), [stats.bestCombo]));
         }
+        var pointsTemplate = text('result-points');
         var points = Number.isInteger(answer.points)
-            ? (answer.points > 0 ? format(text('result-points'), [answer.points]) : text('result-zero'))
+            ? (answer.points > 0 ? (window.hwEngageFormatPoints?.(pointsTemplate, answer.points)
+                ?? format(pointsTemplate, [answer.points])) : text('result-zero'))
             : '';
-        var award = api.rewardText(root, answer, points);
-        if (reward) { reward.textContent = award; }
-        else if (award) { parts.push(award); }
+        var award = api.rewardText(root, answer, points, reward);
+        if (!reward && award) { parts.push(award); }
         result.textContent = parts.join(' ');
     }
 
@@ -258,6 +259,7 @@
 
     function togglePause() {
         if (!game || !game.started || game.finished) { return; }
+        game.offscreenPause = false;
         setPaused(game, game.pausedAt === null, nowMs());
     }
 
@@ -265,6 +267,7 @@
         var state = game;
         if (!state) { return; }
         game = null;
+        state.viewport?.disconnect();
         if (state.onVisibility) {
             document.removeEventListener('visibilitychange', state.onVisibility);
         }
@@ -377,12 +380,14 @@
                 units += gain;
                 showScore();
                 if (fx) {
-                    var x = entry.sprite.x * board.clientWidth / WIDTH;
-                    var pop = fx.popText(board, Math.max(12, Math.min(board.clientWidth - 12, x)),
-                        (CONTACT_Y - ITEM_SIZE / 2) * board.clientHeight / HEIGHT,
+                    var x = shownX * board.clientWidth / 1000;
+                    var offset = deal.basketHalfWidth * board.clientWidth / 1000 + 16;
+                    var side = x + offset + 20 < board.clientWidth ? 1 : -1;
+                    var pop = fx.popText(board, x + side * offset,
+                        BASKET_Y * board.clientHeight / HEIGHT,
                         gain > 0 ? '+' + gain : '−' + Math.abs(gain), 'gain');
                     if (pop) {
-                        pop.style.color = 'var(--catch-cream)';
+                        pop.style.color = 'white';
                         pop.setAttribute('aria-hidden', 'true');
                     }
                 }
@@ -463,6 +468,12 @@
                     drawItem(art, item, index);
                     art.scale.set(ITEM_SIZE / art.width);
                 }
+                if (item.k === KNOT) {
+                    var glow = new window.PIXI.Graphics();
+                    glow.circle(0, 0, ITEM_SIZE / 2).fill({color: 0xf3d9c8, alpha: 0.25});
+                    glow.circle(0, 0, ITEM_SIZE / 2 - 3).fill({color: 0xf3d9c8, alpha: 0.35});
+                    sprite.addChild(glow);
+                }
                 sprite.addChild(art);
                 sprite.x = item.x * WIDTH / 1000;
                 sprite.y = TOP_Y;
@@ -490,18 +501,12 @@
             basketLook.stroke({width: 2, color: 0x8a5a33, alpha: 0.7});
             basket.addChild(basketLook);
 
-            var emptyArt = makeSprite(deal.basketHalfWidth > 100 ? 'basket_wide' : 'basket_empty', half * 2);
+            var wide = deal.basketHalfWidth > 100;
+            var emptyArt = makeSprite(wide ? 'basket_wide' : 'basket_empty', half * 2);
             var fullArt = makeSprite('basket_full', half * 2);
-            // Use the woven body from the atlas. The rim follows the dealt
-            // collision width even when the atlas includes handles.
+            // Art is scaled to the dealt width and anchored at the front rim.
             if (emptyArt) {
-                var bodyMask = new window.PIXI.Graphics();
-                bodyMask.roundRect(-half + 4, 4, half * 2 - 8, 41, 12).fill(0xffffff);
-                basket.addChild(bodyMask);
-                emptyArt.width = half * 2;
-                emptyArt.height = Math.min(92, emptyArt.height * 1.45);
-                emptyArt.anchor.y = 0.34;
-                emptyArt.mask = bodyMask;
+                emptyArt.anchor.y = wide ? 0.3 : 0.32;
                 basket.addChild(emptyArt);
             }
             var rim = new window.PIXI.Graphics();
@@ -513,9 +518,7 @@
             basket.addChild(rim);
             var yarn = [];
             if (fullArt) {
-                fullArt.width = half * 2;
-                fullArt.height = Math.min(92, fullArt.height * 1.45);
-                fullArt.anchor.y = 0.55;
+                fullArt.anchor.y = 0.42;
                 basket.addChild(fullArt);
             } else {
                 var radius = Math.min(19, half * 0.27);
@@ -531,7 +534,7 @@
             function updateBasketArt() {
                 var showFullArt = loadedBasket && !!fullArt;
                 basketLook.visible = !emptyArt && !showFullArt;
-                rim.visible = !showFullArt;
+                rim.visible = !emptyArt && !showFullArt;
                 if (emptyArt) { emptyArt.visible = !showFullArt; }
                 if (fullArt) { fullArt.visible = showFullArt; }
                 yarn.forEach(function (ball) { ball.visible = loadedBasket; });
@@ -630,12 +633,28 @@
             });
 
             state.onVisibility = function () {
-                if (typeof document !== 'undefined' && document.hidden
-                    && game === state && state.started && !state.finished && state.pausedAt === null) {
-                    setPaused(state, true, nowMs());
+                if (game !== state || !state.started || state.finished) { return; }
+                if (document.hidden) {
+                    state.offscreenPause = false;
+                    if (state.pausedAt === null) { setPaused(state, true, nowMs()); }
+                } else if (state.pausedAt !== null) {
+                    host.pause();
                 }
             };
             document.addEventListener('visibilitychange', state.onVisibility);
+            if (typeof IntersectionObserver === 'function') {
+                state.viewport = new IntersectionObserver(function ([entry]) {
+                    if (game !== state || !state.started || state.finished) { return; }
+                    if (!entry.isIntersecting && state.pausedAt === null) {
+                        state.offscreenPause = true;
+                        setPaused(state, true, nowMs());
+                    } else if (entry.isIntersecting && state.offscreenPause && !document.hidden) {
+                        state.offscreenPause = false;
+                        setPaused(state, false, nowMs());
+                    }
+                });
+                state.viewport.observe(board);
+            }
 
             function update() {
                 if (!game || game !== state || state.finished || !state.started) { return; }
@@ -672,7 +691,7 @@
                 shownX = elapsed >= deadline || elapsed === deal.durationMs
                     ? journal[journal.length - 1][0] : basketX;
                 basket.x = shownX * WIDTH / 1000;
-                if (runner) { runner.style.left = (shownX / 10) + '%'; }
+                if (runner) { runner.style.transform = 'translateX(' + (shownX / 10) + '%)'; }
                 for (var i = nextLanding; i < entries.length; i++) {
                     var entry = entries[i];
                     var fallMs = fallOf(entry.wave);
@@ -754,7 +773,7 @@
 
     async function requestStart() {
         if (pending || game) { return; }
-        if (!api || !shell || !window.PIXI) { result.textContent = text('error'); return; }
+        if (!api || !shell) { result.textContent = text('error'); return; }
         var manager = sounds();
         if (manager) { manager.unlock(); }
         primeSynth();
@@ -764,12 +783,19 @@
         play.hidden = false;
         play.disabled = true;
         result.textContent = text('loading');
-        var host = shell.createStageHost(board, {PIXI: window.PIXI, width: WIDTH, height: HEIGHT});
+        var host;
         try {
+            await Promise.all([api.prepareStart(root), loadAssets?.()]);
+            if (!window.PIXI) { throw new Error('Pixi unavailable'); }
+            skinReady ??= shell.createAssetSkinLoader({ PIXI: window.PIXI }).load('catch', manifest).then(function (loaded) {
+                skin = loaded;
+                showPortrait(pose);
+            });
+            host = shell.createStageHost(board, {PIXI: window.PIXI, width: WIDTH, height: HEIGHT});
             await Promise.all([skinReady, host.init()]);
-            if (!host.app || !host.app.stage || !host.app.ticker) { throw new Error('stage unavailable'); }
-            var response = await api.start(root);
-            var answer = response.body;
+            if (!host.app?.stage || !host.app.ticker) { throw new Error('Catch stage unavailable'); }
+            var reply = await api.start(root);
+            var answer = reply.body;
             if (!answer || !answer.ok) {
                 result.textContent = api.reasonText(root, answer);
                 return;
@@ -790,8 +816,8 @@
             pending = false;
             play.disabled = false;
             if (!game) {
-                host.destroy();
-                play.focus({ preventScroll: true });
+                host?.destroy();
+                if (!root.getAttribute('data-hw-game-refusal')) { play.focus({ preventScroll: true }); }
             }
         }
     }

@@ -1,15 +1,161 @@
+.hw-club__daily, .hw-club__challenges {
+    display: flex;
+    flex-direction: column;
+    container-type: inline-size;
+}
+.hw-club__challenges { flex: 1; gap: 10px; }
+.hw-club :is(h2, .hw-club__challenges):target { scroll-margin-top: calc(var(--hw-storefront-header, 0px) + 12px); }
+.hw-club__daily h2 { margin-bottom: 8px; }
+.hw-day__summary {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+    align-items: end;
+    padding: 6px 16px 6px 8px;
+    background: var(--club-soft);
+    border-radius: 8px;
+}
+.hw-day__friend { grid-row: span 2; align-self: center; }
+.hw-day__count { font-size: 17px; line-height: 22px; color: var(--club-olive); }
+.hw-day__stitches { display: flex; gap: 6px; align-self: start; margin-top: 8px; }
+.hw-day__stitches span {
+    flex: 1;
+    height: 9px;
+    border-radius: 9px 2px;
+    background: #d3d4c6;
+}
+.hw-day__stitches .is-filled { background: var(--club-olive); transform-origin: left center; }
+.hw-day__stitches .is-filled:dir(rtl) { transform-origin: right center; }
+.hw-day__trail {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    padding-inline: 3px;
+    margin: 14px 0 6px;
+}
+.hw-day__trail i { flex: 1; border-top: 2px dashed #c9bfb1; }
+.hw-day__yarn { color: #948477; fill: none; stroke: currentColor; }
+.hw-day__yarn.is-filled { color: var(--club-primary); fill: currentColor; stroke: white; }
+.hw-day__yarn.is-current { outline: 2px solid var(--club-primary); outline-offset: 1px; border-radius: 50%; }
+.hw-day__trail strong, .hw-day__reward {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--club-primary);
+    font-weight: 700;
+}
+.hw-day__detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+.hw-club__daily .hw-club__streak-stats { margin-bottom: 14px; }
 .hw-engage-challenges__list {
-    list-style: none;
+    display: grid;
+    flex: 1;
+    gap: 8px;
     margin: 0;
     padding: 0;
+    list-style: none;
 }
-
 .hw-engage-challenges__item {
-    display: flex;
-    gap: 0.5rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--club-soft);
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 21px;
+    overflow-wrap: anywhere;
+}
+.hw-day__art { object-fit: contain; }
+.hw-day__art--wheel {
+    width: 48px;
+    height: 48px;
+    margin-inline: 8px;
+    border-radius: 50%;
+    background: conic-gradient(#687256 25%, #d2b88a 25% 50%, #a87350 50% 75%, #687e91 75%);
+}
+.hw-day__reward { font-size: 14px; margin-top: 3px; }
+.hw-engage-challenges__item.is-ready { background: #f5e7db; }
+.hw-engage-challenges__item.is-claimed { color: var(--club-olive); }
+.hw-engage-challenges__item.is-claimed .hw-day__art { filter: saturate(.55); }
+.hw-club .hw-engage-challenges__status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--club-olive);
+    max-width: 18ch;
+}
+.hw-engage-challenges__status::before {
+    content: "";
+    width: 14px;
+    height: 8px;
+    flex: none;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-2px) rotate(-45deg);
+}
+.hw-club__challenges :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    background: var(--club-primary);
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+}
+.hw-club__challenges a, .hw-club__challenges:has([data-claim-all]:not([hidden])) li button { color: var(--club-primary); background: white; }
+@media (hover: hover) {
+    .hw-club__challenges :is(button, a):hover { text-decoration: underline; }
+}
+.hw-club__challenges button:disabled { cursor: default; opacity: .8; }
+.hw-club__challenges [data-hw-engage-challenges-result] { margin: 0; font-size: 14px; }
+.hw-day__flight { position: fixed; pointer-events: none; z-index: 20; }
+@container (max-width: 440px) {
+    .hw-engage-challenges__item { padding: 10px; gap: 8px; font-size: 14px; }
+    .hw-club .hw-engage-challenges__status { max-width: 14ch; }
+    .hw-day__count { font-size: 16px; }
+    .hw-day__trail { gap: 3px; }
+    .hw-day__art { width: 46px; height: 44px; }
+    .hw-day__art--wheel { width: 38px; height: 38px; margin-inline: 4px; }
+    .hw-engage-challenges__item :is(a, button) { padding-inline: 10px; max-width: 116px; }
+}
+@container (max-width: 310px) {
+    .hw-engage-challenges__item { grid-template-columns: auto 1fr; }
+    .hw-engage-challenges__item :is(a, button, .hw-engage-challenges__status) { grid-column: 1 / -1; max-width: none; }
+    .hw-day__yarn { width: 16px; height: 16px; }
 }
 
-.hw-engage-challenges__status {
-    margin-inline-start: auto;
+
+@keyframes hw-day-stitch {
+    from { transform: scaleX(.7); }
+    to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .hw-engage-challenges__status:not([hidden]) {
+        animation: hw-motion-appear var(--hw-motion-enter) var(--hw-motion-ease);
+    }
+    .hw-day__stitches .is-filled:not(:has(~ .is-filled)) {
+        animation: hw-day-stitch var(--hw-motion-scene) var(--hw-motion-ease);
+    }
+    .hw-day__yarn.is-filled.is-current {
+        animation: hw-motion-appear var(--hw-motion-scene) var(--hw-motion-ease);
+    }
 }

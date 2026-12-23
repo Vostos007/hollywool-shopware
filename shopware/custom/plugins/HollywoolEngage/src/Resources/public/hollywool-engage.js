@@ -1,4 +1,3 @@
-// The club renders server responses with textContent.
 (function () {
     'use strict';
 
@@ -11,7 +10,8 @@
 
     function init(root) {
         var endpoint = root.getAttribute('data-endpoint');
-        var grid = root.querySelector('.hw-engage-calendar__grid');
+        var grid = root.querySelector('[data-calendar-grid]') || root.querySelector('.hw-engage-calendar__grid');
+        var action = root.querySelector('[data-calendar-action]');
         var result = root.querySelector('[data-hw-engage-result]');
         var streakEl = root.querySelector('[data-hw-engage-streak]');
         if (!endpoint || !grid || !result) {
@@ -44,8 +44,7 @@
             if (prize.type === 'points') {
                 message = text('prize-points').replace('%d', String(prize.value));
             } else if (prize.type === 'promotion') {
-                // The stored row keeps no discount value, so a repeat answers with the
-                // hint only; the fresh answer carries value, discount type and date.
+                // Repeated openings return a hint because discount values are not stored.
                 message = text('prize-promotion-hint');
                 if (prize.discountType === 'percent' && prize.validUntil) {
                     message = text('prize-promotion-percent')
@@ -75,6 +74,9 @@
         function markOpened(target, data) {
             target.classList.remove('is-today');
             target.classList.add('is-opened');
+            var amount = target.querySelector('.hw-engage-calendar__prize');
+            if (amount && data.prize?.type === 'points') { amount.textContent = '+' + data.prize.value; }
+            if (amount && data.prize?.discountType === 'percent') { amount.textContent = '−' + data.prize.value + '%'; }
             target.disabled = !data.bonusPending;
             if (data.bonusPending) {
                 if (typeof target.setAttribute === 'function') {
@@ -86,9 +88,6 @@
             setState(target, prizeText(data));
         }
 
-        // The door number comes from the server answer, never from the page: the tab
-        // can sit open over midnight while the server has already moved to the next
-        // door.
         function doorFromAnswer(number) {
             var found = null;
             var doors = grid.querySelectorAll('button[data-door]');
@@ -121,6 +120,7 @@
             }
             busy = true;
             button.disabled = true;
+            if (action) { action.disabled = true; }
             showResult(text('loading'));
             window.fetch(endpoint, {
                 method: 'POST',
@@ -131,9 +131,7 @@
             }).then(function (data) {
                 var pageDate = root.getAttribute('data-date');
                 if (data && data.date && (!pageDate || pageDate !== data.date)) {
-                    // The answer carries the server day and the grid on the page was
-                    // built for another day (the tab sat open over midnight or over
-                    // the door opening): reload and mark nothing from a stale grid.
+                    // A tab can outlive the date its calendar was built for.
                     window.location.reload();
                     return;
                 }
@@ -147,37 +145,42 @@
                     }
                     markMissedToday(opened);
                     markOpened(opened, data);
+                    if (action) {
+                        action.disabled = opened.disabled;
+                        if (data.bonusPending) {
+                            action.textContent = text('bonus-claim');
+                        }
+                    }
                     setStreak(data.streak);
                     showResult(prizeText(data));
                 } else {
                     var reason = data && data.reason;
                     showResult(text(REASON_KEYS[reason] || 'error'));
                     if (reason === 'noDoor') {
-                        // The grid was built for another door plan: the server has
-                        // no door for the page day, so the whole grid is stale;
-                        // reload and mark nothing from it.
+                        // Reload from the server because the door plan changed.
                         window.location.reload();
                         return;
                     } else {
                         button.disabled = false;
+                        if (action) { action.disabled = false; }
                     }
                 }
                 busy = false;
             }).catch(function () {
                 showResult(text('error'));
                 button.disabled = false;
+                if (action) { action.disabled = false; }
                 busy = false;
             });
         });
+        action?.addEventListener('click', function () { button.click(); });
     }
 
     var roots = document.querySelectorAll('[data-hw-engage-calendar]');
     Array.prototype.forEach.call(roots, init);
 })();
 
-// The prize wheel: the server answers the sector, this script only turns the disc
-// so the answered sector lands under the pointer and renders the result with
-// textContent. One spin per day: the button stays disabled after a success.
+// The server selects the prize. The disc rotates to the answered sector.
 (function () {
     'use strict';
 
@@ -338,8 +341,6 @@
     Array.prototype.forEach.call(wheelRoots, initWheel);
 })();
 
-// The club tasks block: a card per task. Collect sends the task key, the code word
-// answer sends the typed word; both answers update the card and the result area.
 (function () {
     'use strict';
 
@@ -356,6 +357,7 @@
         var claimEndpoint = root.getAttribute('data-claim-endpoint');
         var codeEndpoint = root.getAttribute('data-code-endpoint');
         var result = root.querySelector('[data-hw-engage-task-result]');
+        var earned = root.querySelector('[data-hw-engage-earned]');
         if (!result) {
             return;
         }
@@ -439,6 +441,10 @@
             } else if (claim) {
                 claim.remove();
             }
+            if (status === 'done' && earned) {
+                earned.querySelector('ul').appendChild(card);
+                earned.hidden = false;
+            }
         }
 
         Array.prototype.forEach.call(root.querySelectorAll('.hw-engage-tasks__claim'), bindClaimButton);
@@ -466,8 +472,6 @@
             });
         }
 
-        // Manual tasks: link, window and copy buttons. The address lives in the
-        // attribute Twig rendered; this script only reads it and reports the action.
         var doneEndpoint = root.getAttribute('data-done-endpoint');
 
         function handleManualDone(card, data) {

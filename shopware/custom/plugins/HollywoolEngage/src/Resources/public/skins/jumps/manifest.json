@@ -34,27 +34,27 @@
     },
     {
       "key": "sheep_jump",
-      "url": "/bundles/hollywoolengage/skins/jumps/sheep_jump.webp"
+      "url": "/bundles/hollywoolengage/skins/jumps/edik-jump.webp"
     },
     {
       "key": "sheep_fall",
-      "url": "/bundles/hollywoolengage/skins/jumps/sheep_fall.webp"
+      "url": "/bundles/hollywoolengage/skins/jumps/edik-fall.webp"
     },
     {
       "key": "sheep_happy",
-      "url": "/bundles/hollywoolengage/skins/jumps/sheep_happy.webp"
+      "url": "/bundles/hollywoolengage/skins/jumps/edik-happy.webp"
     },
     {
       "key": "sheep_victory",
-      "url": "/bundles/hollywoolengage/skins/jumps/sheep_victory.webp"
+      "url": "/bundles/hollywoolengage/skins/jumps/edik-victory.webp"
     },
     {
       "key": "sheep_calm",
-      "url": "/bundles/hollywoolengage/skins/jumps/sheep_calm.webp"
+      "url": "/bundles/hollywoolengage/skins/jumps/edik-calm.webp"
     },
     {
       "key": "sheep_sleepy",
-      "url": "/bundles/hollywoolengage/skins/jumps/sheep_sleepy.webp"
+      "url": "/bundles/hollywoolengage/skins/jumps/edik-sleepy.webp"
     }
   ]
 }

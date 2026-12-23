@@ -33,10 +33,6 @@
       "url": "/bundles/hollywoolengage/skins/match3/yarn_bomb.webp"
     },
     {
-      "key": "rainbow_skein",
-      "url": "/bundles/hollywoolengage/skins/match3/rainbow_skein.webp"
-    },
-    {
       "key": "crochet_hook",
       "url": "/bundles/hollywoolengage/skins/match3/crochet_hook.webp"
     },
@@ -49,16 +45,20 @@
       "url": "/bundles/hollywoolengage/skins/match3/gold_button.webp"
     },
     {
+      "key": "extra_moves",
+      "url": "/bundles/hollywoolengage/skins/match3/extra_moves.webp"
+    },
+    {
       "key": "sheep_calm",
-      "url": "/bundles/hollywoolengage/skins/shared/sheep_calm.webp"
+      "url": "/bundles/hollywoolengage/skins/shared/edik-calm.webp"
     },
     {
       "key": "sheep_victory",
-      "url": "/bundles/hollywoolengage/skins/shared/sheep_victory.webp"
+      "url": "/bundles/hollywoolengage/skins/shared/edik-victory.webp"
     },
     {
       "key": "sheep_sleepy",
-      "url": "/bundles/hollywoolengage/skins/shared/sheep_sleepy.webp"
+      "url": "/bundles/hollywoolengage/skins/shared/edik-sleepy.webp"
     }
   ]
 }

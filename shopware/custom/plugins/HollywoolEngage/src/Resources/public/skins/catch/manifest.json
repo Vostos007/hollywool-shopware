@@ -38,15 +38,15 @@
     },
     {
       "key": "sheep_calm",
-      "url": "/bundles/hollywoolengage/skins/shared/sheep_calm.webp"
+      "url": "/bundles/hollywoolengage/skins/shared/edik-calm.webp"
     },
     {
       "key": "sheep_victory",
-      "url": "/bundles/hollywoolengage/skins/shared/sheep_victory.webp"
+      "url": "/bundles/hollywoolengage/skins/shared/edik-victory.webp"
     },
     {
       "key": "sheep_sleepy",
-      "url": "/bundles/hollywoolengage/skins/shared/sheep_sleepy.webp"
+      "url": "/bundles/hollywoolengage/skins/shared/edik-sleepy.webp"
     }
   ]
 }

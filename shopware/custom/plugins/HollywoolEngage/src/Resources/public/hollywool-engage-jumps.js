@@ -23,25 +23,24 @@
     var shell = window.HwGameShell;
     var api = window.HwEngageApi;
     var engine = window.HwVerticalJumps;
-    var PIXI = window.PIXI;
-    if (!shell || !api || !engine || !PIXI) {
+    if (!shell || !api || !engine) {
         result.textContent = text('error');
         play.disabled = true;
         return;
     }
     var width = 450, height = 800;
-    var host = shell.createStageHost(board, {PIXI: PIXI, width: width, height: height});
+    var host, PIXI, skinReady, warmSkin;
     var skin = {textures: {}};
     var portraitKey = 'sheep_calm';
-    var loader = shell.createAssetSkinLoader({PIXI: PIXI});
-    var skinReady = loader.load('jumps', root.getAttribute('data-skin-manifest')).then(function (value) {
-        skin = value;
-        showPortrait(portraitKey);
+    var manifest = root.getAttribute('data-skin-manifest');
+    var loadAssets = window.HwEngageGameAssets?.(play, function () {
+        warmSkin ??= shell.createAssetSkinLoader({}).load('jumps', manifest);
     });
     var app, gfx, props, sheepLayer, fx, stageReady;
     var sprites = {}, running = false, pending = false;
     var deal, token, journal, sim, startedAt, submitAfter, expiresAt, interval, nextSample, x, velocity;
-    var pausedAt = null, frameId;
+    var pausedAt = null, frameId, away = false, offscreen = false;
+    var lastTimerStep;
     var keys = new Map();
     var pointerDirection = 0, pointer = null, lastPointerX = 0, pointerSwipe = false, lowerZone = false, touchStartX = 0;
     var finishSnapshot = null;
@@ -58,13 +57,19 @@
     function setText(element, value) {
         if (element.textContent !== value) { element.textContent = value; }
     }
-    function hud(state) {
+    function hud(state, motion) {
         setText(cleared, format(text('hud-cleared'), [state.cleared]));
         setText(stars, format(text('hud-stars'), [state.stars]));
-        var remaining = Math.max(0, Math.ceil(100 * (1 - state.runMs / deal.durationMs)));
-        if (time.getAttribute('aria-valuenow') !== String(remaining) || !timeBar.style.width) {
+        // Update the bar on the game clock so it does not need its own animation.
+        var fraction = Math.max(0, 1 - state.runMs / deal.durationMs);
+        var timerStep = Math.floor(state.runMs / (motion ? 50 : 1000));
+        if (timerStep !== lastTimerStep) {
+            lastTimerStep = timerStep;
+            timeBar.style.transform = 'scaleX(' + fraction + ')';
+        }
+        var remaining = Math.ceil(100 * fraction);
+        if (time.getAttribute('aria-valuenow') !== String(remaining)) {
             time.setAttribute('aria-valuenow', remaining);
-            timeBar.style.width = remaining + '%';
         }
     }
     function showPortrait(key) {
@@ -145,18 +150,19 @@
         var spring = platform.kind === 3;
         var broken = state.broken[i];
         if (broken && !(landed && motion)) { return; }
-        var shelfTop = py + (spring ? 27 : 0);
-        var visualTop = shelfTop - (platform.kind === 1 ? 31 : 8);
+        var springKey = landed && motion ? 'spring_compressed' : 'spring_extended';
+        var springHeight = springKey === 'spring_compressed' ? 31 : 38;
+        var shelfTop = py + (spring ? springHeight : 0);
         gfx.ellipse(px, shelfTop + 26, 55, 9).fill({color: 0x151013, alpha: 0.36});
         var shelfHeight = platform.kind === 4 ? 47 : 0;
-        if (!sprite(broken ? 'shelf_cracked' : names[platform.kind], 's' + i, px, visualTop, 117, shelfHeight, props, 0)) {
+        var shelfAnchor = platform.kind === 1 ? 0.64 : 0;
+        if (!sprite(broken ? 'shelf_cracked' : names[platform.kind], 's' + i, px, shelfTop, 117, shelfHeight, props, shelfAnchor)) {
             var color = [0x966746, 0x9d804d, 0x715242, 0x9a514d, 0xa2c8ce][platform.kind];
             gfx.roundRect(px - 58, shelfTop, 116, 22, 8).fill(color);
             gfx.roundRect(px - 52, shelfTop + 2, 104, 4, 2).fill({color: 0xffffff, alpha: 0.4});
         }
         if (spring) {
-            var springKey = landed && motion ? 'spring_compressed' : 'spring_extended';
-            if (!sprite(springKey, 'p' + i, px, shelfTop + 1, 0, springKey === 'spring_compressed' ? 31 : 38, props, 1)) {
+            if (!sprite(springKey, 'p' + i, px, shelfTop, 0, springHeight, props, 1)) {
                 gfx.ellipse(px, py + 8, 17, 15).fill(0x567fa5);
                 gfx.roundRect(px - 11, py + 22, 22, 17, 5).fill(0xc89b3c);
             }
@@ -213,7 +219,7 @@
         var progress = Math.min(1, (now - last[1]) / interval);
         var displayX = previous[0] + (last[0] - previous[0]) * progress;
         drawSheep(displayX * width / 1000, screenY(state.y, camera), state, motion, now);
-        hud(state);
+        hud(state, motion);
     }
     function moveSample(t) {
         var delta = interval / 1000;
@@ -250,6 +256,7 @@
         draw(elapsed);
         if (sim.state.hit || sim.state.won || elapsed >= deal.durationMs) {
             running = false;
+            host.pause();
             finishSnapshot = {token: token, journal: journal.slice()};
             showScreen('checking', text('title'), 'sheep_calm', text('checking'), '');
             window.setTimeout(submit, Math.max(0, submitAfter - now));
@@ -257,15 +264,17 @@
         }
         frameId = requestAnimationFrame(frame);
     }
-    document.addEventListener('visibilitychange', function () {
+    function syncPause() {
         if (!running) { return; }
         var now = performance.now();
-        if (document.hidden && pausedAt === null) {
+        var hidden = document.hidden || away || offscreen;
+        if (hidden && pausedAt === null) {
             pausedAt = now;
             keys.clear();
             pointer = null; pointerSwipe = false;
             cancelAnimationFrame(frameId);
-        } else if (!document.hidden && pausedAt !== null) {
+            host.pause();
+        } else if (!hidden && pausedAt !== null) {
             if (now >= expiresAt) {
                 running = false;
                 showScreen('result', text('title'), 'sheep_calm', text('expired'), '');
@@ -274,9 +283,18 @@
             }
             startedAt += now - pausedAt;
             pausedAt = null;
+            host.resume();
             frameId = requestAnimationFrame(frame);
         }
-    });
+    }
+    if (typeof IntersectionObserver === 'function') {
+        new IntersectionObserver(function ([entry]) {
+            offscreen = !entry.isIntersecting;
+            syncPause();
+        }).observe(root);
+    }
+    window.addEventListener?.('pagehide', () => { away = true; syncPause(); });
+    window.addEventListener?.('pageshow', () => { away = false; syncPause(); });
     async function submit() {
         if (pending || !finishSnapshot) { return; }
         pending = true;
@@ -302,10 +320,13 @@
                 if (!stats) { throw new Error('finish stats'); }
                 var points = '';
                 if (Number.isInteger(answer.points)) {
-                    points = answer.points > 0 ? format(text('result-points'), [answer.points]) : text('result-zero');
+                    var template = text('result-points');
+                    points = answer.points > 0 ? (window.hwEngageFormatPoints?.(template, answer.points)
+                        ?? format(template, [answer.points])) : text('result-zero');
                 }
                 showScreen('result', text(stats.won ? 'won' : 'lost'), stats.won ? 'sheep_victory' : 'sheep_sleepy',
-                    format(text('result'), [stats.cleared, stats.stars, stats.units]), api.rewardText(root, answer, points));
+                    format(text('result'), [stats.cleared, stats.stars, stats.units]), '');
+                api.rewardText(root, answer, points, reward);
             }
             finishSnapshot = null;
             title.focus({preventScroll: true});
@@ -317,8 +338,15 @@
             again.disabled = false;
         }
     }
-    function initStage() {
+    async function initStage() {
         if (!stageReady) {
+            PIXI = window.PIXI;
+            if (!PIXI) { throw new Error('Pixi unavailable'); }
+            host = shell.createStageHost(board, {PIXI: PIXI, width: width, height: height});
+            skinReady ??= shell.createAssetSkinLoader({PIXI: PIXI}).load('jumps', manifest).then(function (value) {
+                skin = value;
+                showPortrait(portraitKey);
+            });
             stageReady = host.init().then(function () {
                 app = host.app;
                 gfx = new PIXI.Graphics();
@@ -326,11 +354,19 @@
                 sheepLayer = new PIXI.Container();
                 fx = new PIXI.Graphics();
                 app.stage.addChild(gfx, props, sheepLayer, fx);
+                host.pause();
+                document.addEventListener('visibilitychange', function () {
+                    syncPause();
+                    if (!running || pausedAt !== null) { host.pause(); }
+                });
+            }).catch(function (error) {
+                host.destroy();
+                stageReady = null;
+                throw error;
             });
         }
-        return stageReady;
+        return Promise.all([stageReady, skinReady]);
     }
-    initStage().catch(function () { result.textContent = text('error'); play.disabled = true; });
     async function start() {
         if (running || pending) { return; }
         if (finishSnapshot) { submit(); return; }
@@ -338,7 +374,10 @@
         play.disabled = true;
         again.disabled = true;
         try {
-            await Promise.all([initStage(), skinReady]);
+            await api.prepareStart(root);
+            showScreen('start', text('title'), 'sheep_calm', text('loading'), '');
+            await loadAssets?.();
+            await initStage();
             var selected = level.querySelector('input:checked');
             var response = await api.start(root, {level: selected.value});
             var answer = response.body || {};
@@ -355,12 +394,16 @@
             startedAt = performance.now();
             submitAfter = startedAt + (answer.minSeconds || 3) * 1000;
             expiresAt = startedAt + (answer.expiresInSeconds || Infinity) * 1000;
-            pausedAt = document.hidden ? startedAt : null;
+            pausedAt = document.hidden || away ? startedAt : null;
             showScreen('play');
+            lastTimerStep = undefined;
             board.focus({preventScroll: true}); draw(0);
             api.showPlayingStage(root);
             running = true;
-            if (pausedAt === null) { frameId = requestAnimationFrame(frame); }
+            if (pausedAt === null) {
+                host.resume();
+                frameId = requestAnimationFrame(frame);
+            }
         } catch (error) { showScreen('start', text('title'), 'sheep_calm', text('error'), ''); }
         finally { pending = false; play.disabled = false; again.disabled = false; }
     }
