@@ -47,7 +47,7 @@ final class KitRecipeReader
          * }> $rows
          */
         $rows = $this->connection->fetchAllAssociative(
-            "SELECT r.recipe_key, r.revision, LOWER(HEX(r.pattern_product_id)) AS pattern_product_id {$patternColumns},
+            "SELECT r.recipe_key, r.revision, r.pattern_key, LOWER(HEX(r.pattern_product_id)) AS pattern_product_id {$patternColumns},
                     rl.role_key, rl.kind, rl.quantity, rl.optional,
                     rl.needle_mm AS role_needle_mm, rl.needle_length_cm AS role_needle_length_cm,
                     LOWER(HEX(opt.product_id)) AS product_id,
@@ -130,6 +130,7 @@ final class KitRecipeReader
             'recipeKey' => (string) $first['recipe_key'],
             'revision' => (int) $first['revision'],
             'patternProductId' => $patternProductId,
+            'patternKey' => (string) ($first['pattern_key'] ?? ''),
             'roleQuantities' => $roleQuantities,
             'optionalRoles' => array_keys($optionalSet),
             'roleOptions' => $roleOptions,

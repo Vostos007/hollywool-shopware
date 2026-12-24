@@ -90,7 +90,7 @@
                         <a href="#hwk-pdf-step" class="alert-link">{{ 'hwKit.error.pattern_required'|trans|sw_sanitize }}</a>
                     </div>
                 {% elseif kitErrorCode %}
-                    {% set knownErrors = ['cart_busy', 'cart_changed', 'stale_recipe', 'recipe_not_found', 'insufficient_stock', 'unknown_role', 'option_not_allowed', 'unknown_variant', 'product_not_found', 'parent_not_allowed', 'quantity_mismatch', 'cart_has_errors', 'zero_quantity', 'selection_changed', 'total_changed', 'pattern_unavailable'] %}
+                    {% set knownErrors = ['cart_busy', 'cart_changed', 'stale_recipe', 'recipe_not_found', 'insufficient_stock', 'unknown_role', 'option_not_allowed', 'unknown_variant', 'product_not_found', 'parent_not_allowed', 'quantity_mismatch', 'cart_has_errors', 'zero_quantity', 'selection_changed', 'total_changed', 'pattern_unavailable', 'pattern_points_unavailable'] %}
                     {% sw_include '@Storefront/storefront/utilities/alert.html.twig' with {
                         type: kitErrorCode == 'total_changed' ? 'info' : (kitErrorCode in ['selection_changed', 'cart_changed'] ? 'warning' : 'danger'),
                         content: ('hwKit.error.' ~ (kitErrorCode in knownErrors ? kitErrorCode : 'generic'))|trans|sw_sanitize
@@ -239,6 +239,19 @@
 
                 {% endif %}
 
+                    {% if kit.patternPointsEdit %}
+                        <section class="hwk__step" id="hwk-pdf-step" aria-labelledby="hwk-pdf-label">
+                            <h2 class="hwk__label" id="hwk-pdf-label">{{ 'hwKit.pdfLabel'|trans|sw_sanitize }}</h2>
+                            <input type="hidden" name="editPoints" value="1">
+                            <input type="hidden" name="pdfid" value="{{ pattern.id }}">
+                            {% sw_include '@HollywoolKnittingKits/storefront/page/kit/_pattern-points.html.twig' %}
+                            <div class="hwk__total" data-hw-kit-total aria-live="polite">
+                                <span>{{ 'hwKit.pdfLabel'|trans|sw_sanitize }}</span>
+                                <strong>{{ kit.total|currency }}</strong>
+                            </div>
+                            <button type="submit" name="intent" value="add" class="btn btn-primary hwk__add">{{ 'hwKit.patternPoints.save'|trans|sw_sanitize }}</button>
+                        </section>
+                    {% else %}
                     {% block hw_kit_included %}
                         {# the base block lists exactly the yarn its price covers: required yarn roles only #}
                         {% set hwkYarnRoles = kit.roles|filter(r => r.kind == 'yarn' and not r.optional) %}
@@ -560,14 +573,21 @@
                                         <span class="hwk__step-num" aria-hidden="true">3</span>
                                         <div class="hwk__step-head-text">
                                             <h2 class="hwk__label hwk__step-title" id="hwk-pdf-label">{{ 'hwKit.pdfLabel'|trans|sw_sanitize }}</h2>
-                                            {% if hwkChoosePdf %}
+                                            {% if hwkChoosePdf and not kit.patternPoints %}
                                                 <p class="hwk__step-hint" id="hwk-pdf-help">{{ 'hwKit.pdfHelp'|trans|sw_sanitize }}</p>
                                             {% endif %}
                                         </div>
+                                        {% if kit.patternPoints %}
+                                            <span class="hwk__pdf-price ms-auto" aria-live="polite">{{ kit.patternPayable|currency }}</span>
+                                        {% endif %}
                                     </div>
                                     <div class="hwk__pdf">
                                         {% if hwkChoosePdf %}
                                         <input type="hidden" name="pdfid" value="{{ pattern.id }}">
+                                        {% if kit.patternPoints %}
+                                        <input type="hidden" name="pdf" value="1">
+                                        {% sw_include '@HollywoolKnittingKits/storefront/page/kit/_pattern-points.html.twig' %}
+                                        {% else %}
                                         <label class="hwk__check">
                                             <input type="checkbox" name="pdf" value="1"
                                                    aria-describedby="hwk-pdf-help{% if kitErrorCode == 'pattern_required' %} hwk-pdf-message{% endif %}"
@@ -576,6 +596,7 @@
                                             <strong>{{ 'hwKit.pdf'|trans|sw_sanitize }}</strong>
                                             <span class="hwk__pdf-price">{{ pattern.calculatedPrice.unitPrice|currency }}</span>
                                         </label>
+                                        {% endif %}
                                         {% block hw_kit_pdf_points %}{% endblock %}
                                         <p class="hwk__pdf-message" id="hwk-pdf-message"{% if kitErrorCode != 'pattern_required' %} hidden{% endif %}>{{ 'hwKit.error.pattern_required'|trans|sw_sanitize }}</p>
                                         {% elseif hwkPdfUnavailable %}
@@ -693,7 +714,7 @@
                     {% block hw_kit_summary %}
                         <div class="hwk__dock">
                             <div class="hwk__summary" aria-live="polite">
-                                <div class="hwk__total" data-hw-kit-total><span>{{ 'hwKit.totalShort'|trans|sw_sanitize }}</span> {% if kit.hasChoice %}<strong>{{ kit.total|currency }}</strong>{% else %}<span class="hwk__hint">{{ 'hwKit.totalNone'|trans|sw_sanitize }}</span>{% endif %}</div>
+                                <div class="hwk__total" data-hw-kit-total aria-live="polite"><span>{{ 'hwKit.totalShort'|trans|sw_sanitize }}</span> {% if kit.hasChoice %}<strong>{{ kit.total|currency }}</strong>{% else %}<span class="hwk__hint">{{ 'hwKit.totalNone'|trans|sw_sanitize }}</span>{% endif %}</div>
                             </div>
 
                             {% if not kitPreviewOnly %}
@@ -721,11 +742,12 @@
                             <p class="hwk__hint hwk__hint--warn">{{ 'hwKit.finishChoice'|trans|sw_sanitize }}</p>
                         {% endif %}
                     {% endblock %}
+                    {% endif %}
 
                     {% if not kitPreviewOnly %}
                     {% block hw_kit_service %}
                         {# Delivery as the cart would price this parcel (live shipping matrix, by weight) at the kit's own goods sum: the ladder steps are cart-goods rules, and without the sum the visitor's empty cart kept the lowest step. The sum is the CHOSEN KIT alone — goods already sitting in the visitor's cart are not added, so checkout may quote a further step for a filled cart; this line answers «for the selected kit». #}
-                        {% set hwkShip = kit.weight ? hollywool_shipping_estimate_weight(kit.weight, context, kit.total) : { available: false } %}
+                        {% set hwkShip = kit.weight ? hollywool_shipping_estimate_weight(kit.weight, context, kit.deliveryGoodsTotal|default(kit.total)) : { available: false } %}
                         <details class="hwk__service hwk__ship">
                             <summary>
                                 <span class="hwk__ship-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.5h11.25v11H2.5zM13.75 9h4.5l3.25 3.75v3.75h-7.75"/><circle cx="6.5" cy="17.25" r="2"/><circle cx="17.5" cy="17.25" r="2"/></svg></span>
@@ -763,6 +785,12 @@
                         {% endif %}
                     {% endblock %}
                     </form>
+
+                    {% if not kitFragmentOnly %}
+                        <p class="visually-hidden" role="status" data-hw-kit-add-status
+                           data-pending="{{ 'hwKit.addPending'|trans|striptags|e('html_attr') }}"
+                           data-retry="{{ 'hwKit.addRetry'|trans|striptags|e('html_attr') }}"></p>
+                    {% endif %}
 
                     {% if not kitPreviewOnly %}
                         {# The colour picker's back-in-stock form: the kit notify form below, with the shade

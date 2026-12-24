@@ -585,6 +585,8 @@ void main() {
   let recalcPending = false;
   let addNavigationTimer = null;
   let addSubmitted = false;
+  let restoreAddFocus = false;
+  const addStatus = root.querySelector('[data-hw-kit-add-status]');
   let needsFreshTotal = false;
   let pendingMatch = false;
   let skipNextNoneChange = null;
@@ -700,6 +702,7 @@ void main() {
    const role = el.closest('[data-hw-kit-role]');
    if (role && el.classList.contains('hwk__browse')) return 'browse:' + role.dataset.hwKitRole;
    if (el.classList.contains('hwk__addon-browse')) return 'addon-browse';
+   if (el.classList.contains('hwk__pattern-less')) return 'pattern-less';
    if (el.classList.contains('hwk__ship')) return 'ship';
    if (el.classList.contains('hwk__returns')) return 'returns';
    if (el.classList.contains('hwk__guide')) return 'guide';
@@ -1051,7 +1054,7 @@ void main() {
 
   form.addEventListener('change', (e) => {
    const t = e.target;
-   if (!(t instanceof HTMLInputElement) || !(t.name.startsWith('role[') || t.name === 'pdf')) return;
+   if (!(t instanceof HTMLInputElement) || !(t.name.startsWith('role[') || t.name === 'pdf' || t.name === 'patternPoints')) return;
    if (t === skipNextNoneChange) {
     skipNextNoneChange = null;
     return;
@@ -1572,10 +1575,14 @@ void main() {
   if (pdfChanged() || [...form.querySelectorAll('input[type="radio"][name^="role["]')].some((r) => r.checked !== r.defaultChecked)) {
    runRecalc('recalc', (eff) => fallbackSubmit(eff));
   }
-  const resetAddNavigation = () => {
+  const resetAddNavigation = (retry = false) => {
    window.clearTimeout(addNavigationTimer);
    addNavigationTimer = null;
+   form.inert = false;
    form.removeAttribute('aria-busy');
+   if (addStatus) addStatus.textContent = retry ? addStatus.dataset.retry : '';
+   if (restoreAddFocus && document.activeElement === document.body) addButton()?.focus({ preventScroll: true });
+   restoreAddFocus = false;
   };
   window.addEventListener('pageshow', (e) => {
    const returnedFromAdd = e.persisted && addSubmitted;
@@ -1604,6 +1611,11 @@ void main() {
     e.preventDefault();
     return;
    }
+   if (e.submitter && e.submitter.value === 'preview-pattern-points') {
+    e.preventDefault();
+    runRecalc('preview-pattern-points', (eff) => fallbackSubmit(eff));
+    return;
+   }
    const pdf = pdfBox();
    if (e.submitter === addButton() && pdf && !pdf.checked && form.querySelector('#hwk-pdf-step')) {
     e.preventDefault();
@@ -1619,8 +1631,12 @@ void main() {
    } else if (e.submitter === addButton()) {
     addSubmitted = true;
     // A stopped navigation leaves this page open. Retrying the POST uses the same ik.
-    addNavigationTimer = window.setTimeout(resetAddNavigation, 10000);
+    addNavigationTimer = window.setTimeout(() => resetAddNavigation(true), 10000);
+    restoreAddFocus = form.contains(document.activeElement);
+    // Inert blocks interaction while keeping the controls in the native POST.
+    form.inert = true;
     form.setAttribute('aria-busy', 'true');
+    if (addStatus) addStatus.textContent = addStatus.dataset.pending;
    }
   });
  }

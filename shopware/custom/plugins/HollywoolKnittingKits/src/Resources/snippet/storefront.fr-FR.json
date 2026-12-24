@@ -43,12 +43,26 @@
     "totalPartial": "Le total ne couvre que ce que vous avez déjà choisi.",
     "finishChoice": "Choisissez une option pour chaque article obligatoire, puis le kit pourra être ajouté.",
     "add": "Ajouter le kit au panier",
+    "addPending": "Enregistrement de votre sélection…",
+    "addRetry": "Vous pouvez réessayer.",
     "unavailable": {
       "title": "Ce kit ne peut pas être acheté en entier pour le moment.",
       "text": "Stock insuffisant : %roles%. Rien ne sera ajouté au panier."
     },
     "schematicAlt": "Schéma du vêtement : %name%",
+    "patternPoints": {
+      "payment": "Comment souhaitez-vous payer ?",
+      "money": "Payer %price%",
+      "withPoints": "Points à utiliser : %points%, reste à payer : %price%",
+      "remaining": "Points restants : %points%",
+      "less": "Utiliser moins de points",
+      "amount": "Nombre de points",
+      "range": "Vous pouvez utiliser de %min% à %max% points, ou saisir 0 pour payer en euros.",
+      "preview": "Afficher le prix",
+      "save": "Enregistrer le paiement du patron"
+    },
     "error": {
+      "pattern_points_unavailable": "Ces points ne peuvent pas être utilisés pour ce patron. Vérifiez votre solde ou choisissez de payer en argent.",
       "generic": "Le kit n'a pas été ajouté et le panier n'a pas changé. Veuillez réessayer.",
       "cart_busy": "Le panier est occupé par une autre action. Le kit n'a pas été ajouté, réessayez dans une minute.",
       "stale_recipe": "Le contenu du kit a changé. Rechargez la page et choisissez à nouveau, le panier n'a pas changé.",

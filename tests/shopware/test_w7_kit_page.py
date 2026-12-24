@@ -257,12 +257,12 @@ class TestOpenPage:
         red, green = manifest["colourVariants"]["red"], manifest["colourVariants"]["green"]
         plain = shop.get(_page_url(manifest)).text
         assert 'value="recalc"' in plain, "there is a way to recalculate the sum"
-        total_block = re.search(r"data-hw-kit-total>(.*?)</div>", plain, re.S)
+        total_block = re.search(r"data-hw-kit-total\b[^>]*>(.*?)</div>", plain, re.S)
         assert total_block and "<strong>" not in total_block.group(1), "no sum (and no zero) before anything is chosen"
         html, _ = _recalc(shop, manifest, "recipeS", {"main": red, "contrast": green})
         main = re.search(rf'name="role\[main\]" value="{red}".*?class="hwk__price">([^<]*)<', html, re.S)
         contrast = re.search(rf'name="role\[contrast\]" value="{green}".*?class="hwk__price">([^<]*)<', html, re.S)
-        total = re.search(r"data-hw-kit-total>.*?<strong>([^<]+)</strong>", html, re.S)
+        total = re.search(r"data-hw-kit-total\b[^>]*>.*?<strong>([^<]+)</strong>", html, re.S)
         assert main and contrast and total
         assert _money(total.group(1)) > 0
         assert abs(_money(total.group(1)) - (_money(main.group(1)) + _money(contrast.group(1)))) < 0.005
@@ -272,7 +272,7 @@ class TestOpenPage:
         red, green = manifest["colourVariants"]["red"], manifest["colourVariants"]["green"]
         tiers = manifest["kitPage"]["redTierGross"]
         html, _ = _recalc(shop, manifest, "recipeS", {"main": red, "contrast": green}, pdf=True)
-        total = _money(re.search(r"data-hw-kit-total>.*?<strong>([^<]+)</strong>", html, re.S).group(1))
+        total = _money(re.search(r"data-hw-kit-total\b[^>]*>.*?<strong>([^<]+)</strong>", html, re.S).group(1))
         pdf_price = _money(re.search(r'class="hwk__pdf-price">([^<]+)</span>', html).group(1))
         assert abs(total - (5 * tiers["from5"] + tiers["upTo4"] + pdf_price)) < 0.005, (total, tiers, pdf_price)
         assert _add(shop, manifest, "recipeS", {"main": red, "contrast": green}).status_code == 302

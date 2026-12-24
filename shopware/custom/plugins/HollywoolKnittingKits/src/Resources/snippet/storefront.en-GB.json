@@ -43,12 +43,26 @@
     "totalPartial": "The sum covers only what you have chosen so far.",
     "finishChoice": "Choose an option for every required item, then the kit can be added.",
     "add": "Add kit to cart",
+    "addPending": "Saving your kit selection…",
+    "addRetry": "You can try again.",
     "unavailable": {
       "title": "This kit cannot be bought as a whole right now.",
       "text": "Not enough in stock: %roles%. Nothing will be put in the cart."
     },
     "schematicAlt": "Garment schematic: %name%",
+    "patternPoints": {
+      "payment": "How would you like to pay?",
+      "money": "Pay %price%",
+      "withPoints": "Points to use: %points%, plus %price%",
+      "remaining": "Points left: %points%",
+      "less": "Use fewer points",
+      "amount": "Number of points",
+      "range": "You can use from %min% to %max% points, or enter 0 to pay in money.",
+      "preview": "Preview price",
+      "save": "Save pattern payment"
+    },
     "error": {
+      "pattern_points_unavailable": "These points cannot be used for this pattern. Check your balance or choose to pay in money.",
       "generic": "The kit was not added and the cart is unchanged. Please try again.",
       "cart_busy": "The cart is busy with another action. The kit was not added, please try again in a minute.",
       "stale_recipe": "The kit contents changed. Reload the page and choose again, the cart is unchanged.",

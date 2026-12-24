@@ -14,11 +14,16 @@ final class KitConfirmation
     /**
      * @param array<string, string> $selection role key => variant id
      */
-    public function fingerprint(string $recipeKey, int $revision, array $selection, bool $includePattern, float $total, ?string $patternProductId = null): string
+    public function fingerprint(string $recipeKey, int $revision, array $selection, bool $includePattern, float $total, ?string $patternProductId = null, int $patternPoints = 0): string
     {
         ksort($selection);
 
-        return substr(hash('sha256', json_encode([$recipeKey, $revision, $selection, $includePattern, number_format($total, 2, '.', ''), $patternProductId], \JSON_THROW_ON_ERROR)), 0, 32);
+        $choice = [$recipeKey, $revision, $selection, $includePattern, number_format($total, 2, '.', ''), $patternProductId];
+        if ($patternPoints !== 0) {
+            $choice[] = $patternPoints;
+        }
+
+        return substr(hash('sha256', json_encode($choice, \JSON_THROW_ON_ERROR)), 0, 32);
     }
 
     /**
@@ -88,6 +93,7 @@ final class KitConfirmation
                     $view['includePattern'],
                     (float) $shown,
                     $view['includePattern'] ? ($view['patternProductId'] ?? null) : null,
+                    $posted['patternPoints'] ?? 0,
                 );
             }
             if (($posted['seen'] ?? '') !== $expected) {

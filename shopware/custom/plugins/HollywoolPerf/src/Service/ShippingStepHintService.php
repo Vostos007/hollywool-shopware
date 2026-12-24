@@ -2,6 +2,7 @@
 
 namespace Hollywool\Perf\Service;
 
+use Shopware\Core\Checkout\Cart\Cart;
 use Shopware\Core\Checkout\Cart\LineItem\LineItemCollection;
 use Shopware\Core\Checkout\Cart\Price\Struct\CartPrice;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
@@ -415,6 +416,9 @@ class ShippingStepHintService
     {
         if (!\is_object($cart) || !method_exists($cart, 'getLineItems')) {
             return null;
+        }
+        if ($cart instanceof Cart) {
+            $cart = ShippingGoodsPrice::beforePatternPoints($cart);
         }
         $lineItems = $cart->getLineItems();
         if (!\is_object($lineItems) || !method_exists($lineItems, 'filterGoodsFlat')) {

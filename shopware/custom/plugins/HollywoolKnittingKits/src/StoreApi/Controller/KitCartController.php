@@ -50,7 +50,9 @@ final class KitCartController extends AbstractController
         $idempotencyKey = (string) ($payload['idempotencyKey'] ?? '');
         $revision = $payload['revision'] ?? null;
         $roles = $payload['roleVariants'] ?? [];
-        if ($recipeKey === '' || !\is_array($roles) || !\is_int($revision)) {
+        $points = \array_key_exists('patternPoints', $payload) ? $payload['patternPoints'] : 0;
+        $editPoints = \array_key_exists('editPatternPoints', $payload) ? $payload['editPatternPoints'] : false;
+        if ($recipeKey === '' || !\is_array($roles) || !\is_int($revision) || !\is_int($points) || !\is_bool($editPoints)) {
             return new JsonResponse(['success' => false, 'reason' => 'invalid_payload'], Response::HTTP_BAD_REQUEST);
         }
 
@@ -76,6 +78,8 @@ final class KitCartController extends AbstractController
             $patternProductId !== '' ? $patternProductId : null,
             $idempotencyKey,
             $revision,
+            patternPoints: $points,
+            editPatternPoints: $editPoints,
         );
 
         $cart = $result['cart'];

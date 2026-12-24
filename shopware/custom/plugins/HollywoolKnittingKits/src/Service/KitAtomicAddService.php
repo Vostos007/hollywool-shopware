@@ -36,6 +36,9 @@ final class KitAtomicAddService
 {
     private const CART_LOCK_TIMEOUT_SECONDS = 30;
 
+    /** Same value as PAYLOAD in HollywoolLoyalty: this file is public, that plugin is not. */
+    public const PATTERN_POINTS_PAYLOAD = 'hollywool_loyalty_pattern_redemption';
+
     public function __construct(
         private readonly AbstractCartPersister $cartPersister,
         private readonly CartCalculator $cartCalculator,
@@ -48,6 +51,7 @@ final class KitAtomicAddService
         private readonly KitRecalculationGuard $guard,
         private readonly KnittingKitsConfig $config,
         private readonly Connection $connection,
+        private readonly ?object $patternRedemption = null, // KitPatternRedemption of the optional HollywoolLoyalty
     ) {
     }
 
@@ -68,6 +72,8 @@ final class KitAtomicAddService
         ?float $expectedTotal = null,
         ?array $patternCartProductIds = null,
         ?\Closure $confirmSelection = null,
+        int $patternPoints = 0,
+        bool $editPatternPoints = false,
     ): array {
         $patternProductId = $patternProductId === '' ? null : $patternProductId;
         // One lock per cart token, taken BEFORE the cart is read and the repeat key is
@@ -78,7 +84,7 @@ final class KitAtomicAddService
         }
 
         try {
-            return $this->cartLocker->locked($context, function () use ($context, $recipeKey, $roleVariants, $patternProductId, $idempotencyKey, $revision, $expectedTotal, $patternCartProductIds, $confirmSelection): array {
+            return $this->cartLocker->locked($context, function () use ($context, $recipeKey, $roleVariants, $patternProductId, $idempotencyKey, $revision, $expectedTotal, $patternCartProductIds, $confirmSelection, $patternPoints, $editPatternPoints): array {
             $cart = $this->loadCart($context);
             if ($this->idempotencyAlreadyApplied($cart, $idempotencyKey)) {
                 return ['success' => true, 'reason' => 'idempotent_noop', 'cart' => $cart];
@@ -103,6 +109,18 @@ final class KitAtomicAddService
             }
 
             $recipePatternId = $recipe['patternProductId'];
+            $patternKey = $recipe['patternKey'];
+            if ($patternPoints < 0 || (($patternPoints > 0 || $editPatternPoints)
+                && ($this->patternRedemption === null || $patternKey === '' || $idempotencyKey === '' || \strlen($idempotencyKey) > 128))) {
+                return $this->unchanged($cart, 'pattern_points_unavailable');
+            }
+            if ($editPatternPoints) {
+                if ($reason !== null || $recipePatternId === null || $patternProductId !== $recipePatternId) {
+                    return $this->unchanged($cart, $reason ?? 'cart_changed');
+                }
+
+                return $this->editPatternPoints($cart, $context, $recipePatternId, $patternKey, $recipeKey, $patternPoints, $expectedTotal, $idempotencyKey);
+            }
             if ($reason === null && $patternProductId !== null && strcasecmp($patternProductId, $recipePatternId ?? '') !== 0) {
                 return $this->unchanged($cart, 'pattern_product_mismatch');
             }
@@ -119,6 +137,9 @@ final class KitAtomicAddService
                 return $this->unchanged($cart, $reason);
             }
             $patternProductId = $availability === 'required' ? $recipePatternId : null;
+            if ($patternPoints > 0 && ($patternProductId === null || $pattern?->getType() !== ProductDefinition::TYPE_DIGITAL)) {
+                return $this->unchanged($cart, 'pattern_points_unavailable');
+            }
             $patternInCartProductId = $recipe['patternInCartProductId'] ?? null;
 
             // An optional role (needles, markers) the buyer did not pick is not part of the kit.
@@ -151,7 +172,7 @@ final class KitAtomicAddService
             }
 
             $kitItems = $this->buildLineItems($plan['delta'], $patternProductId);
-            $candidate = $this->calculateCandidate($cart, $kitItems, $context);
+            $candidate = $this->calculateCandidate($cart, $kitItems, $context, $patternPoints, $patternKey, $recipeKey);
 
             KitRecalculationGuard::$enabled = true;
 
@@ -162,6 +183,9 @@ final class KitAtomicAddService
             $guardReason = $this->guard->rejectReason($cartQty, $expectedDelta, $after);
             if ($guardReason !== null) {
                 return $this->unchanged($cart, $guardReason);
+            }
+            if ($patternPoints > 0 && !$this->patternPointsApplied($candidate, $kitItems[array_key_last($kitItems)]->getId(), $patternPoints)) {
+                return $this->unchanged($cart, 'pattern_points_unavailable');
             }
             // Only errors that would block the order stop the kit. Warnings and notices
             // (shipping info, stock hints) are part of a normal cart and must not refuse it.
@@ -197,11 +221,7 @@ final class KitAtomicAddService
             // The repeat key travels inside the cart it describes and is saved in the same single
             // write: there is no state in which the kit is saved without its key or the key
             // without the kit (review 10.12, job-20261210T123231-82c32a).
-            $this->rememberIdempotency($candidate, $idempotencyKey);
-            $this->cartPersister->save($candidate, $context);
-            $this->events->dispatch(new CartChangedEvent($candidate, $context));
-
-            return ['success' => true, 'reason' => null, 'cart' => $candidate];
+            return $this->save($candidate, $context, $idempotencyKey, $patternPoints > 0);
             });
         } finally {
             $this->releaseCartLock($cartToken);
@@ -264,6 +284,10 @@ final class KitAtomicAddService
         Cart $cart,
         array $kitItems,
         SalesChannelContext $context,
+        int $patternPoints = 0,
+        string $patternKey = '',
+        string $recipeKey = '',
+        ?string $editLineId = null,
     ): Cart {
         $candidate = clone $cart;
         $candidate->setLineItems(new LineItemCollection());
@@ -273,9 +297,49 @@ final class KitAtomicAddService
         foreach ($kitItems as $item) {
             $candidate->add($item);
         }
+        if ($editLineId !== null || $patternPoints > 0) {
+            $pattern = $editLineId === null ? $kitItems[array_key_last($kitItems)] : $candidate->get($editLineId);
+            $this->patternRedemption->setSelection($candidate, $pattern, $patternKey, $recipeKey, $patternPoints, $context);
+        }
         $candidate->markModified();
 
         return $this->cartCalculator->calculate($candidate, $context);
+    }
+
+    private function editPatternPoints(Cart $cart, SalesChannelContext $context, string $patternId, string $patternKey, string $recipeKey, int $points, ?float $expectedTotal, string $idempotencyKey): array
+    {
+        $line = $this->patternRedemption->editableLine($cart, $patternId, $patternKey, $context);
+        if ($line === null) {
+            return $this->unchanged($cart, 'cart_changed');
+        }
+
+        $candidate = $this->calculateCandidate($cart, [], $context, $points, $patternKey, $recipeKey, $line->getId());
+        if (!$this->patternPointsApplied($candidate, $line->getId(), $points)) {
+            return $this->unchanged($cart, 'pattern_points_unavailable');
+        }
+        $price = $candidate->get($line->getId())->getPrice()->getTotalPrice();
+        if ($expectedTotal !== null && abs($price - $expectedTotal) >= 0.5 * 10 ** -$context->getItemRounding()->getDecimals()) {
+            return $this->unchanged($cart, 'total_changed') + ['total' => $price];
+        }
+
+        return $this->save($candidate, $context, $idempotencyKey, true);
+    }
+
+    private function patternPointsApplied(Cart $candidate, string $lineId, int $points): bool
+    {
+        $line = $candidate->get($lineId);
+
+        return $line?->getPrice() !== null
+            && (int) ($line->getPayloadValue(self::PATTERN_POINTS_PAYLOAD)['points'] ?? 0) === $points;
+    }
+
+    private function save(Cart $candidate, SalesChannelContext $context, string $key, bool $pointsOperation): array
+    {
+        $this->rememberIdempotency($candidate, $key, $pointsOperation);
+        $this->cartPersister->save($candidate, $context);
+        $this->events->dispatch(new CartChangedEvent($candidate, $context));
+
+        return ['success' => true, 'reason' => null, 'cart' => $candidate];
     }
 
     /**
@@ -424,24 +488,31 @@ final class KitAtomicAddService
 
     private function idempotencyAlreadyApplied(Cart $cart, string $key): bool
     {
-        return $key !== '' && \in_array($key, $this->idempotencyKeys($cart), true);
+        return $key !== '' && (\in_array($key, $this->idempotencyKeys($cart, 'keys'), true)
+            || \in_array($key, $this->idempotencyKeys($cart, 'patternKeys'), true));
     }
 
-    private function rememberIdempotency(Cart $cart, string $key): void
+    private function rememberIdempotency(Cart $cart, string $key, bool $pointsOperation): void
     {
         if ($key === '') {
             return;
         }
-        $keys = array_slice([...$this->idempotencyKeys($cart), $key], -self::IDEMPOTENCY_KEEP);
-        $cart->addArrayExtension(self::IDEMPOTENCY_EXTENSION, ['keys' => $keys]);
+        $keys = $this->idempotencyKeys($cart, 'keys');
+        $patternKeys = $this->idempotencyKeys($cart, 'patternKeys');
+        if ($pointsOperation) {
+            $patternKeys = array_slice([...$patternKeys, $key], -self::IDEMPOTENCY_KEEP);
+        } else {
+            $keys = array_slice([...$keys, $key], -self::IDEMPOTENCY_KEEP);
+        }
+        $cart->addArrayExtension(self::IDEMPOTENCY_EXTENSION, ['keys' => $keys, 'patternKeys' => $patternKeys]);
     }
 
     /** @return list<string> */
-    private function idempotencyKeys(Cart $cart): array
+    private function idempotencyKeys(Cart $cart, string $field): array
     {
         $extension = $cart->getExtension(self::IDEMPOTENCY_EXTENSION);
-        $keys = $extension !== null && method_exists($extension, 'get') ? $extension->get('keys') : null;
+        $keys = $extension !== null && method_exists($extension, 'get') ? $extension->get($field) : null;
 
-        return \is_array($keys) ? array_values(array_filter($keys, 'is_string')) : [];
+        return \is_array($keys) ? array_slice(array_values(array_filter($keys, 'is_string')), -self::IDEMPOTENCY_KEEP) : [];
     }
 }
