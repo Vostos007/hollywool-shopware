@@ -1,25 +1,36 @@
-{% if page.product is defined and page.product.customFields is defined and page.product.customFields.hollywool_ravelry_gauge is defined %}
+{# A real value is text with a number and a unit; dashes, blanks, bare numbers and arrays are not.
+   E alone is no unit: a number may print as 1.0E-9. #}
+{% set filled = '/^(?=.*\\d).*[^\\PLeE]/su' %}
+{% set gauge = page.product.customFields.hollywool_ravelry_gauge ?? '' %}
+{% set needle = page.product.customFields.hollywool_ravelry_needle_size ?? '' %}
+{% set hasGauge = gauge is not iterable and gauge matches filled %}
+{% set hasNeedle = needle is not iterable and needle matches filled %}
+{% if hasGauge or hasNeedle %}
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {% if hasGauge %}
     {
       "@type": "Question",
       "name": "What is the recommended gauge for {{ page.product.translated.name|default(page.product.name)|escape('js') }}?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The verified gauge for {{ page.product.translated.name|default(page.product.name)|escape('js') }} is {{ page.product.customFields.hollywool_ravelry_gauge|escape('js') }}."
+        "text": "The verified gauge for {{ page.product.translated.name|default(page.product.name)|escape('js') }} is {{ gauge|trim|escape('js') }}."
       }
-    },
+    }{% if hasNeedle %},{% endif %}
+    {% endif %}
+    {% if hasNeedle %}
     {
       "@type": "Question",
       "name": "What needle size is recommended for {{ page.product.translated.name|default(page.product.name)|escape('js') }}?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "The recommended needle size for {{ page.product.translated.name|default(page.product.name)|escape('js') }} is {{ page.product.customFields.hollywool_ravelry_needle_size|default('3.0mm - 4.0mm')|escape('js') }}."
+        "text": "The recommended needle size for {{ page.product.translated.name|default(page.product.name)|escape('js') }} is {{ needle|trim|escape('js') }}."
       }
     }
+    {% endif %}
   ]
 }
 </script>
