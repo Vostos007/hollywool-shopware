@@ -36,6 +36,7 @@ namespace {
 
     $root = dirname(__DIR__, 3);
     require_once $root . '/src/Kit/NeedleMatcher.php';
+    require_once $root . '/src/Service/KitCatalogReader.php';
     require_once $root . '/src/Service/KitRecipeReader.php';
 
     $failures = [];
@@ -87,7 +88,7 @@ namespace {
     $addSvcSrc = file_get_contents($root . '/src/Service/KitAtomicAddService.php');
     $check(
         \is_string($addSvcSrc)
-            && str_contains($addSvcSrc, '$recipe = $this->recipeReader->findByKey($recipeKey);')
+            && str_contains($addSvcSrc, '$recipe = $this->recipeReader->findByKey($recipeKey, $visibleCartIds);')
             && str_contains($addSvcSrc, "if (\$revision !== \$recipe['revision'])")
             && str_contains($addSvcSrc, "'stale_recipe'"),
         'KitAtomicAddService rejects cart add with stale_recipe when confirmed revision differs from snapshot',

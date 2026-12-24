@@ -85,7 +85,7 @@ def _recalc(shop: httpx.Client, manifest: dict, recipe: str, roles: dict[str, st
     return response.text, _state(response.text)
 
 
-def _add(shop: httpx.Client, manifest: dict, recipe: str, roles: dict[str, str], key: str = "patternKey", pdf: bool = False, **override: str):
+def _add(shop: httpx.Client, manifest: dict, recipe: str, roles: dict[str, str], key: str = "patternKey", pdf: bool = True, **override: str):
     """What a buyer does: look at the sum for this choice ("Show the sum"), then add."""
     _, state = _recalc(shop, manifest, recipe, roles, key, pdf)
     data = _fields(manifest, recipe, roles, "add", pdf)
@@ -243,8 +243,8 @@ class TestOpenPage:
 
     def test_add_without_looking_at_the_sum_for_this_choice_is_sent_back(self, shop, manifest):
         red, green = manifest["colourVariants"]["red"], manifest["colourVariants"]["green"]
-        _, state_for_less = _recalc(shop, manifest, "recipeS", {"main": red})
-        data = _fields(manifest, "recipeS", {"main": red, "contrast": green}, "add")
+        _, state_for_less = _recalc(shop, manifest, "recipeS", {"main": red}, pdf=True)
+        data = _fields(manifest, "recipeS", {"main": red, "contrast": green}, "add", pdf=True)
         data.update(state_for_less)
         response = shop.post(_page_url(manifest), data=data)
         assert response.status_code == 200, "the sum the buyer saw was for another choice"
@@ -271,9 +271,10 @@ class TestOpenPage:
         """5 red skeins sit in the cheaper band (7.90 each), not 5 x the 8.90 base price."""
         red, green = manifest["colourVariants"]["red"], manifest["colourVariants"]["green"]
         tiers = manifest["kitPage"]["redTierGross"]
-        html, _ = _recalc(shop, manifest, "recipeS", {"main": red, "contrast": green})
+        html, _ = _recalc(shop, manifest, "recipeS", {"main": red, "contrast": green}, pdf=True)
         total = _money(re.search(r"data-hw-kit-total>.*?<strong>([^<]+)</strong>", html, re.S).group(1))
-        assert abs(total - (5 * tiers["from5"] + tiers["upTo4"])) < 0.005, (total, tiers)
+        pdf_price = _money(re.search(r'class="hwk__pdf-price">([^<]+)</span>', html).group(1))
+        assert abs(total - (5 * tiers["from5"] + tiers["upTo4"] + pdf_price)) < 0.005, (total, tiers, pdf_price)
         assert _add(shop, manifest, "recipeS", {"main": red, "contrast": green}).status_code == 302
         cart = _cart_text(shop)
         summary = cart[cart.index("checkout-aside-summary") :]

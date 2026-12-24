@@ -4,10 +4,20 @@ namespace Hollywool\KnittingKits\Kit;
 
 use Shopware\Core\Checkout\Cart\Cart;
 use Shopware\Core\Checkout\Cart\LineItem\LineItem;
+use Shopware\Core\Framework\Uuid\Uuid;
 
 /** Extract product variant quantities from a Shopware cart. */
 final class KitCartQuantities
 {
+    /** @return list<string> */
+    public static function productIds(Cart $cart): array
+    {
+        $ids = array_values(array_filter(array_keys(self::fromCart($cart)), Uuid::isValid(...)));
+        sort($ids, \SORT_STRING);
+
+        return $ids;
+    }
+
     /**
      * @return array<string, int> variant product id => quantity
      */

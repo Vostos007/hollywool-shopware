@@ -199,9 +199,9 @@
     transition: opacity 150ms ease;
 }
 
-.hwk .hwk__form.is-busy .hwk__dock,
+.hwk .hwk__form.is-busy .hwk__dock:not(:has(.hwk__add[aria-disabled="true"])),
 .hwk .hwk__form.is-busy .hwk__included,
-.hwk .hwk__form.is-busy .hwk__step {
+.hwk .hwk__form.is-busy .hwk__step:not(.is-pdf-prompted) {
     opacity: 0.72;
 }
 
@@ -241,19 +241,99 @@
     background: var(--hwt-surface-option, #f5f3ec);
 }
 
-/* 4: Step "3" badge spacing when the addons card contains only the PDF checkbox. */
-.hwk .hwk__step--pdf-only {
-    padding-left: calc(1.2rem + 1.75rem + 0.75rem);
+.hwk #hwk-pdf-step {
+    grid-template-columns: minmax(0, 1fr);
 }
 
-.hwk .hwk__step--pdf-only::before {
-    top: 50%;
-    transform: translateY(-50%);
+.hwk #hwk-pdf-step .hwk__match {
+    max-width: 100%;
+    white-space: normal;
+}
+
+.hwk .hwk__pdf {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.hwk .hwk__pdf .hwk__check {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.6rem;
+    min-height: 44px;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid var(--hwt-line-control, #a89c88);
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.hwk .hwk__pdf .hwk__check:has(input:checked),
+.hwk .hwk__pdf .hwk__pdf-status {
+    border-color: var(--hwt-olive, #4e5340);
+    background: var(--hwt-surface-option, #e8e9df);
+}
+
+.hwk .hwk__pdf .hwk__pdf-status {
+    cursor: default;
+}
+
+.hwk .hwk__pdf input {
+    accent-color: var(--hwt-olive, #4e5340);
+}
+
+.hwk .hwk__step.is-pdf-prompted {
+    border-color: var(--hwt-olive, #4e5340);
+    background: var(--hwt-surface-sage, #eeeee2);
+}
+
+.hwk .hwk__pdf-message {
+    margin: 0.45rem 0 0;
+    color: var(--hwt-text, #1e1613);
+    font-weight: 650;
+}
+
+.hwk .hwk__pdf-addons-title {
+    margin: 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--hwt-line-soft, #d2cfc1);
+    font-size: 1rem;
+    font-weight: 650;
+}
+
+.hwk .hwk__actions:has(.hwk__pdf-hint) {
+    display: grid;
+    gap: 0.35rem;
+}
+
+.hwk .hwk__add.btn[aria-disabled="true"]:not(:disabled) {
+    border-color: var(--hwt-line-control, #a89c88);
+    background: var(--hwt-surface-shell, #e5e4d9);
+    color: var(--hwt-text-soft, #5c5046);
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.hwk .hwk__pdf-hint {
+    margin: 0;
+    color: var(--hwt-text-soft, #5c5046);
+    font-size: 0.875rem;
+    text-align: center;
 }
 
 @media (max-width: 700px) {
-    .hwk .hwk__step--pdf-only {
-        padding-left: calc(12px + 1.75rem + 0.65rem);
+    .hwk .hwk__form:has(#hwk-pdf-step) .hwk__dock {
+        display: grid;
+        grid-template-columns: minmax(min-content, 1fr) minmax(0, 1.65fr);
+        align-items: start;
+    }
+
+    .hwk .hwk__form:has(#hwk-pdf-step) .hwk__dock .hwk__actions {
+        display: grid;
+        justify-content: stretch;
+    }
+
+    .hwk .hwk__form:has(#hwk-pdf-step) .hwk__dock .hwk__total strong {
+        white-space: nowrap;
     }
 }
 

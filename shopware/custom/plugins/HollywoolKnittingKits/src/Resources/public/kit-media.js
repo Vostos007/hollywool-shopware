@@ -583,10 +583,41 @@ void main() {
   let activeCtrl = null;
   let prevAddDisabled = null;
   let recalcPending = false;
+  let addNavigationTimer = null;
+  let addSubmitted = false;
+  let needsFreshTotal = false;
   let pendingMatch = false;
   let skipNextNoneChange = null;
+  let pdfPrompted = !!form.querySelector('#hwk-pdf-message:not([hidden])');
   const mediaKeyEl = root.querySelector('[data-hw-kit-media-key]');
   const currentMediaKey = mediaKeyEl ? (mediaKeyEl.dataset.hwKitMediaKey || '') : '';
+
+  const pdfBox = () => form.querySelector('input[type="checkbox"][name="pdf"]');
+  const addButton = () => form.querySelector('button[name="intent"][value="add"]');
+  const syncPdf = () => {
+   const pdf = pdfBox();
+   const add = addButton();
+   const hint = form.querySelector('#hwk-pdf-hint');
+   if (!pdf || !hint || !add) { pdfPrompted = false; return false; }
+
+   const missing = !pdf.checked;
+   const unavailable = add.getAttribute('aria-describedby') === 'hwk-unavailable';
+   if (!missing) pdfPrompted = false;
+   hint.hidden = !missing;
+   if (missing && !unavailable) {
+    add.setAttribute('aria-disabled', 'true');
+    add.setAttribute('aria-describedby', hint.id);
+   } else {
+    add.removeAttribute('aria-disabled');
+    if (!unavailable) add.removeAttribute('aria-describedby');
+   }
+   form.querySelector('#hwk-pdf-step').classList.toggle('is-pdf-prompted', pdfPrompted);
+   form.querySelector('#hwk-pdf-message').hidden = !pdfPrompted;
+   pdf.setAttribute('aria-describedby', pdfPrompted ? 'hwk-pdf-help hwk-pdf-message' : 'hwk-pdf-help');
+   if (pdfPrompted) pdf.setAttribute('aria-invalid', 'true');
+   else pdf.removeAttribute('aria-invalid');
+   return missing;
+  };
 
   const setNotifyDisabled = (disabled) => {
    const nr = root.querySelector('[data-hw-kit-notify-region]');
@@ -600,20 +631,17 @@ void main() {
 
   const setBusy = (busy) => {
    recalcPending = busy;
-   const addBtn = form.querySelector('button[name="intent"][value="add"]');
-   if (busy) {
-    form.classList.add('is-busy');
-    form.setAttribute('aria-busy', 'true');
-    setNotifyDisabled(true);
-    if (addBtn) {
-     if (prevAddDisabled === null) prevAddDisabled = addBtn.disabled;
-     addBtn.disabled = true;
-    }
-   } else {
-    form.classList.remove('is-busy');
-    form.removeAttribute('aria-busy');
-    setNotifyDisabled(false);
-    if (addBtn && prevAddDisabled !== null) addBtn.disabled = prevAddDisabled;
+   form.classList.toggle('is-busy', busy);
+   if (busy) form.setAttribute('aria-busy', 'true');
+   else form.removeAttribute('aria-busy');
+   setNotifyDisabled(busy);
+   const missingPdf = syncPdf();
+   const addBtn = addButton();
+   if (addBtn && (busy || needsFreshTotal)) {
+    if (prevAddDisabled === null) prevAddDisabled = addBtn.disabled;
+    addBtn.disabled = prevAddDisabled || !missingPdf;
+   } else if (addBtn && prevAddDisabled !== null) {
+    addBtn.disabled = prevAddDisabled;
     prevAddDisabled = null;
    }
   };
@@ -756,7 +784,7 @@ void main() {
    try { pageUrl = new URL(window.location.href); } catch (err) { return; }
    const extra = new URLSearchParams();
    pageUrl.searchParams.forEach((val, key) => {
-    if (key === 'size' || (key === 'pdf' && pdfBox) || (key.startsWith('role[') && key.endsWith(']'))) return;
+    if (key === 'size' || key === 'pdf' || (key.startsWith('role[') && key.endsWith(']'))) return;
     extra.append(key, val);
    });
    const params = new URLSearchParams();
@@ -831,7 +859,8 @@ void main() {
    submit.type = 'hidden'; submit.name = 'intent'; submit.value = effectiveIntent;
    submit.dataset.hwKitTempIntent = '1';
    form.appendChild(submit);
-   form.classList.add('is-busy');
+   fallbackNavigating = true;
+   setBusy(true);
    form.submit();
   };
   const applyPreviewFeedback = (target) => {
@@ -842,6 +871,7 @@ void main() {
    if (chosenStrong && optName) chosenStrong.textContent = optName.textContent.trim();
   };
   const runRecalc = (intent, fallbackFn) => {
+   if (addNavigationTimer !== null) return;
    const effectiveIntent = (intent === 'match' || pendingMatch) ? 'match' : (intent || 'recalc');
    if (effectiveIntent === 'match') pendingMatch = true;
    if (!recalcUrl || typeof window.fetch !== 'function') { fallbackFn(effectiveIntent); return; }
@@ -873,7 +903,7 @@ void main() {
     if (mediaKeyEl && sync && sync.dataset.mediaKey !== undefined && sync.dataset.mediaKey !== currentMediaKey) {
      if (activeCtrl === ctrl) activeCtrl = null;
      setBusy(false);
-     fallbackSubmit(effectiveIntent);
+     fallbackFn(effectiveIntent);
      return;
     }
     const openDetails = captureOpenDetails();
@@ -917,6 +947,7 @@ void main() {
       im.replaceWith(cached);
      });
     }
+    syncPdf();
     restoreOpenDetails(openDetails);
     restoreFocus(savedFocus);
     hideNoJs();
@@ -926,6 +957,7 @@ void main() {
     }
     requestAnimationFrame(() => { form.style.minHeight = ''; });
     recalcPending = false;
+    needsFreshTotal = false;
     pendingMatch = false;
     prevAddDisabled = null;
     form.classList.remove('is-busy');
@@ -935,7 +967,6 @@ void main() {
    }).catch((err) => {
     if (mySeq !== seq || ctrl.signal.aborted || (err && err.name === 'AbortError')) return;
     if (activeCtrl === ctrl) activeCtrl = null;
-    fallbackNavigating = true;
     fallbackFn(effectiveIntent);
    });
   };
@@ -1036,6 +1067,11 @@ void main() {
   });
 
   form.addEventListener('click', (e) => {
+   const el = e.target && e.target.closest ? e.target.closest('a.hwk__pair, a.hwk__size, button[name="intent"][value="match"]') : null;
+   if (el && addNavigationTimer !== null) {
+    e.preventDefault();
+    return;
+   }
    const noneInp = e.target && e.target.closest ? e.target.closest('input[type="radio"][value=""]') : null;
    if (noneInp && form.contains(noneInp) && noneInp.name.startsWith('role[') && pendingMatch) {
     pendingMatch = false;
@@ -1046,7 +1082,6 @@ void main() {
     runRecalc('recalc', (eff) => fallbackSubmit(eff));
     return;
    }
-   const el = e.target && e.target.closest ? e.target.closest('a.hwk__pair, a.hwk__size, button[name="intent"][value="match"]') : null;
    if (!el || !form.contains(el)) return;
    if (el.matches('button[name="intent"][value="match"]')) {
     e.preventDefault();
@@ -1528,17 +1563,64 @@ void main() {
   // change by recalc can bring the picker to a page that had none. A late script shifts the
   // page once; no height is held (an empty block looked broken, owner 13.12).
   root.classList.add('is-picker-ready');
-  // A shade ticked in the plain lists before the script ran was never recalculated (the
-  // add-to-cart button stays off): send it once, the same way «Готово» does.
-  if ([...form.querySelectorAll('input[type="radio"][name^="role["]')].some((r) => r.checked !== r.defaultChecked)) {
+  // A choice made before the script ran still needs a server total.
+  const pdfChanged = () => {
+   const pdf = pdfBox();
+   return pdf && pdf.checked !== pdf.defaultChecked;
+  };
+  syncPdf();
+  if (pdfChanged() || [...form.querySelectorAll('input[type="radio"][name^="role["]')].some((r) => r.checked !== r.defaultChecked)) {
    runRecalc('recalc', (eff) => fallbackSubmit(eff));
   }
+  const resetAddNavigation = () => {
+   window.clearTimeout(addNavigationTimer);
+   addNavigationTimer = null;
+   form.removeAttribute('aria-busy');
+  };
+  window.addEventListener('pageshow', (e) => {
+   const returnedFromAdd = e.persisted && addSubmitted;
+   if (returnedFromAdd) {
+    addSubmitted = false;
+    resetAddNavigation();
+   }
+   syncPdf();
+   if (!e.persisted && (recalcPending || !pdfChanged())) return;
+   if (!returnedFromAdd && !recalcPending && !needsFreshTotal && !pdfChanged()) return;
+
+   // A saved page can hold the pre-recalculation total and the intent from a fallback POST.
+   fallbackNavigating = false;
+   form.querySelectorAll('[data-hw-kit-temp-intent]').forEach((input) => input.remove());
+   runRecalc('recalc', () => {
+    needsFreshTotal = true;
+    setBusy(false);
+    form.querySelectorAll('[data-hw-kit-nojs]').forEach((row) => { row.hidden = false; });
+   });
+  });
 
   // Never submit while a recalculation is in flight and never auto-submit a new price the shopper
   // has not seen and confirmed with an explicit click.
   form.addEventListener('submit', (e) => {
-   if (activeCtrl) {
+   if (addNavigationTimer !== null) {
     e.preventDefault();
+    return;
+   }
+   const pdf = pdfBox();
+   if (e.submitter === addButton() && pdf && !pdf.checked && form.querySelector('#hwk-pdf-step')) {
+    e.preventDefault();
+    pdfPrompted = true;
+    syncPdf();
+    pdf.focus({ preventScroll: true });
+    form.querySelector('#hwk-pdf-step').scrollIntoView({
+     block: 'center',
+     behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+   } else if (activeCtrl || fallbackNavigating) {
+    e.preventDefault();
+   } else if (e.submitter === addButton()) {
+    addSubmitted = true;
+    // A stopped navigation leaves this page open. Retrying the POST uses the same ik.
+    addNavigationTimer = window.setTimeout(resetAddNavigation, 10000);
+    form.setAttribute('aria-busy', 'true');
    }
   });
  }

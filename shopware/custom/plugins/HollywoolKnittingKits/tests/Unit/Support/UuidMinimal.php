@@ -17,6 +17,11 @@ final class Uuid
         );
     }
 
+    public static function fromHexToBytesList(array $ids): array
+    {
+        return array_map(hex2bin(...), $ids);
+    }
+
     public static function randomHex(): string
     {
         return bin2hex(random_bytes(16));

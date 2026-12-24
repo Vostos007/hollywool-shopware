@@ -33,8 +33,8 @@ final class KitConfirmation
      * and confirming that sum is a new, valid confirmation. "seen" must belong to the shown sum, so
      * a sum that was not on any page of this choice is refused.
      *
-     * @param array{size: ?string, revision: ?string, seen: ?string, shown?: ?string, pdf: bool, pdfId?: ?string, roles: array<string, string>} $posted
-     * @param array{recipeResolved: bool, recipe: array{recipeKey: string, revision: int}, selection: array<string, string>, includePattern: bool, patternProductId?: ?string, fingerprint: string} $view
+     * @param array{size: ?string, revision: ?string, seen: ?string, shown?: ?string, pdf: bool, pdfId?: ?string, pdfInCart?: bool, roles: array<string, string>} $posted
+     * @param array{recipeResolved: bool, recipe: array{recipeKey: string, revision: int}, selection: array<string, string>, includePattern: bool, patternProductId?: ?string, patternAvailability?: ?string, fingerprint: string} $view
      *
      * @return string|null error code of hwKit.error.*, null when nothing differs
      */
@@ -54,17 +54,24 @@ final class KitConfirmation
         } elseif ($revision !== null && (!ctype_digit($revision) || (int) $revision !== $view['recipe']['revision'])) {
             return 'stale_recipe';
         }
+        $availability = $view['patternAvailability'] ?? null;
+        if ($forAdd && (
+            ($posted['pdf'] && $availability === 'cart')
+            || (($posted['pdfInCart'] ?? false) && $availability === 'required')
+        )) {
+            return 'cart_changed';
+        }
         foreach ($posted['roles'] as $role => $variantId) {
             if (($view['selection'][$role] ?? null) !== $variantId) {
                 return 'selection_changed';
             }
         }
-        if ($posted['pdf'] && !$view['includePattern']) {
+        if ($posted['pdf'] && !$view['includePattern'] && ($forAdd || $availability !== 'cart')) {
             return 'selection_changed';
         }
         // The file of the size the buyer looked at: another PDF behind the same box is a changed
         // choice, even when the size, the revision and the sum are the same.
-        if ($posted['pdf'] && ($posted['pdfId'] ?? null) !== ($view['patternProductId'] ?? null)) {
+        if ($posted['pdf'] && $view['includePattern'] && ($posted['pdfId'] ?? null) !== ($view['patternProductId'] ?? null)) {
             return 'selection_changed';
         }
         if ($forAdd) {

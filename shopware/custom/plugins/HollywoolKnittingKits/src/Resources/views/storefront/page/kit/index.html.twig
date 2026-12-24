@@ -38,6 +38,10 @@
     {% set kitFragmentOnly = kitFragmentOnly|default(false) %}
     {% set hwKitViewRoute = kitPreviewOnly ? 'frontend.hollywool.kit.preview' : 'frontend.hollywool.kit.page' %}
     {% set pattern = kit.pattern %}
+    {% set hwkPdfAvailability = kit.patternAvailability|default(pattern ? 'required' : null) %}
+    {% set hwkShowPdf = hwkPdfAvailability and not kitPreviewOnly %}
+    {% set hwkChoosePdf = hwkShowPdf and hwkPdfAvailability == 'required' %}
+    {% set hwkPdfUnavailable = hwkPdfAvailability == 'unavailable' %}
     {% set patternName = pattern ? pattern.translated.name : kit.patternKey %}
     {% set shortName = kit.shortName|default(patternName) %}
     {% set hwkInfo = kit.presentation %}
@@ -81,10 +85,14 @@
 
             <div data-hw-kit-error-region>
             {% block hw_kit_error %}
-                {% if kitErrorCode %}
-                    {% set knownErrors = ['cart_busy', 'stale_recipe', 'recipe_not_found', 'insufficient_stock', 'unknown_role', 'option_not_allowed', 'unknown_variant', 'product_not_found', 'parent_not_allowed', 'quantity_mismatch', 'cart_has_errors', 'zero_quantity', 'selection_changed', 'total_changed'] %}
+                {% if kitErrorCode == 'pattern_required' %}
+                    <div class="alert alert-danger" role="alert">
+                        <a href="#hwk-pdf-step" class="alert-link">{{ 'hwKit.error.pattern_required'|trans|sw_sanitize }}</a>
+                    </div>
+                {% elseif kitErrorCode %}
+                    {% set knownErrors = ['cart_busy', 'cart_changed', 'stale_recipe', 'recipe_not_found', 'insufficient_stock', 'unknown_role', 'option_not_allowed', 'unknown_variant', 'product_not_found', 'parent_not_allowed', 'quantity_mismatch', 'cart_has_errors', 'zero_quantity', 'selection_changed', 'total_changed', 'pattern_unavailable'] %}
                     {% sw_include '@Storefront/storefront/utilities/alert.html.twig' with {
-                        type: kitErrorCode == 'total_changed' ? 'info' : (kitErrorCode == 'selection_changed' ? 'warning' : 'danger'),
+                        type: kitErrorCode == 'total_changed' ? 'info' : (kitErrorCode in ['selection_changed', 'cart_changed'] ? 'warning' : 'danger'),
                         content: ('hwKit.error.' ~ (kitErrorCode in knownErrors ? kitErrorCode : 'generic'))|trans|sw_sanitize
                     } %}
                 {% endif %}
@@ -227,6 +235,7 @@
                     <input type="hidden" name="seen" value="{{ kit.fingerprint }}">
                     <input type="hidden" name="shown" value="{{ kit.total|number_format(2, '.', '') }}">
                     <input type="hidden" name="ik" value="{{ kitIdempotencyKey }}">
+                    {% if hwkPdfAvailability == 'cart' %}<input type="hidden" name="pdfcart" value="1">{% endif %}
 
                 {% endif %}
 
@@ -542,11 +551,62 @@
                         </section>
                         {% endif %}
                         {% set hwkStepRoles = kit.roles|filter(r => r.kind != 'yarn') %}
-                        {% if hwkStepRoles or pattern %}
-                        <section class="hwk__step addons{% if not hwkStepRoles %} hwk__step--pdf-only{% endif %}" aria-labelledby="{{ hwkStepRoles ? 'hwk-step-addons' : 'hwk-pdf-label' }}">
+                        {% if hwkStepRoles or hwkShowPdf %}
+                        <section {% if hwkShowPdf %}id="hwk-pdf-step" class="hwk__step hwk__step--headed{% if kitErrorCode == 'pattern_required' %} is-pdf-prompted{% endif %}" aria-labelledby="hwk-pdf-label"
+                                 {% else %}class="hwk__step addons" aria-labelledby="hwk-step-addons"{% endif %}>
+                            {% block hw_kit_pdf %}
+                                {% if hwkShowPdf %}
+                                    <div class="hwk__step-head">
+                                        <span class="hwk__step-num" aria-hidden="true">3</span>
+                                        <div class="hwk__step-head-text">
+                                            <h2 class="hwk__label hwk__step-title" id="hwk-pdf-label">{{ 'hwKit.pdfLabel'|trans|sw_sanitize }}</h2>
+                                            {% if hwkChoosePdf %}
+                                                <p class="hwk__step-hint" id="hwk-pdf-help">{{ 'hwKit.pdfHelp'|trans|sw_sanitize }}</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="hwk__pdf">
+                                        {% if hwkChoosePdf %}
+                                        <input type="hidden" name="pdfid" value="{{ pattern.id }}">
+                                        <label class="hwk__check">
+                                            <input type="checkbox" name="pdf" value="1"
+                                                   aria-describedby="hwk-pdf-help{% if kitErrorCode == 'pattern_required' %} hwk-pdf-message{% endif %}"
+                                                   {% if kitErrorCode == 'pattern_required' %}aria-invalid="true"{% endif %}
+                                                   {% if kit.includePattern %}checked{% endif %}>
+                                            <strong>{{ 'hwKit.pdf'|trans|sw_sanitize }}</strong>
+                                            <span class="hwk__pdf-price">{{ pattern.calculatedPrice.unitPrice|currency }}</span>
+                                        </label>
+                                        {% block hw_kit_pdf_points %}{% endblock %}
+                                        <p class="hwk__pdf-message" id="hwk-pdf-message"{% if kitErrorCode != 'pattern_required' %} hidden{% endif %}>{{ 'hwKit.error.pattern_required'|trans|sw_sanitize }}</p>
+                                        {% elseif hwkPdfUnavailable %}
+                                            <p class="hwk__pdf-message" id="hwk-pdf-unavailable">{{ 'hwKit.error.pattern_unavailable'|trans|sw_sanitize }}</p>
+                                        {% else %}
+                                            <div class="hwk__check hwk__pdf-status">
+                                                <span aria-hidden="true">✓</span>
+                                                <strong>{{ (kit.patternAvailability == 'cart' ? 'hwKit.pdfInCart' : 'hwKit.pdfPurchased')|trans|sw_sanitize }}</strong>
+                                            </div>
+                                        {% endif %}
+                                        {% if not context.customer or context.customer.guest %}
+                                            {% set hwkLoginReturn = { patternKey: kit.patternKey, size: kit.recipe.recipeKey } %}
+                                            {% set hwkLoginReturn = hwkLoginReturn|merge(kit.selection ? { role: kit.selection } : { defaults: 0 }) %}
+                                            {% if kit.includePattern %}{% set hwkLoginReturn = hwkLoginReturn|merge({ pdf: 1 }) %}{% endif %}
+                                            <p class="hwk__step-hint">{{ 'hwKit.pdfLoginHint'|trans|sw_sanitize }}
+                                                <a href="{{ path('frontend.account.login.page', {
+                                                    redirectTo: 'frontend.hollywool.kit.page',
+                                                    redirectParameters: hwkLoginReturn|json_encode
+                                                }) }}">{{ 'hwKit.pdfLoginLink'|trans|sw_sanitize }}</a>
+                                            </p>
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            {% endblock %}
                             {% if hwkStepRoles %}
                             {% set hwkAddonsChosen = hwkStepRoles|filter(r => kit.selection[r.key] is defined) %}
-                            <h2 class="hwk__label hwk__step-title" id="hwk-step-addons">{{ 'hwKit.stepAddons'|trans|sw_sanitize }}</h2>
+                            {% if hwkShowPdf %}
+                                <h3 class="hwk__pdf-addons-title" id="hwk-step-addons">{{ 'hwKit.stepAddons'|trans|sw_sanitize }}</h3>
+                            {% else %}
+                                <h2 class="hwk__label hwk__step-title" id="hwk-step-addons">{{ 'hwKit.stepAddons'|trans|sw_sanitize }}</h2>
+                            {% endif %}
                             <div class="hwk__addon-summary">
                                 {% if hwkAddonsChosen|length == 0 %}
                                     <p class="hwk__addon-empty">{{ 'hwKit.addonsNone'|trans|sw_sanitize }}</p>
@@ -626,20 +686,6 @@
                                 </div>
                             </div>
                             {% endif %}
-                            {% if not kitPreviewOnly %}
-                            {% block hw_kit_pdf %}
-                                {% if pattern %}
-                                    <div class="hwk__pdf">
-                                        <input type="hidden" name="pdfid" value="{{ pattern.id }}">
-                                        <label class="hwk__check">
-                                            <input type="checkbox" name="pdf" value="1" {% if kit.includePattern %}checked{% endif %}>
-                                            <strong id="hwk-pdf-label">{{ 'hwKit.pdfLabel'|trans|sw_sanitize }}</strong>
-                                            <span class="hwk__pdf-price">{{ pattern.calculatedPrice.unitPrice|currency }}</span>
-                                        </label>
-                                    </div>
-                                {% endif %}
-                            {% endblock %}
-                            {% endif %}
                         </section>
                         {% endif %}
                     {% endblock %}
@@ -654,7 +700,12 @@
                             {% block hw_kit_actions %}
                                 <div class="hwk__actions">
                                     <button type="submit" name="intent" value="add" class="btn btn-primary hwk__add"
-                                        {% if not kit.buyable %}disabled aria-describedby="hwk-unavailable"{% endif %}>{{ 'hwKit.add'|trans|sw_sanitize }}</button>
+                                        {% if not kit.buyable %}disabled aria-describedby="hwk-unavailable"
+                                        {% elseif hwkPdfUnavailable %}disabled aria-describedby="hwk-pdf-unavailable"
+                                        {% elseif hwkChoosePdf and not kit.includePattern %}aria-disabled="true" aria-describedby="hwk-pdf-hint"{% endif %}>{{ 'hwKit.add'|trans|sw_sanitize }}</button>
+                                    {% if hwkChoosePdf %}
+                                        <p class="hwk__pdf-hint" id="hwk-pdf-hint"{% if kit.includePattern %} hidden{% endif %}>{{ 'hwKit.pdfRequired'|trans|sw_sanitize }}</p>
+                                    {% endif %}
                                 </div>
                             {% endblock %}
                             {% endif %}

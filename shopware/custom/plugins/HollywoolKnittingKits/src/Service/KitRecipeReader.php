@@ -13,17 +13,22 @@ final class KitRecipeReader
     }
 
     /**
+     * @param list<string>|null $cartProductIds
+     *
      * @return array{
      *     recipeKey: string,
      *     revision: int,
      *     patternProductId: ?string,
+     *     patternFamilyId?: ?string, patternMediaId?: ?string, patternInCartProductId?: ?string,
      *     roleQuantities: array<string, int>,
      *     optionalRoles: list<string>,
      *     roleOptions: array<string, list<string>>
      * }|null
      */
-    public function findByKey(string $recipeKey): ?array
+    public function findByKey(string $recipeKey, ?array $cartProductIds = null): ?array
     {
+        [$patternColumns, $patternJoin, $params, $types] = KitCatalogReader::patternMetadataSql($cartProductIds);
+        $params['key'] = $recipeKey;
         // Single SELECT over recipe + roles + options guarantees one consistent MVCC snapshot
         // so a concurrent update can never mix an old revision with new roles/options.
         /** @var list<array{
@@ -42,17 +47,18 @@ final class KitRecipeReader
          * }> $rows
          */
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT r.recipe_key, r.revision, LOWER(HEX(r.pattern_product_id)) AS pattern_product_id,
+            "SELECT r.recipe_key, r.revision, LOWER(HEX(r.pattern_product_id)) AS pattern_product_id {$patternColumns},
                     rl.role_key, rl.kind, rl.quantity, rl.optional,
                     rl.needle_mm AS role_needle_mm, rl.needle_length_cm AS role_needle_length_cm,
                     LOWER(HEX(opt.product_id)) AS product_id,
                     opt.needle_mm AS opt_needle_mm, opt.needle_length_cm AS opt_needle_length_cm
-             FROM hollywool_kit_recipe r
+             FROM hollywool_kit_recipe r {$patternJoin}
              LEFT JOIN hollywool_kit_recipe_role rl ON rl.recipe_id = r.id
              LEFT JOIN hollywool_kit_recipe_role_option opt ON opt.role_id = rl.id
-             WHERE recipe_key = :key AND active = 1
-             ORDER BY rl.role_key, opt.product_id',
-            ['key' => $recipeKey],
+             WHERE r.recipe_key = :key AND r.active = 1
+             ORDER BY rl.role_key, opt.product_id",
+            $params,
+            $types,
         );
         if ($rows === []) {
             return null;
@@ -120,7 +126,7 @@ final class KitRecipeReader
             ? (string) $first['pattern_product_id']
             : null;
 
-        return [
+        $recipe = [
             'recipeKey' => (string) $first['recipe_key'],
             'revision' => (int) $first['revision'],
             'patternProductId' => $patternProductId,
@@ -128,5 +134,7 @@ final class KitRecipeReader
             'optionalRoles' => array_keys($optionalSet),
             'roleOptions' => $roleOptions,
         ];
+
+        return $cartProductIds === null ? $recipe : $recipe + KitCatalogReader::patternMetadata($first);
     }
 }

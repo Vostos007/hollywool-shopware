@@ -2,8 +2,12 @@
 
 namespace Hollywool\KnittingKits\Service;
 
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Hollywool\KnittingKits\Kit\KitHeldTogether;
+use Shopware\Core\Content\Product\ProductDefinition;
+use Shopware\Core\Defaults;
+use Shopware\Core\Framework\Uuid\Uuid;
 
 /**
  * Reads the published kit constructor data: the sizes of one pattern, their roles and the
@@ -18,10 +22,12 @@ final class KitCatalogReader
     }
 
     /**
+     * @param list<string>|null $cartProductIds null for readers that do not use pattern availability
      * @return array{
      *     patternKey: string,
      *     recipes: list<array{
      *         recipeKey: string, revision: int, sizeLabel: string, patternProductId: ?string,
+     *         patternFamilyId?: ?string, patternMediaId?: ?string, patternInCartProductId?: ?string,
      *         roles: list<array{
      *             key: string, kind: string, quantity: int, optional: bool,
      *             needleMm: ?float, needleLength: ?int,
@@ -30,16 +36,20 @@ final class KitCatalogReader
      *     }>
      * }|null
      */
-    public function findPattern(string $patternKey): ?array
+    public function findPattern(string $patternKey, ?array $cartProductIds = null): ?array
     {
+        [$columns, $join, $params, $types] = self::patternMetadataSql($cartProductIds);
+        $params['key'] = $patternKey;
+
         /** @var list<array<string, mixed>> $recipes */
         $recipes = $this->connection->fetchAllAssociative(
-            'SELECT LOWER(HEX(id)) AS id, recipe_key, revision, size_key, size_label,
-                    LOWER(HEX(pattern_product_id)) AS pattern_product_id
-             FROM hollywool_kit_recipe
-             WHERE pattern_key = :key AND active = 1
-             ORDER BY sort, size_key',
-            ['key' => $patternKey],
+            "SELECT LOWER(HEX(r.id)) AS id, r.recipe_key, r.revision, r.size_key, r.size_label,
+                    LOWER(HEX(r.pattern_product_id)) AS pattern_product_id {$columns}
+             FROM hollywool_kit_recipe r {$join}
+             WHERE pattern_key = :key AND r.active = 1
+             ORDER BY r.sort, r.size_key",
+            $params,
+            $types,
         );
         if ($recipes === []) {
             return null;
@@ -53,7 +63,7 @@ final class KitCatalogReader
             'recipes' => [],
         ];
         foreach ($recipes as $recipe) {
-            $result['recipes'][] = [
+            $view = [
                 'recipeKey' => (string) $recipe['recipe_key'],
                 'revision' => (int) $recipe['revision'],
                 'sizeLabel' => (string) ($recipe['size_label'] ?? '') !== '' ? (string) $recipe['size_label'] : (string) $recipe['size_key'],
@@ -62,9 +72,69 @@ final class KitCatalogReader
                 'patternProductId' => $recipe['pattern_product_id'] !== null ? (string) $recipe['pattern_product_id'] : null,
                 'roles' => $rolesByRecipe[(string) $recipe['id']] ?? [],
             ];
+            if ($cartProductIds !== null) {
+                $view += self::patternMetadata($recipe);
+            }
+            $result['recipes'][] = $view;
         }
 
         return $result;
+    }
+
+    /**
+     * @param list<string>|null $cartProductIds
+     *
+     * @return array{string, string, array<string, mixed>, array<string, ArrayParameterType>}
+     */
+    public static function patternMetadataSql(?array $cartProductIds): array
+    {
+        $columns = $join = '';
+        $params = [];
+        $types = [];
+        if ($cartProductIds !== null) {
+            // Use the recipe's selected download, or the sole download for older recipes.
+            $columns = ', LOWER(HEX(COALESCE(pdf.parent_id, pdf.id))) AS pattern_family_id,
+                LOWER(HEX(pdf_file.media_id)) AS pattern_media_id';
+            $join = <<<'SQL'
+                LEFT JOIN product pdf ON pdf.id = r.pattern_product_id AND pdf.version_id = UNHEX(:live)
+                    AND pdf.type = :digital
+                LEFT JOIN product_download pdf_file ON pdf_file.product_id = pdf.id
+                    AND pdf_file.product_version_id = pdf.version_id AND pdf_file.version_id = pdf.version_id
+                    AND pdf_file.id = COALESCE(r.source_download_id, (
+                        SELECT MIN(file.id) FROM product_download file
+                        WHERE file.product_id = pdf.id AND file.product_version_id = pdf.version_id
+                            AND file.version_id = pdf.version_id
+                        HAVING COUNT(*) = 1
+                    ))
+                SQL;
+            $params += ['live' => Defaults::LIVE_VERSION, 'digital' => ProductDefinition::TYPE_DIGITAL];
+            if ($cartProductIds !== []) {
+                $columns .= <<<'SQL'
+                    , (SELECT LOWER(HEX(item.id)) FROM product item
+                       WHERE item.id IN (:cartProducts) AND item.version_id = pdf.version_id AND item.type = :digital
+                         AND (COALESCE(item.parent_id, item.id) = COALESCE(pdf.parent_id, pdf.id) OR EXISTS (
+                             SELECT 1 FROM product_download file
+                             WHERE file.product_id = item.id AND file.product_version_id = item.version_id
+                                 AND file.version_id = item.version_id AND file.media_id = pdf_file.media_id
+                         ))
+                       LIMIT 1) AS pattern_in_cart_product_id
+                    SQL;
+                $params['cartProducts'] = Uuid::fromHexToBytesList($cartProductIds);
+                $types['cartProducts'] = ArrayParameterType::BINARY;
+            }
+        }
+
+        return [$columns, $join, $params, $types];
+    }
+
+    /** @return array{patternFamilyId: ?string, patternMediaId: ?string, patternInCartProductId: ?string} */
+    public static function patternMetadata(array $recipe): array
+    {
+        return [
+            'patternFamilyId' => $recipe['pattern_family_id'] ?? null,
+            'patternMediaId' => $recipe['pattern_media_id'] ?? null,
+            'patternInCartProductId' => $recipe['pattern_in_cart_product_id'] ?? null,
+        ];
     }
 
     /** @return list<string> */

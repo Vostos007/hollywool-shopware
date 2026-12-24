@@ -16,7 +16,9 @@ use Shopware\Core\Checkout\Cart\Event\CartChangedEvent;
 use Shopware\Core\Checkout\Cart\Exception\CartTokenNotFoundException;
 use Shopware\Core\Checkout\Cart\LineItem\LineItem;
 use Shopware\Core\Checkout\Cart\LineItem\LineItemCollection;
+use Shopware\Core\Content\Product\Aggregate\ProductVisibility\ProductVisibilityDefinition;
 use Shopware\Core\Content\Product\ProductDefinition;
+use Shopware\Core\Content\Product\SalesChannel\ProductAvailableFilter;
 use Shopware\Core\Content\Product\SalesChannel\SalesChannelProductEntity;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -51,6 +53,8 @@ final class KitAtomicAddService
 
     /**
      * @param array<string, string> $roleVariants
+     * @param list<string>|null $patternCartProductIds cart snapshot from the storefront's pattern check
+     * @param (\Closure(): ?string)|null $confirmSelection storefront confirmation, evaluated after replay detection
      *
      * @return array{success: bool, reason: ?string, cart: Cart, total?: ?float} total: the natively recalculated sum of the kit lines, set with total_changed
      */
@@ -62,7 +66,10 @@ final class KitAtomicAddService
         string $idempotencyKey,
         int $revision,
         ?float $expectedTotal = null,
+        ?array $patternCartProductIds = null,
+        ?\Closure $confirmSelection = null,
     ): array {
+        $patternProductId = $patternProductId === '' ? null : $patternProductId;
         // One lock per cart token, taken BEFORE the cart is read and the repeat key is
         // checked: a parallel repeat waits here and then sees the recorded key.
         $cartToken = $context->getToken();
@@ -71,19 +78,48 @@ final class KitAtomicAddService
         }
 
         try {
-            return $this->cartLocker->locked($context, function () use ($context, $recipeKey, $roleVariants, $patternProductId, $idempotencyKey, $revision, $cartToken, $expectedTotal): array {
+            return $this->cartLocker->locked($context, function () use ($context, $recipeKey, $roleVariants, $patternProductId, $idempotencyKey, $revision, $expectedTotal, $patternCartProductIds, $confirmSelection): array {
             $cart = $this->loadCart($context);
             if ($this->idempotencyAlreadyApplied($cart, $idempotencyKey)) {
                 return ['success' => true, 'reason' => 'idempotent_noop', 'cart' => $cart];
             }
+            $cartProductIds = KitCartQuantities::productIds($cart);
+            if ($patternCartProductIds !== null && $patternCartProductIds !== $cartProductIds) {
+                return $this->unchanged($cart, 'cart_changed');
+            }
 
-            $recipe = $this->recipeReader->findByKey($recipeKey);
+            $reason = $confirmSelection !== null ? $confirmSelection() : null;
+            if ($reason === 'stale_recipe' || $reason === 'cart_changed') {
+                return $this->unchanged($cart, $reason);
+            }
+
+            $visibleCartIds = self::visibleCartProductIds($context, $this->productRepository, $cartProductIds);
+            $recipe = $this->recipeReader->findByKey($recipeKey, $visibleCartIds);
             if ($recipe === null) {
                 return $this->unchanged($cart, 'recipe_not_found');
             }
             if ($revision !== $recipe['revision']) {
                 return $this->unchanged($cart, 'stale_recipe');
             }
+
+            $recipePatternId = $recipe['patternProductId'];
+            if ($reason === null && $patternProductId !== null && strcasecmp($patternProductId, $recipePatternId ?? '') !== 0) {
+                return $this->unchanged($cart, 'pattern_product_mismatch');
+            }
+            $pattern = $recipePatternId === null ? null : $this->productRepository
+                ->search(self::patternCriteria($context, [$recipePatternId]), $context)->first();
+            $availability = self::patternAvailability($context, $recipe, $pattern, new KitPatternPurchaseReader($this->connection));
+            if ($availability === 'unavailable') {
+                return $this->unchanged($cart, 'pattern_unavailable');
+            }
+            if ($availability === 'required' && $patternProductId === null) {
+                return $this->unchanged($cart, 'pattern_required');
+            }
+            if ($reason !== null) {
+                return $this->unchanged($cart, $reason);
+            }
+            $patternProductId = $availability === 'required' ? $recipePatternId : null;
+            $patternInCartProductId = $recipe['patternInCartProductId'] ?? null;
 
             // An optional role (needles, markers) the buyer did not pick is not part of the kit.
             $roleQuantities = array_filter(
@@ -106,12 +142,7 @@ final class KitAtomicAddService
             }
 
             $expectedDelta = $plan['delta'];
-            if ($patternProductId !== null && $patternProductId !== '') {
-                $recipePatternId = $recipe['patternProductId'] ?? null;
-                if ($recipePatternId === null || strcasecmp($patternProductId, $recipePatternId) !== 0) {
-                    return $this->unchanged($cart, 'pattern_product_mismatch');
-                }
-                $patternProductId = $recipePatternId;
+            if ($patternProductId !== null) {
                 $expectedDelta[$patternProductId] = ($expectedDelta[$patternProductId] ?? 0) + 1;
             }
             $stockError = $this->assertSellable($context, $expectedDelta, $cartQty);
@@ -125,6 +156,9 @@ final class KitAtomicAddService
             KitRecalculationGuard::$enabled = true;
 
             $after = KitCartQuantities::fromCart($candidate);
+            if ($patternInCartProductId !== null && !isset($after[$patternInCartProductId])) {
+                return $this->unchanged($cart, 'cart_changed');
+            }
             $guardReason = $this->guard->rejectReason($cartQty, $expectedDelta, $after);
             if ($guardReason !== null) {
                 return $this->unchanged($cart, $guardReason);
@@ -172,6 +206,52 @@ final class KitAtomicAddService
         } finally {
             $this->releaseCartLock($cartToken);
         }
+    }
+
+    /** @param list<string> $productIds */
+    public static function patternCriteria(SalesChannelContext $context, array $productIds): Criteria
+    {
+        return (new Criteria($productIds))
+            ->addFilter(new ProductAvailableFilter($context->getSalesChannelId(), ProductVisibilityDefinition::VISIBILITY_LINK));
+    }
+
+    /**
+     * @param list<string> $cartProductIds
+     *
+     * @return list<string>
+     */
+    public static function visibleCartProductIds(
+        SalesChannelContext $context,
+        SalesChannelRepository $products,
+        array $cartProductIds,
+    ): array {
+        return $cartProductIds === [] ? [] : $products->searchIds(self::patternCriteria($context, $cartProductIds), $context)->getIds();
+    }
+
+    /**
+     * @param array{patternProductId: ?string, patternInCartProductId?: ?string, patternFamilyId?: ?string, patternMediaId?: ?string} $recipe
+     *
+     * @return 'required'|'cart'|'purchased'|'unavailable'|null null for recipes without a PDF
+     */
+    public static function patternAvailability(
+        SalesChannelContext $context,
+        array $recipe,
+        ?SalesChannelProductEntity $pattern,
+        ?KitPatternPurchaseReader $purchases,
+    ): ?string {
+        $patternProductId = $recipe['patternProductId'];
+        if ($patternProductId === null) {
+            return null;
+        }
+        if (($recipe['patternInCartProductId'] ?? null) !== null) {
+            return 'cart';
+        }
+        $familyId = $recipe['patternFamilyId'] ?? null;
+        if ($familyId !== null && $purchases?->hasAccess($context, $patternProductId, $familyId, $recipe['patternMediaId'] ?? null) === true) {
+            return 'purchased';
+        }
+
+        return $pattern === null || $pattern->getActive() === false ? 'unavailable' : 'required';
     }
 
     /**
