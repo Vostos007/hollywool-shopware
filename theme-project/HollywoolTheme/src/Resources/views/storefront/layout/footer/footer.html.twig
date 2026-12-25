@@ -7,14 +7,9 @@
    The newsletter block and the hotline column of the old footer are not part of V109.
 
    Below the band stays what the shop needs on every page and the mockup has no place for:
-   the withdrawal link (EU withdrawal function, HollywoolPerf returns), the VAT notice, the
-   copyright and the shipping note.
-
-   sf-05b (ADR-034): copyright parity with what the live footer shows today, the Shopware icon
-   plus the localized "Realised with Shopware" line (public GET, 04.12.2026), from the theme's
-   own snippet. data-hw-theme marks this block as rendered by HollywoolTheme for the local
-   render test. The shipping note is a sibling of .footer-copyright, not a child: the sf-05b
-   parity tests pin the copyright text of that div.
+   the withdrawal link (EU withdrawal function, HollywoolPerf returns), the VAT notice and the
+   shipping note. The core copyright block is empty in HollywoolPerf; this theme keeps only the
+   shipping note in its override.
 
    The footer is an ESI fragment (no header languages here): the language button opens the
    header's native language menu through HollywoolPerf JS ([data-hw-footer-language]).
@@ -76,8 +71,10 @@
                         </svg>
                         <span lang="{{ context.languageInfo.localeCode|lower|split('-')[0] }}">{{ languageName }}</span>
                     </button>
-                    <span class="hw-footer-pref hw-footer-market"
-                          aria-label="{{ 'hollywoolTheme.redesign.footer.marketLabel'|trans({ '%market%': marketName })|striptags }}">
+                    {# A plain span may not carry aria-label (axe aria-prohibited-attr, PSI 19.12):
+                       the full label is visually-hidden text, the short one is for the eye only. #}
+                    <span class="hw-footer-pref hw-footer-market">
+                        <span class="visually-hidden">{{ 'hollywoolTheme.redesign.footer.marketLabel'|trans({ '%market%': marketName })|striptags }}</span>
                         <span aria-hidden="true">{{ marketName }}</span>
                     </span>
                 </div>
@@ -99,10 +96,6 @@
                 {% endblock %}
 
                 {% block layout_footer_copyright %}
-                    <div class="footer-copyright" data-hw-theme="footer-copyright">
-                        {% sw_icon 'shopware' style { size: 'xs' } %}
-                        {{ 'hollywoolTheme.footer.copyright'|trans|sw_sanitize }}
-                    </div>
                     <p class="hw-footer-shipping-note">
                         {{ 'hollywoolTheme.redesign.footer.shippingNote'|trans|sw_sanitize }}
                     </p>

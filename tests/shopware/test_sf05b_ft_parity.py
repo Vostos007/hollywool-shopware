@@ -1,11 +1,7 @@
-"""sf-05b: the footer copyright survives the switch from FreeTheme One to HollywoolTheme.
+"""The footer suppresses Shopware's core credit and keeps the shipping note.
 
-Wave 0 redesign, ticket 05 part B (ADR-034). Once the FreeTheme App is inactive,
-its templates and the ``@TcinnFreeThemeOne`` namespace leave the chain, so the
-copyright line must come from the block the theme really renders:
-``layout_footer_copyright`` in the theme's ``layout/footer/footer.html.twig``,
-fed by the theme's own snippet. File-level checks live here; the rendered proof
-on the local fixture is ``test_sf05b_ft_parity_local.py`` (integration).
+The plugin empties the inherited core block; the theme's own override keeps only
+its shipping note. ``footer-minimal`` extends the same core footer template.
 """
 
 from __future__ import annotations
@@ -17,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 THEME = ROOT / "theme-project/HollywoolTheme/src/Resources"
 FOOTER = THEME / "views/storefront/layout/footer/footer.html.twig"
+PERF_FOOTER = ROOT / "shopware/custom/plugins/HollywoolPerf/src/Resources/views/storefront/layout/footer/footer.html.twig"
 
 # Locales the theme ships snippet files for. Whether these are exactly the
 # active locales of the sales channel is NOT verified: scripts/project_facts.py
@@ -73,21 +70,23 @@ def _placeholders(value: str) -> set[str]:
     return set(re.findall(r"%[A-Za-z_]+%", value))
 
 
-def test_footer_copyright_block_uses_theme_snippet() -> None:
-    source = _strip_twig_comments(FOOTER.read_text(encoding="utf-8"))
-    assert source.lstrip().startswith(
+def test_footer_has_no_shopware_credit_and_shipping_note_stays() -> None:
+    perf = _strip_twig_comments(PERF_FOOTER.read_text(encoding="utf-8"))
+    theme = _strip_twig_comments(FOOTER.read_text(encoding="utf-8"))
+    assert perf.lstrip().startswith(
         "{% sw_extends '@Storefront/storefront/layout/footer/footer.html.twig' %}"
-    ), "theme footer must extend the chain from @Storefront"
-    body = _block_body(source, "layout_footer_copyright")
-    assert re.search(r"""['"]""" + re.escape(COPYRIGHT_KEY) + r"""['"]\s*\|\s*trans\b""", body), (
-        "layout_footer_copyright must translate the theme's own snippet key"
     )
-    assert 'class="footer-copyright"' in body
-    assert 'data-hw-theme="footer-copyright"' in body, "local render test needs the theme marker"
-    assert "sw_icon 'shopware'" in body, "live footer shows the Shopware icon before the text"
-    for live_text in LIVE_COPYRIGHT.values():
-        assert live_text not in body, "copyright text must come from the snippet, not a literal"
-    assert not re.search(r"©|&copy;", body), "no hard-coded copyright literal in the block"
+    assert theme.lstrip().startswith(
+        "{% sw_extends '@Storefront/storefront/layout/footer/footer.html.twig' %}"
+    )
+
+    body = _block_body(theme, "layout_footer_copyright")
+    assert 'class="hw-footer-shipping-note"' in body
+    assert "hollywoolTheme.redesign.footer.shippingNote" in body
+    assert "footer-copyright" not in body
+    assert "sw_icon 'shopware'" not in body
+    assert "hollywoolTheme.footer.copyright" not in body
+    assert "{% block layout_footer_vat %}" in perf
 
 
 def test_footer_render_part_has_no_freetheme_traces() -> None:

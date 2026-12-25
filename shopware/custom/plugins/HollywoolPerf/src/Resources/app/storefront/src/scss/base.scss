@@ -2629,6 +2629,14 @@ details.hw-category-more {
 	        display: block;
 	        margin: auto;
 	      }
+	      /* Not the quantity buttons: they are display:block and need the core offset. */
+	      body.is-ctl-checkout .alert .icon svg,
+	      body.is-ctl-checkout .line-item-img-container .icon svg,
+	      body.is-ctl-checkout .line-item-remove .btn .icon svg,
+	      body.is-ctl-checkout .cart-add-promotion .btn .icon svg,
+	      body.is-ctl-checkout .checkout-aside-add-code .btn .icon svg {
+	        top: 0;
+	      }
 	      body.is-ctl-checkout .checkout-aside {
 	        position: sticky;
 	        top: var(--hw-s-5);
