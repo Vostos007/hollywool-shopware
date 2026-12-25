@@ -118,7 +118,7 @@ def test_guide_title_identity_keeps_collection_after_dash():
         "Pro Lana Basic Cotton Farbe",
     ]
     php = f"""namespace Shopware\\Storefront\\Controller {{ class StorefrontController {{}} }}
-    namespace {{ require {str(controller)!r};
+    namespace {{ require {str(PLUGIN / 'Storefront/YarnSubstitute/YarnGuideSlug.php')!r}; require {str(controller)!r};
     $controllerClass = \\Hollywool\\Perf\\Storefront\\Controller\\YarnSubstituteController::class;
     $class = new ReflectionClass($controllerClass);
     $controller = $class->newInstanceWithoutConstructor();

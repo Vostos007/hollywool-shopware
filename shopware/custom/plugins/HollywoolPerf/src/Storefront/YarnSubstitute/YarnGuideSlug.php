@@ -24,9 +24,14 @@ final class YarnGuideSlug
             }
         }
 
-        $name = trim($name, " -;,\u{2013}");
+        $name = self::trimBoundarySeparators($name);
         $slug = preg_replace('/[^a-z0-9]+/', '-', strtolower($name));
 
         return trim((string) $slug, '-') ?: $fallback;
+    }
+
+    public static function trimBoundarySeparators(string $name): string
+    {
+        return preg_replace('/\\A[ \\-;,–]+|[ \\-;,–]+\\z/u', '', $name) ?? $name;
     }
 }

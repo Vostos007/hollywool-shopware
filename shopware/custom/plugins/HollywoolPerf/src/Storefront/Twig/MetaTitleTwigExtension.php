@@ -2,6 +2,7 @@
 
 namespace Hollywool\Perf\Storefront\Twig;
 
+use Hollywool\Perf\Storefront\YarnSubstitute\YarnGuideSlug;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 
@@ -10,7 +11,10 @@ class MetaTitleTwigExtension extends AbstractExtension
 {
     public function getFilters(): array
     {
-        return [new TwigFilter('hw_meta_title', [$this, 'title'])];
+        return [
+            new TwigFilter('hw_meta_title', [$this, 'title']),
+            new TwigFilter('hw_yarn_name_trim', [YarnGuideSlug::class, 'trimBoundarySeparators']),
+        ];
     }
 
     public function title(?string $value, ?string $name = '', ?string $number = '', ?string $requestPath = ''): string

@@ -29,7 +29,7 @@
         {% set cleanLineName = dashParts[0] %}
     {% endif %}
 {% endif %}
-{% set cleanLineName = cleanLineName|trim(' -;,–') %}
+{% set cleanLineName = cleanLineName|hw_yarn_name_trim %}
 
 {# 2. Specs formatting — safe display without raw JSON / code residue #}
 {% set rawGauge = sourceSpecs.gauge ?? null %}

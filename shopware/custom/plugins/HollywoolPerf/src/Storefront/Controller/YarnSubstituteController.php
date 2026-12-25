@@ -393,7 +393,7 @@ class YarnSubstituteController extends StorefrontController
             }
         }
 
-        return trim($name, " -;,\u{2013}");
+        return YarnGuideSlug::trimBoundarySeparators($name);
     }
 
     /** Resolve source yarn by an exact slug alias and inherit specs from variants if needed. */
