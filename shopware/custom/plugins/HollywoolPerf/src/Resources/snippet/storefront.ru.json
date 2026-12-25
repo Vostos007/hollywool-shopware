@@ -252,7 +252,8 @@
     "tax": {
       "inclVat": "с НДС",
       "exclVat": "без НДС",
-      "plusShipping": "+ доставка"
+      "plusShipping": "+ доставка",
+      "noVatFooter": "Доставка оплачивается отдельно, если не указано иное."
     },
     "auth": {
       "checkoutAccountTitle": "Создайте аккаунт при оформлении заказа",
@@ -482,5 +483,12 @@
   "address": {
     "phoneNumberHint": "Телефон поможет курьеру при доставке.",
     "countryPlaceholder": "Выберите страну ..."
+  },
+  "listing": {
+    "filterPanelAriaLive": "Показано товаров: %count%.",
+    "filterPanelAriaLivePaginated": "Показано товаров: %count% из %total%."
+  },
+  "search": {
+    "headline": "{0} Найдено товаров: 0 по запросу \"%searchTerm%\" | {1} Найдено товаров: 1 по запросу \"%searchTerm%\" | [0,Inf[ Найдено товаров: %count% по запросу \"%searchTerm%\""
   }
 }

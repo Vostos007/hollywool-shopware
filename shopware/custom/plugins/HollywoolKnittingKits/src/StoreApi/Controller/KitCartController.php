@@ -3,6 +3,7 @@
 namespace Hollywool\KnittingKits\StoreApi\Controller;
 
 use Hollywool\KnittingKits\Cart\KitCustomFieldPayloadSanitizerProcessor;
+use Hollywool\KnittingKits\Kit\PatternRate;
 use Hollywool\KnittingKits\Service\KitAtomicAddService;
 use Hollywool\KnittingKits\Service\KnittingKitsConfig;
 use Shopware\Core\Framework\Uuid\Uuid;
@@ -23,6 +24,7 @@ final class KitCartController extends AbstractController
     public function __construct(
         private readonly KitAtomicAddService $kitAdd,
         private readonly KnittingKitsConfig $config,
+        private readonly ?\Hollywool\Loyalty\Cart\KitPatternRedemption $patternRedemption = null,
     ) {
     }
 
@@ -56,6 +58,16 @@ final class KitCartController extends AbstractController
             return new JsonResponse(['success' => false, 'reason' => 'invalid_payload'], Response::HTTP_BAD_REQUEST);
         }
 
+        // The request names the rate its points were priced at. When that is not the current rate, it is
+        // refused: the buyer is asked to reload the page, nothing is spent. Without the field it passes
+        // only at the default rate. (The same decision as on the kit page, see PatternRate.)
+        $pricedAtRate = $payload['patternPointsRate'] ?? null;
+        $postedRate = \is_int($pricedAtRate) && $pricedAtRate > 0 ? $pricedAtRate : null;
+        if ($points > 0 && $this->patternRedemption !== null
+            && PatternRate::changed($points, $postedRate, $this->patternRedemption->currentRate($context), $pricedAtRate !== null)) {
+            return new JsonResponse(['success' => false, 'reason' => 'pattern_points_rate_changed'], Response::HTTP_CONFLICT);
+        }
+
         $roleVariants = [];
         foreach ($roles as $role => $variantId) {
             if (!\is_string($role) || !\is_string($variantId)) {
@@ -80,6 +92,7 @@ final class KitCartController extends AbstractController
             $revision,
             patternPoints: $points,
             editPatternPoints: $editPoints,
+            patternPointsRate: $postedRate,
         );
 
         $cart = $result['cart'];

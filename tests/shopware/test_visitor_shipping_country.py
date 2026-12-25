@@ -61,7 +61,7 @@ namespace Shopware\Core { final class PlatformRequest { public const ATTRIBUTE_S
 namespace Shopware\Storefront\Framework\Routing { final class StorefrontRouteScope { public const ID = 'storefront'; } }
 namespace Shopware\Core\Framework\DataAbstractionLayer\Search { class Criteria {} }
 namespace Shopware\Core\System\Country {
-    class CountryEntity { public function __construct(private string $id, private string $iso) {} public function getId(): string { return $this->id; } public function getIso(): string { return $this->iso; } }
+    class CountryEntity { public function __construct(private string $id, private string $iso, private bool $ship = true) {} public function getShippingAvailable(): bool { return $this->ship; } public function getId(): string { return $this->id; } public function getIso(): string { return $this->iso; } }
 }
 namespace Shopware\Core\System\Country\SalesChannel {
     abstract class AbstractCountryRoute { abstract public function load(\Symfony\Component\HttpFoundation\Request $r, \Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria $c, $ctx): object; }
@@ -105,6 +105,7 @@ namespace {
             return new class { public function getCountries(): array { return [
                 new \Shopware\Core\System\Country\CountryEntity('%DE%', 'DE'),
                 new \Shopware\Core\System\Country\CountryEntity('%FR%', 'FR'),
+                new \Shopware\Core\System\Country\CountryEntity('ca-pdf-only', 'CA', false),
             ]; } };
         }
     }
@@ -216,7 +217,7 @@ def test_the_decision_is_kept_so_a_buyer_who_picks_the_default_country_keeps_it(
                    "chosen": None, "rebuilt": [], "requestContext": DE}
 
 
-@pytest.mark.parametrize("geo", [None, "US", "DE"], ids=["unknown", "not-a-sales-country", "default-country"])
+@pytest.mark.parametrize("geo", [None, "US", "CA", "DE"], ids=["unknown", "not-a-sales-country", "pdf-only-country", "default-country"])
 def test_unknown_foreign_or_default_origin_changes_nothing_but_is_decided_once(geo: str | None) -> None:
     out = _run(geo=geo)
     assert out["switched"] == []

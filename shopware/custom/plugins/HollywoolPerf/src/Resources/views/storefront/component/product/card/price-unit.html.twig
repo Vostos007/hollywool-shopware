@@ -127,11 +127,16 @@
 {% block component_product_box_price_tax_info %}
     {% if context.taxState == 'gross' %}
         {% set hwTaxText = 'hollywool.tax.inclVat'|trans()|sw_sanitize %}
+    {% elseif context.taxState == 'tax-free' %}
+        {# No VAT for this buyer (delivery country opened for PDFs, owner 24.12): no VAT wording at all. #}
+        {% set hwTaxText = '' %}
     {% else %}
         {% set hwTaxText = 'hollywool.tax.exclVat'|trans()|sw_sanitize %}
     {% endif %}
 
-    <span class="product-price-tax-link fs-6">
-        {{ hwTaxText }}
-    </span>
+    {% if hwTaxText %}
+        <span class="product-price-tax-link fs-6">
+            {{ hwTaxText }}
+        </span>
+    {% endif %}
 {% endblock %}

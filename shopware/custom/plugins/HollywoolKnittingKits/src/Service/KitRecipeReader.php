@@ -22,7 +22,8 @@ final class KitRecipeReader
      *     patternFamilyId?: ?string, patternMediaId?: ?string, patternInCartProductId?: ?string,
      *     roleQuantities: array<string, int>,
      *     optionalRoles: list<string>,
-     *     roleOptions: array<string, list<string>>
+     *     roleOptions: array<string, list<string>>,
+     *     yarnRoles: list<string>
      * }|null
      */
     public function findByKey(string $recipeKey, ?array $cartProductIds = null): ?array
@@ -67,6 +68,7 @@ final class KitRecipeReader
         $first = $rows[0];
         $roleQuantities = [];
         $optionalSet = [];
+        $yarnRoles = [];
         $roleOptions = [];
         $seenOptions = [];
         $needleReqs = [];
@@ -84,6 +86,12 @@ final class KitRecipeReader
                 $roleQuantities[$roleKey] = (int) $row['quantity'];
                 if ((int) $row['optional'] === 1) {
                     $optionalSet[$roleKey] = true;
+                }
+                if (!\in_array($row['kind'] ?? null, ['needle', 'marker', 'other'], true)) {
+                    $yarnRoles[] = $roleKey;
+                    // A yarn role with no variants yet: an explicit empty allow-list, so no variant can be
+                    // named for it (a Store API request could otherwise name any cheap product).
+                    $roleOptions[$roleKey] = [];
                 }
                 if ($isNeedle) {
                     $needleReqs[$roleKey] = [
@@ -134,6 +142,7 @@ final class KitRecipeReader
             'roleQuantities' => $roleQuantities,
             'optionalRoles' => array_keys($optionalSet),
             'roleOptions' => $roleOptions,
+            'yarnRoles' => $yarnRoles,
         ];
 
         return $cartProductIds === null ? $recipe : $recipe + KitCatalogReader::patternMetadata($first);

@@ -165,3 +165,19 @@
         </div>
     {% endif %}
 {% endblock %}
+
+{# No VAT for this buyer (delivery country opened for PDFs, owner 24.12): a short line without VAT wording.
+   taxState comes from the delivery country, which is part of the native cache hash. #}
+{% block layout_footer_vat %}
+    {% if context.taxState == 'tax-free' %}
+        {# A shipping line only when something can be shipped to the delivery country. A country that gets
+           patterns only has no delivery: nothing is printed. #}
+        {% if context.shippingLocation.country.shippingAvailable and (showVatNotice or showVatNotice is not defined) %}
+            <div class="footer-vat">
+                <p>{{ 'hollywool.tax.noVatFooter'|trans|sw_sanitize }}</p>
+            </div>
+        {% endif %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}

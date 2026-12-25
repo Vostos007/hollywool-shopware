@@ -1,6 +1,12 @@
 {
   "checkout": {
     "product-variant-required": "Please select a variant of \"%name%\" before adding it to the cart.",
-    "placeholder-address": "Please enter your billing and delivery address before placing the order."
+    "placeholder-address": "Please enter your billing and delivery address before placing the order.",
+    "billing-in-eu-delivery-outside-eu": "Your billing address is in the EU. Choose a delivery address in the EU to buy the pattern.",
+    "shipping-address-blocked": "We deliver yarn and other physical items only to EU countries, so we cannot send this order to %name%. You can buy pattern PDFs. To order yarn, choose a delivery address in the EU or take the yarn out of the cart."
+  },
+  "error": {
+    "shipping-address-blocked": "We deliver yarn and other physical items only to EU countries, so we cannot send this order to %name%. You can buy pattern PDFs. To order yarn, choose a delivery address in the EU or take the yarn out of the cart.",
+    "billing-in-eu-delivery-outside-eu": "Your billing address is in the EU. Choose a delivery address in the EU to buy the pattern."
   }
 }

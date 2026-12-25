@@ -17,7 +17,7 @@ namespace Shopware\Core\Checkout\Cart\LineItem {
 namespace Shopware\Core\Checkout\Cart\Price\Struct {
     class CartPrice
     {
-        public const TAX_STATE_FREE = 'free';
+        public const TAX_STATE_FREE = 'tax-free';
         public const TAX_STATE_GROSS = 'gross';
     }
 }

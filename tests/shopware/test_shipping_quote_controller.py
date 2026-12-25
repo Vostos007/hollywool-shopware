@@ -24,6 +24,7 @@ PERF = ROOT / "shopware/custom/plugins/HollywoolPerf/src"
 PRODUCT = "0123456789abcdef0123456789abcdef"
 DE = "de000000000000000000000000000000"
 FR = "fr000000000000000000000000000000"
+US = "us000000000000000000000000000000"
 
 _HARNESS = r'''
 namespace Symfony\Component\HttpFoundation {
@@ -49,7 +50,7 @@ namespace Shopware\Core\System\SalesChannel\Entity {
     class SalesChannelRepository { public function search($criteria, $context): object { return new class { public function first(): object { return new \Shopware\Core\Content\Product\SalesChannel\SalesChannelProductEntity(); } }; } }
 }
 namespace Shopware\Core\System\Country {
-    class CountryEntity { public function __construct(private string $id, private string $iso) {} public function getId(): string { return $this->id; } public function getIso(): string { return $this->iso; } }
+    class CountryEntity { public function __construct(private string $id, private string $iso, private bool $ship = true) {} public function getShippingAvailable(): bool { return $this->ship; } public function getId(): string { return $this->id; } public function getIso(): string { return $this->iso; } }
 }
 namespace Shopware\Core\System\Country\SalesChannel {
     abstract class AbstractCountryRoute { abstract public function load(\Symfony\Component\HttpFoundation\Request $r, \Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria $c, $ctx): object; }
@@ -92,6 +93,8 @@ namespace {
             return new class { public function getCountries(): array { return [
                 new \Shopware\Core\System\Country\CountryEntity('%DE%', 'DE'),
                 new \Shopware\Core\System\Country\CountryEntity('%FR%', 'FR'),
+                // Bound to the channel for PDF patterns only (24.12): no delivery, so never a visitor country.
+                new \Shopware\Core\System\Country\CountryEntity('%US%', 'US', false),
             ]; } };
         }
     }
@@ -122,7 +125,7 @@ def _run(**overrides: object) -> dict:
         pytest.fail("PHP is required (php missing is a FAIL, not a skip)")
     scenario = {"geo": "FR", "country": DE, "chosen": False, "customer": False, "product": PRODUCT}
     scenario.update(overrides)
-    harness = _HARNESS.replace("%DE%", DE).replace("%FR%", FR)
+    harness = _HARNESS.replace("%DE%", DE).replace("%FR%", FR).replace("%US%", US)
     result = subprocess.run(["php", "-r", harness, str(PERF), json.dumps(scenario)],
                             capture_output=True, text=True, timeout=60, check=False)
     assert result.returncode == 0, result.stdout + result.stderr
@@ -162,7 +165,7 @@ def test_a_default_country_the_buyer_chose_is_kept() -> None:
     assert out["geoAsked"] == 0
 
 
-@pytest.mark.parametrize("geo", [None, "US"], ids=["unknown", "not-a-sales-country"])
+@pytest.mark.parametrize("geo", [None, "US"], ids=["unknown", "digital-only-country"])
 def test_unknown_origin_is_said_out_loud(geo: str | None) -> None:
     out = _run(geo=geo)
     assert out["body"] == {"state": "unknown"}

@@ -63,6 +63,7 @@
     },
     "error": {
       "pattern_points_unavailable": "Diese Punkte können für die Anleitung nicht eingesetzt werden. Prüfen Sie Ihren Punktestand oder wählen Sie den Geldbetrag.",
+      "pattern_points_rate_changed": "Der Punktekurs hat sich geändert. Wir zeigen Ihnen unten den neuen Preis. Bitte wählen Sie erneut: Es wurde nichts hinzugefügt und keine Punkte wurden verwendet.",
       "generic": "Das Set wurde nicht hinzugefügt, der Warenkorb ist unverändert. Bitte versuchen Sie es erneut.",
       "cart_busy": "Der Warenkorb wird gerade bearbeitet. Das Set wurde nicht hinzugefügt, bitte versuchen Sie es in einer Minute erneut.",
       "stale_recipe": "Der Inhalt des Sets hat sich geändert. Laden Sie die Seite neu und wählen Sie erneut, der Warenkorb ist unverändert.",
@@ -75,6 +76,8 @@
       "parent_not_allowed": "Wählen Sie eine bestimmte Farbe. Das Set wurde nicht hinzugefügt.",
       "quantity_mismatch": "Der Warenkorb hat eine Menge neu berechnet. Das Set wurde nicht hinzugefügt, damit es nie unvollständig bleibt.",
       "cart_has_errors": "Im Warenkorb liegt ein Fehler, der das ganze Set verhindert. Das Set wurde nicht hinzugefügt.",
+      "shipping_address_blocked": "Garn liefern wir nur in EU-Länder, daher kann dieses Set nicht an die gewählte Adresse gesendet werden. Die Anleitung als PDF können Sie einzeln kaufen. Für das Set wählen Sie bitte eine Lieferadresse in der EU.",
+      "shipping_address_blocked_pattern": "Zur Anleitung",
       "zero_quantity": "Der Inhalt des Sets ist falsch eingerichtet. Das Set wurde nicht hinzugefügt.",
       "selection_changed": "Einige Ihrer Auswahlen sind für diese Größe nicht mehr verfügbar und wurden entfernt. Prüfen Sie das Set und legen Sie es erneut in den Warenkorb, der Warenkorb ist unverändert.",
       "cart_changed": "Ihr Warenkorb wurde in einem anderen Tab geändert. Prüfen Sie das Set und legen Sie es erneut in den Warenkorb.",

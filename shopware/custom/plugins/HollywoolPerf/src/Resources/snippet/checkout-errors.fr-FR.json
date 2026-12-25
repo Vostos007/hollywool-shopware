@@ -1,6 +1,12 @@
 {
   "checkout": {
     "product-variant-required": "Veuillez choisir une variante de « %name% » avant d’ajouter l’article au panier.",
-    "placeholder-address": "Veuillez saisir votre adresse de facturation et de livraison avant de passer la commande."
+    "placeholder-address": "Veuillez saisir votre adresse de facturation et de livraison avant de passer la commande.",
+    "billing-in-eu-delivery-outside-eu": "Votre adresse de facturation est dans l’UE. Choisissez une adresse de livraison dans l’UE pour acheter le patron.",
+    "shipping-address-blocked": "Nous livrons la laine et les autres articles physiques uniquement dans les pays de l’UE ; nous ne pouvons donc pas envoyer cette commande vers %name%. Vous pouvez acheter les patrons PDF. Pour commander de la laine, choisissez une adresse de livraison dans l’UE ou retirez la laine du panier."
+  },
+  "error": {
+    "shipping-address-blocked": "Nous livrons la laine et les autres articles physiques uniquement dans les pays de l’UE ; nous ne pouvons donc pas envoyer cette commande vers %name%. Vous pouvez acheter les patrons PDF. Pour commander de la laine, choisissez une adresse de livraison dans l’UE ou retirez la laine du panier.",
+    "billing-in-eu-delivery-outside-eu": "Votre adresse de facturation est dans l’UE. Choisissez une adresse de livraison dans l’UE pour acheter le patron."
   }
 }

@@ -24,6 +24,12 @@ class SalesCountryLookup
     {
         $countries = $this->countryRoute->load(new Request(), new Criteria(), $context)->getCountries();
         foreach ($countries as $country) {
+            // A country bound to the channel for pattern PDFs only (shippingAvailable=false, owner 24.12)
+            // is not a delivery country: switching a visitor's context to it would show the whole shop
+            // tax-free and quote a tariff that does not exist.
+            if (!$country->getShippingAvailable()) {
+                continue;
+            }
             if (strtoupper((string) $country->getIso()) === strtoupper($iso)) {
                 return $country;
             }

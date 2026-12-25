@@ -63,6 +63,7 @@
     },
     "error": {
       "pattern_points_unavailable": "These points cannot be used for this pattern. Check your balance or choose to pay in money.",
+      "pattern_points_rate_changed": "The points rate has changed. We have shown the new price below. Please choose again: nothing was added and no points were used.",
       "generic": "The kit was not added and the cart is unchanged. Please try again.",
       "cart_busy": "The cart is busy with another action. The kit was not added, please try again in a minute.",
       "stale_recipe": "The kit contents changed. Reload the page and choose again, the cart is unchanged.",
@@ -75,6 +76,8 @@
       "parent_not_allowed": "Choose a specific shade. The kit was not added.",
       "quantity_mismatch": "The cart recalculated a quantity. The kit was not added, so you never get a partial kit.",
       "cart_has_errors": "The cart has an error that stops the whole kit from being added. The kit was not added.",
+      "shipping_address_blocked": "We deliver yarn only to EU countries, so this kit cannot be sent to the address you chose. You can buy the pattern PDF separately. To order the kit, choose a delivery address in the EU.",
+      "shipping_address_blocked_pattern": "Go to the pattern",
       "zero_quantity": "The kit contents are set up wrongly. The kit was not added.",
       "selection_changed": "Some of your choices are not available for this size any more and were removed. Check the kit and add it again, the cart is unchanged.",
       "cart_changed": "Your cart changed in another tab. Review the kit and add it again.",

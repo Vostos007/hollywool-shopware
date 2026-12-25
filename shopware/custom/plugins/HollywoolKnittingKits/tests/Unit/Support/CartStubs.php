@@ -60,19 +60,35 @@ namespace Doctrine\DBAL {
                     ]];
                 }
 
-                return array_map(fn (array $role): array => [
-                    'recipe_key' => $this->recipe['recipe_key'],
-                    'revision' => $this->recipe['revision'],
-                    'pattern_product_id' => $this->recipe['pattern_product_id'] ?? null,
-                    'role_key' => $role['role_key'],
-                    'quantity' => $role['quantity'],
-                    'optional' => $role['optional'],
-                    'product_id' => $role['product_id'] ?? null,
-                    'pattern_family_id' => $this->recipe['pattern_product_id'] ?? null,
-                    'pattern_in_cart_product_id' => \in_array(
-                        hex2bin($this->recipe['pattern_product_id'] ?? ''), $params['cartProducts'] ?? [], true,
-                    ) ? ($this->recipe['pattern_product_id'] ?? null) : null,
-                ], $this->roles);
+                // One row per role option, as the real single query returns them; a role with options
+                // given separately (role id => product id) gets one row per option.
+                $rows = [];
+                foreach ($this->roles as $role) {
+                    $productIds = isset($role['product_id']) ? [$role['product_id']] : [];
+                    foreach ($this->options as $option) {
+                        if (isset($role['id'], $option['role_id']) && $option['role_id'] === $role['id']) {
+                            $productIds[] = $option['product_id'];
+                        }
+                    }
+                    foreach ($productIds === [] ? [null] : $productIds as $productId) {
+                        $rows[] = [
+                            'recipe_key' => $this->recipe['recipe_key'],
+                            'revision' => $this->recipe['revision'],
+                            'pattern_product_id' => $this->recipe['pattern_product_id'] ?? null,
+                            'role_key' => $role['role_key'],
+                            'kind' => $role['kind'] ?? null,
+                            'quantity' => $role['quantity'],
+                            'optional' => $role['optional'],
+                            'product_id' => $productId,
+                            'pattern_family_id' => $this->recipe['pattern_product_id'] ?? null,
+                            'pattern_in_cart_product_id' => \in_array(
+                                hex2bin($this->recipe['pattern_product_id'] ?? ''), $params['cartProducts'] ?? [], true,
+                            ) ? ($this->recipe['pattern_product_id'] ?? null) : null,
+                        ];
+                    }
+                }
+
+                return $rows;
             }
 
             return str_contains($sql, 'hollywool_kit_recipe_role_option') ? $this->options : $this->roles;
@@ -274,6 +290,16 @@ namespace Shopware\Core\Checkout\Shipping\Cart\Error {
     }
 }
 
+namespace Shopware\Core\Checkout\Cart\Address\Error {
+    class ShippingAddressBlockedError extends \Shopware\Core\Checkout\Cart\Error\Error
+    {
+        public function __construct(private readonly string $name = 'Narnia')
+        {
+            parent::__construct('shipping-address-blocked', 20, true);
+        }
+    }
+}
+
 namespace Shopware\Core\Checkout\Cart\Error {
     class Error
     {
@@ -283,6 +309,11 @@ namespace Shopware\Core\Checkout\Cart\Error {
 
         public function __construct(private readonly string $key, private readonly int $level, private readonly bool $blocks)
         {
+        }
+
+        public function getId(): string
+        {
+            return $this->key;
         }
 
         public function getMessageKey(): string

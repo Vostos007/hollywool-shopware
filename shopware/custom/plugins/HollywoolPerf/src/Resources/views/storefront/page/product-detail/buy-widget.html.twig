@@ -4,10 +4,14 @@
     <div class="product-detail-tax-container">
         {% if context.taxState == 'gross' %}
             {% set taxText = 'hollywool.tax.inclVat'|trans|sw_sanitize %}
+        {% elseif context.taxState == 'tax-free' %}
+            {# No VAT for this buyer (owner 24.12): no VAT wording. #}
+            {% set taxText = '' %}
         {% else %}
             {% set taxText = 'hollywool.tax.exclVat'|trans|sw_sanitize %}
         {% endif %}
 
+        {% if taxText %}
         <p class="product-detail-tax">
             {% block buy_widget_tax_link %}
                 {% set cmsPath = path('frontend.cms.page', { id: config('core.basicInformation.shippingPaymentInfoPage') }) %}
@@ -21,6 +25,7 @@
                 </button>
             {% endblock %}
         </p>
+        {% endif %}
     </div>
 {% endblock %}
 

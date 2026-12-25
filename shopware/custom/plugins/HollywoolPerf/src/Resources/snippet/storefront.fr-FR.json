@@ -235,7 +235,8 @@
     "tax": {
       "inclVat": "TTC",
       "exclVat": "hors TVA",
-      "plusShipping": "+ frais de port"
+      "plusShipping": "+ frais de port",
+      "noVatFooter": "Les frais de livraison s’ajoutent, sauf indication contraire."
     },
     "auth": {
       "checkoutAccountTitle": "Créer votre compte pendant le paiement",
@@ -464,5 +465,12 @@
   "address": {
     "phoneNumberHint": "Votre numéro de téléphone aide le livreur lors de la livraison.",
     "countryPlaceholder": "Sélectionnez le pays ..."
+  },
+  "listing": {
+    "filterPanelAriaLive": "Produits affichés : %count%.",
+    "filterPanelAriaLivePaginated": "Produits affichés : %count% sur %total%."
+  },
+  "search": {
+    "headline": "{0} 0 produit trouvé pour \"%searchTerm%\" | {1} 1 produit trouvé pour \"%searchTerm%\" | [0,Inf[ %count% produits trouvés pour \"%searchTerm%\""
   }
 }

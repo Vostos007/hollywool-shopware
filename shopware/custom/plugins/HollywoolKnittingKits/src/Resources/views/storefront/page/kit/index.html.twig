@@ -90,10 +90,12 @@
                         <a href="#hwk-pdf-step" class="alert-link">{{ 'hwKit.error.pattern_required'|trans|sw_sanitize }}</a>
                     </div>
                 {% elseif kitErrorCode %}
-                    {% set knownErrors = ['cart_busy', 'cart_changed', 'stale_recipe', 'recipe_not_found', 'insufficient_stock', 'unknown_role', 'option_not_allowed', 'unknown_variant', 'product_not_found', 'parent_not_allowed', 'quantity_mismatch', 'cart_has_errors', 'zero_quantity', 'selection_changed', 'total_changed', 'pattern_unavailable', 'pattern_points_unavailable'] %}
+                    {% set knownErrors = ['cart_busy', 'cart_changed', 'stale_recipe', 'recipe_not_found', 'insufficient_stock', 'unknown_role', 'option_not_allowed', 'unknown_variant', 'product_not_found', 'parent_not_allowed', 'quantity_mismatch', 'cart_has_errors', 'shipping_address_blocked', 'zero_quantity', 'selection_changed', 'total_changed', 'pattern_unavailable', 'pattern_points_unavailable', 'pattern_points_rate_changed'] %}
                     {% sw_include '@Storefront/storefront/utilities/alert.html.twig' with {
-                        type: kitErrorCode == 'total_changed' ? 'info' : (kitErrorCode in ['selection_changed', 'cart_changed'] ? 'warning' : 'danger'),
-                        content: ('hwKit.error.' ~ (kitErrorCode in knownErrors ? kitErrorCode : 'generic'))|trans|sw_sanitize
+                        type: kitErrorCode == 'total_changed' ? 'info' : (kitErrorCode in ['selection_changed', 'cart_changed', 'pattern_points_rate_changed'] ? 'warning' : 'danger'),
+                        content: kitErrorCode == 'shipping_address_blocked'
+                            ? ('hwKit.error.shipping_address_blocked'|trans|sw_sanitize) ~ (pattern ? ' <a class="alert-link" href="' ~ seoUrl('frontend.detail.page', { productId: pattern.id }) ~ '">' ~ ('hwKit.error.shipping_address_blocked_pattern'|trans|sw_sanitize) ~ '</a>' : '')
+                            : ('hwKit.error.' ~ (kitErrorCode in knownErrors ? kitErrorCode : 'generic'))|trans|sw_sanitize
                     } %}
                 {% endif %}
             {% endblock %}
@@ -747,6 +749,13 @@
                     {% if not kitPreviewOnly %}
                     {% block hw_kit_service %}
                         {# Delivery as the cart would price this parcel (live shipping matrix, by weight) at the kit's own goods sum: the ladder steps are cart-goods rules, and without the sum the visitor's empty cart kept the lowest step. The sum is the CHOSEN KIT alone — goods already sitting in the visitor's cart are not added, so checkout may quote a further step for a filled cart; this line answers «for the selected kit». #}
+                        {# Delivery country open for pattern PDFs only (shippingAvailable=false, owner 24.12): one line,
+                           no delivery promise or price. The condition reads the context's delivery country, which the
+                           native cache hash carries, so a shared cached page never holds it. The Perf file is a
+                           separate plugin: `ignore missing` keeps the kit page alive before Perf is deployed
+                           (the delivery block below is hidden by the same condition either way). #}
+                        {% sw_include '@HollywoolPerf/storefront/component/hw-eu-only-note.html.twig' ignore missing %}
+                        {% if context.shippingLocation.country.shippingAvailable %}
                         {% set hwkShip = kit.weight ? hollywool_shipping_estimate_weight(kit.weight, context, kit.deliveryGoodsTotal|default(kit.total)) : { available: false } %}
                         <details class="hwk__service hwk__ship">
                             <summary>
@@ -763,6 +772,7 @@
                             </summary>
                             <p>{{ 'hwKit.ship.note'|trans|sw_sanitize }}{% if hwkShip.deliveryRange|default('') %} {{ 'hwKit.ship.range'|trans({ '%range%': hwkShip.deliveryRange|replace({ 'business days': 'hollywool.delivery.businessDays'|trans }) })|sw_sanitize }}{% endif %}</p>
                         </details>
+                        {% endif %}
                         {% set hwkRevocation = config('core.basicInformation.revocationPage') %}
                         <details class="hwk__service hwk__returns">
                             <summary>{{ 'hwKit.returns.title'|trans|sw_sanitize }}</summary>

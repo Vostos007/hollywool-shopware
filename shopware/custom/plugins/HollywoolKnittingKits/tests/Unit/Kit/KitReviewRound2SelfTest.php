@@ -55,7 +55,7 @@ $variant = str_repeat('a1', 16);
 $build = static function (Closure $linePrice, ?AbstractCartPersister $persisterOverride = null) use ($variant): array {
     $connection = new Connection(
         ['id' => str_repeat('0', 32), 'recipe_key' => 'kit-m', 'revision' => 1],
-        [['role_key' => 'main', 'quantity' => 2, 'optional' => 0]],
+        [['role_key' => 'main', 'quantity' => 2, 'optional' => 0, 'product_id' => $variant]],
     );
     $persister = new class() extends AbstractCartPersister {
         public ?Cart $saved = null;
@@ -173,6 +173,17 @@ Cart::$stubErrors = [new \Shopware\Core\Checkout\Shipping\Cart\Error\ShippingMet
 [$service, $persister] = $build(static fn (LineItem $l): float => 20.0 * $l->getQuantity());
 $r = $service->add($context, 'kit-m', ['main' => $variant], null, 'ik-n3', 1);
 check($r['success'] === true && $persister->saved !== null, 'заблокированный способ доставки не мешает добавить набор: ' . json_encode($r['reason']));
+Cart::$stubErrors = [];
+// owner 24.12: a delivery country outside the EU blocks yarn; the kit answers with the address reason, not the generic one
+Cart::$stubErrors = [new \Shopware\Core\Checkout\Cart\Address\Error\ShippingAddressBlockedError('Narnia')];
+[$service, $persister] = $build(static fn (LineItem $l): float => 20.0 * $l->getQuantity());
+$r = $service->add($context, 'kit-m', ['main' => $variant], null, 'ik-n4', 1);
+check($r['success'] === false && $r['reason'] === 'shipping_address_blocked' && $persister->saved === null, 'адрес вне ЕС: причина shipping_address_blocked, корзина не записана: ' . json_encode($r['reason']));
+// the address error together with another blocking error still names the address (the buyer can fix it)
+Cart::$stubErrors = [['product-stock-reached', 10, true], new \Shopware\Core\Checkout\Cart\Address\Error\ShippingAddressBlockedError('Narnia')];
+[$service, $persister] = $build(static fn (LineItem $l): float => 20.0 * $l->getQuantity());
+$r = $service->add($context, 'kit-m', ['main' => $variant], null, 'ik-n5', 1);
+check($r['success'] === false && $r['reason'] === 'shipping_address_blocked', 'адрес и остаток вместе: называем адрес: ' . json_encode($r['reason']));
 Cart::$stubErrors = [];
 
 // the form's "shown" sum: valid only together with the fingerprint made for that very sum

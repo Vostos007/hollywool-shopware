@@ -49,6 +49,7 @@
     "toConfirm": "Continue to confirmation",
     "methodsHint": "You can still change this on the confirmation step.",
     "apply": "Apply",
-    "ordersTitle": "My orders"
+    "ordersTitle": "My orders",
+    "euOnlyNote": "We deliver yarn only to EU countries. You can buy pattern PDFs."
   }
 }

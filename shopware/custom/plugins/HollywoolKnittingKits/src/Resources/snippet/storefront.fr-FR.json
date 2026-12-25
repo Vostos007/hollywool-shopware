@@ -63,6 +63,7 @@
     },
     "error": {
       "pattern_points_unavailable": "Ces points ne peuvent pas être utilisés pour ce patron. Vérifiez votre solde ou choisissez de payer en argent.",
+      "pattern_points_rate_changed": "Le taux des points a changé. Nous affichons ci-dessous le nouveau prix. Veuillez choisir à nouveau : rien n'a été ajouté et aucun point n'a été utilisé.",
       "generic": "Le kit n'a pas été ajouté et le panier n'a pas changé. Veuillez réessayer.",
       "cart_busy": "Le panier est occupé par une autre action. Le kit n'a pas été ajouté, réessayez dans une minute.",
       "stale_recipe": "Le contenu du kit a changé. Rechargez la page et choisissez à nouveau, le panier n'a pas changé.",
@@ -75,6 +76,8 @@
       "parent_not_allowed": "Choisissez une teinte précise. Le kit n'a pas été ajouté.",
       "quantity_mismatch": "Le panier a recalculé une quantité. Le kit n'a pas été ajouté, pour ne jamais avoir un kit incomplet.",
       "cart_has_errors": "Une erreur du panier empêche d'ajouter le kit en entier. Le kit n'a pas été ajouté.",
+      "shipping_address_blocked": "Nous livrons la laine uniquement dans les pays de l’UE ; ce kit ne peut donc pas être envoyé à l’adresse choisie. Vous pouvez acheter le patron PDF séparément. Pour commander le kit, choisissez une adresse de livraison dans l’UE.",
+      "shipping_address_blocked_pattern": "Voir le patron",
       "zero_quantity": "Le contenu du kit est mal configuré. Le kit n'a pas été ajouté.",
       "selection_changed": "Certains de vos choix ne sont plus disponibles pour cette taille et ont été retirés. Vérifiez le kit et ajoutez-le de nouveau, le panier est inchangé.",
       "cart_changed": "Votre panier a changé dans un autre onglet. Vérifiez le kit et ajoutez-le à nouveau.",
@@ -202,7 +205,7 @@
     },
     "list": {
       "title": "Kits de tricot",
-      "lead": "Choisissez un modèle, une taille et vos coloris de fil: nous calculons le nombre de pelotes et réunissons tout en une commande.",
+      "lead": "Choisissez un modèle, une taille et vos coloris de fil : nous calculons le nombre de pelotes et réunissons tout en une commande.",
       "metaTitle": "Kits de tricot | Hollywool",
       "metaDescription": "Choisissez un kit de tricot, la taille et les coloris. Ajoutez le patron PDF s’il est disponible. Les aiguilles sont en option.",
       "sizes": "%count% taille|%count% tailles",

@@ -5,8 +5,11 @@ namespace Hollywool\KnittingKits\Service;
 use Doctrine\DBAL\Connection;
 use Hollywool\KnittingKits\Kit\KitCartQuantities;
 use Hollywool\KnittingKits\Kit\KitRecalculationGuard;
+use Hollywool\KnittingKits\Kit\PatternPointsNeeds;
+use Hollywool\KnittingKits\Kit\PatternRate;
 use Hollywool\KnittingKits\Kit\VariantQuantityAggregator;
 use Shopware\Core\Checkout\Cart\AbstractCartPersister;
+use Shopware\Core\Checkout\Cart\Address\Error\ShippingAddressBlockedError;
 use Shopware\Core\Checkout\Cart\Cart;
 use Shopware\Core\Checkout\Shipping\Cart\Error\ShippingMethodBlockedError;
 use Shopware\Core\Checkout\Cart\CartCalculator;
@@ -34,7 +37,11 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  */
 final class KitAtomicAddService
 {
+    /** Error id of HollywoolLoyalty's LoyaltyRedemptionChangedError (a string: the plugin may be absent). */
+    private const LOYALTY_REDEMPTION_ERROR_ID = 'HOLLYWOOL_LOYALTY_REDEMPTION_CHANGED';
+
     private const CART_LOCK_TIMEOUT_SECONDS = 30;
+
 
     /** Same value as PAYLOAD in HollywoolLoyalty: this file is public, that plugin is not. */
     public const PATTERN_POINTS_PAYLOAD = 'hollywool_loyalty_pattern_redemption';
@@ -74,6 +81,7 @@ final class KitAtomicAddService
         ?\Closure $confirmSelection = null,
         int $patternPoints = 0,
         bool $editPatternPoints = false,
+        ?int $patternPointsRate = null,
     ): array {
         $patternProductId = $patternProductId === '' ? null : $patternProductId;
         // One lock per cart token, taken BEFORE the cart is read and the repeat key is
@@ -84,7 +92,7 @@ final class KitAtomicAddService
         }
 
         try {
-            return $this->cartLocker->locked($context, function () use ($context, $recipeKey, $roleVariants, $patternProductId, $idempotencyKey, $revision, $expectedTotal, $patternCartProductIds, $confirmSelection, $patternPoints, $editPatternPoints): array {
+            return $this->cartLocker->locked($context, function () use ($context, $recipeKey, $roleVariants, $patternProductId, $idempotencyKey, $revision, $expectedTotal, $patternCartProductIds, $confirmSelection, $patternPoints, $editPatternPoints, $patternPointsRate): array {
             $cart = $this->loadCart($context);
             if ($this->idempotencyAlreadyApplied($cart, $idempotencyKey)) {
                 return ['success' => true, 'reason' => 'idempotent_noop', 'cart' => $cart];
@@ -119,7 +127,7 @@ final class KitAtomicAddService
                     return $this->unchanged($cart, $reason ?? 'cart_changed');
                 }
 
-                return $this->editPatternPoints($cart, $context, $recipePatternId, $patternKey, $recipeKey, $patternPoints, $expectedTotal, $idempotencyKey);
+                return $this->editPatternPoints($cart, $context, $recipePatternId, $patternKey, $recipeKey, $patternPoints, $expectedTotal, $idempotencyKey, $recipe, $roleVariants, $patternPointsRate);
             }
             if ($reason === null && $patternProductId !== null && strcasecmp($patternProductId, $recipePatternId ?? '') !== 0) {
                 return $this->unchanged($cart, 'pattern_product_mismatch');
@@ -171,8 +179,23 @@ final class KitAtomicAddService
                 return $this->unchanged($cart, $stockError);
             }
 
+            // Points on the pattern need this yarn in the cart for as long as they apply. The numbers
+            // come from the recipe, not from the request, and travel with the selection.
+            $patternNeeds = $patternPoints > 0 ? PatternPointsNeeds::fromChoice($recipe, $roleVariants) : null;
+            if ($patternPoints > 0 && $patternNeeds === null) {
+                return $this->unchanged($cart, 'pattern_points_unavailable');
+            }
+
+            // The pattern is already in the cart with an old-format selection (points, no needs): this add
+            // replaces that selection with a complete one instead of leaving it to block the order.
+            $legacyUpgrade = null;
+            if ($patternPoints === 0 && $patternProductId === null && $recipePatternId !== null && $this->patternRedemption !== null) {
+                $legacyNeeds = PatternPointsNeeds::fromChoice($recipe, $roleVariants);
+                $legacyUpgrade = $legacyNeeds === null ? null : [$recipePatternId, $legacyNeeds];
+            }
+
             $kitItems = $this->buildLineItems($plan['delta'], $patternProductId);
-            $candidate = $this->calculateCandidate($cart, $kitItems, $context, $patternPoints, $patternKey, $recipeKey);
+            $candidate = $this->calculateCandidate($cart, $kitItems, $context, $patternPoints, $patternKey, $recipeKey, null, $patternNeeds, $legacyUpgrade);
 
             KitRecalculationGuard::$enabled = true;
 
@@ -192,11 +215,15 @@ final class KitAtomicAddService
             // A blocked shipping method is a checkout concern, not a kit one: the native add to
             // cart saves such a cart too, and checkout picks another method (live 10.12:
             // ShippingMethodBlockedError refused every kit). Any other blocking error stops the kit.
-            $kitBlocking = array_filter(
-                iterator_to_array($candidate->getErrors()),
-                static fn ($error): bool => $error->blockOrder() && !$error instanceof ShippingMethodBlockedError,
-            );
+            $kitBlocking = self::blockingErrors(iterator_to_array($candidate->getErrors()));
             if ($kitBlocking !== []) {
+                // A delivery country outside the EU blocks yarn: name the real cause (the buyer can fix the
+                // address or buy the pattern alone) instead of the generic cart error.
+                foreach ($kitBlocking as $error) {
+                    if ($error instanceof ShippingAddressBlockedError) {
+                        return $this->unchanged($cart, 'shipping_address_blocked');
+                    }
+                }
                 $keys = [];
                 foreach ($candidate->getErrors() as $error) {
                     // class and level only: script-supplied keys may carry arbitrary text
@@ -226,6 +253,32 @@ final class KitAtomicAddService
         } finally {
             $this->releaseCartLock($cartToken);
         }
+    }
+
+    /**
+     * The errors of a candidate cart that stop a kit add. A blocked shipping method is a checkout
+     * concern. A pattern that lost its points (yarn missing, old format, points off, short balance) does
+     * not stop it either: adding a kit is how the yarn comes back or the old selection is replaced, and
+     * the order stays blocked by that error. Everything else does.
+     *
+     * @param iterable<object> $errors
+     *
+     * @return list<object>
+     */
+    public static function blockingErrors(iterable $errors): array
+    {
+        $blocking = [];
+        foreach ($errors as $error) {
+            // HollywoolLoyalty marks the loss of the points on a kit pattern with its own error id and a
+            // reason parameter. Core errors (a blocked payment method) carry a reason too: the id decides.
+            $lostPoints = $error->getId() === self::LOYALTY_REDEMPTION_ERROR_ID
+                && method_exists($error, 'getParameters') && (string) ($error->getParameters()['reason'] ?? '') !== '';
+            if ($error->blockOrder() && !$error instanceof ShippingMethodBlockedError && !$lostPoints) {
+                $blocking[] = $error;
+            }
+        }
+
+        return $blocking;
     }
 
     /** @param list<string> $productIds */
@@ -288,6 +341,8 @@ final class KitAtomicAddService
         string $patternKey = '',
         string $recipeKey = '',
         ?string $editLineId = null,
+        ?array $patternNeeds = null,
+        ?array $legacyUpgrade = null,
     ): Cart {
         $candidate = clone $cart;
         $candidate->setLineItems(new LineItemCollection());
@@ -299,21 +354,43 @@ final class KitAtomicAddService
         }
         if ($editLineId !== null || $patternPoints > 0) {
             $pattern = $editLineId === null ? $kitItems[array_key_last($kitItems)] : $candidate->get($editLineId);
-            $this->patternRedemption->setSelection($candidate, $pattern, $patternKey, $recipeKey, $patternPoints, $context);
+            $this->patternRedemption->setSelection($candidate, $pattern, $patternKey, $recipeKey, $patternPoints, $context, $patternNeeds);
+        }
+        if ($legacyUpgrade !== null) {
+            $this->patternRedemption->upgradeLegacy($candidate, $legacyUpgrade[0], $patternKey, $recipeKey, $legacyUpgrade[1], $context);
         }
         $candidate->markModified();
 
         return $this->cartCalculator->calculate($candidate, $context);
     }
 
-    private function editPatternPoints(Cart $cart, SalesChannelContext $context, string $patternId, string $patternKey, string $recipeKey, int $points, ?float $expectedTotal, string $idempotencyKey): array
+    /**
+     * @param array<string, mixed> $recipe
+     * @param array<string, string> $roleVariants
+     */
+    private function editPatternPoints(Cart $cart, SalesChannelContext $context, string $patternId, string $patternKey, string $recipeKey, int $points, ?float $expectedTotal, string $idempotencyKey, array $recipe, array $roleVariants, ?int $patternPointsRate = null): array
     {
         $line = $this->patternRedemption->editableLine($cart, $patternId, $patternKey, $context);
         if ($line === null) {
             return $this->unchanged($cart, 'cart_changed');
         }
+        // Points of a selection made at another rate are another unit: the old number is never carried over.
+        // Only a request that names today's rate (a new choice on the page shown at that rate) changes them.
+        if (PatternRate::editRefused($points, $this->patternRedemption->selectionIsCurrent($cart, $line->getId(), $context), $patternPointsRate, $this->patternRedemption->currentRate($context))) {
+            return $this->unchanged($cart, 'pattern_points_rate_changed');
+        }
+        // The cart form names no yarn: the needs stored with the selection stay (same size only).
+        // A choice with yarn replaces them with the needs of that size and those shades. Never
+        // lower than the recipe says, and the native calculation below still has to find the yarn.
+        $needs = null;
+        if ($points > 0) {
+            $needs = PatternPointsNeeds::forEdit($recipe, $roleVariants, $this->patternRedemption->storedNeeds($cart, $line->getId(), $recipeKey));
+            if ($needs === null) {
+                return $this->unchanged($cart, 'pattern_points_unavailable');
+            }
+        }
 
-        $candidate = $this->calculateCandidate($cart, [], $context, $points, $patternKey, $recipeKey, $line->getId());
+        $candidate = $this->calculateCandidate($cart, [], $context, $points, $patternKey, $recipeKey, $line->getId(), $needs);
         if (!$this->patternPointsApplied($candidate, $line->getId(), $points)) {
             return $this->unchanged($cart, 'pattern_points_unavailable');
         }

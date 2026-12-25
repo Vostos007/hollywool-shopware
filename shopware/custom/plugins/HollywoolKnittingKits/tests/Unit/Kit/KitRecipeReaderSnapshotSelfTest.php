@@ -64,7 +64,7 @@ namespace {
     $check(($snapshot['revision'] ?? null) === 4, 'snapshot revision matches');
     $check(($snapshot['roleQuantities'] ?? null) === ['main' => 2, 'needles' => 1, 'zero_role' => 0], 'role quantities preserved including zero');
     $check(($snapshot['optionalRoles'] ?? null) === ['needles'], 'optional roles preserved');
-    $check(($snapshot['roleOptions'] ?? null) === ['main' => ['aaaa', 'bbbb'], 'needles' => ['cccc']], 'role options grouped without nulls');
+    $check(($snapshot['roleOptions'] ?? null) === ['main' => ['aaaa', 'bbbb'], 'needles' => ['cccc'], 'zero_role' => []], 'role options grouped without nulls; a yarn role without variants is an explicit empty list');
 
     // A marker role added without variants yet: an explicit empty allow-list, not a missing one.
     $conn->rows[] = ['recipe_key' => 'hat:M', 'revision' => 4, 'role_key' => 'markers', 'kind' => 'marker', 'quantity' => 1, 'optional' => 1, 'product_id' => null];

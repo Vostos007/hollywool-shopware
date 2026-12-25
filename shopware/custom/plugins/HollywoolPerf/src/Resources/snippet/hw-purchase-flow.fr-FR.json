@@ -49,6 +49,7 @@
     "toConfirm": "Continuer vers la confirmation",
     "methodsHint": "Vous pourrez encore la modifier à l’étape de confirmation.",
     "apply": "Appliquer",
-    "ordersTitle": "Mes commandes"
+    "ordersTitle": "Mes commandes",
+    "euOnlyNote": "Nous livrons la laine uniquement dans les pays de l’UE. Vous pouvez acheter les patrons PDF."
   }
 }

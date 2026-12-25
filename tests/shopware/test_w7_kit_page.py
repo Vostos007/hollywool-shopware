@@ -135,7 +135,12 @@ class TestOpenPage:
         assert len(re.findall(r'class="hwk__size[ "]', html)) == 2
         # Sold out blue shade is not offered while other shades can be bought (owner 10.12).
         blue = manifest["colourVariants"]["blue"]
-        assert not re.search(rf'name="role\[main\]" value="{blue}"', html)
+        # The template still renders it, but never as a choice: its label is hidden and its radio is disabled.
+        offered = re.search(rf'<label[^>]*>\s*<input[^>]*name="role\[main\]"[^>]*value="{blue}"[^>]*>', html)
+        assert not offered or (
+            re.search(rf'<label[^>]*\shidden(?:\s[^>]*)?>\s*<input[^>]*value="{blue}"[^>]*\sdisabled', html)
+        ), "the sold out blue shade is offered as a live choice"
+        assert not re.search(rf'<input[^>]*name="role\[main\]"[^>]*value="{blue}"(?![^>]*\sdisabled)[^>]*>', html)
         # No yarn shade is preselected.
         assert not re.search(r'name="role\[main\]"[^>]*checked', html)
         # Needles are optional and default to none.

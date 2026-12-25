@@ -25,8 +25,12 @@
                 <label class="hw-delivery__country" for="countryId">
                     <span>{{ 'hwFlow.country'|trans|sw_sanitize }}</span>
                     <select class="form-select" id="countryId" name="countryId">
+                        {# Countries bound for pattern PDFs only (shippingAvailable=false, owner 24.12) are not
+                           delivery countries; a non-shippable country already in the context stays listed. #}
                         {% for country in page.countries %}
-                            <option value="{{ country.id }}"{% if country.id == context.shippingLocation.country.id %} selected="selected"{% endif %}>{{ country.translated.name }}</option>
+                            {% if country.shippingAvailable or country.id == context.shippingLocation.country.id %}
+                                <option value="{{ country.id }}"{% if country.id == context.shippingLocation.country.id %} selected="selected"{% endif %}>{{ country.translated.name }}</option>
+                            {% endif %}
                         {% endfor %}
                     </select>
                 </label>

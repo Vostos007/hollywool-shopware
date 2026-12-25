@@ -1,0 +1,30 @@
+{% set points = kit.patternPoints %}
+{% if points %}
+    <fieldset class="hwk__pattern-points">
+        <legend>{{ 'hwKit.patternPoints.payment'|trans|sw_sanitize }}</legend>
+        {% if points.rate is defined %}<input type="hidden" name="patternRate" value="{{ points.rate }}">{% endif %}
+        <label class="hwk__pattern-option">
+            <input type="radio" name="patternPoints" value="0"{% if not points.selected %} checked{% endif %}>
+            <span>{{ 'hwKit.patternPoints.money'|trans({ '%price%': kit.patternPrice|currency })|sw_sanitize }}</span>
+        </label>
+        <label class="hwk__pattern-option">
+            <input type="radio" name="patternPoints" value="{{ points.offerPoints }}"{% if points.selected %} checked{% endif %}>
+            <span>
+                {{ 'hwKit.patternPoints.withPoints'|trans({ '%points%': points.offerPoints, '%price%': points.offerPrice|currency })|sw_sanitize }}
+                <span class="hwk__pattern-balance">{{ 'hwKit.patternPoints.remaining'|trans({ '%points%': points.balance - points.offerPoints })|sw_sanitize }}</span>
+            </span>
+        </label>
+        {% if points.min < points.max %}
+            <details class="hwk__pattern-less">
+                <summary>{{ 'hwKit.patternPoints.less'|trans|sw_sanitize }}</summary>
+                <label for="hwk-custom-pattern-points">{{ 'hwKit.patternPoints.amount'|trans|sw_sanitize }}</label>
+                {# 0 means "spend no points"; the range is explained here, not by the browser's bubble (formnovalidate) and re-checked by the server #}
+                <input class="form-control" id="hwk-custom-pattern-points" type="number" name="customPatternPoints"
+                       min="0" max="{{ points.max }}" step="1" value="{{ points.offerPoints }}"
+                       aria-describedby="hwk-custom-pattern-points-range"{% if kit.patternPointsInvalid %} aria-invalid="true"{% endif %}>
+                <p class="hwk__points-range{% if kit.patternPointsInvalid %} is-invalid{% endif %}" id="hwk-custom-pattern-points-range">{{ 'hwKit.patternPoints.range'|trans({ '%min%': points.min, '%max%': points.max })|sw_sanitize }}</p>
+                <button class="btn btn-outline-secondary" type="submit" name="intent" value="preview-pattern-points" formnovalidate>{{ 'hwKit.patternPoints.preview'|trans|sw_sanitize }}</button>
+            </details>
+        {% endif %}
+    </fieldset>
+{% endif %}

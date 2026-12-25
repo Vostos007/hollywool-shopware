@@ -1,0 +1,7 @@
+{# One line for a buyer whose delivery country is open for pattern PDFs only (shippingAvailable=false,
+   owner 24.12.2026). It reads the context's delivery country and nothing personal: that country is part
+   of the native cache hash (ShippingCountryCacheSubscriber), so an EU guest's shared cached page never
+   carries it. The buy button next to it stays. #}
+{% if not context.shippingLocation.country.shippingAvailable %}
+    <p class="hw-eu-only-note" role="note">{{ 'hwFlow.euOnlyNote'|trans|sw_sanitize }}</p>
+{% endif %}

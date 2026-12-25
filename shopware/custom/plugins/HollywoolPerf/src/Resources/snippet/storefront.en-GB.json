@@ -235,7 +235,8 @@
     "tax": {
       "inclVat": "incl. VAT",
       "exclVat": "excl. VAT",
-      "plusShipping": "+ shipping"
+      "plusShipping": "+ shipping",
+      "noVatFooter": "Shipping costs are charged separately unless stated otherwise."
     },
     "auth": {
       "checkoutAccountTitle": "Create your account during checkout",
@@ -463,5 +464,12 @@
   "address": {
     "phoneNumberHint": "Your phone number helps the courier with delivery.",
     "countryPlaceholder": "Select country ..."
+  },
+  "listing": {
+    "filterPanelAriaLive": "Products shown: %count%.",
+    "filterPanelAriaLivePaginated": "Products shown: %count% of %total%."
+  },
+  "search": {
+    "headline": "{0} 0 products found for \"%searchTerm%\" | {1} 1 product found for \"%searchTerm%\" | [0,Inf[ %count% products found for \"%searchTerm%\""
   }
 }
