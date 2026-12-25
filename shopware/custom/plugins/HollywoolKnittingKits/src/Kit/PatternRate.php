@@ -5,11 +5,11 @@ namespace Hollywool\KnittingKits\Kit;
 /**
  * The form names the points-per-EUR rate its points were priced at. When that is not the shop's current
  * rate, the request is answered with a message (409) and the page is shown again; nothing is spent.
- * A request without the field is accepted only while the shop runs at the default rate.
+ * A request without the field is accepted only while the shop runs at the old rate of 100.
  */
 final class PatternRate
 {
-    /** The default rate, assumed for a request that does not name one. */
+    /** The rate of forms from before the field existed, assumed for a request that does not name one. */
     public const LEGACY_RATE = 100;
 
     /** @return int|null the rate named by the form, null when it is absent or not a plain positive integer */
