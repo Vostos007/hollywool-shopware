@@ -168,20 +168,32 @@ class ProductSpecsBuilder
         return $table;
     }
 
+    /**
+     * Every Care option by id, so the icon is the same in all languages.
+     * A number is shown only when the option itself names a temperature.
+     */
     private const CARE_ICON_TOKENS = [
         '4430e15f33ac5559b2db955664663f5d' => ['class' => 'wash', 'text' => '30'],
         'a67714fc54cf5829835e596f8c9d264c' => ['class' => 'wash', 'text' => '40'],
         'f358c47e6b675edb874eeefedfa95237' => ['class' => 'wash', 'text' => '60'],
         'fd932a78cc95295ea61335b23d455fd1' => ['class' => 'wash', 'text' => '60'],
-        '1f4a4ddfe16156daa216d961ae1f4ed6' => ['class' => 'wash', 'text' => '30'],
+        '1f4a4ddfe16156daa216d961ae1f4ed6' => ['class' => 'wash', 'text' => ''],
+        'f233b60a1cc35f479bcf9dd42b4da1fe' => ['class' => 'wash', 'text' => ''],
+        '189e089b283155aa87fb49eb41eb095b' => ['class' => 'wash', 'text' => '30'],
         '6df4174484c950c2b58928ff2dd301db' => ['class' => 'wash', 'text' => '30'],
         '29f2759a10685c899f944ce6c4bbb65d' => ['class' => 'wash', 'text' => '60'],
         '8da4275401ac3e293ffbf83827453671' => ['class' => 'wash', 'text' => '95'],
         '72f27afaff06516fb213c2a3620aaab5' => ['class' => 'wash', 'text' => '40'],
-        '7a6a823607565c62a8c25767cd07f750' => ['class' => 'wash', 'text' => '30'],
+        '7a6a823607565c62a8c25767cd07f750' => ['class' => 'wash', 'text' => ''],
+        'a6cccbdc9d8c57c9be7f86f1e7b64e82' => ['class' => 'wash', 'text' => '30'],
+        'ac0f6582faeb5bfe86ffcc1d35a14966' => ['class' => 'wash', 'text' => '30'],
+        'cca2c4a2f3485073b87e459abae9d805' => ['class' => 'wash', 'text' => '40'],
         'd53e5f2c387d52d48511b047fb1c589c' => ['class' => 'no-bleach', 'text' => ''],
         'f93e57db51af5bf0b93fbe2c8169204a' => ['class' => 'no-iron', 'text' => ''],
         '349eb92fc8b05a1490523c6a01b797f8' => ['class' => 'no-tumble', 'text' => ''],
+        '1ecc6303c68353f7b3e53c7d85c8a92f' => ['class' => 'care', 'text' => 'i'],
+        '31c223f242e8512e92fff63d03670911' => ['class' => 'care', 'text' => 'i'],
+        '95cf5bab01ec58c6baab0f00699724e0' => ['class' => 'care', 'text' => 'i'],
         'a8614e21a4833d0eb17dfc5628786b05' => ['class' => 'dry-clean', 'text' => 'P'],
         '320ab4fd5cba52e182058f6809a073d6' => ['class' => 'dry-clean', 'text' => 'P'],
         '07d5e8ec853a544a9b8964b06a1fe568' => ['class' => 'dry-flat', 'text' => ''],

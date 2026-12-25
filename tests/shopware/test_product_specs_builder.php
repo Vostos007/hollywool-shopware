@@ -199,3 +199,21 @@ $yarnWithNeedles = $builder->buildFromRows([
     ['group' => 'Sales unit', 'value' => '25 g'],
 ]);
 assertSameValue('salesUnit', $yarnWithNeedles[1]['slot'], 'yarn keeps the Ball weight slot');
+
+// 25.12: «Machine wash 40°» rendered a «30» icon and plain hand wash claimed 30°.
+$careGroup = 'bf4289cae882557dad0e6dc84f2380eb';
+$careRow = static fn (string $id, string $value): array => ['groupId' => $careGroup, 'optionId' => $id, 'group' => 'Care', 'value' => $value];
+$careSpecs = $builder->buildFromRows([
+    $careRow('cca2c4a2f3485073b87e459abae9d805', 'Machine wash 40°'),
+    $careRow('1f4a4ddfe16156daa216d961ae1f4ed6', 'Hand wash'),
+    $careRow('f233b60a1cc35f479bcf9dd42b4da1fe', 'Hand wash cold'),
+    $careRow('189e089b283155aa87fb49eb41eb095b', 'Hand wash 30°'),
+    $careRow('7a6a823607565c62a8c25767cd07f750', 'Wool wash cold'),
+    $careRow('31c223f242e8512e92fff63d03670911', 'Tumble dry low'),
+    $careRow('349eb92fc8b05a1490523c6a01b797f8', 'Do not tumble dry'),
+]);
+assertSameValue(
+    ['wash:40', 'wash:', 'wash:', 'wash:30', 'wash:', 'care:i', 'no-tumble:'],
+    array_map(static fn (?array $rule): string => $rule === null ? 'none' : $rule['class'] . ':' . $rule['text'], $careSpecs[0]['tokens']),
+    'care icon shows a temperature only when the option names it'
+);

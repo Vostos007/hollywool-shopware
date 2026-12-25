@@ -29,13 +29,13 @@
                                 {% elseif 'dry flat' in hwCareLower or 'flat' in hwCareLower %}
                                     {% set hwCareIconClass = 'dry-flat' %}
                                     {% set hwCareIconText = '' %}
-                                {% elseif 'tumble' in hwCareLower %}
+                                {% elseif 'do not tumble' in hwCareLower %}
                                     {% set hwCareIconClass = 'no-tumble' %}
                                     {% set hwCareIconText = '' %}
                                 {% elseif 'wash' in hwCareLower %}
                                     {% set hwCareIconClass = 'wash' %}
-                                    {% set hwCareIconText = '30' %}
-                                {% elseif 'bleach' in hwCareLower %}
+                                    {% set hwCareIconText = '' %}
+                                {% elseif 'do not bleach' in hwCareLower %}
                                     {% set hwCareIconClass = 'no-bleach' %}
                                     {% set hwCareIconText = '' %}
                                 {% elseif 'do not iron' in hwCareLower %}
