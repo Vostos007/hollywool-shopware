@@ -46,9 +46,10 @@ function check(bool $condition, string $message): void
     exit(1);
 }
 
-$autoload = getenv('SHOPWARE_VENDOR_AUTOLOAD') ?: '/var/lib/orca/Dev/shopware-update-stand-1010/shop/vendor/autoload.php';
-if (!is_file($autoload)) {
-    fwrite(STDERR, "SKIP: no Shopware vendor autoload at {$autoload}\n");
+$autoload = getenv('SHOPWARE_VENDOR_AUTOLOAD') ?: '';
+if ($autoload === '' || !is_file($autoload)) {
+    fwrite(STDERR, "SKIP: set SHOPWARE_VENDOR_AUTOLOAD to a Shopware vendor/autoload.php
+");
     exit(77);
 }
 require $autoload;
