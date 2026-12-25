@@ -137,7 +137,7 @@ class YarnSubstituteController extends StorefrontController
             ? ($hasSubstitutes ? 'hollywool.guide.substitutesTitle' : 'hollywool.guide.substitutesEmptyTitle')
             : 'hollywool.guide.whatToKnitTitle';
         $descriptionKey = $pageType === 'substitutes'
-            ? ($hasSubstitutes ? 'hollywool.guide.substitutesSubtitle' : 'hollywool.guide.noVerifiedSubstitutes')
+            ? ($hasSubstitutes ? 'hollywool.guide.substitutesMetaDescription' : 'hollywool.guide.noVerifiedSubstitutes')
             : 'hollywool.guide.whatToKnitSubtitle';
         // The guide is about a yarn line, not about one ball of it: the page heading already
         // drops the colourway, and the title a search engine shows has to match it.
