@@ -193,9 +193,13 @@
 {% endif %}
 
 {% set hwOfferShippingDetails = hwShippingDetails %}
-{% set hwShippingEstimate = hollywool_shipping_estimate(hwProduct, context) %}
+{# Quote the minimum purchasable line. Keep delivery times without a rate
+   when unit weight or the minimum quantity is unknown. #}
+{% set hwLineWeight = (hwProduct.weight ?? 0) > 0 and (hwProduct.minPurchase ?? 0) > 0 ? hwProduct.weight * hwProduct.minPurchase : null %}
+{% set hwShippingEstimate = hollywool_shipping_estimate_weight(hwLineWeight, context) %}
 {% if hwOfferShippingDetails and hwShippingEstimate.available|default(false) %}
     {% set hwOfferShippingDetails = hwOfferShippingDetails|merge({
+        '@id': hwShippingDetailsId ~ '-' ~ hwPromise.countryIso ~ '-' ~ hwShippingEstimate.currency ~ '-' ~ hwShippingEstimate.price,
         shippingRate: {
             '@type': 'MonetaryAmount',
             value: hwShippingEstimate.price,
@@ -337,6 +341,12 @@
             (a, b) => (a.id == hwProduct.id ? 0 : (a.stock >= a.minPurchase ? 1 : 2)) - (b.id == hwProduct.id ? 0 : (b.stock >= b.minPurchase ? 1 : 2))
         )|slice(0, hwMaxGroupVariants) %}
     {% endif %}
+    {# Per-variant shippingRate (GSC Merchant Listings, 438x warnings): every
+       member carries its own weight, so its offer points at the rate node of
+       its tier. The map tracks which OfferShippingDetails nodes were already
+       emitted in full so every later member of the same tier references it by
+       @id — one full node per distinct rate, not one per variant. #}
+    {% set hwEmittedShippingIds = {} %}
     {% for variant in hwGroupVariantElements %}
         {% set vUrl = seoUrl('frontend.detail.page', { productId: variant.id }) %}
         {% set vImages = hwImages %}
@@ -383,8 +393,38 @@
             availability: vAvailability
         } %}
         {% if hwShippingDetails %}
-            {# full node on the first member, @id reference everywhere else #}
-            {% set vOffer = vOffer|merge({ shippingDetails: loop.index0 == 0 ? hwShippingDetails : { '@id': hwShippingDetailsId } }) %}
+            {# Full node per rate tier once, @id reference everywhere else. A
+               variant without a usable weight or minimum quantity (null/0, no
+               matching rate row) keeps the rate-less base node — never another
+               variant's rate, which would publish a wrong price to Google.
+               #2513: the rate covers the member's minimum shippable line —
+               positive unit weight times its effective positive minimum
+               quantity, the same rule the root offer applies. #}
+            {% set vMinPurchase = variant.minPurchase ?? 0 %}
+            {% set vLineWeight = (variant.weight ?? 0) > 0 and vMinPurchase > 0 ? variant.weight * vMinPurchase : null %}
+            {% set vShipEst = hollywool_shipping_estimate_weight(vLineWeight, context) %}
+            {% if vShipEst.available|default(false) %}
+                {% set vShipId = hwShippingDetailsId ~ '-' ~ hwPromise.countryIso ~ '-' ~ vShipEst.currency ~ '-' ~ vShipEst.price %}
+                {% if hwEmittedShippingIds[vShipId] is defined %}
+                    {% set vShippingDetails = { '@id': vShipId } %}
+                {% else %}
+                    {% set hwEmittedShippingIds = hwEmittedShippingIds|merge({ (vShipId): true }) %}
+                    {% set vShippingDetails = hwShippingDetails|merge({
+                        '@id': vShipId,
+                        shippingRate: {
+                            '@type': 'MonetaryAmount',
+                            value: vShipEst.price,
+                            currency: vShipEst.currency
+                        }
+                    }) %}
+                {% endif %}
+            {% elseif hwEmittedShippingIds[hwShippingDetailsId] is defined %}
+                {% set vShippingDetails = { '@id': hwShippingDetailsId } %}
+            {% else %}
+                {% set hwEmittedShippingIds = hwEmittedShippingIds|merge({ (hwShippingDetailsId): true }) %}
+                {% set vShippingDetails = hwShippingDetails %}
+            {% endif %}
+            {% set vOffer = vOffer|merge({ shippingDetails: vShippingDetails }) %}
         {% endif %}
         {% if hwReturnPolicy %}
             {% set vOffer = vOffer|merge({ hasMerchantReturnPolicy: loop.index0 == 0 ? hwReturnPolicy : { '@id': hwReturnPolicyId } }) %}

@@ -17,8 +17,13 @@ def render_twig(source, context):
     require $argv[1];
     $input = json_decode(stream_get_contents(STDIN), true);
     $twig = new Twig\Environment(new Twig\Loader\ArrayLoader(['test' => $input['source']]));
-    $twig->addFunction(new Twig\TwigFunction('hollywool_shipping_estimate',
-        static fn ($product, $context) => $context['estimate']));
+    $twig->addFunction(new Twig\TwigFunction('hollywool_shipping_estimate_weight',
+        static function ($weight, $context) {
+            if (abs($weight - 1.2) > 1e-8) {
+                throw new RuntimeException('Expected the minimum line weight of 1.2 kg');
+            }
+            return $context['estimate'];
+        }));
     echo $twig->render('test', $input['context']);
     """
     result = subprocess.run(
@@ -48,7 +53,7 @@ def test_single_offer_shipping_rate_requires_an_available_estimate():
         "transitMin": 2,
         "transitMax": 4,
     }
-    context = {"hwPromise": promise, "hwShippingDetailsId": "urn:shipping", "hwProduct": {}}
+    context = {"hwPromise": promise, "hwShippingDetailsId": "urn:shipping", "hwProduct": {"weight": 0.12, "minPurchase": 10}}
     priced = render_twig(
         block,
         {

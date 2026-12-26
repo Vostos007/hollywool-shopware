@@ -74,11 +74,30 @@ $env->addFunction(new \Twig\TwigFunction('config', static function (string $key)
 $GLOBALS['hwJsonLdPromise'] = null;
 $env->addFunction(new \Twig\TwigFunction('hollywool_delivery_promise', static fn (): ?array => $GLOBALS['hwJsonLdPromise']));
 
+// The template passes the minimum line weight in kg. Use the same inclusive
+// boundary comparison as the shipping calculator for the fixture tiers.
+require_once $root . '/shopware/custom/plugins/HollywoolPerf/src/Service/ShippingQuoteMatrix.php';
+$GLOBALS['hwJsonLdWeightTiers'] = null;
+$env->addFunction(new \Twig\TwigFunction('hollywool_shipping_estimate_weight', static function (mixed $weight, mixed $context): array {
+    $tiers = $GLOBALS['hwJsonLdWeightTiers'];
+    if ($tiers === null || !\is_numeric($weight) || (float) $weight <= 0.0) {
+        return ['available' => false, 'missingWeight' => true];
+    }
+    foreach ($tiers as $tier) {
+        if (\Hollywool\Perf\Service\ShippingQuoteMatrix::bandContains(['end_kg' => $tier['max']], (float) $weight)) {
+            return ['available' => true, 'price' => (string) $tier['price'], 'currency' => 'EUR'];
+        }
+    }
+
+    return ['available' => false, 'noRate' => true];
+}));
+
 $payload = json_decode((string) file_get_contents($argv[1] ?? ''), true, 512, JSON_THROW_ON_ERROR);
 
 $out = [];
 foreach ($payload['cases'] as $name => $case) {
     $GLOBALS['hwJsonLdPromise'] = $case['promise'] ?? null;
+    $GLOBALS['hwJsonLdWeightTiers'] = $case['weightTiers'] ?? null;
     $groupExtension = new \HwPdpRender\ExtensionsBag([
         'elements' => $case['variants'] ?? [],
         'variesBy' => $case['variesBy'] ?? [],
@@ -98,10 +117,12 @@ foreach ($payload['cases'] as $name => $case) {
         ],
     ));
     $jsonld = null;
+    $scriptBytes = 0;
     if (preg_match('/<script type="application\/ld\+json">(.*?)<\/script>/s', $html, $m)) {
+        $scriptBytes = strlen($m[1]);
         $jsonld = json_decode(trim($m[1]), true, 512, JSON_THROW_ON_ERROR);
     }
-    $out[$name] = ['jsonld' => $jsonld, 'html' => preg_replace('/\s+/', ' ', $html)];
+    $out[$name] = ['jsonld' => $jsonld, 'script_bytes' => $scriptBytes, 'html' => preg_replace('/\s+/', ' ', $html)];
 }
 
 echo json_encode($out, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);

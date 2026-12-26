@@ -93,6 +93,10 @@ class ProductGroupJsonLdSubscriber implements EventSubscriberInterface
             'maxPurchase',
             'isCloseout',
             'restockTime',
+            // Per-variant OfferShippingDetails.shippingRate (GSC Merchant
+            // Listings): the JSON-LD prices each member's rate from its own
+            // weight; a variant without one keeps the rate-less base node.
+            'weight',
             'name',
             'customFields',
             'availableStock',

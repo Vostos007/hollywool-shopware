@@ -683,6 +683,7 @@ namespace {
                 'minPurchase' => 1,
                 'isCloseout' => $i % 25 === 0,
                 'restockTime' => 5,
+                'weight' => 0.05 + ($i % 4) * 0.5,
                 'name' => 'MonoQuick 100g Farbe ' . $i,
                 'translated' => ['name' => 'MonoQuick 100g Farbe ' . $i],
                 'calculatedPrice' => ['unitPrice' => 14.9 + ($i % 3) / 10, 'totalPrice' => 14.9 + ($i % 3) / 10, 'quantity' => 1],
@@ -828,7 +829,7 @@ namespace {
     $twigContract = static function (StubEntity $variant, array $row): void {
         $number = $row['productNumber'];
 
-        foreach (['id', 'productNumber', 'ean', 'active', 'releaseDate', 'stock', 'minPurchase', 'isCloseout', 'restockTime', 'name', 'calculatedPrice', 'calculatedPrices', 'availableStock', 'customFields'] as $field) {
+        foreach (['id', 'productNumber', 'ean', 'active', 'releaseDate', 'stock', 'minPurchase', 'isCloseout', 'restockTime', 'weight', 'name', 'calculatedPrice', 'calculatedPrices', 'availableStock', 'customFields'] as $field) {
             check($variant->has($field), \sprintf('%s: field "%s" lost by the light read', $number, $field));
         }
         check($variant->get('productNumber') === $number, 'productNumber mismatch');
