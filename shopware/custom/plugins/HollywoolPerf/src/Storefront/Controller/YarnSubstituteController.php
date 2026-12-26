@@ -151,6 +151,8 @@ class YarnSubstituteController extends StorefrontController
         $meta->setCanonical($domainUrl . $guidePath);
         $meta->setRobots($substitutes->count() > 0 ? 'index,follow' : 'noindex,follow');
 
+        // Prices ride the already-hydrated matcher entities (parent + loaded
+        // children), so the guide never pays an extra query per substitute.
         return $this->renderStorefront('@Storefront/storefront/page/content/yarn_substitutes.html.twig', [
             'page' => $page,
             'yarnName' => $yarnName,
@@ -161,6 +163,10 @@ class YarnSubstituteController extends StorefrontController
             'exactMatches' => $tiers['exact'],
             'closeMatches' => $tiers['close'],
             'differsBy' => $tiers['differsBy'],
+            'substitutePrices' => $this->substitutePrices(
+                array_merge(iterator_to_array($tiers['exact']), iterator_to_array($tiers['close'])),
+                $context
+            ),
             'pageType' => $pageType,
             'guideHreflang' => $this->guideHreflang($context, $guidePath),
         ]);
@@ -231,6 +237,16 @@ class YarnSubstituteController extends StorefrontController
             ];
         }
 
+        // x-default marks the entry for locales without their own link — the
+        // same rule the core HreflangLoader applies to every storefront page —
+        // so meta.html.twig needs no template change to emit it on guides.
+        if (isset($links['en-GB'])) {
+            $links['x-default'] = [
+                'locale' => 'x-default',
+                'url' => $links['en-GB']['url'],
+            ];
+        }
+
         return array_values($links);
     }
 
@@ -250,6 +266,185 @@ class YarnSubstituteController extends StorefrontController
         }
 
         return $fallback;
+    }
+
+    /**
+     * Lowest positive gross price per purchasable substitute, in the visitor's currency.
+     *
+     * Variant families (childCount > 0 or loaded children) are queried in ONE batched
+     * DBAL query across ALL active variants with available_stock > 0 (using
+     * COALESCE(child.price, parent.price) for inherited variant prices) so the
+     * matcher's 8-child hydration cap can never hide a cheaper in-stock variant.
+     * `isFrom` is true only when in-stock variants differ in price (max > min).
+     * Standalone products use their own price only when active with positive
+     * availableStock. Unresolvable prices are omitted, never fabricated.
+     *
+     * @param list<\Shopware\Core\Content\Product\ProductEntity> $candidates
+     * @return array<string, array{gross: float, currencyIso: string, isFrom: bool}>
+     */
+    private function substitutePrices(iterable $candidates, SalesChannelContext $context): array
+    {
+        $currencyId = strtolower($context->getCurrencyId());
+        $currencyIso = (string) $context->getCurrency()->getIsoCode();
+        $prices = [];
+        $familyIds = [];
+
+        foreach ($candidates as $candidate) {
+            $children = $candidate->getChildren();
+            $childCount = \method_exists($candidate, 'getChildCount') ? ($candidate->getChildCount() ?? 0) : 0;
+            $hasChildren = $childCount > 0 || ($children !== null && \count($children) > 0);
+
+            if ($hasChildren) {
+                $familyIds[] = strtolower($candidate->getId());
+                continue;
+            }
+
+            if (!$this->isStandalonePurchasable($candidate)) {
+                continue;
+            }
+            $parent = $this->grossForCurrency($candidate, $currencyId);
+            if ($parent !== null && $parent > 0.0) {
+                $prices[$candidate->getId()] = ['gross' => $parent, 'currencyIso' => $currencyIso, 'isFrom' => false];
+            }
+        }
+
+        if ($familyIds !== []) {
+            $versionId = \method_exists($context, 'getContext')
+                ? $context->getContext()->getVersionId()
+                : '0fa91ce3e96a4bc2be4bd9ce752c3425';
+            $boundsByParent = [];
+            foreach ($this->fetchVariantPricesByParentIds(array_values(array_unique($familyIds)), $versionId) as $row) {
+                $pid = strtolower((string) ($row['parent_id'] ?? ''));
+                $gross = $this->grossFromPriceJson($row['price_json'] ?? null, $currencyId);
+                if ($pid === '' || $gross === null || $gross <= 0.0) {
+                    continue;
+                }
+                if (!isset($boundsByParent[$pid])) {
+                    $boundsByParent[$pid] = ['min' => $gross, 'max' => $gross];
+                } else {
+                    $boundsByParent[$pid]['min'] = min($boundsByParent[$pid]['min'], $gross);
+                    $boundsByParent[$pid]['max'] = max($boundsByParent[$pid]['max'], $gross);
+                }
+            }
+            foreach ($boundsByParent as $pid => $bounds) {
+                $prices[$pid] = [
+                    'gross' => $bounds['min'],
+                    'currencyIso' => $currencyIso,
+                    'isFrom' => $bounds['max'] > $bounds['min'],
+                ];
+            }
+        }
+
+        return $prices;
+    }
+
+    /**
+     * Whether a standalone (non-variant) product is actually purchasable in Shopware:
+     * active, positive stock, maxPurchase (if set) >= minPurchase, and when isCloseout
+     * is enabled, availableStock >= minPurchase.
+     */
+    private function isStandalonePurchasable(\Shopware\Core\Content\Product\ProductEntity $candidate): bool
+    {
+        $stock = $candidate->getAvailableStock();
+        if (!$candidate->getActive() || $stock === null || $stock <= 0) {
+            return false;
+        }
+
+        $rawMin = \method_exists($candidate, 'getMinPurchase') ? $candidate->getMinPurchase() : null;
+        $minPurchase = max(1, (int) ($rawMin ?? 1));
+
+        $maxPurchase = \method_exists($candidate, 'getMaxPurchase') ? $candidate->getMaxPurchase() : null;
+        if ($maxPurchase !== null && (int) $maxPurchase < $minPurchase) {
+            return false;
+        }
+
+        $isCloseout = (bool) (\method_exists($candidate, 'getIsCloseout') ? ($candidate->getIsCloseout() ?? false) : false);
+        if ($isCloseout && $stock < $minPurchase) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * One batched query for all actually purchasable in-stock variants of the
+     * displayed substitute families (respecting Shopware inheritance of active,
+     * price, min_purchase, max_purchase, and is_closeout).
+     *
+     * @param list<string> $parentIds lowercase 32-hex product UUIDs
+     * @return list<array<string, mixed>>
+     */
+    private function fetchVariantPricesByParentIds(array $parentIds, string $versionId): array
+    {
+        $validIds = array_values(array_filter(
+            $parentIds,
+            static fn(string $id): bool => preg_match('/^[0-9a-f]{32}$/', $id) === 1
+        ));
+        if ($validIds === [] || preg_match('/^[0-9a-f]{32}$/i', $versionId) !== 1) {
+            return [];
+        }
+
+        $params = ['versionId' => strtolower($versionId)];
+        $placeholders = [];
+        foreach ($validIds as $idx => $pid) {
+            $key = 'pid' . $idx;
+            $params[$key] = $pid;
+            $placeholders[] = 'UNHEX(:' . $key . ')';
+        }
+
+        $minPurchaseExpr = 'CASE WHEN COALESCE(c.min_purchase, p.min_purchase, 1) > 1 '
+            . 'THEN COALESCE(c.min_purchase, p.min_purchase, 1) ELSE 1 END';
+
+        $sql = 'SELECT LOWER(HEX(c.parent_id)) AS parent_id, COALESCE(c.price, p.price) AS price_json '
+            . 'FROM product c '
+            . 'INNER JOIN product p ON p.id = c.parent_id AND p.version_id = c.version_id '
+            . 'WHERE c.version_id = UNHEX(:versionId) '
+            . 'AND c.parent_id IN (' . implode(', ', $placeholders) . ') '
+            . 'AND COALESCE(c.active, p.active) = 1 '
+            . 'AND c.available_stock > 0 '
+            . 'AND (COALESCE(c.max_purchase, p.max_purchase) IS NULL '
+            . 'OR COALESCE(c.max_purchase, p.max_purchase) >= (' . $minPurchaseExpr . ')) '
+            . 'AND (COALESCE(c.is_closeout, p.is_closeout, 0) = 0 '
+            . 'OR c.available_stock >= (' . $minPurchaseExpr . '))';
+
+        return $this->connection->fetchAllAssociative($sql, $params);
+    }
+
+    /** Extract positive gross price for currencyId from Shopware's product.price JSON column. */
+    private function grossFromPriceJson(mixed $priceJson, string $currencyId): ?float
+    {
+        if (!\is_string($priceJson) || $priceJson === '') {
+            return null;
+        }
+        $decoded = json_decode($priceJson, true);
+        if (!\is_array($decoded)) {
+            return null;
+        }
+        $entry = $decoded['c' . $currencyId] ?? null;
+        if (\is_array($entry) && \is_numeric($entry['gross'] ?? null)) {
+            return (float) $entry['gross'];
+        }
+        foreach ($decoded as $item) {
+            if (\is_array($item)
+                && strtolower((string) ($item['currencyId'] ?? '')) === $currencyId
+                && \is_numeric($item['gross'] ?? null)) {
+                return (float) $item['gross'];
+            }
+        }
+
+        return null;
+    }
+
+    /** Gross price of one hydrated product for the visitor's currency, or null. */
+    private function grossForCurrency(\Shopware\Core\Content\Product\ProductEntity $product, string $currencyId): ?float
+    {
+        foreach ($product->getPrice() ?? [] as $price) {
+            if (strtolower($price->getCurrencyId()) === $currencyId && \is_numeric($price->getGross())) {
+                return (float) $price->getGross();
+            }
+        }
+
+        return null;
     }
 
     #[Route(path: '/Guides/Yarn-Substitutes', name: 'frontend.guide.yarn_substitutes_hub', options: ['seo' => false], defaults: ['_httpCache' => false], methods: ['GET'])]

@@ -107,7 +107,7 @@
                 <nav aria-label="breadcrumb" class="mb-4">
                     <ol class="breadcrumb" style="background: transparent; padding: 0;">
                         <li class="breadcrumb-item"><a href="{{ path('frontend.home.page') }}">{{ 'general.homeLink'|trans|default('Home') }}</a></li>
-                        <li class="breadcrumb-item"><a href="{{ path('frontend.home.page') }}Yarn/">{{ 'hollywool.guide.yarnBreadcrumb'|trans }}</a></li>
+                        <li class="breadcrumb-item"><a href="{{ seoUrl('frontend.navigation.page', { navigationId: (config('HollywoolPerf.config.yarnCategory') ?? hollywool_config_default('yarnCategory')) }) }}">{{ 'hollywool.guide.yarnBreadcrumb'|trans }}</a></li>
                         <li class="breadcrumb-item"><a href="{{ url('frontend.guide.yarn_substitutes_hub') }}">{{ 'hollywool.guide.guidesBreadcrumb'|trans }}</a></li>
                         <li class="breadcrumb-item active" aria-current="page">{{ cleanLineName }}</li>
                     </ol>
@@ -159,6 +159,121 @@
 
                 {# SUBSTITUTE PRODUCTS — specification tiers or humanized empty state #}
                 {% if hasAnySubstitutes %}
+                    {# QUICK COMPARISON TABLE — the knitter weighs source against substitutes
+                       before she scrolls the cards: source row highlighted first, then the top
+                       substitutes tagged by match tier (closest vs similar with visible differences),
+                       purchasable price, and a direct CTA. #}
+                    {% set compareRows = [] %}
+                    {% for subProduct in exactList %}
+                        {% if compareRows|length < 6 %}
+                            {% set compareRows = compareRows|merge([{ product: subProduct, tier: 'closest' }]) %}
+                        {% endif %}
+                    {% endfor %}
+                    {% for subProduct in closeList %}
+                        {% if compareRows|length < 6 %}
+                            {% set compareRows = compareRows|merge([{ product: subProduct, tier: 'similar' }]) %}
+                        {% endif %}
+                    {% endfor %}
+                    {% if compareRows|length > 0 %}
+                        {% set hasComparePrice = false %}
+                        {% for row in compareRows %}
+                            {% if substitutePrices[row.product.id] is defined %}{% set hasComparePrice = true %}{% endif %}
+                        {% endfor %}
+                        <h2 class="h4 mb-3 font-weight-bold" style="color: var(--hw-secondary, var(--hw-guide-secondary-fallback));">{{ 'hollywool.guide.comparisonTitle'|trans }}</h2>
+                        <div class="table-responsive mb-5">
+                            <table class="table table-sm align-middle bg-white border rounded mb-0">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">{{ 'hollywool.guide.yarnBreadcrumb'|trans }}</th>
+                                        <th scope="col" class="text-nowrap">{{ 'hollywool.productSpecs.label.gauge'|trans }}</th>
+                                        <th scope="col" class="text-nowrap">{{ 'hollywool.productSpecs.label.needleSize'|trans }}</th>
+                                        <th scope="col" class="text-nowrap">{{ 'hollywool.productSpecs.label.yardage'|trans }}</th>
+                                        <th scope="col">{{ 'hollywool.productSpecs.label.composition'|trans }}</th>
+                                        {% if hasComparePrice %}
+                                            <th scope="col" class="text-nowrap">{{ 'hollywool.guide.priceLabel'|trans }}</th>
+                                        {% endif %}
+                                        <th scope="col"><span class="visually-hidden">{{ 'hollywool.guide.viewYarn'|trans }}</span></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="table-active font-weight-bold">
+                                        <th scope="row">
+                                            {{ cleanLineName }}
+                                            <span class="d-block small font-weight-normal text-muted">{{ 'hollywool.guide.comparisonSourceLabel'|trans }}</span>
+                                        </th>
+                                        <td class="text-nowrap">{{ hasGauge ? rawGauge : '—' }}</td>
+                                        <td class="text-nowrap">{{ sourceSpecs.needle|default('—') }}</td>
+                                        <td class="text-nowrap">{{ sourceSpecs.yardage|default('—') }}</td>
+                                        <td>{{ hasComp ? formattedComp : '—' }}</td>
+                                        {% if hasComparePrice %}<td>—</td>{% endif %}
+                                        <td></td>
+                                    </tr>
+                                    {% for row in compareRows %}
+                                        {% set subProduct = row.product %}
+                                        {% set cCf = subProduct.customFields ?? subProduct.translated.customFields ?? {} %}
+                                        {% set cGauge = cCf.hollywool_yarn_specs_gauge_stitches_min_per_10cm ?? null %}
+                                        {% set cGaugeMax = cCf.hollywool_yarn_specs_gauge_stitches_max_per_10cm ?? null %}
+                                        {% set cNeedle = cCf.hollywool_yarn_specs_needle_size_min ?? null %}
+                                        {% set cNeedleMax = cCf.hollywool_yarn_specs_needle_size_max ?? null %}
+                                        {% set cMeters = cCf.hollywool_yarn_specs_yardage_meters ?? null %}
+                                        {% set cGrams = cCf.hollywool_yarn_specs_skein_weight_grams ?? cCf.hollywool_yarn_specs_weight_grams ?? cCf.hollywool_yarn_specs_ball_weight_grams ?? null %}
+                                        {% set cComp = cCf.hollywool_yarn_specs_composition ?? null %}
+                                        {% if cComp is iterable %}
+                                            {% set cComp = cComp|join(', ') %}
+                                        {% elseif cComp is string and ('[' in cComp or '{' in cComp) %}
+                                            {% set cComp = cComp|replace({'[': '', ']': '', '{': '', '}': '', '"': '', "'": ''})|split(',')|filter(p => p|trim is not empty and not (p|trim matches '/^[0-9]+$/'))|map(p => p|trim|capitalize)|join(', ') %}
+                                        {% endif %}
+                                        {% set cDiffList = row.tier == 'similar' ? ((differsBy ?? {})[subProduct.id] ?? subProduct.differsBy ?? cCf.differsBy ?? null) : null %}
+                                        <tr>
+                                            <th scope="row">
+                                                <a href="{{ seoUrl('frontend.detail.page', {'productId': subProduct.id}) }}" class="text-dark text-decoration-none">
+                                                    {{ subProduct.translated.name }}
+                                                </a>
+                                                {% if row.tier == 'closest' %}
+                                                    <span class="d-inline-block badge rounded-pill px-2 py-1 ml-1 small font-weight-normal" style="background: var(--hw-guide-stock-background); color: var(--hw-guide-stock-text); font-size: 0.7rem;">{{ 'hollywool.guide.closestBadge'|trans }}</span>
+                                                {% else %}
+                                                    <span class="d-inline-block badge rounded-pill px-2 py-1 ml-1 small font-weight-normal" style="background: var(--hw-guide-difference-background); color: var(--hw-guide-difference-heading); border: 1px solid var(--hw-guide-difference-border); font-size: 0.7rem;">{{ 'hollywool.guide.similarBadge'|trans }}</span>
+                                                {% endif %}
+                                                {% if cDiffList is not empty %}
+                                                    <div class="small font-weight-normal mt-1" style="color: var(--hw-guide-difference-text); font-size: 0.75rem;">
+                                                        {% if cDiffList is iterable %}
+                                                            {% for diffItem in cDiffList %}
+                                                                {% if diffItem.code is defined and diffItem.code == 'composition' %}
+                                                                    <span class="d-block">{{ ('hollywool.guide.compositionDifference'|trans) ~ diffItem.from ~ ' → ' ~ diffItem.to }}</span>
+                                                                {% elseif diffItem.code is defined and diffItem.code == 'yardage' %}
+                                                                    <span class="d-block">{{ ('hollywool.guide.yardageDifference'|trans) ~ diffItem.from ~ ' → ' ~ diffItem.to ~ ' m/50g' }}</span>
+                                                                {% elseif diffItem.code is defined and diffItem.code == 'yardageUnknown' %}
+                                                                    <span class="d-block">{{ 'hollywool.guide.yardageUnknown'|trans }}</span>
+                                                                {% else %}
+                                                                    <span class="d-block">{{ diffItem }}</span>
+                                                                {% endif %}
+                                                            {% endfor %}
+                                                        {% else %}
+                                                            <span>{{ cDiffList }}</span>
+                                                        {% endif %}
+                                                    </div>
+                                                {% endif %}
+                                            </th>
+                                            <td class="text-nowrap">{{ cGauge ? cGauge ~ (cGaugeMax and cGaugeMax != cGauge ? '–' ~ cGaugeMax : '') ~ ' sts' : '—' }}</td>
+                                            <td class="text-nowrap">{{ cNeedle ? cNeedle ~ (cNeedleMax and cNeedleMax != cNeedle ? '–' ~ cNeedleMax : '') ~ ' mm' : '—' }}</td>
+                                            <td class="text-nowrap">{{ cMeters ? cMeters ~ ' m' ~ (cGrams ? ' / ' ~ cGrams ~ ' g' : '') : '—' }}</td>
+                                            <td>{{ cComp ? cComp : '—' }}</td>
+                                            {% if hasComparePrice %}
+                                                <td class="text-nowrap">{% if substitutePrices[subProduct.id] is defined %}{% if substitutePrices[subProduct.id].isFrom|default(false) %}{{ 'hollywool.guide.priceFromPrefix'|trans }} {% endif %}{{ substitutePrices[subProduct.id].gross|currency(substitutePrices[subProduct.id].currencyIso) }}{% else %}—{% endif %}</td>
+                                            {% endif %}
+                                            <td class="text-nowrap">
+                                                <a href="{{ seoUrl('frontend.detail.page', {'productId': subProduct.id}) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" style="font-size: 0.78rem;">
+                                                    {{ 'hollywool.guide.viewYarn'|trans }}
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% endif %}
+                    {# END QUICK COMPARISON TABLE #}
+
                     {# TIER 1: CLOSEST BY SPECIFICATIONS #}
                     {% if hasExact %}
                         {% set exactTitle = 'hollywool.guide.exactMatchesTitle'|trans %}
@@ -230,12 +345,12 @@
                                                             <div class="d-flex flex-wrap gap-1 mb-1">
                                                                 {% if gMin %}
                                                                     <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.75rem; font-weight: 500;">
-                                                                        <span class="text-muted mr-1">Gauge:</span> {{ gMin }}{{ gMax and gMax != gMin ? '–' ~ gMax : '' }} sts
+                                                                        <span class="text-muted mr-1">{{ 'hollywool.productSpecs.label.gauge'|trans }}:</span> {{ gMin }}{{ gMax and gMax != gMin ? '–' ~ gMax : '' }} sts
                                                                     </span>
                                                                 {% endif %}
                                                                 {% if nMin %}
                                                                     <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.75rem; font-weight: 500;">
-                                                                        <span class="text-muted mr-1">Needles:</span> {{ nMin }}{{ nMax and nMax != nMin ? '–' ~ nMax : '' }} mm
+                                                                        <span class="text-muted mr-1">{{ 'hollywool.productSpecs.label.needleSize'|trans }}:</span> {{ nMin }}{{ nMax and nMax != nMin ? '–' ~ nMax : '' }} mm
                                                                     </span>
                                                                 {% endif %}
                                                                 {% if yMeters %}
@@ -257,6 +372,11 @@
                                                     <span class="badge bg-success-soft text-success rounded-pill px-2 py-1 small" style="background: var(--hw-guide-stock-background); color: var(--hw-guide-stock-text); font-size: 0.75rem;">
                                                         ● {{ 'hollywool.guide.inStock'|trans }}
                                                     </span>
+                                                    {% if substitutePrices[subProduct.id] is defined %}
+                                                        <span class="small font-weight-bold text-nowrap" style="color: var(--hw-primary, var(--hw-guide-primary-fallback));">
+                                                            {% if substitutePrices[subProduct.id].isFrom|default(false) %}{{ 'hollywool.guide.priceFromPrefix'|trans }} {% endif %}{{ substitutePrices[subProduct.id].gross|currency(substitutePrices[subProduct.id].currencyIso) }}
+                                                        </span>
+                                                    {% endif %}
                                                     <a href="{{ seoUrl('frontend.detail.page', {'productId': subProduct.id}) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" style="font-size: 0.78rem;">
                                                         {{ 'hollywool.guide.viewYarn'|trans }}
                                                     </a>
@@ -345,12 +465,12 @@
                                                             <div class="d-flex flex-wrap gap-1 mb-1">
                                                                 {% if gMin %}
                                                                     <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.75rem; font-weight: 500;">
-                                                                        <span class="text-muted mr-1">Gauge:</span> {{ gMin }}{{ gMax and gMax != gMin ? '–' ~ gMax : '' }} sts
+                                                                        <span class="text-muted mr-1">{{ 'hollywool.productSpecs.label.gauge'|trans }}:</span> {{ gMin }}{{ gMax and gMax != gMin ? '–' ~ gMax : '' }} sts
                                                                     </span>
                                                                 {% endif %}
                                                                 {% if nMin %}
                                                                     <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.75rem; font-weight: 500;">
-                                                                        <span class="text-muted mr-1">Needles:</span> {{ nMin }}{{ nMax and nMax != nMin ? '–' ~ nMax : '' }} mm
+                                                                        <span class="text-muted mr-1">{{ 'hollywool.productSpecs.label.needleSize'|trans }}:</span> {{ nMin }}{{ nMax and nMax != nMin ? '–' ~ nMax : '' }} mm
                                                                     </span>
                                                                 {% endif %}
                                                                 {% if yMeters %}
@@ -398,6 +518,11 @@
                                                     <span class="badge bg-success-soft text-success rounded-pill px-2 py-1 small" style="background: var(--hw-guide-stock-background); color: var(--hw-guide-stock-text); font-size: 0.75rem;">
                                                         ● {{ 'hollywool.guide.inStock'|trans }}
                                                     </span>
+                                                    {% if substitutePrices[subProduct.id] is defined %}
+                                                        <span class="small font-weight-bold text-nowrap" style="color: var(--hw-primary, var(--hw-guide-primary-fallback));">
+                                                            {% if substitutePrices[subProduct.id].isFrom|default(false) %}{{ 'hollywool.guide.priceFromPrefix'|trans }} {% endif %}{{ substitutePrices[subProduct.id].gross|currency(substitutePrices[subProduct.id].currencyIso) }}
+                                                        </span>
+                                                    {% endif %}
                                                     <a href="{{ seoUrl('frontend.detail.page', {'productId': subProduct.id}) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" style="font-size: 0.78rem;">
                                                         {{ 'hollywool.guide.viewYarn'|trans }}
                                                     </a>
@@ -428,7 +553,7 @@
                                 {% endif %}
                             </p>
                             <span class="d-none">{{ 'hollywool.guide.noVerifiedSubstitutes'|trans({ '%yarn%': cleanLineName }) }}</span>
-                            <a href="{{ path('frontend.home.page') }}Yarn/" class="btn text-white rounded-pill px-4 py-2" style="background-color: var(--hw-primary, var(--hw-guide-primary-fallback)); font-weight: 500;">
+                            <a href="{{ seoUrl('frontend.navigation.page', { navigationId: (config('HollywoolPerf.config.yarnCategory') ?? hollywool_config_default('yarnCategory')) }) }}" class="btn text-white rounded-pill px-4 py-2" style="background-color: var(--hw-primary, var(--hw-guide-primary-fallback)); font-weight: 500;">
                                 {{ 'hollywool.guide.browseCatalog'|trans|default('hollywool.guide.browseCatalogFallback'|trans) }}
                             </a>
                         </div>
