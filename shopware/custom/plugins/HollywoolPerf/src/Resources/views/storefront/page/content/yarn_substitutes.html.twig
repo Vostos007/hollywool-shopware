@@ -180,7 +180,7 @@
                             {% if substitutePrices[row.product.id] is defined %}{% set hasComparePrice = true %}{% endif %}
                         {% endfor %}
                         <h2 class="h4 mb-3 font-weight-bold" style="color: var(--hw-secondary, var(--hw-guide-secondary-fallback));">{{ 'hollywool.guide.comparisonTitle'|trans }}</h2>
-                        <div class="table-responsive mb-5">
+                        <div class="table-responsive mb-5 position-relative">
                             <table class="table table-sm align-middle bg-white border rounded mb-0">
                                 <thead>
                                     <tr>
