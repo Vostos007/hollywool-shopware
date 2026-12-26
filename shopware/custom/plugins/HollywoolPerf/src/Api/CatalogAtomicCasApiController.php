@@ -1047,6 +1047,8 @@ final class CatalogAtomicCasApiController extends AbstractController
             if (!is_array($price)) {
                 return $price;
             }
+            // Serializer metadata saved with some prices; the Admin API never returns it, so no client can expect it.
+            unset($price['apiAlias']);
             foreach (['listPrice', 'regulationPrice'] as $optionalField) {
                 if (($price[$optionalField] ?? null) === null) {
                     unset($price[$optionalField]);
