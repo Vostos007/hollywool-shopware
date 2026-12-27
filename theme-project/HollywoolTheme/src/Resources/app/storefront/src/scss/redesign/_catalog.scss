@@ -477,6 +477,41 @@ $hw-stacked-facets: ":is(.is--sidebar, :where(body:has(.hw-filter-deck--horizont
         line-height: 1.38;
     }
 
+    // Owner 26.12 (hollywool.ru card): composition on its own line, then
+    // weight · length · needles, readable at arm's length on a wide screen.
+    // The dot hangs in the flex gap, so it takes no width from the values; when
+    // the needles wrap to a line of their own, the clip hides it.
+    .product-info .hw-product-card-facts.hw-product-card-facts--compact {
+        overflow-x: clip;
+    }
+
+    .hw-product-card-fact--needleSize .hw-product-card-fact__value {
+        position: relative;
+
+        &::before {
+            content: "\B7";
+            position: absolute;
+            right: 100%;
+            text-align: center;
+            width: 0.4rem;
+        }
+    }
+
+    @media (min-width: 768px) {
+        .product-info .hw-product-card-facts.hw-product-card-facts--compact {
+            column-gap: 0.6rem;
+        }
+
+        .hw-product-card-fact--needleSize .hw-product-card-fact__value::before {
+            width: 0.6rem;
+        }
+
+        .hw-product-card-facts.hw-product-card-facts--compact .hw-product-card-fact .hw-product-card-fact__value {
+            font-size: 0.875rem;
+            letter-spacing: normal;
+        }
+    }
+
     .hw-product-card-options-count {
         color: var(--hwt-text-muted);
         font-size: 0.8rem;
@@ -1197,10 +1232,21 @@ $hw-compact-rows: ".cms-element-product-listing-wrapper.is-hw-compact .cms-eleme
         overflow: visible;
     }
 
+    // The yarn weight comes first and is hidden: no dot in front of the first visible fact.
+    .hw-product-card-fact.visually-hidden + .hw-product-card-fact::before {
+        content: none;
+    }
+
+    // The row joins its facts with its own dot above.
+    .hw-product-card-fact--needleSize .hw-product-card-fact__value::before {
+        content: none;
+    }
+
     // Review r1: HollywoolPerf base.scss pins the composition to one ellipsis line on
     // the phone (5 classes); in a row the text wraps inside its column instead, so the
     // override carries more classes than that pin.
-    .hw-product-card-facts .hw-product-card-fact .hw-product-card-fact__value {
+    .hw-product-card-facts.hw-product-card-facts--compact .hw-product-card-fact .hw-product-card-fact__value {
+        letter-spacing: -0.02em;
         overflow: visible;
         overflow-wrap: anywhere;
         text-overflow: clip;

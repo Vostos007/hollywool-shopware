@@ -17,13 +17,19 @@ require __DIR__ . '/pdp_v2_render/autoload_twig.php';
 
 require_once dirname(__DIR__, 2) . '/shopware/custom/plugins/HollywoolPerf/src/Storefront/ProductCard/ProductCardVariantPresenter.php';
 require_once dirname(__DIR__, 2) . '/shopware/custom/plugins/HollywoolPerf/src/Storefront/Twig/ProductCardTwigExtension.php';
+require_once dirname(__DIR__, 2) . '/shopware/custom/plugins/HollywoolPerf/src/Storefront/ProductCard/RestockBadgeWindow.php';
 
 use Hollywool\Perf\Storefront\Twig\ProductCardTwigExtension;
 
 final class FakeGroup
 {
-    public function __construct(private string $name)
+    public function __construct(private string $name, private string $id = '')
     {
+    }
+
+    public function getId(): string
+    {
+        return $this->id;
     }
 
     public function getName(): string
@@ -77,7 +83,109 @@ final class FakeProduct
     }
 }
 
+final class FakeCover
+{
+    public function __construct(private string $url)
+    {
+    }
+
+    public function getMedia(): self
+    {
+        return $this;
+    }
+
+    public function getUrl(): string
+    {
+        return $this->url;
+    }
+}
+
+final class FakeChild
+{
+    public function __construct(private string $id, private ?FakeCover $cover)
+    {
+    }
+
+    public function getId(): string
+    {
+        return $this->id;
+    }
+
+    public function getProductNumber(): string
+    {
+        return $this->id;
+    }
+
+    public function getName(): string
+    {
+        return $this->id;
+    }
+
+    public function getCover(): ?FakeCover
+    {
+        return $this->cover;
+    }
+
+    public function getActive(): bool
+    {
+        return true;
+    }
+
+    public function getStock(): int
+    {
+        return 9;
+    }
+
+    public function getAvailableStock(): int
+    {
+        return 9;
+    }
+
+    public function getCalculatedMaxPurchase(): int
+    {
+        return 9;
+    }
+}
+
+final class FakeParent
+{
+    /**
+     * @param list<FakeOption> $properties
+     * @param list<FakeChild> $children
+     */
+    public function __construct(private array $properties, private array $children)
+    {
+    }
+
+    public function getName(): string
+    {
+        return 'Aiguilles';
+    }
+
+    public function getProperties(): array
+    {
+        return $this->properties;
+    }
+
+    public function getConfiguratorSettings(): array
+    {
+        return [];
+    }
+
+    public function getChildren(): array
+    {
+        return $this->children;
+    }
+
+    public function getChildCount(): int
+    {
+        return \count($this->children);
+    }
+}
+
 $extension = (new \ReflectionClass(ProductCardTwigExtension::class))->newInstanceWithoutConstructor();
+(new \ReflectionProperty(ProductCardTwigExtension::class, 'variantPresenter'))
+    ->setValue($extension, new \Hollywool\Perf\Storefront\ProductCard\ProductCardVariantPresenter());
 $method = new \ReflectionMethod(ProductCardTwigExtension::class, 'extractFacts');
 $method->setAccessible(true);
 
@@ -108,7 +216,78 @@ $cases = [
     ]),
 ];
 
-$out = [];
+// Live group ids with their live translated names; values in the live format.
+$groups = [
+    'e88ee0e8a5a258bcbe908e8f2af24b9f' => ['ru' => 'Толщина пряжи (CYC)', 'de' => 'Garnstärke (CYC)', 'fr' => 'Épaisseur du fil (CYC)'],
+    'd51c4e23e205586d91eb205a24a1507d' => ['ru' => 'Материал', 'de' => 'Material', 'fr' => 'Matière'],
+    'b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5' => ['ru' => 'Состав', 'de' => 'Zusammensetzung', 'fr' => 'Composition'],
+    '5061da15efef5209a6feb2700cdbd719' => ['ru' => 'Длина', 'de' => 'Länge', 'fr' => 'Longueur'],
+    '4e19006c87455a9cb5ec9e0884e7ca25' => ['ru' => 'Единица продажи', 'de' => 'Verkaufseinheit', 'fr' => 'Unité de vente'],
+    'b34141c763ed51e895a854c21e7fdffb' => ['ru' => 'Размер спиц', 'de' => 'Nadelstärke', 'fr' => 'Diamètre des aiguilles'],
+];
+$values = [
+    'ru' => ['DK', 'альпака', '55 % альпака, 45 % шерсть', "ок. 110\u{00A0}м", '50 г', '6 мм'],
+    'de' => ['DK', 'Alpaka', '55 % Alpaka, 45 % Wolle', "ca. 110\u{00A0}m", '50 g', '6 mm'],
+    'fr' => ['DK', 'alpaga', '55 % alpaga, 45 % laine', "env. 110\u{00A0}m", '50 g', '6 mm'],
+];
+$primary = new \ReflectionMethod(ProductCardTwigExtension::class, 'primaryFacts');
+$primary->setAccessible(true);
+$locales = [];
+foreach ($values as $locale => $row) {
+    $options = [];
+    foreach (array_keys($groups) as $i => $id) {
+        $options[] = new FakeOption(new FakeGroup($groups[$id][$locale], $id), $row[$i]);
+    }
+    $facts = $method->invoke($extension, new FakeProduct($options));
+    $locales[$locale] = array_column($primary->invoke($extension, $facts, $facts['weight'] !== ''), 'value', 'slot');
+}
+
+// Length and Sales unit win over the yarn-only groups in any order; those fill gaps.
+$meterage = new FakeOption(new FakeGroup('Метраж пряжи', '2dc597c47c435dfcadd62da644cbd0b8'), '110 м');
+$ball = new FakeOption(new FakeGroup('Вес мотка', '07eb34c7ba315d29b46738d79ba68f8d'), '50 г');
+$length = new FakeOption(new FakeGroup('Длина', '5061da15efef5209a6feb2700cdbd719'), '100 м');
+$unit = new FakeOption(new FakeGroup('Единица продажи', '4e19006c87455a9cb5ec9e0884e7ca25'), '10x50 г');
+$measures = static function (FakeOption ...$options) use ($method, $extension): array {
+    $facts = $method->invoke($extension, new FakeProduct($options));
+
+    return [$facts['length'], $facts['unit']];
+};
+
+// Needles in the French shop: size 4 alone has a photo. Knowing the groups by id
+// must not add facts or move the card to another size.
+$needles = static function (bool $withIds, bool $asYarn) use ($extension): array {
+    $id = static fn (string $value): string => $withIds ? $value : '';
+    $properties = [
+        new FakeOption(new FakeGroup('Matière', $id('d51c4e23e205586d91eb205a24a1507d')), 'acier'),
+        new FakeOption(new FakeGroup('Longueur', $id('5061da15efef5209a6feb2700cdbd719')), '15 cm'),
+        new FakeOption(new FakeGroup('Unité de vente', $id('4e19006c87455a9cb5ec9e0884e7ca25')), '5 pièces'),
+    ];
+    if ($asYarn) {
+        $properties[] = new FakeOption(new FakeGroup('Composition', $id('b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5')), '100 % laine');
+    }
+
+    return $extension->buildCardData(new FakeParent($properties, [
+        new FakeChild('size-3', null),
+        new FakeChild('size-4', new FakeCover('https://example.test/4.jpg')),
+    ]));
+};
+
+$out = [
+    'needles' => [
+        'withIds' => $needles(true, false),
+        'withoutIds' => $needles(false, false),
+        'yarnFacts' => array_column($needles(true, true)['facts'], 'value', 'slot'),
+    ],
+    'locales' => $locales,
+    'measures' => [
+        'both' => $measures($meterage, $ball, $length, $unit),
+        'fallback' => $measures($meterage, $ball),
+        'asInMain' => $measures(
+            new FakeOption(new FakeGroup('Length'), '100 cm (ca. 40 in)'),
+            new FakeOption(new FakeGroup('Sales unit'), '0'),
+        ),
+    ],
+];
 foreach ($cases as $name => $product) {
     $facts = $method->invoke($extension, $product);
     $out[$name] = $facts['fibre'];

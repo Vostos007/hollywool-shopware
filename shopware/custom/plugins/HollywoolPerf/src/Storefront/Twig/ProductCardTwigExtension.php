@@ -13,11 +13,27 @@ use Twig\TwigFunction;
 class ProductCardTwigExtension extends AbstractExtension
 {
     private const GROUP_WEIGHT = ['Yarn weight (CYC)', 'Yarn weight', 'Weight'];
-    private const GROUP_FIBRE = ['Composition', 'Fiber', 'Fibre', 'Material', 'Zusammensetzung'];
+    private const GROUP_MATERIAL = ['Fiber', 'Fibre', 'Material'];
     private const GROUP_COMPOSITION = ['Composition', 'Zusammensetzung'];
+    /** Group names of the English shop, where supplier values can still be German. */
+    private const GROUP_FIBRE_ENGLISH = ['Composition', 'Fiber', 'Fibre', 'Material'];
     private const GROUP_LENGTH = ['Length', 'Laenge', 'Länge'];
     private const GROUP_UNIT = ['Sales unit', 'Verkaufseinheit'];
     private const GROUP_NEEDLE = ['Needle size', 'Needles', 'Recommended needle size'];
+    /** The same groups by id: their names are translated, the ids are not. */
+    private const GROUP_ID_SLOTS = [
+        'e88ee0e8a5a258bcbe908e8f2af24b9f' => 'yarnWeight', // Yarn weight (CYC)
+        'b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5' => 'composition', // Composition
+        'd51c4e23e205586d91eb205a24a1507d' => 'material', // Material
+        '5061da15efef5209a6feb2700cdbd719' => 'yardage', // Length
+        '4e19006c87455a9cb5ec9e0884e7ca25' => 'salesUnit', // Sales unit
+        'b34141c763ed51e895a854c21e7fdffb' => 'needleSize', // Needle size
+        // Yarn-only groups: used when Length or Sales unit is missing.
+        '2dc597c47c435dfcadd62da644cbd0b8' => 'yarnMeterage', // Yarn meterage
+        '07eb34c7ba315d29b46738d79ba68f8d' => 'ballWeight', // Yarn ball weight
+    ];
+    /** Only yarn and thread carry these; tools share just Material, Length, Sales unit and Needle size. */
+    private const YARN_ONLY_SLOTS = ['yarnWeight', 'composition', 'yarnMeterage', 'ballWeight'];
     private const LISTING_AVAILABLE_FIELD = 'hollywool_listing_available';
     private const YARN_YARDAGE_METERS_FIELD = 'hollywool_yarn_specs_yardage_meters';
     private const YARN_BALL_WEIGHT_GRAMS_FIELD = 'hollywool_yarn_specs_ball_weight_grams';
@@ -152,9 +168,12 @@ class ProductCardTwigExtension extends AbstractExtension
         $name = $this->lineName($this->entityName($product), $brand);
         $facts = $this->extractFacts($product);
         // Deliberately narrower than $isYarn below: tools carry a generic
-        // Material property too, so only a Yarn weight property earns the
-        // yarn fact labels. $isYarn keeps governing swatch behaviour as-is.
-        $primaryFacts = $this->primaryFacts($facts, $facts['weight'] !== '');
+        // Material property too, so only a yarn-only property earns the yarn
+        // fact labels. $isYarn keeps governing swatch behaviour as-is.
+        $primaryFacts = $this->primaryFacts(
+            $facts,
+            $facts['weight'] !== '' || $this->hasYarnGroup($this->call($product, 'getProperties'))
+        );
         $isYarn = $facts['weight'] !== '' || $facts['fibre'] !== '';
         $optionPreview = $this->extractOptionPreview($product, $isYarn);
         $swatches = $optionPreview['swatches'] ?: ($isYarn ? $this->extractSwatches($product) : []);
@@ -266,6 +285,43 @@ class ProductCardTwigExtension extends AbstractExtension
         ];
     }
 
+    /**
+     * Yarn groups are recognised by id, because their names are translated (the
+     * Russian catalogue showed no facts at all). Other products keep the lookup
+     * by name: a new fact there would also change the variant the card offers.
+     */
+    private function factSlot(mixed $group, string $name, bool $isYarn): ?string
+    {
+        return ($isYarn ? $this->slotById($group) : null) ?? match (true) {
+            \in_array($name, self::GROUP_WEIGHT, true) => 'yarnWeight',
+            \in_array($name, self::GROUP_COMPOSITION, true) => 'composition',
+            \in_array($name, self::GROUP_MATERIAL, true) => 'material',
+            \in_array($name, self::GROUP_LENGTH, true) => 'yardage',
+            \in_array($name, self::GROUP_UNIT, true) => 'salesUnit',
+            \in_array($name, self::GROUP_NEEDLE, true) => 'needleSize',
+            default => null,
+        };
+    }
+
+    private function slotById(mixed $group): ?string
+    {
+        $id = \is_object($group) ? $this->call($group, 'getId') : null;
+
+        return \is_string($id) ? self::GROUP_ID_SLOTS[$id] ?? null : null;
+    }
+
+    private function hasYarnGroup(mixed $properties): bool
+    {
+        foreach (is_iterable($properties) ? $properties : [] as $option) {
+            $group = \is_object($option) ? $this->call($option, 'getGroup') : null;
+            if (\in_array($this->slotById($group), self::YARN_ONLY_SLOTS, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private function extractFacts(object $product): array
     {
         $facts = [
@@ -275,53 +331,74 @@ class ProductCardTwigExtension extends AbstractExtension
             'unit' => '',
             'needle' => '',
         ];
+        $meterage = '';
+        $ballWeight = '';
 
         $properties = $this->call($product, 'getProperties');
         if (is_iterable($properties)) {
+            $isYarn = $this->hasYarnGroup($properties);
             foreach ($properties as $option) {
                 if (!\is_object($option)) {
                     continue;
                 }
 
-                $group = $this->entityName($this->call($option, 'getGroup'));
+                $groupEntity = $this->call($option, 'getGroup');
+                $group = $this->entityName($groupEntity);
                 $value = $this->entityName($option);
-                if ($group === '' || $value === '') {
+                $slot = $this->factSlot($groupEntity, $group, $isYarn);
+                if ($slot === null || $value === '') {
                     continue;
                 }
 
-                if ($facts['weight'] === '' && \in_array($group, self::GROUP_WEIGHT, true)) {
+                if ($facts['weight'] === '' && $slot === 'yarnWeight') {
                     $facts['weight'] = $value;
                     continue;
                 }
 
-                if (\in_array($group, self::GROUP_FIBRE, true)) {
+                if ($slot === 'composition' || $slot === 'material') {
                     // EU-UI-07 (owner 2026-10-07): a yarn line can carry both a
                     // generic Material option («cotton») and the exact
                     // Composition («60% viscose, 40% cotton»); property order
                     // must not decide which one the card shows. The exact
                     // composition axis wins; Material only fills the gap when
                     // the product carries no composition axis at all.
-                    $fibre = $this->normaliseFibre($value);
-                    if (\in_array($group, self::GROUP_COMPOSITION, true) || $facts['fibre'] === '') {
+                    $fibre = $this->normaliseFibre($value, \in_array($group, self::GROUP_FIBRE_ENGLISH, true));
+                    if ($slot === 'composition' || $facts['fibre'] === '') {
                         $facts['fibre'] = $fibre;
                     }
                     continue;
                 }
 
-                if ($facts['length'] === '' && \in_array($group, self::GROUP_LENGTH, true)) {
+                if ($facts['length'] === '' && $slot === 'yardage') {
                     $facts['length'] = $this->normaliseLength($value);
                     continue;
                 }
 
-                if ($facts['unit'] === '' && \in_array($group, self::GROUP_UNIT, true)) {
+                if ($facts['unit'] === '' && $slot === 'salesUnit') {
                     $facts['unit'] = $this->normaliseUnit($value);
                     continue;
                 }
 
-                if ($facts['needle'] === '' && \in_array($group, self::GROUP_NEEDLE, true)) {
+                if ($slot === 'yarnMeterage') {
+                    $meterage = $meterage ?: $this->normaliseLength($value);
+                    continue;
+                }
+
+                if ($slot === 'ballWeight') {
+                    $ballWeight = $ballWeight ?: $this->normaliseUnit($value);
+                    continue;
+                }
+
+                if ($facts['needle'] === '' && $slot === 'needleSize') {
                     $facts['needle'] = trim($value);
                 }
             }
+        }
+        if ($facts['length'] === '') {
+            $facts['length'] = $meterage;
+        }
+        if ($facts['unit'] === '') {
+            $facts['unit'] = $ballWeight;
         }
 
         $facts = $this->applyYarnSpecCustomFieldFallbacks($product, $facts);
@@ -965,15 +1042,17 @@ class ProductCardTwigExtension extends AbstractExtension
         return $name !== '' ? $name : $brand;
     }
 
-    private function normaliseFibre(string $value): string
+    private function normaliseFibre(string $value, bool $english): string
     {
-        $value = str_replace(
-            ['Seide', 'Kaschmir', 'Alpaka', 'Baumwolle', 'Leinen', 'Viskose'],
-            ['silk', 'cashmere', 'alpaca', 'cotton', 'linen', 'viscose'],
-            $value
-        );
-        // Do not replace the German spelling inside an already translated term.
-        $value = preg_replace('/\bPolyamid\b/u', 'polyamide', $value) ?? $value;
+        if ($english) {
+            $value = str_replace(
+                ['Seide', 'Kaschmir', 'Alpaka', 'Baumwolle', 'Leinen', 'Viskose'],
+                ['silk', 'cashmere', 'alpaca', 'cotton', 'linen', 'viscose'],
+                $value
+            );
+            // Do not replace the German spelling inside an already translated term.
+            $value = preg_replace('/\bPolyamid\b/u', 'polyamide', $value) ?? $value;
+        }
         $value = preg_replace('/\s*\/\s*/', ' / ', $value) ?? $value;
 
         return trim(preg_replace('/\s+/', ' ', $value) ?? $value);
@@ -981,9 +1060,8 @@ class ProductCardTwigExtension extends AbstractExtension
 
     private function normaliseLength(string $value): string
     {
-        $value = str_replace('ca. ', '', $value);
-
-        return trim($value);
+        // "approx." in every shop language: the card shows the bare number.
+        return trim(preg_replace('/(?<!\pL)(?:approx\.|ca\.|env\.|ок\.)\s*/iu', '', $value) ?? $value);
     }
 
     private function normaliseUnit(string $value): string
