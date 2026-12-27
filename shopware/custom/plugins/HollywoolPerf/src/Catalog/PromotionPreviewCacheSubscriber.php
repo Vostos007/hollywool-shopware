@@ -6,14 +6,18 @@ use Hollywool\Perf\Catalog\PromotionPreview\CatalogPromotionPreviewBuilder;
 use Shopware\Core\Framework\Adapter\Cache\CacheInvalidator;
 use Shopware\Core\Framework\Adapter\Cache\CacheTagCollector;
 use Shopware\Core\Checkout\Cart\Event\CheckoutOrderPlacedEvent;
+use Shopware\Core\Checkout\Promotion\Cart\PromotionProcessor;
 use Shopware\Core\Content\Product\DataAbstractionLayer\ProductStreamMappingIndexingMessage;
+use Shopware\Core\Content\Product\Events\InvalidateProductCache;
 use Shopware\Core\Content\ProductStream\DataAbstractionLayer\ProductStreamIndexingMessage;
+use Shopware\Core\Framework\DataAbstractionLayer\Cache\EntityCacheKeyGenerator;
 use Shopware\Core\Framework\DataAbstractionLayer\Event\EntityWrittenContainerEvent;
 use Shopware\Core\PlatformRequest;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 // Tag even empty previews (first-promotion invalidation); cap TTL at date boundaries.
 final class PromotionPreviewCacheSubscriber implements EventSubscriberInterface
@@ -81,8 +85,11 @@ final class PromotionPreviewCacheSubscriber implements EventSubscriberInterface
     public function onEntityWritten(EntityWrittenContainerEvent $event): void
     {
         foreach ($event->getEvents() ?? [] as $writtenEvent) {
+            $name = $writtenEvent->getEntityName();
+            if ($name === 'promotion_individual_code') {
+                continue; // codes are never previewed on cards
+            }
             foreach (['promotion', 'rule', 'product_stream'] as $entity) {
-                $name = $writtenEvent->getEntityName();
                 if ($name === $entity || str_starts_with($name, $entity . '_')) {
                     $this->builder->reset();
                     $this->invalidator->invalidate([self::CACHE_TAG], true);
@@ -92,10 +99,41 @@ final class PromotionPreviewCacheSubscriber implements EventSubscriberInterface
         }
     }
 
-    public function onOrderPlaced(CheckoutOrderPlacedEvent $event): void
+    public function onOrderPlaced(CheckoutOrderPlacedEvent $event, string $eventName, EventDispatcherInterface $dispatcher): void
     {
-        $this->builder->reset();
-        $this->invalidator->invalidate([self::CACHE_TAG], true);
+        $lines = $event->getOrder()->getLineItems();
+        if ($lines === null || $this->usesUpLimitedPromotion($lines)) {
+            $this->builder->reset();
+            $this->invalidator->invalidate([self::CACHE_TAG], true);
+            return;
+        }
+        // Core lowers the stock by SQL and leaves the pages cached: refresh the sold goods and their listings.
+        $ids = [];
+        foreach ($lines as $line) {
+            if ($line->getProductId() !== null) {
+                $ids[$line->getProductId()] = true;
+            }
+        }
+        if ($ids === []) {
+            return;
+        }
+        $ids = array_map('strval', array_keys($ids));
+        $dispatcher->dispatch(new InvalidateProductCache($ids, true));
+        // Hand-picked blocks carry the variant's own tag, the core event clears only the parent's.
+        $this->invalidator->invalidate(array_map(EntityCacheKeyGenerator::buildProductTag(...), $ids), true);
+    }
+
+    /** An order changes the prices of other goods only by using up a limited automatic promotion; codes are never previewed. */
+    private function usesUpLimitedPromotion(iterable $lines): bool
+    {
+        foreach ($lines as $line) {
+            $payload = $line->getPayload() ?? [];
+            if ($line->getType() === PromotionProcessor::LINE_ITEM_TYPE
+                && ($payload['code'] ?? '') === '' && ($payload['limitedRedemptions'] ?? true)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public function onStreamIndexingHandled(WorkerMessageHandledEvent $event): void
