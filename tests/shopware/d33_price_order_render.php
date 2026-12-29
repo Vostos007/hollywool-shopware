@@ -27,22 +27,30 @@ $root = dirname(__DIR__, 2);
 $pluginViews = $root . '/shopware/custom/plugins/HollywoolPerf/src/Resources/views';
 $coreViews = __DIR__ . '/pdp_v2_render/core_views';
 
+$payload = json_decode((string) file_get_contents($argv[1] ?? ''), true, 512, JSON_THROW_ON_ERROR);
+$locale = (string) ($payload['locale'] ?? 'en-GB');
+$lang = strtolower(explode('-', str_replace('_', '-', $locale))[0]);
+
 $translations = new HwTranslations([
+    $root . "/shopware/custom/plugins/HollywoolPerf/src/Resources/snippet/storefront.{$locale}.json",
+    $root . "/shopware/custom/plugins/HollywoolPerf/src/Resources/snippet/storefront.{$lang}.json",
+    __DIR__ . "/pdp_v2_render/core_snippets/storefront.{$lang}.json",
     $root . '/shopware/custom/plugins/HollywoolPerf/src/Resources/snippet/storefront.en-GB.json',
     __DIR__ . '/pdp_v2_render/core_snippets/storefront.en.json',
-]);
+], null, $lang);
 
 $env = new Environment(new HwLoader($pluginViews, $coreViews), ['autoescape' => 'html', 'strict_variables' => false]);
-$env->addExtension(new HwExtensions($translations, ['localeCode' => 'en-GB']));
+$env->addExtension(new HwExtensions($translations, ['localeCode' => $locale]));
 HwExtensions::$environment = $env;
-
-$payload = json_decode((string) file_get_contents($argv[1] ?? ''), true, 512, JSON_THROW_ON_ERROR);
 
 $out = [];
 foreach ($payload['cases'] as $name => $case) {
     $product = $case['product'];
     $render = static fn (string $tpl): string => trim(
-        (string) preg_replace('/\s+/', ' ', $env->render($tpl, ['product' => $product, 'context' => ['taxState' => 'gross']])),
+        (string) preg_replace('/\s+/', ' ', $env->render($tpl, [
+            'product' => $product,
+            'context' => ['taxState' => 'gross', 'languageInfo' => ['localeCode' => $locale]],
+        ])),
     );
     $out[$name] = [
         'badge' => $render('@HwChain/storefront/component/product/card/badges.html.twig'),

@@ -17,36 +17,82 @@
 {% set hwPromoPreview = product.getExtension('promotionPreview') %}
 
 {% block component_product_box_price_purchase_unit %}
-    {# sockyarn-kg-1010 (PR #1698 P2 4249225352): the content line reads the
-       SAME displayed reference object as the €/kg block below — a family
-       whose cheapest variant packs differently must not print the parent
-       row's «Content: 0.1 kg» beside the displayed offer's €/kg. #}
     {% set hwDisplayedReference = real.referencePrice|default(referencePrice) %}
-    {% if hwDisplayedReference and hwDisplayedReference.unitName %}
-        <span class="product-unit-label">
-            {{ 'listing.boxUnitLabel'|trans|sw_sanitize }}
-        </span>
-        <span class="price-unit-content">
-            {{ hwDisplayedReference.purchaseUnit }} {{ hwDisplayedReference.unitName }}
-        </span>
+    {% if hwDisplayedReference and hwDisplayedReference.unitName and hwDisplayedReference.purchaseUnit > 0 %}
+        {% set hwUnitLocale = context.languageInfo.localeCode|default(app.request.locale|default('en-GB'))|replace({'_': '-'})|split('-')|first|lower %}
+        {% set hwDecSep = hwUnitLocale == 'en' ? '.' : ',' %}
+        {% set hwUnitShort = product.unit.shortCode|default('')|lower|trim %}
+        {% set hwUnitRaw = hwDisplayedReference.unitName|lower|trim %}
+        {% set hwUnitKind = 'other' %}
+        {% if hwUnitShort in ['kg', 'кг'] or hwUnitRaw in ['kg', 'кг', 'kilogram', 'kilograms', 'kilogramm', 'kilogramme', 'kilogrammes', 'килограмм', 'килограмма', 'килограммов'] %}
+            {% set hwUnitKind = 'kg' %}
+        {% elseif hwUnitShort in ['g', 'г', 'gr'] or hwUnitRaw in ['g', 'г', 'gr', 'gram', 'grams', 'gramm', 'gramme', 'grammes', 'грамм', 'грамма', 'граммов'] %}
+            {% set hwUnitKind = 'g' %}
+        {% elseif hwUnitShort in ['m', 'м'] or hwUnitRaw in ['m', 'м', 'meter', 'meters', 'metre', 'metres', 'mètre', 'mètres', 'метр', 'метра', 'метров'] %}
+            {% set hwUnitKind = 'm' %}
+        {% elseif hwUnitShort in ['stk', 'stk.', 'pc', 'pcs', 'pce', 'piece', 'pieces', 'шт', 'шт.'] or hwUnitRaw in ['stk', 'stk.', 'stück', 'stueck', 'pc', 'pcs', 'pce', 'piece', 'pieces', 'pièce', 'pièces', 'шт', 'шт.', 'штука', 'штуки', 'штук'] %}
+            {% set hwUnitKind = 'pcs' %}
+        {% endif %}
+        {% if hwUnitKind == 'kg' and hwDisplayedReference.purchaseUnit < 1 %}
+            {% set hwContentVal = (hwDisplayedReference.purchaseUnit * 1000)|round(3) %}
+            {% set hwContentUnit = hwUnitLocale == 'ru' ? 'г' : 'g' %}
+        {% else %}
+            {% set hwContentVal = hwDisplayedReference.purchaseUnit %}
+            {% if hwUnitKind == 'kg' %}
+                {% set hwContentUnit = hwUnitLocale == 'ru' ? 'кг' : 'kg' %}
+            {% elseif hwUnitKind == 'g' %}
+                {% set hwContentUnit = hwUnitLocale == 'ru' ? 'г' : 'g' %}
+            {% elseif hwUnitKind == 'm' %}
+                {% set hwContentUnit = hwUnitLocale == 'ru' ? 'м' : 'm' %}
+            {% elseif hwUnitKind == 'pcs' %}
+                {% set hwContentUnit = hwUnitLocale == 'ru' ? 'шт' : (hwUnitLocale == 'de' ? 'Stk.' : (hwContentVal == 1 ? (hwUnitLocale == 'fr' ? 'pce' : 'pc') : 'pcs')) %}
+            {% else %}
+                {% set hwContentUnit = hwDisplayedReference.unitName %}
+            {% endif %}
+        {% endif %}
+        {% set hwContentFmt = hwContentVal|number_format(3, '.', '')|trim('0', 'right')|trim('.', 'right') %}
+        {% if hwDecSep == ',' %}
+            {% set hwContentFmt = hwContentFmt|replace({'.': ','}) %}
+        {% endif %}
+        <span class="price-unit-content">{{ hwContentFmt }} {{ hwContentUnit }}</span>
     {% endif %}
 {% endblock %}
 
 {% block component_product_box_price_reference_unit %}
-    {# sockyarn-kg-1010 (owner 2026-10-12): the €/kg line must show the basis
-       of the price in sale — the offer the card displays — exactly like the
-       PDP. The core captures the unit basis from the parent's own row BEFORE
-       the family-cheapest swap, so a promoted family printed the regular
-       basis (€70/kg) next to the €5.95 sale price. Re-take the basis from the
-       displayed offer (post-swap `real`); when that offer carries no
-       reference price, the native capture stands. The purchase-unit block
-       above rebinds from the SAME object (PR #1698 P2 4249225352), so the
-       whole unit line describes one offer. #}
     {% set hwDisplayedReference = real.referencePrice|default(referencePrice) %}
     {% if hwDisplayedReference is not null %}
-        <span class="price-unit-reference">
-            ({{ hwDisplayedReference.price|currency }} / {{ hwDisplayedReference.referenceUnit }} {{ hwDisplayedReference.unitName }})
-        </span>
+        {% set hwUnitLocale = context.languageInfo.localeCode|default(app.request.locale|default('en-GB'))|replace({'_': '-'})|split('-')|first|lower %}
+        {% set hwDecSep = hwUnitLocale == 'en' ? '.' : ',' %}
+        {% set hwUnitShort = product.unit.shortCode|default('')|lower|trim %}
+        {% set hwUnitRaw = hwDisplayedReference.unitName|default('')|lower|trim %}
+        {% set hwUnitKind = 'other' %}
+        {% if hwUnitShort in ['kg', 'кг'] or hwUnitRaw in ['kg', 'кг', 'kilogram', 'kilograms', 'kilogramm', 'kilogramme', 'kilogrammes', 'килограмм', 'килограмма', 'килограммов'] %}
+            {% set hwUnitKind = 'kg' %}
+        {% elseif hwUnitShort in ['g', 'г', 'gr'] or hwUnitRaw in ['g', 'г', 'gr', 'gram', 'grams', 'gramm', 'gramme', 'grammes', 'грамм', 'грамма', 'граммов'] %}
+            {% set hwUnitKind = 'g' %}
+        {% elseif hwUnitShort in ['m', 'м'] or hwUnitRaw in ['m', 'м', 'meter', 'meters', 'metre', 'metres', 'mètre', 'mètres', 'метр', 'метра', 'метров'] %}
+            {% set hwUnitKind = 'm' %}
+        {% elseif hwUnitShort in ['stk', 'stk.', 'pc', 'pcs', 'pce', 'piece', 'pieces', 'шт', 'шт.'] or hwUnitRaw in ['stk', 'stk.', 'stück', 'stueck', 'pc', 'pcs', 'pce', 'piece', 'pieces', 'pièce', 'pièces', 'шт', 'шт.', 'штука', 'штуки', 'штук'] %}
+            {% set hwUnitKind = 'pcs' %}
+        {% endif %}
+        {% set hwRefUnit = hwDisplayedReference.referenceUnit|default(1) %}
+        {% set hwRefFmt = hwRefUnit|number_format(3, '.', '')|trim('0', 'right')|trim('.', 'right') %}
+        {% if hwDecSep == ',' %}
+            {% set hwRefFmt = hwRefFmt|replace({'.': ','}) %}
+        {% endif %}
+        {% if hwUnitKind == 'kg' %}
+            {% set hwRefLabel = hwUnitLocale == 'ru' ? 'кг' : 'kg' %}
+        {% elseif hwUnitKind == 'g' %}
+            {% set hwRefLabel = hwUnitLocale == 'ru' ? 'г' : 'g' %}
+        {% elseif hwUnitKind == 'm' %}
+            {% set hwRefLabel = hwUnitLocale == 'ru' ? 'м' : 'm' %}
+        {% elseif hwUnitKind == 'pcs' %}
+            {% set hwRefLabel = hwUnitLocale == 'ru' ? 'шт' : (hwUnitLocale == 'de' ? 'Stk.' : (hwRefUnit != 1 ? 'pcs' : (hwUnitLocale == 'fr' ? 'pce' : 'pc'))) %}
+        {% else %}
+            {% set hwRefLabel = hwDisplayedReference.unitName|default('') %}
+        {% endif %}
+        {% set hwHasPurchaseUnit = hwDisplayedReference.unitName and hwDisplayedReference.purchaseUnit > 0 %}
+        <span class="price-unit-reference">{% if hwHasPurchaseUnit %}<span aria-hidden="true">· </span>{% endif %}{{ hwDisplayedReference.price|currency }} / {% if hwRefUnit != 1 %}{{ hwRefFmt }} {% endif %}{{ hwRefLabel }}</span>
     {% endif %}
 {% endblock %}
 

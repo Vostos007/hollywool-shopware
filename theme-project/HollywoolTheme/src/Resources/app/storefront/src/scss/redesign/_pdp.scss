@@ -19,17 +19,11 @@ $hw-v109-pdp: "html body.is-ctl-product";
 
 // The mockup's crumbs margin collapses out of <main>, so <main> itself starts at the crumbs.
 #{$hw-v109-pdp} main.content-main {
-    margin-top: 18.4px;
+    margin-top: clamp(12px, 1.5vw, 20px);
 }
 
 #{$hw-v109-pdp} .cms-breadcrumb.container {
     margin-block: 0;
-}
-
-@media (max-width: 700px) {
-    #{$hw-v109-pdp} main.content-main {
-        margin-top: 10.4px;
-    }
 }
 
 #{$hw-v109-pdp} nav[aria-label="breadcrumb"] {
@@ -215,7 +209,7 @@ $hw-v109-pdp: "html body.is-ctl-product";
 #{$hw-v109-pdp} .hw-pdp-eyebrow {
     margin: 0 0 6px;
     color: var(--hwt-olive);
-    font-size: 0.78rem;
+    font-size: var(--hwt-text-xs);
     font-weight: 800;
     letter-spacing: 0.14em;
     line-height: 1.55;
@@ -225,10 +219,10 @@ $hw-v109-pdp: "html body.is-ctl-product";
 #{$hw-v109-pdp} .product-heading-name-container .product-detail-name {
     margin: 0;
     color: var(--hwt-text);
-    font-size: clamp(1.95rem, 4vw, 3.6rem);
-    font-weight: 650;
-    letter-spacing: -0.04em;
-    line-height: 1.04;
+    font-size: var(--hwt-text-h1);
+    font-weight: var(--hwt-weight-heading);
+    letter-spacing: var(--hwt-tracking-heading);
+    line-height: var(--hwt-leading-heading);
     overflow-wrap: anywhere;
 }
 
@@ -281,7 +275,7 @@ $hw-v109-pdp: "html body.is-ctl-product";
     min-height: 44px;
     margin: 7px 0 0;
     color: var(--hwt-text-soft);
-    font-size: 0.85rem;
+    font-size: var(--hwt-text-xs);
     line-height: 1.55;
 
     &:empty {
@@ -367,15 +361,20 @@ $hw-v109-pdp: "html body.is-ctl-product";
         margin: 0;
         padding: 0;
         color: var(--hwt-text-soft);
-        font-size: 0.82rem;
+        font-size: var(--hwt-text-xs);
         line-height: 1.3;
     }
 
-    // Touch target >= 44 px on phones without shifting the price-row baseline.
+    // Phone: its own line under the price, so a long unit («pro Knäuel») never runs into it.
+    // Touch target >= 44 px, the extra height is taken back by the margins.
     @media (max-width: 767.98px) {
+        position: static;
+        height: auto;
+
         .product-detail-tax-link {
             display: inline-flex;
             align-items: center;
+            margin-block: -11px;
             min-height: var(--hwt-touch);
         }
     }
@@ -434,7 +433,7 @@ $hw-v109-pdp: "html body.is-ctl-product";
     display: block;
     margin: 0 0 2px;
     color: var(--hwt-text-soft);
-    font-size: 0.81rem;
+    font-size: var(--hwt-text-xs);
     font-weight: 600;
     line-height: 1.55;
 }
@@ -448,9 +447,9 @@ $hw-v109-pdp: "html body.is-ctl-product";
 
     span {
         display: inline-block;
-        margin-left: 0.16rem;
+        margin-left: var(--hwt-space-2);
         color: var(--hwt-text-soft);
-        font-size: 0.82rem;
+        font-size: var(--hwt-text-xs);
         font-weight: 590;
         line-height: 1.3;
     }
@@ -466,7 +465,7 @@ $hw-v109-pdp: "html body.is-ctl-product";
     margin-top: 2px;
     padding: 8px 12px;
     border: 1px solid var(--hwt-line-control);
-    border-radius: 6px;
+    border-radius: var(--hwt-radius-sm);
     background: var(--hwt-surface-raised);
     color: var(--hwt-olive);
     font: inherit;
@@ -525,7 +524,7 @@ $hw-v109-pdp: "html body.is-ctl-product";
     background: var(--hwt-surface-raised);
     color: var(--hwt-text-soft);
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--hwt-text-xs);
     line-height: 1.3;
     text-align: center;
     cursor: pointer;
@@ -664,7 +663,7 @@ $hw-v109-pdp: "html body.is-ctl-product";
     flex-wrap: nowrap;
     align-items: center;
     width: 121px;
-    height: 52px;
+    height: var(--hwt-control-height);
     border: 1px solid var(--hwt-line-soft);
     border-radius: var(--hwt-radius-sm);
     overflow: hidden;
@@ -679,8 +678,8 @@ $hw-v109-pdp: "html body.is-ctl-product";
     .btn-plus {
         flex: 0 0 44px;
         width: 44px;
-        min-height: 50px;
-        height: 50px;
+        min-height: 46px;
+        height: 46px;
         margin: 0;
         padding: 1px 6px;
         border: 0;
@@ -695,8 +694,8 @@ $hw-v109-pdp: "html body.is-ctl-product";
     .quantity-selector-group-input {
         flex: 1 1 auto;
         min-width: 0;
-        height: 50px;
-        min-height: 50px;
+        height: 46px;
+        min-height: 46px;
         margin: 0;
         padding: 0;
         border: 0;
@@ -716,12 +715,22 @@ $hw-v109-pdp: "html body.is-ctl-product";
 
 #{$hw-v109-pdp} .product-detail-buy .btn-buy {
     width: 100%;
-    min-height: 52px;
-    padding: 10px 18px;
-    border-radius: var(--hwt-radius-sm);
-    font-size: 1.05rem;
-    font-weight: 780;
-    line-height: 1.25;
+    padding: 6px 12px;
+    white-space: normal;
+}
+
+// Buying is the one main action on this page; reviews stay outlined.
+#{$hw-v109-pdp} .product-detail-review .btn-primary {
+    background: var(--hwt-surface-raised);
+    border-color: var(--hwt-line-control);
+    color: var(--hwt-text-nav);
+
+    &:hover,
+    &:focus-visible {
+        background: var(--hwt-surface-shell);
+        border-color: var(--hwt-line-control);
+        color: var(--hwt-text-nav);
+    }
 }
 
 // Delivery strip (V109 .ship-compact): icon, title, price, rail. Built from the native estimate.
@@ -742,7 +751,7 @@ $hw-v109-pdp: "html body.is-ctl-product";
 #{$hw-v109-pdp} .hw-pdp-stack .hollywool-shipping-estimate__meta {
     margin: 0;
     color: var(--hwt-text-soft);
-    font-size: 0.84rem;
+    font-size: var(--hwt-text-xs);
     line-height: 1.3;
 }
 
@@ -843,14 +852,19 @@ html.hw-palette-pending body.is-ctl-product .hw-pdp-stack.has-hw-palette:not(.is
 
         &::after {
             content: "+";
+            border: 0;
             color: var(--hwt-olive);
-            font-size: 1.1rem;
-            font-weight: 700;
+            font-size: 1.15rem;
+            font-weight: var(--hwt-weight-strong);
+            height: auto;
+            transform: none;
+            width: auto;
         }
     }
 
     #{$hw-v109-pdp} .hw-pdp-tabs > details[open] > summary::after {
         content: "\2212";
+        transform: none;
     }
 }
 
@@ -870,7 +884,7 @@ html.hw-palette-pending body.is-ctl-product .hw-pdp-stack.has-hw-palette:not(.is
     background: none;
     color: var(--hwt-text);
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--hwt-text-xs);
     font-weight: 650;
     cursor: pointer;
     // A real button under the photo: the tap target is 44 px high on a phone.
@@ -879,7 +893,22 @@ html.hw-palette-pending body.is-ctl-product .hw-pdp-stack.has-hw-palette:not(.is
     }
 }
 
-// The wishlist heart beside the buy button is a real button: 44 px high on a phone.
+// The wishlist heart and label share one horizontal centerline (and 44px touch height on mobile).
+#{$hw-v109-pdp} .product-wishlist-action {
+    align-items: center;
+    display: inline-flex;
+    gap: var(--hwt-space-2);
+    line-height: var(--hwt-leading-control);
+
+    .icon {
+        flex: 0 0 auto;
+
+        svg {
+            top: 0;
+        }
+    }
+}
+
 @media (max-width: 767.98px) {
     #{$hw-v109-pdp} .product-wishlist-action {
         min-height: var(--hwt-touch);
@@ -913,7 +942,7 @@ html.hw-palette-pending body.is-ctl-product .hw-pdp-stack.has-hw-palette:not(.is
 
 #{$hw-v109-pdp} .product-detail-price-container .hw-pdp-price-unit {
     color: var(--hwt-text-soft);
-    font-size: 0.86rem;
+    font-size: var(--hwt-text-xs);
     font-weight: 550;
     // The mockup's unit is an inline <small>: line height 1.08, box = the font's content area
     // (19px). Here it is a flex item, so the same box comes from 2px of padding.
@@ -1043,7 +1072,7 @@ $hw-v109-gallery: "html body.is-ctl-product .cms-block-gallery-buybox .product-d
 
 #{$hw-v109-pdp} .hw-ship__caption {
     color: var(--hwt-text-soft);
-    font-size: 0.84rem;
+    font-size: var(--hwt-text-xs);
     line-height: 1.3;
 }
 
@@ -1122,7 +1151,7 @@ $hw-v109-gallery: "html body.is-ctl-product .cms-block-gallery-buybox .product-d
     min-height: 25.3px;
     margin: 7.8px 3.5px 7.5px 30.4px;
     color: var(--hwt-text-soft);
-    font-size: 0.79rem;
+    font-size: var(--hwt-text-xs);
     line-height: 1.25;
 }
 
@@ -1192,7 +1221,7 @@ $hw-v109-gallery: "html body.is-ctl-product .cms-block-gallery-buybox .product-d
 #{$hw-v109-pdp} .hw-pdp-note__text {
     margin: 4px 0 8px;
     color: var(--hwt-text-soft);
-    font-size: 0.85rem;
+    font-size: var(--hwt-text-xs);
 }
 
 #{$hw-v109-pdp} .hw-pdp-note__track {
@@ -1256,7 +1285,7 @@ $hw-v109-gallery: "html body.is-ctl-product .cms-block-gallery-buybox .product-d
     padding-top: 5px;
     border-top: 1px solid var(--hwt-line-soft);
     color: var(--hwt-text-soft);
-    font-size: 0.85rem;
+    font-size: var(--hwt-text-xs);
     line-height: 1.55;
 }
 
@@ -1368,7 +1397,7 @@ html.hw-palette-pending body.is-ctl-product .hw-pdp-stack.has-hw-palette > .prod
     min-height: 44px;
     margin: 0;
     color: var(--hwt-text);
-    font-size: 0.85rem;
+    font-size: var(--hwt-text-xs);
     font-weight: 600;
     white-space: nowrap;
     cursor: pointer;
@@ -1384,7 +1413,7 @@ html.hw-palette-pending body.is-ctl-product .hw-pdp-stack.has-hw-palette > .prod
 #{$hw-v109-pdp} .hw-pdp-palette__empty {
     margin: 6px 0;
     color: var(--hwt-text-soft);
-    font-size: 0.85rem;
+    font-size: var(--hwt-text-xs);
 }
 
 #{$hw-v109-pdp} .hw-pdp-palette__scroll {
@@ -1466,7 +1495,7 @@ body.is-hw-sheet-open {
 #{$hw-v109-pdp} .hw-pdp-sheet__eyebrow {
     display: block;
     color: var(--hwt-text-soft);
-    font-size: 0.72rem;
+    font-size: var(--hwt-text-xs);
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
@@ -1536,7 +1565,7 @@ body.is-hw-sheet-open {
 
 #{$hw-v109-pdp} .hw-pdp-sheet__meta {
     color: var(--hwt-olive);
-    font-size: 0.82rem;
+    font-size: var(--hwt-text-xs);
     font-weight: 600;
 }
 
@@ -1672,7 +1701,7 @@ body.is-hw-sheet-open {
     -webkit-line-clamp: 2;
     overflow: hidden;
     min-height: 2.4em;
-    font-size: 0.78rem;
+    font-size: var(--hwt-text-xs);
     font-weight: 750;
     line-height: 1.2;
     text-align: center;
@@ -2495,4 +2524,22 @@ body:not(.is-ctl-product) [data-hw-ssr-placeholder] {
 
 #{$hw-v109-pdp} [data-hw-ssr-placeholder] {
     visibility: hidden;
+}
+
+// Caption size and one left edge for the small lines HollywoolPerf and the core pin lower.
+#{$hw-v109-pdp} {
+    .hw-product-reference-price {
+        font-size: var(--hwt-text-xs);
+        margin-left: 0;
+    }
+
+    .hw-pdp-quick .hw-pdp-quick__code,
+    .hw-ship__in-cart,
+    .hw-ship__if-add,
+    .product-wishlist-btn-content,
+    .hw-product-gpsr__address,
+    .hw-product-gpsr__online,
+    .hw-product-gpsr__label {
+        font-size: var(--hwt-text-xs);
+    }
 }

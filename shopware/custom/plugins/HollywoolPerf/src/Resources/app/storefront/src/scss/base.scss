@@ -1046,8 +1046,8 @@ details.hw-category-more {
         .hw-mobile-category-intro > details:not([open]) span:last-child { display: none; }
         .hw-mobile-category-intro__toggle { line-height: 2.75rem; margin-top: 0.35rem; color: var(--hw-color-accent); font-weight: 800; }
         .header-search-form.is-hollywool-fast-search-open::before { content: ""; position: fixed; inset: 0; z-index: 1290; background: rgba(31, 27, 24, 0.28); }
-        .header-search-form.is-hollywool-fast-search-open .input-group { position: fixed; top: 0.65rem; left: 0.75rem; right: 0.75rem; width: auto; z-index: 1302; }
-        .hollywool-fast-search { position: fixed; top: 4.15rem; left: 0.75rem; right: 0.75rem; bottom: 0.75rem; z-index: 1301; display: flex; flex-direction: column; border-radius: var(--hw-radius-md); }
+        .header-search-form.is-hollywool-fast-search-open .input-group { position: fixed; top: 4.1rem; left: var(--hw-s-4); right: var(--hw-s-4); width: auto; z-index: 1302; background: var(--hw-bg); border: 1px solid var(--hw-border-strong); border-radius: var(--hw-radius-md); }
+        .hollywool-fast-search { position: fixed; top: 7.6rem; left: var(--hw-s-4); right: var(--hw-s-4); bottom: var(--hw-s-4); z-index: 1301; display: flex; flex-direction: column; border-radius: var(--hw-radius-lg); }
         .hollywool-fast-search__list { overflow: auto; }
         .cms-element-product-listing .cms-listing-row { --bs-gutter-x: 0.75rem; --bs-gutter-y: 0.75rem; margin-top: -0.75rem; }
         .cms-element-product-listing .cms-listing-col { flex: 0 0 50%; width: 50%; max-width: 50%; min-width: 0; margin-top: 0.75rem; padding-right: 0.375rem; padding-left: 0.375rem; }
@@ -1739,10 +1739,10 @@ details.hw-category-more {
       .account-content-main .address-manager-select-address,
       .account-content-main .order-wrapper,
       .account-content-main .alert {
-        border: 1px solid rgba(58, 42, 32, 0.14) !important;
-        border-radius: var(--hw-radius-md) !important;
+        border: 1px solid var(--hw-border) !important;
+        border-radius: var(--hw-radius-lg) !important;
         background: var(--hw-surface);
-        box-shadow: 0 0.35rem 1.1rem rgba(58, 42, 32, 0.05);
+        box-shadow: none;
       }
       .account-content-main .card { overflow: hidden; }
       .account-content-main .card-body {
@@ -1792,61 +1792,10 @@ details.hw-category-more {
         margin-top: var(--hw-s-2);
       }
 
-      .hollywool-account-sidebar .account-aside { position: sticky; top: var(--hw-s-5); }
-      .hollywool-account-sidebar .account-menu-inner {
-        overflow: hidden;
-        background: #fffdf9;
-      }
-      .hollywool-account-sidebar .account-aside-header,
-      .hollywool-account-sidebar .account-aside-footer {
-        border-color: rgba(58, 42, 32, 0.1);
-        background: transparent;
-      }
-      .hollywool-account-sidebar .account-aside-header {
-        padding: var(--hw-s-3) var(--hw-s-4);
-        color: var(--hw-text-muted);
-        font-size: var(--hw-text-xs);
-        font-weight: 700;
-        line-height: 1.25;
-      }
-      .hollywool-account-sidebar .account-aside-list-group {
-        display: grid;
-        gap: var(--hw-s-2);
-        padding: var(--hw-s-2);
-      }
-      .hollywool-account-sidebar .account-aside-item {
-        display: flex;
-        align-items: center;
-        min-height: var(--hw-touch-min);
-        padding: 0.66rem 0.78rem;
-        border: 1px solid transparent !important;
-        border-radius: var(--hw-radius-sm) !important;
-        background: transparent;
-        color: var(--hw-text);
-        font-size: 0.94rem;
-        font-weight: 750;
-        line-height: 1.25;
-      }
-      .hollywool-account-sidebar .account-aside-item:hover {
-        border-color: color-mix(in srgb, var(--hw-color-accent) 22%, transparent) !important;
-        background: #fbf5ef;
-        color: var(--hw-primary-dark);
-      }
-      .hollywool-account-sidebar .account-aside-item.is-active,
-      .hollywool-account-sidebar .account-aside-item[aria-current="page"] {
-        border-color: color-mix(in srgb, var(--hw-color-accent) 36%, transparent) !important;
-        background: #f7eee6;
-        color: var(--hw-primary-dark);
-      }
+      /* Unified account navigation lives in theme redesign/_account.scss; keep only touch targets here. */
+      .hollywool-account-sidebar .account-aside-item,
       .hollywool-account-sidebar .account-aside-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--hw-s-2);
         min-height: var(--hw-touch-min);
-        padding: 0;
-        color: var(--hw-text-muted);
-        font-weight: 750;
-        text-decoration: none;
       }
 
       .account-content-main .form-label,
@@ -1959,6 +1908,7 @@ details.hw-category-more {
         width: auto;
         max-width: none;
         flex: none;
+        padding-inline: 0;
         margin-bottom: 0;
       }
       .account-overview > .row:not(.js-account-overview-addresses) {
@@ -1970,6 +1920,7 @@ details.hw-category-more {
       .account-overview > .row:not(.js-account-overview-addresses) > .card-col {
         width: 100%;
         max-width: none;
+        padding-inline: 0;
         margin-bottom: 0;
       }
       .account-overview > .account-overview-newsletter { grid-column: span 7; order: 6; }
@@ -2172,11 +2123,13 @@ details.hw-category-more {
       }
       .address-item-default-badge {
         max-width: 100%;
-        border-radius: var(--hw-radius-sm) !important;
-        background: var(--hw-info) !important;
-        color: #fff !important;
-        font-size: 0.82rem !important;
-        line-height: 1.2;
+        border: 1px solid var(--hw-border);
+        border-radius: var(--hw-radius-full) !important;
+        background: var(--hw-surface-soft) !important;
+        color: var(--hw-text) !important;
+        font-size: var(--hw-text-xs) !important;
+        font-weight: 650;
+        line-height: 1.25;
         overflow-wrap: anywhere;
         white-space: normal;
       }
@@ -2276,40 +2229,6 @@ details.hw-category-more {
           display: block;
           margin-top: var(--hw-s-4);
           margin-bottom: var(--hw-s-6);
-        }
-        /* Mobile cabinet nav: accordion instead of an always-open card. */
-        .hw-account-nav-mobile summary {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: var(--hw-s-3);
-          min-height: 3rem;
-          padding: 0 var(--hw-s-4);
-          border: 1px solid color-mix(in srgb, var(--hw-color-accent) 40%, transparent);
-          border-radius: var(--hw-radius-md);
-          background: #fffdf9;
-          color: var(--hw-text);
-          font-weight: 800;
-          cursor: pointer;
-          list-style: none;
-        }
-        .hw-account-nav-mobile summary::-webkit-details-marker { display: none; }
-        .hw-account-nav-mobile summary::after {
-          content: "▾";
-          color: var(--hw-color-accent);
-        }
-        .hw-account-nav-mobile[open] summary::after { content: "▴"; }
-        .hw-account-nav-mobile summary:focus-visible { outline: none; box-shadow: var(--hw-focus-ring); }
-        .hw-account-nav-mobile .account-aside { position: static; margin-top: var(--hw-s-2); }
-        .hw-account-nav-mobile .account-aside-header {
-          padding-bottom: 0;
-          border-bottom: 0;
-        }
-        .hw-account-nav-mobile .account-aside-list-group {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-        .hw-account-nav-mobile .account-aside-footer {
-          padding: var(--hw-s-2) var(--hw-s-3) var(--hw-s-3);
         }
         /* Overview collapses to ONE track in the same reading order. Spans are
            re-declared per-selector (not via `.account-overview > *`): that
@@ -3256,8 +3175,6 @@ details.hw-category-more {
 	        max-width: 42rem !important;
 	        margin-right: auto !important;
 	        margin-left: auto !important;
-	        font-size: clamp(2rem, 4vw, 3rem) !important;
-	        line-height: 1.08 !important;
 	        text-align: center !important;
 	      }
 

@@ -120,7 +120,7 @@ footer.footer-main .hw-footer-legal {
     background: transparent;
     border: 0;
     color: var(--hwt-text-soft);
-    font-size: var(--hwt-text-2xs);
+    font-size: var(--hwt-text-xs);
     line-height: var(--hwt-leading-body);
     padding: var(--hwt-space-3) 0 var(--hwt-space-4);
     text-align: start;
@@ -163,6 +163,11 @@ footer.footer-main .hw-footer-legal {
 }
 
 @media (max-width: 760px) {
+    // Reserve space below footer legal copy so the fixed contact envelope (.hw-contact-fab) never overlaps it.
+    footer.footer-main {
+        padding-bottom: 76px;
+    }
+
     .hw-footer-main {
         align-items: flex-start;
         display: grid;
@@ -176,5 +181,65 @@ footer.footer-main .hw-footer-legal {
     .hw-footer-line {
         flex-wrap: wrap;
         gap: 0 10px;
+    }
+}
+
+// Cookie consent bar: unified tokens, brick primary action (48px, radius 8, 16/750), overlay shadow.
+html body .cookie-permission-container {
+    background: var(--hwt-surface-raised);
+    border-top: 1px solid var(--hwt-line-soft);
+    box-shadow: var(--hwt-shadow-subtle);
+    color: var(--hwt-text);
+    font-size: var(--hwt-text-xs);
+
+    a {
+        color: var(--hwt-text-nav);
+    }
+
+    .js-cookie-accept-all-button .btn {
+        background: var(--hwt-primary);
+        border: 1px solid var(--hwt-primary);
+        border-radius: var(--hwt-radius-sm);
+        color: var(--hwt-on-primary);
+        font-size: var(--hwt-text-base);
+        font-weight: var(--hwt-weight-button);
+        min-height: var(--hwt-control-height);
+
+        &:hover,
+        &:focus-visible {
+            background: var(--hwt-primary-hover);
+            border-color: var(--hwt-primary-hover);
+            color: var(--hwt-on-primary);
+        }
+    }
+
+    .cookie-permission-actions .cookie-permission-button button.btn-primary,
+    .js-cookie-configuration-button .btn {
+        color: var(--hwt-text-nav);
+        font-size: var(--hwt-text-xs);
+        font-weight: var(--hwt-weight-heading);
+        min-height: var(--hwt-touch);
+    }
+}
+
+// Phone and tablet: the bar keeps the page's 16px edges. The native row pulls itself 20px past the
+// container's padding, so "Accept all" touched both screen edges.
+@media (max-width: 991.98px) {
+    html body .cookie-permission-container {
+        .container {
+            margin-inline: 0;
+            max-width: none;
+            padding-inline: var(--hwt-space-2); // the bar itself adds 8px
+            width: 100%;
+        }
+
+        .row {
+            margin-inline: 0;
+        }
+
+        .cookie-permission-content {
+            font-size: var(--hwt-text-xs);
+            padding-inline: 0;
+        }
     }
 }

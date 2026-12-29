@@ -123,9 +123,9 @@ html body.is-ctl-checkout {
 
     #confirmFormSubmit,
     .begin-checkout-btn {
-        min-height: var(--hwt-touch);
+        min-height: var(--hwt-control-height);
         border-radius: var(--hwt-radius-sm);
-        font-weight: 700;
+        font-weight: var(--hwt-weight-button);
     }
 
     // Links in running text.

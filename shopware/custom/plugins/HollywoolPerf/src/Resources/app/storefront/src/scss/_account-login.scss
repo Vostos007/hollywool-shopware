@@ -1,37 +1,37 @@
-// V109 styling for the standalone account sign-in / registration page (/account/login).
-// Scoped strictly to body.is-ctl-auth.is-act-loginpage so PDP review login cards (#2254)
-// and post-login account views (_account.scss, #2242) remain unaffected.
-body.is-ctl-auth.is-act-loginpage {
+// V109 styling for standalone account sign-in (/account/login) and registration (/account/register).
+// Scoped strictly to both auth/register routes so PDP review login cards (#2254) and post-login
+// account views (_account.scss) remain unaffected.
+:is(body.is-ctl-auth.is-act-loginpage, body.is-ctl-register.is-act-accountregisterpage) {
   .account-register {
-    padding-block: 12px 48px;
+    padding-block: var(--hw-s-5) var(--hw-s-7);
 
     h1 {
       font-size: var(--hw-text-3xl);
-      line-height: 1.2;
+      line-height: 1.1;
       color: var(--hw-secondary);
-      margin: 0 0 24px;
+      margin: 0 0 var(--hw-s-5);
     }
 
     .card.login-card,
     .card.register-card {
       background: var(--hw-surface);
       border: 1px solid var(--hw-border);
-      border-radius: var(--hw-radius-md);
-      box-shadow: var(--hw-shadow-sm);
+      border-radius: var(--hw-radius-lg);
+      box-shadow: none;
     }
 
     .card.login-card > .card-body,
     .card.register-card > .card-body {
-      padding: 28px 32px;
+      padding: var(--hw-s-5) var(--hw-s-6);
     }
 
     .card-title {
       font-size: var(--hw-text-xl);
-      font-weight: 600;
-      line-height: 1.3;
+      font-weight: 650;
+      line-height: 1.25;
       color: var(--hw-secondary);
-      padding-bottom: 14px;
-      margin: 0 0 20px;
+      padding-bottom: var(--hw-s-3);
+      margin: 0 0 var(--hw-s-4);
       border-bottom: 1px solid var(--hw-border);
     }
 
@@ -40,30 +40,30 @@ body.is-ctl-auth.is-act-loginpage {
     .data-protection-information,
     .grecaptcha-protection-information {
       font-size: var(--hw-text-sm);
-      line-height: 1.55;
+      line-height: var(--hw-lh-body);
       color: var(--hw-text-muted);
     }
 
     .form-label {
       font-size: var(--hw-text-sm);
-      font-weight: 500;
+      font-weight: 650;
       color: var(--hw-secondary);
-      margin-bottom: 6px;
+      margin-bottom: var(--hw-space-6);
     }
 
     .form-group {
-      margin-bottom: 16px;
+      margin-bottom: var(--hw-s-4);
     }
 
     .form-control,
     .form-select {
-      min-height: 44px;
-      padding-inline: 14px;
+      min-height: var(--hw-s-7);
+      padding-inline: var(--hw-s-3);
       background-color: var(--hw-surface);
       border: 1px solid var(--hw-border-strong);
-      border-radius: var(--hw-radius-sm);
+      border-radius: var(--hw-radius-md);
       color: var(--hw-text);
-      font-size: var(--hw-text-base);
+      font-size: var(--hw-text-sm);
       transition: border-color 150ms ease, box-shadow 150ms ease;
 
       &:focus {
@@ -84,11 +84,11 @@ body.is-ctl-auth.is-act-loginpage {
 
     .form-field-feedback {
       font-size: var(--hw-text-xs);
-      margin-top: 4px;
+      margin-top: var(--hw-s-1);
     }
 
     .login-password-recover {
-      margin: 4px 0 18px;
+      margin: var(--hw-s-1) 0 var(--hw-s-4);
 
       a {
         font-size: var(--hw-text-sm);
@@ -99,17 +99,18 @@ body.is-ctl-auth.is-act-loginpage {
         &:focus-visible {
           outline: none;
           box-shadow: var(--hw-focus-ring);
-          border-radius: var(--hw-radius-sm);
+          border-radius: var(--hw-radius-md);
         }
       }
     }
 
     .login-submit .btn-primary,
     .register-submit .btn-primary {
-      min-height: 44px;
-      padding-inline: 24px;
-      border-radius: var(--hw-radius-sm);
-      font-weight: 600;
+      min-height: var(--hw-s-7);
+      padding-inline: var(--hw-s-5);
+      border-radius: var(--hw-radius-md);
+      font-size: var(--hw-text-sm);
+      font-weight: 750;
 
       &:focus-visible {
         outline: none;
@@ -118,7 +119,7 @@ body.is-ctl-auth.is-act-loginpage {
     }
 
     .tinect-oauth-divider {
-      margin-block: 20px;
+      margin-block: var(--hw-s-4);
       font-size: var(--hw-text-sm);
       color: var(--hw-text-muted);
     }
@@ -127,15 +128,15 @@ body.is-ctl-auth.is-act-loginpage {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      min-height: 44px;
-      padding-inline: 16px;
+      gap: var(--hw-space-10);
+      min-height: var(--hw-s-7);
+      padding-inline: var(--hw-s-4);
       background: var(--hw-surface);
       border: 1px solid var(--hw-border-strong);
-      border-radius: var(--hw-radius-sm);
+      border-radius: var(--hw-radius-md);
       color: var(--hw-secondary);
       font-size: var(--hw-text-sm);
-      font-weight: 500;
+      font-weight: 750;
       transition: border-color 150ms ease, background-color 150ms ease;
 
       &:hover {
@@ -151,25 +152,25 @@ body.is-ctl-auth.is-act-loginpage {
     }
 
     .register-address {
-      margin-top: 24px;
-      padding-top: 20px;
+      margin-top: var(--hw-s-5);
+      padding-top: var(--hw-s-4);
       border-top: 1px solid var(--hw-border);
     }
 
     .register-submit {
-      margin-top: 20px;
+      margin-top: var(--hw-s-4);
     }
   }
 }
 
 @media (max-width: 575.98px) {
-  body.is-ctl-auth.is-act-loginpage {
+  :is(body.is-ctl-auth.is-act-loginpage, body.is-ctl-register.is-act-accountregisterpage) {
     .account-register {
-      padding-block: 8px 32px;
+      padding-block: var(--hw-s-4) var(--hw-s-6);
 
       .card.login-card > .card-body,
       .card.register-card > .card-body {
-        padding: 20px;
+        padding: var(--hw-s-4);
       }
     }
   }

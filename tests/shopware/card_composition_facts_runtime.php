@@ -49,6 +49,11 @@ final class FakeOption
     {
     }
 
+    public function getGroupId(): string
+    {
+        return $this->group->getId();
+    }
+
     public function getGroup(): FakeGroup
     {
         return $this->group;
@@ -291,6 +296,29 @@ $out = [
 foreach ($cases as $name => $product) {
     $facts = $method->invoke($extension, $product);
     $out[$name] = $facts['fibre'];
+}
+
+// Non-EN/DE locales (RU, FR, DE): group names are localized, so recognition
+// must succeed via canonical Shopware property group IDs with zero extra queries.
+$localized = [
+    'ru_by_group_id' => new FakeProduct([
+        new FakeOption(new FakeGroup('Толщина пряжи', 'e88ee0e8a5a258bcbe908e8f2af24b9f'), 'DK'),
+        new FakeOption(new FakeGroup('Материал', 'd51c4e23e205586d91eb205a24a1507d'), 'шерсть'),
+        new FakeOption(new FakeGroup('Состав', 'b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5'), '55% альпака, 23% шерсть, 22% полиамид'),
+        new FakeOption(new FakeGroup('Метраж', '2dc597c47c435dfcadd62da644cbd0b8'), '110 м'),
+        new FakeOption(new FakeGroup('Вес мотка', '07eb34c7ba315d29b46738d79ba68f8d'), '50 г'),
+        new FakeOption(new FakeGroup('Спицы', 'b34141c763ed51e895a854c21e7fdffb'), '6 мм'),
+    ]),
+    'fr_by_group_id' => new FakeProduct([
+        new FakeOption(new FakeGroup('Épaisseur', 'e88ee0e8a5a258bcbe908e8f2af24b9f'), 'DK'),
+        new FakeOption(new FakeGroup('Composition', 'b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5'), '55% alpaga, 23% laine, 22% polyamide'),
+        new FakeOption(new FakeGroup('Métrage', '5061da15efef5209a6feb2700cdbd719'), '110 m'),
+        new FakeOption(new FakeGroup('Unité de vente', '4e19006c87455a9cb5ec9e0884e7ca25'), '50 g'),
+        new FakeOption(new FakeGroup('Aiguilles', 'b34141c763ed51e895a854c21e7fdffb'), '6 mm'),
+    ]),
+];
+foreach ($localized as $name => $product) {
+    $out[$name] = $method->invoke($extension, $product);
 }
 
 echo json_encode($out, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);

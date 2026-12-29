@@ -11,7 +11,8 @@
         {% if page.product.manufacturer %}
             {% set hwEyebrowParts = hwEyebrowParts|merge([page.product.manufacturer.translated.name]) %}
         {% endif %}
-        {% if page.product.seoCategory %}
+        {# A brand category as the display category would repeat the brand: «BC GARN · BC GARN». #}
+        {% if page.product.seoCategory and page.product.seoCategory.translated.name|default('')|trim|lower != hwEyebrowParts|first|default('')|trim|lower %}
             {% set hwEyebrowParts = hwEyebrowParts|merge([page.product.seoCategory.translated.name]) %}
         {% endif %}
         {% if hwEyebrowParts|length > 0 %}

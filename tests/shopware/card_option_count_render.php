@@ -31,11 +31,11 @@ require_once __DIR__ . '/pdp_v2_render/hw_twig.php';
 
 $root = dirname(__DIR__, 2);
 $pluginViews = $root . '/shopware/custom/plugins/HollywoolPerf/src/Resources/views';
-$pluginSnippets = $root . '/shopware/custom/plugins/HollywoolPerf/src/Resources/snippet/storefront.en.json';
-$coreSnippets = __DIR__ . '/pdp_v2_render/core_snippets/storefront.en.json';
-
 $raw = ($argv[1] ?? '-') === '-' ? file_get_contents('php://stdin') : file_get_contents($argv[1]);
 $payload = json_decode((string) $raw, true, 512, JSON_THROW_ON_ERROR);
+$locale = (string) ($payload['locale'] ?? 'en');
+$pluginSnippets = $root . "/shopware/custom/plugins/HollywoolPerf/src/Resources/snippet/storefront.{$locale}.json";
+$coreSnippets = __DIR__ . "/pdp_v2_render/core_snippets/storefront.{$locale}.json";
 
 $boxStandard = file_get_contents($pluginViews . '/storefront/component/product/card/box-standard.html.twig');
 $start = strpos($boxStandard, '{% set hwOptionCount');
@@ -50,7 +50,7 @@ $template = preg_replace('/{%\s*endblock\s*%}\s*$/', '', $template);
 // The slice sits after the real block's own `hwCard` set; provide it.
 $template = '{% set hwCard = hollywool_product_card(product) %}' . $template;
 
-$translations = new HwTranslations([$pluginSnippets, $coreSnippets]);
+$translations = new HwTranslations([$pluginSnippets, $coreSnippets], null, $locale);
 $env = new Environment(new ArrayLoader(['count' => $template]), ['autoescape' => false]);
 $env->addExtension(new HwExtensions($translations, []));
 $env->addFunction(new TwigFunction('hollywool_product_card', static fn ($product) => $product));

@@ -361,9 +361,9 @@
       "colourOptions": "Farboptionen",
       "variantOptions": "Optionen",
       "colourOne": "%count% Farbe",
-      "colourMany": "%count% Farben",
+      "colourMany": "%count% Farbe|%count% Farben",
       "optionOne": "%count% Option",
-      "optionMany": "%count% Optionen",
+      "optionMany": "%count% Option|%count% Optionen",
       "previewHint": "Farben ansehen",
       "hideColours": "Farben ausblenden",
       "previewColour": "Farbe vorschauen",
@@ -470,7 +470,8 @@
   },
   "address": {
     "phoneNumberHint": "Ihre Telefonnummer hilft dem Kurier bei der Zustellung.",
-    "countryPlaceholder": "Land auswählen ..."
+    "countryPlaceholder": "Land auswählen ...",
+    "countryPostfixNoShipping": "(Lieferung: nur PDF)"
   },
   "listing": {
     "filterPanelAriaLive": "Angezeigte Produkte: %count%.",

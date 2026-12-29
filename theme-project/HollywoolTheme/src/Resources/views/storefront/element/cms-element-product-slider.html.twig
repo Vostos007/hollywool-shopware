@@ -6,11 +6,12 @@
      3-column shelf layout (`hwShelf: true, hwGiftShelf: true`) so out-of-stock gifts are
      automatically replaced with zero extra CSS.
    V4 home: `hw-home-v4-explore` ("Keep exploring") renders eight V4 cards (hw-v4-card.html.twig)
-   as a grid, in the order the slot lists its products.
+   as a grid, in the order the slot lists its products; `hw-home-v4-week` (weekly picks) is the
+   same grid fed by the product stream of the weekly category.
    Every other product slider keeps the untouched native Shopware slider. #}
 {% block element_product_slider %}
     {% set hwBlockClasses = ' ' ~ (block.cssClass|default('')) ~ ' ' %}
-    {% if ' hw-home-v4-explore ' in hwBlockClasses and element.data.products.elements|default([])|length > 0 %}
+    {% if (' hw-home-v4-explore ' in hwBlockClasses or ' hw-home-v4-week ' in hwBlockClasses) and element.data.products.elements|default([])|length > 0 %}
         <div class="cms-element-product-slider hw-v4-grid">
             {% for hwV4Product in element.data.products.elements %}
                 {% set hwV4Kit = hwV4Product ? hwV4Product.extensions.hwKitCard|default(null) : null %}

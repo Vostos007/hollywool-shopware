@@ -147,15 +147,16 @@
 
     .btn-secondary,
     .btn-link {
-        min-height: var(--hwt-touch);
+        min-height: var(--hwt-control-height);
         color: var(--hwt-text-nav);
-        font-weight: 700;
+        font-size: var(--hwt-text-base);
+        font-weight: var(--hwt-weight-button);
     }
 
     .btn-secondary {
-        border: 1px solid var(--hwt-line-strong);
-        border-radius: var(--hwt-radius-pill);
-        background: transparent;
+        border: 1px solid var(--hwt-line-control);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-raised);
     }
 
     .alert-danger {

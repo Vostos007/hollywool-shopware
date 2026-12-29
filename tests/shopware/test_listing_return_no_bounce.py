@@ -79,6 +79,37 @@ def test_hollywool_perf_dist_is_byte_copy_of_main_js() -> None:
     subprocess.run(["which", "node"], capture_output=True).returncode != 0,
     reason="node недоступен: поведенческий прогон невозможен",
 )
+def test_card_media_keyboard_does_not_capture_child_button() -> None:
+    script = r"""
+const fs = require('fs'), assert = require('assert');
+const src = fs.readFileSync(process.argv[1], 'utf8');
+const code = src.slice(src.indexOf('function bindMediaElementToLink('),
+                       src.indexOf('function bindProductCardImageLinks('));
+let handlers = {}, navigations = 0, prevented = 0;
+const media = {dataset: {}, closest: () => null, setAttribute: () => {},
+               addEventListener: (name, fn) => handlers[name] = fn};
+const link = {href: '/product'};
+new Function('media', 'link', 'followCardMediaLink', 'accessibilityLabels',
+  code + '\nbindMediaElementToLink(media, link, "product");')(
+    media, link, () => navigations++, {open: 'Open'});
+for (const key of ['Enter', ' ']) {
+  handlers.keydown({key, target: {}, preventDefault: () => prevented++});
+}
+assert.strictEqual(navigations, 0);
+assert.strictEqual(prevented, 0);
+for (const key of ['Enter', ' ']) {
+  handlers.keydown({key, target: media, preventDefault: () => prevented++});
+}
+assert.strictEqual(navigations, 2);
+assert.strictEqual(prevented, 2);
+"""
+    subprocess.run(["node", "-e", script, str(MAIN_JS)], check=True, timeout=30)
+
+
+@pytest.mark.skipif(
+    subprocess.run(["which", "node"], capture_output=True).returncode != 0,
+    reason="node недоступен: поведенческий прогон невозможен",
+)
 def test_listing_return_redirects_only_back_onto_the_same_listing(tmp_path) -> None:
     harness = tmp_path / "harness.js"
     harness.write_text(HARNESS, encoding="utf-8")

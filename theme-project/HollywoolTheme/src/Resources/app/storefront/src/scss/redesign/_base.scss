@@ -19,6 +19,7 @@ html {
 body {
     background: var(--hw-bg);
     color: var(--hwt-text);
+    font-family: var(--hwt-font);
     font-size: var(--hwt-text-base);
     font-weight: var(--hwt-weight-body);
     letter-spacing: var(--hwt-tracking-body);
@@ -31,7 +32,7 @@ body {
     }
 }
 
-// .wrap of the mockup: 1240px, centred, with 64/36/28/22px of total gutter (see _root.scss).
+// .wrap of the mockup: 1240px, centred, 64px desktop / 32px mobile total inset (93px at 1440, 16px at 390).
 @mixin hwt-frame {
     margin-inline: auto;
     max-width: none;
@@ -43,16 +44,15 @@ body {
     @include hwt-frame;
 }
 
-// The page frame (V109 round 2). The Storefront wraps every non-CMS page in
-// main > .container (Bootstrap: 1400px, 20px gutters) > .container-main (20px top and bottom);
-// CMS pages put their breadcrumb in .cms-breadcrumb.container. The outer container is the
-// mockup's .wrap; inside it the frame inset is zero, so a screen partial that includes
-// hwt-frame takes the full frame instead of shrinking it twice. .container-main gives up its
-// vertical padding: the mockup's main starts right under the header (crumbs carry their own
-// margin) and the footer's margin-top is the space before it.
+// Single page frame across non-CMS and boxed CMS pages (text, legal, guides, home, account).
 .content-main > .container,
-.cms-breadcrumb.container {
+.cms-breadcrumb.container,
+.cms-section:not(.hw-catalog-listing) > .cms-section-default.boxed {
     @include hwt-frame;
+}
+
+.cms-section:not(.hw-catalog-listing) > .cms-section-default.boxed > .cms-block > .cms-block-container {
+    padding-inline: 0 !important;
 }
 
 .content-main > .container > * {
@@ -65,23 +65,87 @@ body {
 
 // ---------------------------------------------------------------- headings and eyebrow
 
+h1,
+.h1,
 .hwt-h1 {
+    font-family: var(--hwt-font);
     font-size: var(--hwt-text-h1);
     font-weight: var(--hwt-weight-heading);
     letter-spacing: var(--hwt-tracking-heading);
     line-height: var(--hwt-leading-heading);
 }
 
+// The contact page's only H1 carries the core's small card classes.
+h1.card-title {
+    font-size: var(--hwt-text-h1);
+    font-weight: var(--hwt-weight-heading);
+}
+
+h2,
+.h2 {
+    font-family: var(--hwt-font);
+    font-size: var(--hwt-text-h2);
+    font-weight: var(--hwt-weight-heading);
+    line-height: var(--hwt-leading-tight);
+}
+
+h3,
+.h3 {
+    font-family: var(--hwt-font);
+    font-size: var(--hwt-text-h3);
+    font-weight: var(--hwt-weight-strong);
+    line-height: var(--hwt-leading-control);
+}
+
 .hwt-eyebrow {
     color: var(--hwt-text-soft);
-    font-size: var(--hwt-text-2xs);
+    font-size: var(--hwt-text-xs);
     font-weight: var(--hwt-weight-label);
     letter-spacing: var(--hwt-tracking-eyebrow);
     line-height: var(--hwt-leading-body);
     text-transform: uppercase;
 }
 
-// ---------------------------------------------------------------- buttons
+// ---------------------------------------------------------------- buttons (3 kinds, owner 26.12)
+
+:where(:not(.product-box *)).btn:is(
+    .btn-primary,
+    .btn-buy,
+    .btn-outline-primary,
+    .btn-outline-secondary,
+    .btn-light,
+    .btn-secondary
+) {
+    align-items: center;
+    border-radius: var(--hwt-radius-sm);
+    box-shadow: none;
+    font-size: var(--hwt-text-base);
+    font-weight: var(--hwt-weight-button);
+    justify-content: center;
+    line-height: var(--hwt-leading-control);
+    min-height: var(--hwt-control-height);
+
+    &:focus-visible {
+        outline: 2px solid var(--hwt-focus);
+        outline-offset: 2px;
+    }
+}
+
+// A link does not centre its text vertically the way a <button> does.
+a.btn:is(
+    .btn-primary,
+    .btn-buy,
+    .btn-outline-primary,
+    .btn-outline-secondary,
+    .btn-light,
+    .btn-secondary
+) {
+    align-items: center;
+    column-gap: 0.35em;
+    display: inline-flex;
+    justify-content: center;
+    text-align: center;
+}
 
 .btn.btn-primary {
     background: var(--hwt-primary);
@@ -97,8 +161,10 @@ body {
 }
 
 .btn.btn-outline-primary,
-.btn.btn-outline-secondary {
-    background: transparent;
+.btn.btn-outline-secondary,
+.btn.btn-light,
+.btn.btn-secondary {
+    background: var(--hwt-surface-raised);
     border-color: var(--hwt-line-control);
     color: var(--hwt-text-nav);
 
@@ -125,16 +191,49 @@ body {
 
 // ---------------------------------------------------------------- breadcrumbs
 
-// nav.crumbs of the mockup: 14px secondary copy, links in the same colour.
+// Single separator "/" and consistent header clearance across all pages.
+.cms-breadcrumb.container {
+    margin-block: clamp(12px, 1.5vw, 20px) var(--hwt-space-3);
+}
+
 .breadcrumb {
+    align-items: center;
+    background: none;
     color: var(--hwt-text-soft);
+    column-gap: var(--hwt-space-2);
+    display: flex;
+    flex-wrap: wrap;
     font-size: var(--hwt-text-xs);
     line-height: var(--hwt-leading-body);
+    margin: 0;
+    padding: 0;
+
+    .breadcrumb-placeholder {
+        display: none;
+    }
 
     a,
     .breadcrumb-item,
     .breadcrumb-item.active {
         color: var(--hwt-text-soft);
+        font-size: inherit;
+        padding-left: 0;
+    }
+
+    .breadcrumb-item.active,
+    .breadcrumb-item[aria-current="page"] {
+        color: var(--hwt-text);
+        font-weight: var(--hwt-weight-heading);
+    }
+
+    .breadcrumb-item + .breadcrumb-item::before,
+    .breadcrumb-item ~ .breadcrumb-item::before {
+        color: var(--hwt-text-soft);
+        content: "/";
+        float: none;
+        font-size: inherit;
+        line-height: inherit;
+        padding: 0 var(--hwt-space-2) 0 0;
     }
 
     a:hover {
@@ -143,24 +242,96 @@ body {
     }
 }
 
-// ---------------------------------------------------------------- product tile
+// Standalone pages without breadcrumbs (search, wishlist, static text) never stick to the header.
+.search-page {
+    padding-top: clamp(16px, 2vw, 24px);
 
-// The photo frame of the mockup's merch card (layout-rhythm.css): rounded surface around a
-// contained image. Card colours stay with wave 3 (DESIGN.md: white cards, open in the ledger).
-.product-box .product-image-wrapper {
-    border-radius: var(--hwt-radius-photo);
-    overflow: hidden;
+    .search-headline {
+        font-size: var(--hwt-text-h1);
+        font-weight: var(--hwt-weight-heading);
+        line-height: var(--hwt-leading-heading);
+        letter-spacing: var(--hwt-tracking-heading);
+        margin: 0 0 var(--hwt-space-4);
+        overflow-wrap: anywhere;
+        text-align: left !important;
+    }
+}
+
+.wishlist-page {
+    padding-top: clamp(16px, 2vw, 24px);
+}
+
+// Guides: inherit unified --hwt-* type scale, borders and primary accent bar.
+.hw-guide {
+    .cms-block-text:first-child h1 {
+        color: var(--hwt-text);
+        font-size: var(--hwt-text-h1);
+        font-weight: var(--hwt-weight-heading);
+    }
+
+    .cms-element-text h2 {
+        color: var(--hwt-text);
+        font-size: var(--hwt-text-h2);
+        font-weight: var(--hwt-weight-heading);
+
+        &::before {
+            border-top-color: var(--hwt-primary);
+        }
+    }
+
+    .cms-element-text h3,
+    &.hw-guide-hub .cms-element-text ul li a {
+        color: var(--hwt-text);
+        font-size: var(--hwt-text-h3);
+        font-weight: var(--hwt-weight-strong);
+    }
+
+    .cms-element-text blockquote,
+    &.hw-guide-hub .cms-element-text ul li {
+        border-color: var(--hwt-line-soft);
+        border-radius: var(--hwt-radius-tile);
+        box-shadow: none;
+    }
+
+    .cms-element-text blockquote {
+        border-left-color: var(--hwt-primary);
+    }
+
+    &.hw-guide-hub .cms-element-text ol a {
+        border-color: var(--hwt-line-control);
+        border-radius: var(--hwt-radius-chip);
+        color: var(--hwt-text-nav);
+        font-size: var(--hwt-text-xs);
+    }
 }
 
 // ---------------------------------------------------------------- form fields
 
-// .field of the mockup: 44px, radius 8, milk. The boundary keeps the strong border role: a
-// field needs 3:1 against its surface (DESIGN.md), the mockup's #a99f8f reaches 2.5:1.
+// 48px control height, 8px radius, milk fill, strong border for 3:1 contrast.
 .form-control,
 .form-select {
     background-color: var(--hwt-surface-page);
     border: 1px solid var(--hwt-line-strong);
     border-radius: var(--hwt-radius-sm);
     color: var(--hwt-text);
-    min-height: var(--hwt-touch);
+    font-size: var(--hwt-text-base);
+    min-height: var(--hwt-control-height);
+}
+
+// German delivery line (HollywoolPerf .hw-usp-line): a quiet note, not a grey-brown bar that reads
+// as a disabled button.
+html body .hw-usp-line {
+    background: var(--hwt-surface-soft);
+    border-color: var(--hwt-line-soft);
+    border-radius: var(--hwt-radius-sm);
+    color: var(--hwt-text-muted);
+    font-size: var(--hwt-text-xs);
+}
+
+// Phone: the native 40px row gutter is wider than the 32px of the page edges, and the row is capped
+// at the screen width, so the content ended 24px from the right edge instead of 16px.
+@media (max-width: 575.98px) {
+    .cms-section:is(.hw-guide, .hw-catalog-listing) .cms-block-container-row.cms-row {
+        --bs-gutter-x: var(--hwt-space-6);
+    }
 }

@@ -378,9 +378,9 @@
       "colourOptions": "Варианты цветов",
       "variantOptions": "Варианты",
       "colourOne": "%count% цвет",
-      "colourMany": "%count% цветов",
+      "colourMany": "%count% цвет|%count% цвета|%count% цветов",
       "optionOne": "%count% вариант",
-      "optionMany": "%count% вариантов",
+      "optionMany": "%count% вариант|%count% варианта|%count% вариантов",
       "previewHint": "Посмотреть цвета",
       "hideColours": "Скрыть цвета",
       "previewColour": "Предпросмотр цвета",
@@ -489,7 +489,8 @@
   },
   "address": {
     "phoneNumberHint": "Телефон поможет курьеру при доставке.",
-    "countryPlaceholder": "Выберите страну ..."
+    "countryPlaceholder": "Выберите страну ...",
+    "countryPostfixNoShipping": "(доставка: только PDF)"
   },
   "listing": {
     "filterPanelAriaLive": "Показано товаров: %count%.",

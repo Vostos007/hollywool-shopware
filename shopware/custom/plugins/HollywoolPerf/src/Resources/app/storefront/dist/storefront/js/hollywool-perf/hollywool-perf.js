@@ -3417,6 +3417,7 @@
           });
 
           media.addEventListener('keydown', function (event) {
+            if (event.target !== media) return;
             if (event.key !== 'Enter' && event.key !== ' ') return;
 
             event.preventDefault();

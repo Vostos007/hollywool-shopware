@@ -1,216 +1,62 @@
-// Redesign V109, kit screen (#kit). Layout and look follow the V109 mock-up; colours come only
-// from the theme tokens (page beige, graphite text, brand brown, buy terracotta). Loaded after
-// wave7/_kits.scss, so it restyles the same .hwk markup and changes no logic or markup contract.
+// Redesign V109, kit screen (#kit) unified to owner 26.12.2026 --hwt-* tokens.
+// Single non-redundant layer: shared --hwt-frame, 40/28/20 & 28/22/18 headings (floor 14px),
+// weights 400/650/750, radii 8/12/pill/circle, olive ONLY on purchase (.hwk__add), brick on
+// main step action (.hwk__pick-open), outlined on everything else, no shadows on in-page cards.
 // Guard: tests/scripts/test_redesign_kit.py.
-.hwk {
-    --hwk-card-bg: var(--hwt-surface-step);
 
-    &__eyebrow {
-        margin: 0 0 $hw-space-4;
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--hwt-text-muted);
-    }
-
-    &__title {
-        font-size: clamp(2rem, 5vw, 3.25rem);
-        font-weight: 800;
-        line-height: 1.05;
-        letter-spacing: -0.02em;
-    }
-
-    // Photo in a calm well on the left, buy panel on the right, as in the mock-up.
-    &__media {
-        padding: 0;
-        overflow: hidden;
-        border: 1px solid var(--hwt-line);
-        background: var(--hwt-photo-well);
-    }
-
-    &__form {
-        counter-reset: hwk-step;
-        gap: $hw-space-16;
-    }
-
-    // Numbered step cards: size, shades, add-ons.
-    &__step {
-        min-width: 0;
-        margin: 0;
-        padding: $hw-space-16;
-        border: 1px solid var(--hwt-line);
-        border-radius: $hw-radius-lg;
-        background: var(--hwk-card-bg);
-        counter-increment: hwk-step;
-    }
-
-    &__step-title {
-        display: flex;
-        align-items: center;
-        gap: $hw-space-8;
-        font-size: 1.125rem;
-        font-weight: 700;
-
-        &::before {
-            content: counter(hwk-step);
-            display: inline-flex;
-            flex: 0 0 auto;
-            align-items: center;
-            justify-content: center;
-            width: 1.75rem;
-            height: 1.75rem;
-            border-radius: 50%;
-            background: var(--hwt-surface-page);
-            border: 1px solid var(--hwt-line-strong);
-            font-size: 0.875rem;
-            font-weight: 700;
-        }
-    }
-
-    &__role + &__role {
-        margin-top: $hw-space-16;
-        padding-top: $hw-space-16;
-        border-top: 1px solid var(--hwt-line);
-    }
-
-    // Size choices read as three equal tiles.
-    &__sizes {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
-    }
-
-    &__size {
-        border-radius: $hw-radius-md;
-
-        &.is-current {
-            border-color: var(--hwt-accent-text);
-            background: var(--hwt-surface-page);
-        }
-    }
-
-    &__card {
-        border-radius: $hw-radius-md;
-    }
-
-    &__input:checked + .hwk__card {
-        border-color: var(--hwt-accent-text);
-    }
-
-    &__thumb img {
-        border-radius: $hw-radius-sm;
-    }
-
-    &__pdf {
-        padding: $hw-space-8 $hw-space-16;
-        border: 1px solid var(--hwt-line);
-        border-radius: $hw-radius-lg;
-        background: var(--hwk-card-bg);
-    }
-
-    // Sum and the buy button sit together at the end of the panel.
-    &__summary {
-        padding: $hw-space-16 0 0;
-    }
-
-    &__total {
-        align-items: baseline;
-
-        strong {
-            font-size: 1.5rem;
-        }
-    }
-
-    &__match {
-        border-color: var(--hwt-accent-text);
-        color: var(--hwt-accent-text);
-    }
-
-    @media (max-width: 575px) {
-        &__add {
-            flex-basis: 100%;
-        }
-
-        &__step {
-            padding: 12px;
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// V109 kit screen, measured against the mockup (scripts/redesign/v109_geometry.py kit).
-// Page head across the full width, then a photo column and a 607px step column.
 .hwk {
     @include hwt-frame;
 
     padding: 0 0 $hw-space-48;
 
+    [hidden] {
+        display: none !important;
+    }
+
     &__crumbs {
-        margin: clamp(0.65rem, 2vw, 1.15rem) 0;
-        color: var(--hwt-text-soft);
-        font-size: var(--hwt-text-xs);
-        line-height: var(--hwt-leading-body);
-
-        .breadcrumb {
-            margin: 0;
-            padding: 0;
-            gap: 0.5rem;
-            background: none;
-            font-size: inherit;
-        }
-
-        .breadcrumb .breadcrumb-item {
-            padding: 0;
-            color: var(--hwt-text-soft);
-            line-height: var(--hwt-leading-body);
-
-            a {
-                color: inherit;
-                font-size: inherit;
-                line-height: inherit;
-                text-decoration: none;
-            }
-
-            &.active {
-                color: var(--hwt-text);
-                font-weight: 650;
-            }
-
-            & + .breadcrumb-item {
-                padding-left: 0;
-
-                &::before {
-                    content: "/";
-                    float: none;
-                    display: inline;
-                    padding-right: 0.5rem;
-                    color: var(--hwt-text-soft);
-                    font-size: inherit;
-                    line-height: inherit;
-                }
-            }
-        }
+        margin: clamp(12px, 1.5vw, 20px) 0 var(--hwt-space-3);
     }
 
     &__head {
-        margin-bottom: $hw-space-24;
+        margin-bottom: var(--hwt-space-6);
     }
 
-    &__eyebrow {
-        margin: $hw-space-16 0 0;
-        color: var(--hwt-olive);
-        font-size: var(--hwt-text-2xs);
-        font-weight: var(--hwt-weight-label);
-        letter-spacing: var(--hwt-tracking-eyebrow);
-        line-height: var(--hwt-leading-body);
+    // Repetition fix (owner 26.12): h1 already says "Набор для вязания: …" right below breadcrumbs.
+    // Only the line under the breadcrumbs; the yarn section keeps its own label.
+    nav + &__eyebrow {
+        display: none;
     }
 
     &__title {
-        margin: 0.35rem 0 0.2rem;
-        font-size: clamp(1.95rem, 4vw, 3.6rem);
+        margin: var(--hwt-space-2) 0 var(--hwt-space-1);
+        font-size: var(--hwt-text-h1);
         font-weight: var(--hwt-weight-heading);
         letter-spacing: var(--hwt-tracking-heading);
         line-height: var(--hwt-leading-heading);
+    }
+
+    &__facts {
+        margin: var(--hwt-space-2) 0 0;
+        color: var(--hwt-text-soft);
+        font-size: var(--hwt-text-base);
+        line-height: var(--hwt-leading-body);
+    }
+
+    &__badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--hwt-space-2);
+        margin-top: var(--hwt-space-2);
+    }
+
+    &__badge {
+        padding: var(--hwt-space-1) var(--hwt-space-3);
+        border-radius: var(--hwt-radius-chip);
+        background: var(--hwt-surface-photo);
+        color: var(--hwt-text-soft);
+        font-size: var(--hwt-text-xs);
+        font-weight: var(--hwt-weight-strong);
+        line-height: var(--hwt-leading-control);
     }
 
     &__back {
@@ -218,312 +64,60 @@
     }
 
     &__layout {
-        gap: 3.375rem;
-        // the mockup's kit grid ends 38px above the works section and its rule
-        margin-bottom: 38px;
+        gap: var(--hwt-space-7);
+        margin-bottom: var(--hwt-space-6);
 
         @media (min-width: 992px) {
             grid-template-columns: minmax(0, 578fr) minmax(0, 607fr);
         }
     }
 
-    &__photo {
-        max-height: clamp(20rem, 57vh, 38rem);
-    }
+    // ------------------------------------------------------------ media column
 
-    &__media {
-        border: 0;
-        border-radius: var(--hwt-radius-photo);
-        background: var(--hwt-surface-photo);
-    }
-
-    &__form {
-        gap: $hw-space-16;
-    }
-
-    // numbered steps: the mockup's .step (milk-white card, 10px radius, 19px padding)
-    &__step {
-        padding: 1.1rem 1.2rem;
-        border-color: var(--hwt-line-soft);
-        border-radius: 10px;
-        background: var(--hwt-surface-page);
-    }
-
-    // the number chip belongs to the card, not to the h2 (mockup: chip, then the title)
-    &__step {
-        position: relative;
-
-        &::before {
-            content: counter(hwk-step);
-            position: absolute;
-            top: 1.1rem;
-            left: 1.2rem;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 1.875rem;
-            height: 1.875rem;
-            border: 1px solid var(--hwt-line-strong);
-            border-radius: 50%;
-            background: var(--hwt-surface-page);
-            font-size: 0.875rem;
-            font-weight: 700;
-        }
-    }
-
-    &__step-title {
-        display: block;
-        margin: 0 0 $hw-space-8;
-        padding-left: 2.425rem;
-        font-size: 1.2rem;
-        font-weight: var(--hwt-weight-heading);
-        line-height: var(--hwt-leading-tight);
-
-        &::before {
-            content: none;
-        }
-    }
-
-    // "В базовом наборе": the filled card above the steps
-    &__included {
-        padding: 1.1rem 1.2rem;
-        border-radius: 10px;
-        background: var(--hwt-surface-sage);
-        color: var(--hwt-text-olive);
-
-        .hwk__eyebrow {
-            margin: 0;
-        }
-    }
-
-    &__included-head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 0.5rem;
-
-        strong {
-            font-size: 1.2rem;
-            font-variant-numeric: tabular-nums;
-            min-width: 4.6rem;
-            text-align: right;
-        }
-    }
-
-    &__included-title {
-        margin: 0.75rem 0 0;
-        font-size: var(--hwt-text-h2);
-        font-weight: var(--hwt-weight-heading);
-        letter-spacing: var(--hwt-tracking-heading);
-        line-height: var(--hwt-leading-tight);
-    }
-
-    &__included-list {
-        margin: 1.3rem 0 0;
-        font-size: var(--hwt-text-sm);
-        line-height: 1.5;
-    }
-
-    // size tiles: three equal 54px buttons
-    &__sizes {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
-    }
-
-    &__size {
-        width: 100%;
-        min-height: 54px;
-        border-color: var(--hwt-line-control);
-        border-radius: var(--hwt-radius-sm);
-        background: var(--hwt-surface-raised);
-        color: var(--hwt-text-olive);
-        font-weight: 400;
-        line-height: 1.1;
-
-        &.is-current {
-            border: 2px solid var(--hwt-olive);
-            background: var(--hwt-surface-option);
-            font-weight: 400;
-        }
-    }
-
-    // chosen shade as a row, the whole choice behind "Выбрать оттенок"
-    &__chosen {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: $hw-space-8;
-
-        .hwk__thumb img {
-            width: 76px;
-            height: 76px;
-            border-radius: var(--hwt-radius-sm);
-            object-fit: contain;
-        }
-    }
-
-    &__chosen-name {
-        display: grid;
-        gap: 2px;
-
-        strong {
-            font-size: 1.07rem;
-        }
-
-        span {
-            color: var(--hwt-text-soft);
-            font-size: var(--hwt-text-sm);
-        }
-    }
-
-    &__browse {
-        margin: 0;
-    }
-
-    &__browse-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        min-height: 48px;
-        padding: 0 $hw-space-16;
-        border: 1px solid var(--hwt-line-control);
-        border-radius: var(--hwt-radius-sm);
-        background: var(--hwt-surface-raised);
-        color: var(--hwt-text-nav);
-        cursor: pointer;
-        font-weight: var(--hwt-weight-button);
-        list-style: none;
-
-        &::-webkit-details-marker {
-            display: none;
-        }
-
-        &::after {
-            content: "\2193";
-        }
-    }
-
-    &__browse[open] > &__browse-toggle::after {
-        content: "\2191";
-    }
-
-    &__browse > .hwk__options {
-        margin-top: $hw-space-8;
-    }
-
-    // buy: the mockup's olive .btn. The kit's submit carries .btn-primary, which the shared
-    // layer paints in the primary (terracotta) role with .btn.btn-primary: .btn here outranks it.
-    &__add.btn {
-        flex: 0 0 auto;
-        min-height: 52px;
-        padding-inline: 1.5rem;
-        border-color: var(--hwt-buy);
-        background: var(--hwt-buy);
-        color: var(--hwt-on-buy);
-        font-weight: var(--hwt-weight-button);
-        line-height: var(--hwt-leading-control);
-
-        &:hover:not(:disabled),
-        &:focus-visible {
-            border-color: var(--hwt-buy-hover);
-            background: var(--hwt-buy-hover);
-            color: var(--hwt-on-buy);
-        }
-    }
-
-    &__actions {
-        justify-content: flex-end;
-    }
-}
-
-// ---------------------------------------------------------------------------
-// V109 round 2: the mockup's functions on the kit page (gallery tabs, try-on, ready pairs,
-// size captions, add-ons, dock, delivery, return, guide, works by this pattern).
-// Colours the shared --hwt-* layer does not have yet are local --hwl-kit-* values, each marked
-// «в общий слой»; they move to wave2/_root.scss when the shared layer takes them.
-.hwk {
-    // Exact mockup values that are roles of the shared layer (surface-shell, surface-step,
-    // surface-option, surface-photo, surface-sage, text-olive) use the role; the badge takes the
-    // nearest roles, as on the home shelf (surface-photo, text-soft). The rest stay local.
-    --hwl-kit-ship-text: rgb(62 73 48); // в общий слой: сумма доставки
-    --hwl-kit-control-line: rgb(180 176 159); // в общий слой: рамка вкладок
-    --hwl-kit-option-line: rgb(145 136 118); // в общий слой: рамка невыбранного размера
-
-    [hidden] {
-        display: none !important;
-    }
-
-    &__facts {
-        margin: 0.3rem 0 0;
-        color: var(--hwt-text-soft);
-        font-size: 0.96rem;
-        line-height: 1.36;
-    }
-
-    &__head {
-        margin-bottom: 2.25rem;
-    }
-
-    &__badges {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
-        margin-top: 3px;
-    }
-
-    &__badge {
-        padding: 5px 9px;
-        border-radius: 6px;
-        background: var(--hwt-surface-photo);
-        color: var(--hwt-text-soft);
-        font-size: 0.78rem;
-        font-weight: 780;
-        line-height: 1.2;
-    }
-
-    // media column: tabs, then the gallery (thumbs left of the photo), try-on, sketch
     &__media {
         align-self: start;
-        overflow: visible;
         background: none;
+        border: 0;
+        overflow: visible;
+        padding: 0;
     }
 
-    // Speed (lane G, 07.12): kit-media.js un-hides the view tabs after load; until then the bar
-    // keeps its place invisibly, so the photo below does not jump 62px (CLS 0.046 at 390).
     &__views[hidden] {
         display: flex !important;
         visibility: hidden;
     }
 
+    // View tabs: outlined controls; active tab uses option fill + strong border (not olive buy fill).
     &__views {
         display: flex;
-        gap: 0.45rem;
-        margin-bottom: 0.75rem;
+        gap: var(--hwt-space-2);
+        margin-bottom: var(--hwt-space-3);
 
         button {
             flex: 1 1 8rem;
-            min-height: 48px;
-            padding: 0.36rem 0.6rem;
-            border: 1px solid var(--hwl-kit-control-line);
-            border-radius: 0.6rem;
+            min-height: var(--hwt-control-height);
+            padding: var(--hwt-space-2) var(--hwt-space-3);
+            border: 1px solid var(--hwt-line-control);
+            border-radius: var(--hwt-radius-sm);
             background: var(--hwt-surface-raised);
-            color: var(--hwt-olive);
-            font-weight: 780;
-            line-height: 1.2;
+            color: var(--hwt-text-nav);
+            font-size: var(--hwt-text-xs);
+            font-weight: var(--hwt-weight-heading);
+            line-height: var(--hwt-leading-control);
             cursor: pointer;
 
             &[aria-pressed="true"] {
-                border-color: var(--hwt-olive);
-                background: var(--hwt-olive);
-                color: var(--hwt-surface-raised);
+                border: 2px solid var(--hwt-line-strong);
+                background: var(--hwt-surface-option);
+                color: var(--hwt-text);
+                font-weight: var(--hwt-weight-strong);
             }
         }
     }
 
     &__gallery {
         display: grid;
-        gap: 0.35rem 0.7rem;
+        gap: var(--hwt-space-2) var(--hwt-space-3);
 
         &.has-thumbs {
             grid-template-columns: 66px minmax(0, 1fr);
@@ -548,7 +142,7 @@
     &__thumbs {
         display: flex;
         flex-direction: column;
-        gap: 0.35rem;
+        gap: var(--hwt-space-2);
     }
 
     &__thumb-button {
@@ -559,7 +153,7 @@
         min-height: 60px;
         padding: 3px;
         border: 1px solid transparent;
-        border-radius: 0.45rem;
+        border-radius: var(--hwt-radius-sm);
         background: var(--hwt-surface-option);
         color: var(--hwt-olive);
         text-decoration: none;
@@ -567,12 +161,12 @@
         img {
             width: 52px;
             height: 52px;
-            border-radius: 4px;
+            border-radius: var(--hwt-radius-sm);
             object-fit: contain;
         }
 
         &[aria-current="true"] {
-            border-color: var(--hwt-olive);
+            border: 2px solid var(--hwt-line-strong);
         }
     }
 
@@ -583,7 +177,7 @@
         margin: 0;
         overflow: hidden;
         aspect-ratio: 501 / 486;
-        border-radius: 0.72rem;
+        border-radius: var(--hwt-radius-photo);
         background: var(--hwt-surface-photo);
 
         a {
@@ -596,6 +190,10 @@
         }
     }
 
+    &__photo {
+        max-height: clamp(20rem, 57vh, 38rem);
+    }
+
     &__stage &__photo {
         width: 100%;
         height: 100%;
@@ -606,22 +204,22 @@
 
     &__toolbar {
         display: grid;
-        grid-template-columns: 44px minmax(0, 1fr) 44px;
+        grid-template-columns: var(--hwt-touch) minmax(0, 1fr) var(--hwt-touch);
         align-items: center;
-        gap: 0.5rem;
-        font-size: 0.92rem;
-        font-weight: 650;
+        gap: var(--hwt-space-2);
+        font-size: var(--hwt-text-xs);
+        font-weight: var(--hwt-weight-heading);
         text-align: center;
     }
 
     &__step-pic {
-        width: 44px;
-        height: 44px;
+        width: var(--hwt-touch);
+        height: var(--hwt-touch);
         border: 1px solid var(--hwt-line-control);
         border-radius: 50%;
         background: var(--hwt-surface-raised);
-        color: var(--hwt-olive);
-        font-size: 1.4rem;
+        color: var(--hwt-text-nav);
+        font-size: var(--hwt-text-h3);
         line-height: 1;
 
         &:disabled {
@@ -636,9 +234,9 @@
             display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
-            gap: 0.4rem;
-            padding-top: 0.45rem;
-            font-size: 0.92rem;
+            gap: var(--hwt-space-2);
+            padding-top: var(--hwt-space-2);
+            font-size: var(--hwt-text-xs);
         }
     }
 
@@ -648,14 +246,12 @@
         display: grid;
         place-items: center;
         overflow: hidden;
-        border-radius: 0.72rem;
+        border-radius: var(--hwt-radius-photo);
         background: var(--hwt-surface-photo);
 
         > img,
         > canvas {
             display: block;
-            // Not `grid-area: 1 / 1`: the theme compiler divides it to `1`, and the canvas
-            // fell into a second column beside the photo.
             grid-row: 1;
             grid-column: 1;
             width: 100%;
@@ -682,9 +278,9 @@
     &__fit-loading {
         display: none;
         position: absolute;
-        inset: auto 0.55rem 0.55rem;
-        padding: 0.48rem 0.7rem;
-        border-radius: 0.4rem;
+        inset: auto var(--hwt-space-2) var(--hwt-space-2);
+        padding: var(--hwt-space-2) var(--hwt-space-3);
+        border-radius: var(--hwt-radius-sm);
         background: var(--hwt-surface-raised);
         color: var(--hwt-olive);
         text-align: center;
@@ -697,10 +293,10 @@
 
     &__fit-error {
         position: absolute;
-        inset: auto 0.5rem 0.5rem;
+        inset: auto var(--hwt-space-2) var(--hwt-space-2);
         margin: 0;
-        padding: 0.5rem;
-        border-radius: 0.35rem;
+        padding: var(--hwt-space-2);
+        border-radius: var(--hwt-radius-sm);
         background: var(--hwt-surface-raised);
         color: var(--hwt-text);
     }
@@ -709,23 +305,23 @@
         padding: 0;
         border: 0;
         background: none;
-        color: var(--hwt-olive);
-        font-weight: 650;
+        color: var(--hwt-text-nav);
+        font-weight: var(--hwt-weight-heading);
         text-decoration: underline;
         cursor: pointer;
     }
 
     &__disclaimer {
-        margin: 0.5rem 0 0;
+        margin: var(--hwt-space-2) 0 0;
         color: var(--hwt-text-soft);
-        font-size: var(--hwt-text-sm);
+        font-size: var(--hwt-text-xs);
     }
 
     &__sketch {
         display: grid;
         place-items: center;
         min-height: 20rem;
-        border-radius: 0.72rem;
+        border-radius: var(--hwt-radius-photo);
         background: var(--hwt-surface-photo);
 
         svg {
@@ -739,64 +335,85 @@
         display: none;
     }
 
-    // step column
+    // ------------------------------------------------------------ step column
+
     &__form {
-        gap: 10px;
+        counter-reset: hwk-step;
+        gap: var(--hwt-space-3);
     }
 
     &__included {
-        padding: 16px 18px;
+        padding: var(--hwt-space-4);
         border: 1px solid var(--hwt-line-soft);
+        border-radius: var(--hwt-radius-tile);
         background: var(--hwt-surface-sage);
         color: var(--hwt-text-olive);
-    }
 
-    &__included-list {
-        margin-top: 1.3rem;
-        font-size: 0.87rem;
-    }
-
-    &__step {
-        display: grid;
-        gap: 12px;
-        padding: 16px 18px;
-        background: var(--hwt-surface-step);
-
-        &::before {
-            top: 16px;
-            left: 18px;
-            width: 29px;
-            height: 29px;
-            border: 0;
-            background: var(--hwt-surface-shell);
-            color: var(--hwt-olive);
-            font-weight: 800;
+        .hwk__eyebrow {
+            margin: 0;
         }
     }
 
-    &__step-title {
-        display: block;
-        min-height: 0;
-        margin: 3px 0 0 39px;
-        padding: 0;
-        font-size: 1.2rem;
-        font-weight: 650;
-        line-height: 1.15;
+    &__included-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--hwt-space-2);
+
+        strong {
+            font-size: var(--hwt-text-h3);
+            font-variant-numeric: tabular-nums;
+            min-width: 4.6rem;
+            text-align: right;
+        }
     }
 
-    &__step-title + &__step-hint {
-        margin: -12px 0 0 39px;
+    &__included-title {
+        margin: var(--hwt-space-3) 0 0;
+        font-size: var(--hwt-text-h2);
+        font-weight: var(--hwt-weight-heading);
+        letter-spacing: var(--hwt-tracking-heading);
+        line-height: var(--hwt-leading-tight);
     }
 
-    &__step-hint,
-    &__legend {
+    &__included-list {
+        margin: var(--hwt-space-4) 0 0;
+        font-size: var(--hwt-text-xs);
+        line-height: var(--hwt-leading-body);
+    }
+
+    &__step {
+        position: relative;
+        display: grid;
+        gap: var(--hwt-space-3);
+        min-width: 0;
         margin: 0;
-        font-size: 0.95rem;
+        padding: var(--hwt-space-4);
+        border: 1px solid var(--hwt-line-soft);
+        border-radius: var(--hwt-radius-tile);
+        background: var(--hwt-surface-step);
+        counter-increment: hwk-step;
+
+        &::before {
+            content: counter(hwk-step);
+            position: absolute;
+            top: var(--hwt-space-4);
+            left: var(--hwt-space-4);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 29px;
+            height: 29px;
+            border: 0;
+            border-radius: 50%;
+            background: var(--hwt-surface-shell);
+            color: var(--hwt-olive);
+            font-size: var(--hwt-text-xs);
+            font-weight: var(--hwt-weight-strong);
+        }
     }
 
-    // Size and colour steps carry the mockup's .step-title (refined.css): a 29px linen chip with
-    // the number, 10px gap, then title and hint in one column only as wide as its longer line.
-    // The chip is markup here, so the card's counter chip (::before) and its 39px indent go.
     &__step--headed::before {
         content: none;
     }
@@ -804,7 +421,7 @@
     &__step-head {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: var(--hwt-space-3);
     }
 
     &__step-num {
@@ -816,23 +433,42 @@
         border-radius: 50%;
         background: var(--hwt-surface-shell);
         color: var(--hwt-olive);
-        font-size: 0.86rem;
-        font-weight: var(--hwt-weight-label);
+        font-size: var(--hwt-text-xs);
+        font-weight: var(--hwt-weight-strong);
     }
 
     &__step-head-text {
         min-width: 0;
     }
 
+    &__step-title {
+        display: block;
+        min-height: 0;
+        margin: 2px 0 0 39px;
+        padding: 0;
+        font-size: var(--hwt-text-h3);
+        font-weight: var(--hwt-weight-heading);
+        line-height: var(--hwt-leading-tight);
+    }
+
     &__step-head &__step-title {
         margin: 0;
     }
 
-    &__step-head &__step-hint {
-        margin: 3px 0 0;
+    &__step-title + &__step-hint {
+        margin: -8px 0 0 39px;
     }
 
-    // read by screen readers as the name of the size group, not shown (as in the mockup)
+    &__step-head &__step-hint {
+        margin: var(--hwt-space-1) 0 0;
+    }
+
+    &__step-hint,
+    &__legend {
+        margin: 0;
+        font-size: var(--hwt-text-xs);
+    }
+
     &__legend {
         position: absolute;
         width: 1px;
@@ -842,8 +478,12 @@
         white-space: nowrap;
     }
 
+    // Sizes
     &__sizes {
-        margin: 8px 0 0;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--hwt-space-2);
+        margin: var(--hwt-space-2) 0 0;
         padding: 0;
         list-style: none;
     }
@@ -851,63 +491,68 @@
     &__size {
         display: grid;
         align-content: center;
+        width: 100%;
         min-height: 54px;
-        padding: 8px 11px;
-        border: 1px solid var(--hwl-kit-option-line);
-        border-radius: 8px;
+        padding: var(--hwt-space-2) var(--hwt-space-3);
+        border: 1px solid var(--hwt-line-control);
+        border-radius: var(--hwt-radius-sm);
         background: var(--hwt-surface-raised);
+        color: var(--hwt-text-olive);
+        font-weight: var(--hwt-weight-body);
+        line-height: var(--hwt-leading-control);
         text-align: left;
         text-decoration: none;
 
         strong {
-            font-size: 1rem;
-            font-weight: 700;
+            font-size: var(--hwt-text-base);
+            font-weight: var(--hwt-weight-strong);
         }
 
         small {
             color: var(--hwt-text-soft);
-            font-size: 0.86rem;
+            font-size: var(--hwt-text-xs);
         }
 
-        color: var(--hwt-text-olive);
-
         &.is-current {
+            border: 2px solid var(--hwt-olive);
             background: var(--hwt-surface-option);
+            font-weight: var(--hwt-weight-body);
         }
     }
 
     &__size-readout {
         margin: 0;
-        font-size: 0.92rem;
+        font-size: var(--hwt-text-xs);
     }
 
+    // Ready pairs & shade roles
     &__pairs {
-        padding-bottom: 0.6rem;
+        padding-bottom: var(--hwt-space-2);
 
         > p {
-            margin: 0 0 0.75rem;
-            font-size: 0.875rem;
-            font-weight: 650;
+            margin: 0 0 var(--hwt-space-3);
+            font-size: var(--hwt-text-xs);
+            font-weight: var(--hwt-weight-heading);
         }
 
         > div {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.47rem;
+            gap: var(--hwt-space-2);
         }
     }
 
     &__pair {
         display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
-        min-height: 44px;
-        padding: 0.3rem 0.53rem;
+        gap: var(--hwt-space-2);
+        min-height: var(--hwt-touch);
+        padding: var(--hwt-space-1) var(--hwt-space-3);
         border: 1px solid var(--hwt-line-control);
-        border-radius: 0.52rem;
+        border-radius: var(--hwt-radius-sm);
         background: var(--hwt-surface-raised);
         color: var(--hwt-text);
-        font-size: 0.875rem;
+        font-size: var(--hwt-text-xs);
         text-decoration: none;
 
         > span {
@@ -919,7 +564,7 @@
             width: 16px;
             height: 16px;
             border: 1px solid var(--hwt-line);
-            border-radius: 0.24rem;
+            border-radius: var(--hwt-radius-sm);
         }
 
         &[aria-current="true"] {
@@ -928,83 +573,146 @@
         }
     }
 
-    // every shade role opens with a rule (mockup .shade-role), the first one too
     &__role,
     &__role + &__role {
         margin-top: 0;
-        padding-top: 0.9rem;
-        border-top: 1px solid var(--hwt-line);
+        padding-top: var(--hwt-space-4);
+        border-top: 1px solid var(--hwt-line-soft);
+    }
+
+    &__card {
+        border-radius: var(--hwt-radius-sm);
+    }
+
+    &__input:checked + .hwk__card {
+        border-color: var(--hwt-accent-text);
     }
 
     &__chosen {
-        margin-bottom: 0.6rem;
+        display: flex;
+        align-items: center;
+        gap: var(--hwt-space-3);
+        margin-bottom: var(--hwt-space-2);
 
-        .hwk__thumb img {
-            border-radius: 5px;
+        .hwk__thumb {
+            height: 76px;
+            width: 76px;
+
+            img {
+                width: 76px;
+                height: 76px;
+                border-radius: var(--hwt-radius-sm);
+                object-fit: contain;
+            }
         }
     }
 
     &__chosen-name {
+        display: block;
         flex: 1 1 auto;
         min-width: 0;
 
-        strong {
-            color: var(--hwt-olive);
-            font-size: 1.18rem;
-            font-weight: 850;
+        > * {
+            display: block;
         }
 
-        small {
-            font-size: 0.8rem;
-            font-weight: 650;
+        strong {
+            color: var(--hwt-text-olive);
+            font-size: var(--hwt-text-h3);
+            font-weight: var(--hwt-weight-strong);
+            line-height: var(--hwt-leading-control);
+        }
+
+        small,
+        span {
+            color: var(--hwt-text-soft);
+            font-size: var(--hwt-text-xs);
+            line-height: var(--hwt-leading-control);
         }
 
         > span:last-child {
-            font-size: 0.875rem;
+            margin-top: var(--hwt-space-1);
         }
     }
 
     &__kicker {
         color: var(--hwt-text);
-        font-size: 0.91rem;
-        font-weight: 700;
+        font-size: var(--hwt-text-xs);
+        font-weight: var(--hwt-weight-strong);
     }
 
     &__zoom {
         flex: 0 0 auto;
-        align-self: flex-start;
+        align-items: center;
+        align-self: center;
+        display: inline-flex;
+        min-height: var(--hwt-touch);
+        padding: 0 var(--hwt-space-1);
         color: var(--hwt-text);
-        font-size: 0.82rem;
+        font-size: var(--hwt-text-xs);
+        line-height: var(--hwt-leading-control);
         text-decoration: underline;
     }
 
+    &__browse {
+        margin: 0;
+
+        > .hwk__options {
+            margin-top: var(--hwt-space-2);
+        }
+    }
+
     &__browse-toggle {
-        border-radius: 9px;
-        background: var(--hwt-surface-photo);
-        font-weight: 820;
+        display: flex;
+        align-items: center;
+        gap: var(--hwt-space-2);
+        justify-content: center;
+        min-height: var(--hwt-control-height);
+        padding: 0 var(--hwt-space-4);
+        border: 1px solid var(--hwt-line-control);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-raised);
+        color: var(--hwt-text-nav);
+        cursor: pointer;
+        font-size: var(--hwt-text-base);
+        font-weight: var(--hwt-weight-button);
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::after {
+            content: "\2193";
+        }
+    }
+
+    &__browse[open] > &__browse-toggle::after {
+        content: "\2191";
     }
 
     &__fit-open {
-        min-height: 48px;
-        padding-block: 0.5rem;
+        min-height: var(--hwt-control-height);
+        padding-block: var(--hwt-space-2);
         border: 1px solid var(--hwt-line-control);
-        border-radius: 8px;
+        border-radius: var(--hwt-radius-sm);
         background: var(--hwt-surface-raised);
-        color: var(--hwt-text);
-        font-weight: 780;
-        line-height: 1.25;
+        color: var(--hwt-text-nav);
+        font-size: var(--hwt-text-base);
+        font-weight: var(--hwt-weight-button);
+        line-height: var(--hwt-leading-control);
         text-align: center;
         white-space: normal;
     }
 
-    // add-ons: a quiet card without a frame
+    // Add-ons
     &__step.addons {
         border-color: transparent;
     }
 
     &__addon-summary {
         display: grid;
-        gap: 0.5rem;
+        gap: var(--hwt-space-2);
     }
 
     &__addon-empty {
@@ -1014,7 +722,7 @@
 
     &__addon-picked {
         display: grid;
-        gap: 0.3rem;
+        gap: var(--hwt-space-1);
         margin: 0;
         padding: 0;
         list-style: none;
@@ -1022,29 +730,31 @@
         li {
             display: flex;
             justify-content: space-between;
-            gap: 0.5rem;
+            gap: var(--hwt-space-2);
         }
     }
 
     &__addon-note {
-        font-size: 0.83rem;
+        font-size: var(--hwt-text-xs);
     }
 
     &__addon-actions {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.5rem;
+        gap: var(--hwt-space-2);
 
         .btn {
-            min-height: 44px;
-            font-weight: 780;
+            min-height: var(--hwt-control-height);
+            font-size: var(--hwt-text-base);
+            font-weight: var(--hwt-weight-button);
         }
     }
 
+    // Secondary action: outlined (not olive).
     &__match {
-        border-color: var(--hwt-olive);
-        background: var(--hwt-olive);
-        color: var(--hwt-surface-raised);
+        border-color: var(--hwt-line-control);
+        background: var(--hwt-surface-raised);
+        color: var(--hwt-text-nav);
     }
 
     &__addon-browse {
@@ -1056,8 +766,9 @@
 
         > summary {
             border: 1px solid var(--hwt-line-control);
+            border-radius: var(--hwt-radius-sm);
             background: var(--hwt-surface-raised);
-            color: var(--hwt-text);
+            color: var(--hwt-text-nav);
             list-style: none;
 
             &::-webkit-details-marker {
@@ -1066,24 +777,35 @@
         }
     }
 
-    &__pdf .hwk__check {
-        display: grid;
-        grid-template-columns: 21px minmax(0, 1fr) auto;
-        align-items: center;
-        gap: 0.6rem;
-        width: 100%;
-        margin: 0;
+    &__pdf {
+        padding: var(--hwt-space-2) var(--hwt-space-4);
+        border: 1px solid var(--hwt-line-soft);
+        border-radius: var(--hwt-radius-tile);
+        background: var(--hwt-surface-step);
+
+        .hwk__check {
+            display: grid;
+            grid-template-columns: 21px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: var(--hwt-space-2);
+            width: 100%;
+            margin: 0;
+        }
     }
 
-    // dock: total and the buy button on one line
+    // Dock: total + purchase button (olive --hwt-buy ONLY here).
     &__dock {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 0.75rem;
-        padding: 10px 0;
+        gap: var(--hwt-space-3);
+        padding: var(--hwt-space-3) 0;
         border-top: 1px solid var(--hwt-line-soft);
+    }
+
+    &__summary {
+        padding: $hw-space-16 0 0;
     }
 
     &__dock &__summary {
@@ -1092,36 +814,49 @@
 
     &__total {
         display: grid;
+        align-items: baseline;
         gap: 0;
-        font-size: 0.95rem;
+        font-size: var(--hwt-text-base);
 
         strong {
-            font-size: 1.26rem;
-            font-weight: 700;
+            font-size: var(--hwt-text-h3);
+            font-weight: var(--hwt-weight-strong);
         }
     }
 
-    &__add {
-        min-width: 257px;
-        font-size: 1.05rem;
+    &__actions {
+        justify-content: flex-end;
     }
 
-    // wave7 sizes every .btn of the actions row (two classes); the dock button is the mockup's
-    &__actions &__add {
-        min-height: 52px;
-        padding: 10px 18px;
+    &__add.btn {
+        flex: 0 0 auto;
+        min-height: var(--hwt-control-height);
+        min-width: 240px;
+        padding: 0 var(--hwt-space-5);
+        border-color: var(--hwt-buy);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-buy);
+        color: var(--hwt-on-buy);
+        font-size: var(--hwt-text-base);
+        font-weight: var(--hwt-weight-button);
+        line-height: var(--hwt-leading-control);
+
+        &:hover:not(:disabled),
+        &:focus-visible {
+            border-color: var(--hwt-buy-hover);
+            background: var(--hwt-buy-hover);
+            color: var(--hwt-on-buy);
+        }
     }
 
-    // delivery, return, what else you need: the mockup's ship-compact, pdp-service-compact and
-    // kit-tech under the dock (V109 #kit; round 4 measured 57 / 50 / 77 px and an 18px step
-    // from the dock to the delivery row).
+    // Delivery, returns, guide
     &__service {
         > summary {
             display: grid;
-            grid-template-columns: 21.6px minmax(0, 1fr) auto 9.6px;
+            grid-template-columns: 22px minmax(0, 1fr) auto 10px;
             align-items: center;
-            gap: 0.6rem;
-            padding: 7px 0;
+            gap: var(--hwt-space-2);
+            padding: var(--hwt-space-2) 0;
             cursor: pointer;
             list-style: none;
 
@@ -1134,81 +869,80 @@
                 color: var(--hwt-text-soft);
             }
         }
+
+        > :not(summary) {
+            margin: 0 0 var(--hwt-space-2);
+            font-size: var(--hwt-text-xs);
+        }
     }
 
     &__ship {
-        margin: 8px 0 1.6px;
+        margin: var(--hwt-space-2) 0 0;
 
         > summary {
-            min-height: 56.8px;
-            padding-block: 7.2px;
+            min-height: 56px;
+        }
+
+        strong {
+            color: var(--hwt-olive);
+            font-size: var(--hwt-text-base);
+            font-weight: var(--hwt-weight-strong);
         }
     }
 
     &__ship-icon {
-        width: 21.6px;
-        height: 21.6px;
+        width: 22px;
+        height: 22px;
     }
 
     &__ship-text {
         display: grid;
-        font-size: 0.95rem;
-        font-weight: 650;
+        font-size: var(--hwt-text-base);
+        font-weight: var(--hwt-weight-heading);
 
         small {
             color: var(--hwt-text-soft);
-            font-size: 0.84rem;
-            font-weight: 400;
+            font-size: var(--hwt-text-xs);
+            font-weight: var(--hwt-weight-body);
         }
     }
 
-    &__ship strong {
-        color: var(--hwl-kit-ship-text);
-        font-size: 0.95rem;
-        font-weight: 700;
-    }
-
     &__returns {
-        padding-top: 5px;
+        padding-top: var(--hwt-space-1);
         border-top: 1px solid var(--hwt-line-soft);
-    }
 
-    &__returns > summary {
-        min-height: 44px;
-        padding-block: 0;
-        grid-template-columns: minmax(0, 1fr) 9.6px;
-        color: var(--hwt-text-soft);
-        font-size: 0.86rem;
-        font-weight: 650;
-    }
-
-    &__service > :not(summary) {
-        margin: 0 0 0.6rem;
-        font-size: var(--hwt-text-sm);
+        > summary {
+            min-height: var(--hwt-touch);
+            padding-block: 0;
+            grid-template-columns: minmax(0, 1fr) 10px;
+            color: var(--hwt-text-soft);
+            font-size: var(--hwt-text-xs);
+            font-weight: var(--hwt-weight-heading);
+        }
     }
 
     &__guide {
-        padding-block: 13px;
+        padding-block: var(--hwt-space-3);
         border: 1px solid var(--hwt-line-soft);
-        border-radius: 0.8rem;
+        border-radius: var(--hwt-radius-tile);
         background: var(--hwt-surface-raised);
 
         > summary {
-            padding: 12px;
-            font-weight: 780;
+            padding: var(--hwt-space-3);
+            font-weight: var(--hwt-weight-strong);
             cursor: pointer;
         }
 
         > :not(summary) {
-            margin: 0 12px 12px;
+            margin: 0 var(--hwt-space-3) var(--hwt-space-3);
         }
 
         dt {
-            font-weight: 700;
+            font-weight: var(--hwt-weight-strong);
         }
 
         dd {
-            margin: 0 0 0.5rem;
+            margin: 0 0 var(--hwt-space-2);
         }
     }
 
@@ -1222,9 +956,9 @@
             grid-template-columns: repeat(3, minmax(0, 1fr));
 
             button {
-                min-height: 50px;
-                padding: 0.36rem 0.2rem;
-                font-size: 0.89rem;
+                min-height: var(--hwt-control-height);
+                padding: var(--hwt-space-1);
+                font-size: var(--hwt-text-xs);
             }
         }
 
@@ -1253,29 +987,25 @@
             }
         }
 
-        // the mockup's .kit-mobile-sample: while the shades are chosen the try-on preview stays
-        // at the top of the phone screen (sticky inside the colour step, top 5.6px), only on a
-        // screen at least 580px high, as the mockup. The try-on disclaimer sits under the large
-        // frame only (coordinator, circle 6); the sample has none, as in the mockup.
         &__sample {
             display: grid;
             grid-template-columns: 7rem minmax(0, 1fr);
             align-items: center;
-            gap: 0.65rem;
-            padding: 0.48rem;
+            gap: var(--hwt-space-3);
+            padding: var(--hwt-space-2);
             border: 1px solid var(--hwt-line-soft);
-            border-radius: 0.7rem;
+            border-radius: var(--hwt-radius-tile);
             background: var(--hwt-surface-photo);
 
             @media (min-height: 580px) {
                 position: sticky;
-                top: 5.6px;
+                top: var(--hwt-space-2);
                 z-index: 2;
             }
 
             .hwk__fit-frame {
                 aspect-ratio: 348 / 395;
-                border-radius: 0.35rem;
+                border-radius: var(--hwt-radius-sm);
             }
 
             .hwk__fit-loading {
@@ -1283,15 +1013,14 @@
             }
 
             p {
-                margin: 0.16rem 0;
-                font-size: 0.875rem;
+                margin: var(--hwt-space-1) 0;
+                font-size: var(--hwt-text-xs);
             }
 
-            // mockup .textbtn: 0.82rem, one line in the 181px column (16px wrapped it to two)
             button {
-                min-height: 44px;
+                min-height: var(--hwt-touch);
                 padding: 2px 0;
-                font-size: 0.82rem;
+                font-size: var(--hwt-text-xs);
                 text-align: left;
             }
         }
@@ -1301,54 +1030,60 @@
         }
 
         &__step {
-            padding: 12px;
+            padding: var(--hwt-space-3);
 
             &::before {
-                top: 12px;
-                left: 12px;
+                top: var(--hwt-space-3);
+                left: var(--hwt-space-3);
             }
         }
 
         &__head {
-            margin-bottom: 1.86rem;
+            margin-bottom: var(--hwt-space-5);
         }
 
         &__layout {
-            row-gap: 15px;
+            row-gap: var(--hwt-space-4);
         }
 
         &__included {
-            padding: 12px;
+            padding: var(--hwt-space-3);
         }
 
         &__stage {
             aspect-ratio: 347 / 368;
         }
 
-        // total left, button right, as the mockup's dock on a phone
         &__dock {
             flex-wrap: nowrap;
         }
 
-        // .btn as in the shared buy rule above (&__add.btn), or that rule's flex and line-height win.
         &__add.btn {
             flex: 0 0 12.95rem;
             min-width: 0;
-            font-size: 0.92rem;
-            line-height: 1.2;
+            line-height: var(--hwt-leading-control);
             white-space: normal;
+        }
+    }
+
+    @media (max-width: 520px) {
+        &__chosen {
+            gap: var(--hwt-space-2);
+        }
+
+        &__zoom {
+            max-width: 5.5rem;
+            text-align: right;
         }
     }
 }
 
-// "Работы по этой схеме" (HollywoolProjects fills the kit page's project slot)
+// "Работы по этой схеме"
 .hw-kit-works {
-    --hwl-kit-work-tag-bg: rgb(232 235 223); // в общий слой: плашка статуса работы
-
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 1.6rem;
-    padding: 2.4rem 0 3.6rem;
+    gap: var(--hwt-space-5);
+    padding: var(--hwt-space-6) 0 var(--hwt-space-7);
     border-top: 1px solid var(--hwt-line-soft);
 
     &__head {
@@ -1357,38 +1092,35 @@
         grid-column: 1 / -1;
         align-items: baseline;
         justify-content: space-between;
-        gap: 0.5rem;
+        gap: var(--hwt-space-2);
 
         h2 {
             margin: 0;
             font-size: var(--hwt-text-h2);
             font-weight: var(--hwt-weight-heading);
-            // the mockup's works heading (.cw-section-head h2) tracks -0.035em, not the -0.045em
-            // of the page headings
-            letter-spacing: -0.035em;
-            line-height: 1.15;
+            line-height: var(--hwt-leading-tight);
         }
     }
 
     &__all {
         color: var(--hwt-text);
-        font-weight: 650;
+        font-weight: var(--hwt-weight-heading);
         text-decoration: underline;
     }
 
     &__row {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 1.6rem;
+        gap: var(--hwt-space-5);
     }
 
     &__panel {
         align-self: start;
         display: grid;
-        gap: 0.75rem;
-        padding: 1.45rem;
+        gap: var(--hwt-space-3);
+        padding: var(--hwt-space-5);
         border: 1px solid var(--hwt-line-soft);
-        border-radius: 0.9rem;
+        border-radius: var(--hwt-radius-tile);
 
         h3,
         p {
@@ -1396,11 +1128,14 @@
         }
     }
 
+    // Secondary action: outlined (not olive).
     &__start {
         justify-self: start;
-        border-color: var(--hwt-olive);
-        background: var(--hwt-olive);
-        color: var(--hwt-surface-raised);
+        min-height: var(--hwt-control-height);
+        border-color: var(--hwt-line-control);
+        border-radius: var(--hwt-radius-sm);
+        background: var(--hwt-surface-raised);
+        color: var(--hwt-text-nav);
     }
 
     @media (max-width: 991px) {
@@ -1415,7 +1150,7 @@
 .hw-kit-work {
     overflow: hidden;
     border: 1px solid var(--hwt-line-soft);
-    border-radius: 1rem;
+    border-radius: var(--hwt-radius-tile);
     background: var(--hwt-surface-page);
 
     &__photo {
@@ -1432,13 +1167,13 @@
 
     &__body {
         display: grid;
-        gap: 0.45rem;
-        padding: 1.2rem;
+        gap: var(--hwt-space-2);
+        padding: var(--hwt-space-4);
 
         h3 {
             margin: 0;
-            font-size: 1.15rem;
-            font-weight: 750;
+            font-size: var(--hwt-text-h3);
+            font-weight: var(--hwt-weight-strong);
         }
 
         p {
@@ -1451,82 +1186,22 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 0.4rem;
+        gap: var(--hwt-space-2);
         color: var(--hwt-text-soft);
-        font-size: 0.86rem;
+        font-size: var(--hwt-text-xs);
     }
 
     &__tag {
-        padding: 0.2rem 0.6rem;
-        border-radius: var(--hwt-radius-pill);
-        background: var(--hwl-kit-work-tag-bg);
+        padding: var(--hwt-space-1) var(--hwt-space-3);
+        border-radius: var(--hwt-radius-chip);
+        background: var(--hwt-surface-option);
         color: var(--hwt-olive);
-        font-size: 0.84rem;
-        font-weight: 640;
+        font-size: var(--hwt-text-xs);
+        font-weight: var(--hwt-weight-heading);
     }
 
     &__link {
         color: var(--hwt-text);
-        font-weight: 650;
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Circle 3 (07.12): the chosen shade row of a role at the mockup's .shade-role head: a 76px
-// swatch, 11.52px to the text, the text as three plain lines (role 0.91rem, shade name 1.18rem
-// at line height 1.3 in the variant ink, the note 0.875rem/1.3 2.88px below), the "large photo"
-// link a 44px target centred on the row.
-// ---------------------------------------------------------------------------------------------
-html body .hwk {
-    .hwk__chosen {
-        gap: 11.52px;
-
-        .hwk__thumb {
-            height: 76px;
-            width: 76px;
-        }
-    }
-
-    .hwk__chosen-name {
-        display: block;
-
-        > * {
-            display: block;
-        }
-
-        strong {
-            color: var(--hwt-text-olive);
-            line-height: 1.3;
-        }
-
-        > span:last-child {
-            line-height: 1.3;
-            margin-top: 2.88px;
-        }
-    }
-
-    .hwk__zoom {
-        align-items: center;
-        align-self: center;
-        display: inline-flex;
-        line-height: 1.25;
-        min-height: var(--hwt-touch);
-        padding: 0 2.4px;
-    }
-
-    @media (max-width: 520px) {
-        .hwk__chosen {
-            gap: 8px;
-        }
-
-        .hwk__zoom {
-            max-width: 5.5rem;
-            text-align: right;
-        }
-    }
-
-    // The "Start a journal" link is a real button under the instructions: 44 px high.
-    .hw-kit-works__start {
-        min-height: var(--hwt-touch);
+        font-weight: var(--hwt-weight-heading);
     }
 }

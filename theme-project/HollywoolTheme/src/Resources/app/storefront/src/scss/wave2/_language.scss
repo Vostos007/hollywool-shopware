@@ -6,9 +6,9 @@
 
 .languages-menu .dropdown-menu {
     background: var(--hwt-surface-raised);
-    border: 1px solid var(--hwt-line);
-    border-radius: var(--hwt-radius-sm);
-    box-shadow: $hw-shadow-card;
+    border: 1px solid var(--hwt-line-soft);
+    border-radius: var(--hwt-radius-tile);
+    box-shadow: var(--hwt-shadow-subtle);
     padding: $hw-space-8;
 
     &.show {

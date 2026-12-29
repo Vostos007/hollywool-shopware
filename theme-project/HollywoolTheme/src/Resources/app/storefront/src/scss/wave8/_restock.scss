@@ -6,14 +6,14 @@
 }
 
 html body .btn.hw-restock__open {
-    border-color: var(--hwt-buy);
-    background: var(--hwt-buy);
-    color: var(--hwt-on-buy);
+    border-color: var(--hwt-primary);
+    background: var(--hwt-primary);
+    color: var(--hwt-on-primary);
 
     &:hover {
-        border-color: var(--hwt-buy-hover);
-        background: var(--hwt-buy-hover);
-        color: var(--hwt-on-buy);
+        border-color: var(--hwt-primary-hover);
+        background: var(--hwt-primary-hover);
+        color: var(--hwt-on-primary);
     }
 }
 
@@ -88,14 +88,14 @@ html body .btn.hw-restock__open {
     }
 
     .hollywool-subscribe-product {
-        border-color: var(--hwt-buy);
-        background: var(--hwt-buy);
-        color: var(--hwt-on-buy);
+        border-color: var(--hwt-primary);
+        background: var(--hwt-primary);
+        color: var(--hwt-on-primary);
 
         &:hover {
-            border-color: var(--hwt-buy-hover);
-            background: var(--hwt-buy-hover);
-            color: var(--hwt-on-buy);
+            border-color: var(--hwt-primary-hover);
+            background: var(--hwt-primary-hover);
+            color: var(--hwt-on-primary);
         }
     }
 
@@ -139,18 +139,19 @@ html body .btn.hw-restock__open {
     padding-top: 16px;
     border-top: 1px solid var(--hwt-line);
 
-    &__title {
+    .hw-analogs__title {
         margin: 0 0 4px;
-        font-size: 1rem;
+        font-size: var(--hwt-text-h3);
+        font-weight: var(--hwt-weight-heading);
     }
 
-    &__lead {
+    .hw-analogs__lead {
         margin: 0 0 12px;
         color: var(--hwt-text-muted);
         font-size: 0.875rem;
     }
 
-    &__list {
+    .hw-analogs__list {
         display: grid;
         gap: 8px;
         margin: 0;
@@ -158,7 +159,7 @@ html body .btn.hw-restock__open {
         list-style: none;
     }
 
-    &__link {
+    .hw-analogs__link {
         display: grid;
         grid-template-columns: 64px 1fr auto;
         align-items: center;
@@ -176,7 +177,7 @@ html body .btn.hw-restock__open {
         }
     }
 
-    &__photo {
+    .hw-analogs__photo {
         display: block;
         width: 64px;
         height: 64px;
@@ -189,12 +190,12 @@ html body .btn.hw-restock__open {
         }
     }
 
-    &__name {
+    .hw-analogs__name {
         overflow-wrap: anywhere;
-        font-weight: 700;
+        font-weight: var(--hwt-weight-strong);
     }
 
-    &__price {
+    .hw-analogs__price {
         white-space: nowrap;
     }
 }

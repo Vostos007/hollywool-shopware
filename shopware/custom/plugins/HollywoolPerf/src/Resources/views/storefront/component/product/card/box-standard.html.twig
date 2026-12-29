@@ -101,15 +101,7 @@
              data-total-options="{{ hwOptionCount }}">
             <span class="hw-product-card-colour-count">
                 {% if hwOptionCount > 0 %}
-                    {% if hwColourWorded and hwOptionCount == 1 %}
-                        {{ 'hollywool.productCard.colourOne'|trans({'%count%': hwOptionCount})|sw_sanitize }}
-                    {% elseif hwColourWorded %}
-                        {{ 'hollywool.productCard.colourMany'|trans({'%count%': hwOptionCount})|sw_sanitize }}
-                    {% elseif hwOptionCount == 1 %}
-                        {{ 'hollywool.productCard.optionOne'|trans({'%count%': hwOptionCount})|sw_sanitize }}
-                    {% else %}
-                        {{ 'hollywool.productCard.optionMany'|trans({'%count%': hwOptionCount})|sw_sanitize }}
-                    {% endif %}
+                    {{ (hwColourWorded ? 'hollywool.productCard.colourMany' : 'hollywool.productCard.optionMany')|trans({'%count%': hwOptionCount})|sw_sanitize }}
                 {% endif %}
             </span>
         </div>

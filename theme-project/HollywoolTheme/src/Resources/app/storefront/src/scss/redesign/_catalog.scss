@@ -53,10 +53,10 @@
 // H1 of the category (native cms-element-category-name). Mockup
 // .listing-title h1: clamp(2rem, 4.1vw, 3.2rem), tight leading.
 .cms-element-category-name-headline {
-    font-size: clamp(2rem, 4.1vw, 3.2rem);
-    font-weight: 750;
-    letter-spacing: -0.02em;
-    line-height: 1.12;
+    font-size: var(--hwt-text-h1);
+    font-weight: var(--hwt-weight-heading);
+    letter-spacing: var(--hwt-tracking-heading);
+    line-height: var(--hwt-leading-heading);
     margin: clamp(10px, 1.8vw, 20px) 0 clamp(16px, 2.4vw, 26px);
     overflow-wrap: anywhere;
 }
@@ -375,7 +375,7 @@ $hw-stacked-facets: ":is(.is--sidebar, :where(body:has(.hw-filter-deck--horizont
 @media (min-width: 901px) {
     .cms-element-product-listing .cms-listing-row,
     .product-listing .cms-listing-row {
-        gap: $hw-space-24;
+        gap: 28px 24px;
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
@@ -388,10 +388,11 @@ $hw-stacked-facets: ":is(.is--sidebar, :where(body:has(.hw-filter-deck--horizont
 }
 
 // ---------------------------------------------------------------------------
-// Product tile (mockup .merch-card / .card-media / .cardfoot)
+// Product tile (single card across listings, search, sliders, cross-selling, wishlist)
 
-// The card is bare on the page: only a hairline under the tile, the photo
-// carries its own frame. Overrides wave2's white card bg and wave3's border.
+// Bare V109 tile on the page: hairline under the tile, matte rounded photo frame,
+// 44x44 wishlist heart at top-right of the photo, stock/unit price/VAT always shown,
+// "From" on one line with the price, aligned foot row on desktop.
 .card.product-box {
     --bs-card-bg: transparent;
     background: transparent;
@@ -400,34 +401,46 @@ $hw-stacked-facets: ":is(.is--sidebar, :where(body:has(.hw-filter-deck--horizont
     border-radius: 0;
     box-shadow: none;
     height: 100%;
-    padding-bottom: 11px;
+    padding-bottom: 13px;
 
     &:hover {
         box-shadow: none;
     }
 
-    .card-body {
+    .card-body,
+    .product-info {
         display: flex;
+        flex: 1 1 auto;
         flex-direction: column;
-        gap: 6px;
+        gap: 6.08px;
         padding: 0;
     }
 
-    // Photo: square white studio frame with a hairline (mockup .card-media
-    // .photo, photo-frames.css). Perf pins the frame with
-    // `.cms-element-product-listing .product-box .product-image-wrapper`
-    // (11.25rem); the prefix below outranks it, as in wave3.
+    .product-rating:not(:has(*)) {
+        display: none;
+    }
+
+    // The frame belongs to the photo itself; the wrapper stays overflow: visible so
+    // the wishlist heart and badges are never clipped.
     .product-image-wrapper {
         aspect-ratio: 1 / 1;
-        border: 1px solid var(--hwt-line-soft);
-        border-radius: $hw-radius-md;
+        background: transparent;
+        border: 0;
+        border-radius: 0;
         box-shadow: none;
         flex: 0 0 auto;
         height: auto;
         margin: 0;
+        min-height: 0;
+        overflow: visible;
         padding: 0;
+        position: relative;
 
         .product-image {
+            aspect-ratio: 1 / 1;
+            background: var(--hwt-photo-matte);
+            border: 1px solid color-mix(in srgb, var(--hwt-line-soft) 40%, var(--hwt-photo-matte));
+            border-radius: var(--hwt-radius-surface);
             height: 100%;
             max-height: none;
             mix-blend-mode: normal;
@@ -436,10 +449,108 @@ $hw-stacked-facets: ":is(.is--sidebar, :where(body:has(.hw-filter-deck--horizont
         }
     }
 
+    // Badges sit on the photo, top-left.
+    .product-badges {
+        bottom: auto;
+        left: $hw-space-8;
+        top: $hw-space-8;
+        z-index: 2;
+
+        .badge {
+            background: var(--hwt-surface-page);
+            border: 1px solid var(--hwt-line-soft);
+            border-radius: var(--hwt-radius-chip);
+            color: var(--hwt-text);
+            font-size: 0.72rem;
+            font-weight: 650;
+        }
+    }
+
+    // Wishlist heart: 44x44 invisible tap target at top-right of the photo; 24px icon
+    // sits at 8px inset with a thin light halo so it reads on white, black and busy yarns
+    // without a contrasting badge covering the photo.
+    .product-image-wrapper .product-wishlist {
+        height: var(--hwt-touch);
+        margin: 0;
+        position: absolute;
+        right: 0;
+        top: 0;
+        width: var(--hwt-touch);
+        z-index: 3;
+
+        .product-wishlist-btn {
+            align-items: flex-start;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
+            display: flex;
+            height: var(--hwt-touch);
+            justify-content: flex-end;
+            margin: 0;
+            min-height: var(--hwt-touch);
+            min-width: var(--hwt-touch);
+            padding: $hw-space-8 $hw-space-8 0 0;
+            position: static;
+            width: var(--hwt-touch);
+
+            &::before {
+                content: none;
+            }
+
+            &:hover,
+            &:active,
+            &:focus,
+            &:focus-visible {
+                background: transparent;
+                border: 0;
+                box-shadow: none;
+            }
+
+            &:focus-visible {
+                border-radius: var(--hwt-radius-sm);
+                outline: 2px solid var(--hwt-focus);
+                outline-offset: -2px;
+            }
+
+            .icon {
+                align-items: center;
+                align-self: flex-start;
+                height: 24px;
+                justify-content: center;
+                width: 24px;
+
+                > svg {
+                    filter: drop-shadow(1px 0 0 var(--hwt-surface-raised)) drop-shadow(-1px 0 0 var(--hwt-surface-raised)) drop-shadow(0 1px 0 var(--hwt-surface-raised)) drop-shadow(0 -1px 0 var(--hwt-surface-raised));
+                    height: 24px;
+                    top: 0;
+                    width: 24px;
+                }
+            }
+        }
+
+        .product-wishlist-added .icon-wishlist-added {
+            animation: hw-wishlist-pop 220ms ease-out;
+
+            svg {
+                color: var(--hwt-primary);
+                fill: currentColor;
+            }
+        }
+
+        .product-wishlist-not-added .icon-wishlist-not-added {
+            animation: none;
+
+            svg {
+                color: var(--hwt-text);
+            }
+        }
+    }
+
     // Brand kicker (mockup .card-kicker).
     .hw-product-card-brand {
-        color: var(--hwt-text-muted);
-        font-size: 0.76rem;
+        color: var(--hwt-text-soft);
+        font-size: var(--hwt-text-xs);
         font-weight: 800;
         height: auto;
         letter-spacing: 0.06em;
@@ -448,15 +559,14 @@ $hw-stacked-facets: ":is(.is--sidebar, :where(body:has(.hw-filter-deck--horizont
         text-transform: uppercase;
     }
 
-    // Name (mockup .info h3): up to two lines. The heading level follows the
-    // CMS element config (h2/h3/h4); Perf pins h2 and h3, so both are listed.
+    // Name (mockup .info h3): heading level follows the CMS element config (h2/h3/h4).
     .product-name.hw-product-card-title,
     .product-info > h2.hw-product-card-title,
     .product-info > h3.hw-product-card-title,
     .product-info > h4.hw-product-card-title {
         color: var(--hwt-text);
         flex-basis: auto;
-        font-size: 1.07rem;
+        font-size: 1rem;
         font-weight: 750;
         height: auto;
         line-height: 1.24;
@@ -469,7 +579,7 @@ $hw-stacked-facets: ":is(.is--sidebar, :where(body:has(.hw-filter-deck--horizont
         }
     }
 
-    // Facts and the shades count read as one muted line each (mockup .info p).
+    // Facts and variant count read as muted secondary copy.
     .hw-product-card-fact__value {
         color: var(--hwt-text-muted);
         font-size: 0.8rem;
@@ -513,46 +623,101 @@ $hw-stacked-facets: ":is(.is--sidebar, :where(body:has(.hw-filter-deck--horizont
     }
 
     .hw-product-card-options-count {
-        color: var(--hwt-text-muted);
-        font-size: 0.8rem;
-        font-weight: 650;
-        line-height: 1.3;
-        margin-top: 2px;
+        color: var(--hwt-text-soft);
+        font-size: var(--hwt-text-xs);
+        font-weight: var(--hwt-weight-body);
+        line-height: 1.38;
+        margin: 0;
+        min-height: 0;
+
+        > * {
+            font: inherit;
+        }
     }
 
-    // Foot row: price left, CTA right (mockup .cardfoot). Opened by the theme's
-    // box-standard around the price and action blocks.
+    // Foot: price, unit price, VAT, stock and CTA stacked cleanly at the bottom of the tile.
     .hw-v109-tile-foot {
-        align-items: baseline;
-        column-gap: $hw-space-8;
+        align-items: stretch;
         display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
+        flex-direction: column;
+        gap: 4px;
         margin-top: auto;
         padding-top: $hw-space-8;
-        row-gap: 2px;
+        width: 100%;
     }
 
     .hw-product-card-buy-row {
-        align-items: baseline;
+        align-items: flex-start;
+        display: flex;
         flex: 0 1 auto;
-        flex-wrap: wrap;
+        flex-direction: column;
+        gap: 4px;
         margin-top: 0;
+        width: 100%;
+    }
+
+    .hw-product-card-price {
+        width: 100%;
+
+        .product-price-info {
+            align-items: flex-start;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            margin: 0;
+        }
+
+        // Flex row keeps "From" / "От" on the same baseline as the price (Perf's display: grid split them).
+        .product-price-wrapper {
+            align-items: baseline;
+            column-gap: 0.28em;
+            display: flex;
+            flex-wrap: wrap;
+            order: 1;
+            width: 100%;
+        }
+
+        .product-cheapest-price {
+            flex: 0 0 100%;
+
+            &:not(:has(*)) {
+                display: none;
+            }
+        }
+
+        .product-price-unit {
+            color: var(--hwt-text-soft);
+            font-size: var(--hwt-text-2xs);
+            line-height: 1.3;
+            margin: 0;
+            order: 2;
+        }
+
+        .product-price-tax-link {
+            margin: 0;
+            order: 3;
+        }
     }
 
     .product-price {
         color: var(--hwt-text);
-        font-size: 1.16rem;
-        font-weight: 800;
+        display: inline-block;
+        font-size: var(--hwt-text-base);
+        font-weight: var(--hwt-weight-label);
+        line-height: var(--hwt-leading-body);
     }
 
+    // Availability is always shown (both in-stock and sold-out keep their semantic status colours).
     .hw-product-card-stock {
-        color: var(--hwt-text-muted);
-        font-size: 0.76rem;
+        font-size: var(--hwt-text-xs);
+        margin-top: 0;
     }
 
-    // The variant CTA becomes the V109 text link (mockup .cardlink «Выбрать
-    // цвет»): olive, underlined, 44px target.
+    .product-action {
+        margin: 0;
+        width: auto;
+    }
+
     .product-action.hw-product-card-action,
     .hw-product-card-options--action {
         flex: 0 1 auto;
@@ -561,20 +726,24 @@ $hw-stacked-facets: ":is(.is--sidebar, :where(body:has(.hw-filter-deck--horizont
         min-height: 0;
     }
 
+    // Text link CTA (mockup .cardlink): ink, underlined, 44px tap target. Bootstrap's
+    // w-100 utility carries !important, so width answers in kind.
     .hw-v109-tile-foot .hw-product-card-detail-link {
         background: transparent;
         border: 0;
+        border-radius: 0;
         box-shadow: none;
-        color: #{$hw-color-olive};
+        color: var(--hwt-text);
         flex: 0 0 auto;
         font-size: 0.8rem;
-        font-weight: 800;
+        font-weight: var(--hwt-weight-label);
         justify-content: flex-start;
+        line-height: 1.27;
         min-height: var(--hwt-touch);
-        padding: 6px 0;
+        padding: 2.4px 0;
         text-decoration: underline;
-        text-underline-offset: 4px;
-        width: auto;
+        text-underline-offset: 0.2em;
+        width: auto !important;
 
         &:hover,
         &:focus {
@@ -586,8 +755,56 @@ $hw-stacked-facets: ":is(.is--sidebar, :where(body:has(.hw-filter-deck--horizont
         }
     }
 
-    // Direct buy (single-choice products keep the native add form): the buy
-    // button follows the buy role, the rest of the panel is Perf's.
+    // Direct buy (single-choice / no-variant products): Perf hides non-expanded
+    // card trays on desktop (opacity: 0; position: absolute) and collapses them to
+    // 0x0 on <=575.98px (display: none !important). Keep direct-buy forms visible
+    // inline at every width without altering price or native form submission.
+    .product-action.hw-product-card-action--direct {
+        flex: 0 0 auto;
+        height: auto;
+        margin-top: 0;
+        min-height: var(--hwt-touch);
+        width: 100%;
+
+        .hw-product-card-options--direct {
+            flex: 0 0 auto;
+            height: auto;
+            min-height: 0;
+            width: 100%;
+
+            .hw-product-card-options__tray {
+                background: transparent;
+                border: 0;
+                box-shadow: none;
+                display: block !important;
+                inset: auto;
+                max-height: none;
+                opacity: 1;
+                overflow: visible;
+                padding: 0;
+                pointer-events: auto;
+                position: static;
+                transform: none;
+                visibility: visible;
+                width: 100%;
+            }
+        }
+
+        .hw-product-card-buy-form__row {
+            border: 1px solid var(--hwt-line-soft);
+            border-radius: $hw-radius-md;
+            box-shadow: none;
+            overflow: hidden;
+        }
+
+        .hw-product-card-add {
+            border-radius: 0;
+            padding-inline: $hw-space-8;
+            white-space: normal;
+        }
+    }
+
+    // Direct buy button keeps the buy role wherever rendered.
     .hw-product-card-add {
         background: var(--hwt-buy);
         border: 0;
@@ -600,76 +817,88 @@ $hw-stacked-facets: ":is(.is--sidebar, :where(body:has(.hw-filter-deck--horizont
             color: var(--hwt-on-buy);
         }
     }
+}
 
-    // Badges sit inside the photo frame, bottom-left (mockup .photo .tag).
-    .product-badges {
-        bottom: $hw-space-8;
-        left: $hw-space-8;
-        top: auto;
-        z-index: 2;
-
-        .badge {
-            background: var(--hwt-surface-page);
-            border: 1px solid var(--hwt-line-soft);
-            border-radius: $hw-radius-full;
-            color: var(--hwt-text);
-            font-size: 0.72rem;
-            font-weight: 650;
-        }
+@keyframes hw-wishlist-pop {
+    0% {
+        transform: scale(0.85);
     }
 
-    // Wishlist heart: 44px target in a raised circle at the photo corner
-    // (mockup .card-media .wish).
-    .product-image-wrapper .product-wishlist {
-        position: absolute;
-        right: $hw-space-8;
-        top: $hw-space-8;
-        z-index: 2;
-
-        .product-wishlist-btn {
-            align-items: center;
-            background: var(--hwt-surface-raised);
-            border: 1px solid var(--hwt-line-soft);
-            border-radius: $hw-radius-full;
-            box-shadow: none;
-            display: grid;
-            height: var(--hwt-touch);
-            min-height: var(--hwt-touch);
-            min-width: var(--hwt-touch);
-            place-items: center;
-            width: var(--hwt-touch);
-        }
+    55% {
+        transform: scale(1.18);
     }
 
-    .product-image-wrapper .product-wishlist .icon-wishlist-added svg {
-        color: var(--hwt-buy);
-        fill: currentColor;
+    100% {
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .card.product-box .product-image-wrapper .product-wishlist .product-wishlist-added .icon-wishlist-added,
+    .card.product-box .product-image-wrapper .product-wishlist .icon {
+        animation: none;
+        transition: none;
     }
 }
 
 // HollywoolPerf pins the listing frame with
 // `.cms-element-product-listing .product-box .product-image-wrapper`
 // (11.25rem height and flex-basis); the prefix below outranks it, so the
-// frame stays square at every width without touching the plugin.
+// frame stays square and unclipped at every width without touching the plugin.
 .cms-element-product-listing .card.product-box .product-image-wrapper {
     aspect-ratio: 1 / 1;
     flex: 0 0 auto;
     height: auto;
+    overflow: visible;
 
     .product-image {
         max-height: none;
     }
 }
 
-// Phone: the foot stacks, price line first, CTA under it (mockup @700px).
-@media (max-width: 767.98px) {
-    .card.product-box .hw-v109-tile-foot {
-        align-items: flex-start;
-        flex-direction: column;
+@media (min-width: 901px) {
+    .card.product-box {
+        .hw-product-card-brand {
+            min-height: 1.8em;
+        }
 
-        .product-action,
-        .hw-product-card-detail-link {
-            width: 100%;
+        .product-name.hw-product-card-title,
+        .product-info > h2.hw-product-card-title,
+        .product-info > h3.hw-product-card-title,
+        .product-info > h4.hw-product-card-title {
+            font-size: var(--hwt-text-lg);
+        }
+
+        .hw-product-card-options-count {
+            font-size: 0.87rem;
+            min-height: 1.573em;
+        }
+
+        .product-price {
+            font-size: 1.16rem;
+        }
+
+        // Keep price, unit price, VAT, stock and CTA aligned across every card in a row.
+        .hw-product-card-price {
+            .product-price-wrapper {
+                min-height: 1.85rem;
+            }
+
+            .product-price-unit {
+                min-height: 1.35em;
+            }
+
+            .product-price-tax-link {
+                min-height: 1.25em;
+            }
+        }
+
+        .hw-product-card-stock {
+            min-height: 1.25em;
+        }
+
+        .product-action {
+            min-height: var(--hwt-touch);
         }
     }
 }
@@ -823,20 +1052,65 @@ $hw-v109-cat-list: ".cms-section.hw-catalog-listing";
 // ------------------------------------------------------------ frame, crumbs, head
 
 // The mockup's .wrap: the shared layer frames the crumbs (.cms-breadcrumb.container) and drops
-// the vertical padding of .container-main; the CMS sections of this page sit outside
-// .content-main > .container, so they take the frame here.
+// the vertical padding of .container-main; every catalog/category CMS section shares the same
+// left edge (93px on 1440, 16px on 390 via --hwt-frame / --hwt-frame-inset).
 #{$hw-v109-cat} .cms-section.hw-catalog-head > .cms-section-default,
-#{$hw-v109-cat-list} > .cms-section-sidebar {
+#{$hw-v109-cat-list} > .cms-section-sidebar,
+.cms-section:has(.cms-element-product-listing, .cms-block-category-heading) > .cms-section-default.boxed,
+.cms-section:has(.cms-element-product-listing, .cms-block-category-heading) > .cms-section-sidebar.boxed {
     @include hwt-frame;
 }
 
-#{$hw-v109-cat} main.content-main {
-    margin-top: 18.4px;
+.cms-section:has(.cms-element-product-listing, .cms-block-category-heading) {
+    .cms-block-container {
+        padding-inline: 0;
+    }
+
+    .cms-block-category-heading .cms-block-container {
+        padding: 0;
+    }
+
+    .cms-element-category-name-headline {
+        margin: 0 0 0.32em;
+    }
+
+    .cms-block-image-text {
+        .cms-block-container {
+            padding: 0 0 16px;
+        }
+
+        .cms-block-container-row {
+            align-items: flex-start;
+
+            > [class*="col"]:has(.cms-element-image):not(:has(img, picture, video, svg)) {
+                display: none;
+            }
+
+            &:has(> [class*="col"]:has(.cms-element-image):not(:has(img, picture, video, svg))) > [class*="col"]:has(.cms-element-text) {
+                flex: 1 1 100%;
+                max-width: 100%;
+            }
+        }
+
+        .cms-element-text {
+            p:first-child {
+                margin-top: 0;
+            }
+
+            p:last-child {
+                margin-bottom: 0;
+            }
+        }
+    }
+
+    .cms-block-product-listing .cms-block-container {
+        padding-top: 0;
+    }
 }
 
-#{$hw-v109-cat} .cms-breadcrumb.container {
-    margin: 0 auto 18.4px;
-
+// Breadcrumbs keep breathing room below the header on every category/content page
+// (PDP overrides margin-block: 0 on html body.is-ctl-product; home hides crumbs).
+.cms-breadcrumb.container {
     nav {
         color: var(--hwt-text-soft);
         font-size: var(--hwt-text-xs);
@@ -862,11 +1136,8 @@ $hw-v109-cat-list: ".cms-section.hw-catalog-listing";
     }
 }
 
+// Search headline aligns left inside the shared page frame with the same top rhythm as sections.
 @media (max-width: 700px) {
-    #{$hw-v109-cat} .cms-breadcrumb.container {
-        margin-bottom: 15.2px;
-    }
-
     .cms-section.hw-catalog-head .hw-listing-guide a {
         font-size: 0.89rem;
     }
@@ -1016,17 +1287,19 @@ $hw-v109-cat-list: ".cms-section.hw-catalog-listing";
     }
 }
 
-// Phone: the deck is a sheet (mockup: aside.filters-deck is closed on a phone); the
-// toolbar's opener opens the same native off-canvas from the hidden source.
+// Phone: the deck is a sheet on every listing and search page; the toolbar's
+// opener triggers the same native off-canvas from the hidden source.
 @media (max-width: 991.98px) {
-    #{$hw-v109-cat-list} .cms-section-sidebar-sidebar-content {
+    .cms-section-sidebar:has(.hw-listing-toolbar) .cms-section-sidebar-sidebar-content,
+    .cms-section-default:has(.hw-listing-toolbar) .cms-element-sidebar-filter,
+    .search-page:has(.hw-listing-toolbar) .cms-element-sidebar-filter {
         display: none;
     }
 }
 
 // ------------------------------------------------------------ toolbar
 
-#{$hw-v109-cat-list} .hw-listing-toolbar {
+.cms-element-product-listing-actions.hw-listing-toolbar {
     align-items: center;
     column-gap: 8px;
     display: grid;
@@ -1036,7 +1309,7 @@ $hw-v109-cat-list: ".cms-section.hw-catalog-listing";
 
     .hw-listing-count {
         color: var(--hwt-text-soft);
-        font-size: 0.85rem;
+        font-size: var(--hwt-text-xs);
         font-weight: var(--hwt-weight-heading);
     }
 
@@ -1063,7 +1336,7 @@ $hw-v109-cat-list: ".cms-section.hw-catalog-listing";
 
 // The density switch is shown by HollywoolPerf once it works; its column is held
 // open meanwhile so the sorting select does not jump when the script runs.
-#{$hw-v109-cat-list} .hw-listing-toolbar[data-hw-listing-tools="true"] {
+.cms-element-product-listing-actions.hw-listing-toolbar[data-hw-listing-tools="true"] {
     grid-template-columns: minmax(0, 1fr) auto minmax(100.6px, auto);
 
     .sorting {
@@ -1348,7 +1621,7 @@ $hw-compact-rows: ".cms-element-product-listing-wrapper.is-hw-compact .cms-eleme
 }
 
 @media (max-width: 991.98px) {
-    .cms-section-sidebar:has(.cms-element-sidebar-filter) .hw-listing-filter-open {
+    :is(.cms-section, .search-page):has(.cms-element-sidebar-filter) .hw-listing-filter-open {
         align-items: center;
         background: transparent;
         border: 1px solid var(--hwt-line-control);
@@ -1364,8 +1637,8 @@ $hw-compact-rows: ".cms-element-product-listing-wrapper.is-hw-compact .cms-eleme
         padding: 4px 6.4px;
     }
 
-    #{$hw-v109-cat-list} .hw-listing-toolbar,
-    #{$hw-v109-cat-list} .hw-listing-toolbar[data-hw-listing-tools="true"] {
+    .cms-element-product-listing-actions.hw-listing-toolbar,
+    .cms-element-product-listing-actions.hw-listing-toolbar[data-hw-listing-tools="true"] {
         background: var(--hwt-surface-page);
         gap: 6px;
         grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1382,6 +1655,16 @@ $hw-compact-rows: ".cms-element-product-listing-wrapper.is-hw-compact .cms-eleme
             min-width: 0;
             padding: 4px 10px;
             white-space: nowrap;
+
+            .icon {
+                align-items: center;
+                display: inline-flex;
+                justify-content: center;
+
+                > svg {
+                    top: 0;
+                }
+            }
         }
 
         .sorting {
@@ -1415,175 +1698,93 @@ $hw-compact-rows: ".cms-element-product-listing-wrapper.is-hw-compact .cms-eleme
             grid-row: 2;
         }
     }
-}
 
-@media (max-width: 991.98px) {
     // As on the desktop: the density column is held open for the script.
-    #{$hw-v109-cat-list} .hw-listing-toolbar[data-hw-listing-tools="true"] {
+    .cms-element-product-listing-actions.hw-listing-toolbar[data-hw-listing-tools="true"] {
         grid-template-columns: auto minmax(0, 1fr) minmax(90.6px, auto);
     }
 }
 
-// ------------------------------------------------------------ grid and tile
 
-@media (min-width: 901px) {
-    #{$hw-v109-cat-list} .cms-listing-row {
-        gap: 28px 24px;
-    }
-}
 
-// Flat tile (mockup .merch-card): photo, brand, name, facts line, price, text link;
-// the parts are stacked 6.08px apart (the mockup's subgrid row gap).
-#{$hw-v109-cat-list} .card.product-box {
-    padding-bottom: 13px;
-
-    .card-body,
-    .product-info {
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-        gap: 6.08px;
-        padding: 0;
-    }
-
-    .product-rating:not(:has(*)) {
-        display: none;
-    }
-
-    // The frame is the photo's (mockup .card-media .photo); the box around it is bare.
-    .product-image-wrapper {
-        background: transparent;
-        border: 0;
-        border-radius: 0;
-        margin: 0;
-        overflow: visible;
-
-        min-height: 0;
-
-        .product-image {
-            aspect-ratio: 1 / 1;
-            height: auto;
-            background: var(--hwt-photo-matte);
-            border: 1px solid color-mix(in srgb, var(--hwt-line-soft) 40%, var(--hwt-photo-matte));
-            border-radius: var(--hwt-radius-surface);
-        }
-    }
-
-    // Badges and the heart sit on the photo: the box, not the body, is the positioned
-    // parent here, so they are pinned from the top (the photo is the tile's first row).
-    .product-badges {
-        bottom: auto;
-        left: 8px;
-        top: 8px;
-    }
-
-    .product-image-wrapper .product-wishlist {
-        height: var(--hwt-touch);
-        right: 8px;
-        top: 8px;
-        width: var(--hwt-touch);
-
-        .product-wishlist-btn {
-            margin: 0;
-            position: static;
-        }
-    }
-
-    .hw-product-card-brand {
-        color: var(--hwt-text-soft);
-    }
-
-    .product-name.hw-product-card-title {
-        font-size: 1rem;
-        line-height: 1.24;
-    }
-
-    .hw-product-card-options-count {
-        color: var(--hwt-text-soft);
-        font-size: 0.77rem;
-        font-weight: var(--hwt-weight-body);
-        line-height: 1.38;
-        margin: 0;
-        min-height: 0;
-
-        > * {
-            font: inherit;
-        }
-    }
-
-    // Foot: price line, then the text link under it (mockup .cardfoot, a column at every width).
-    .hw-v109-tile-foot {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 0;
-        padding-top: 0;
-    }
-
-    .product-price-unit {
-        margin: 0;
-    }
-
-    .product-cheapest-price:not(:has(*)) {
-        display: none;
-    }
-
-    .product-price-info {
-        align-items: baseline;
-        column-gap: 6px;
-        display: flex;
-        flex-wrap: wrap;
-    }
-
-    .product-price {
-        display: inline-block;
-        font-size: var(--hwt-text-base);
-        font-weight: var(--hwt-weight-label);
-        line-height: var(--hwt-leading-body);
-    }
-
-    // Availability is said once: the sold-out line stays, «in stock» is the default.
-    .hw-product-card-stock--in-stock {
-        display: none;
-    }
-
-    .product-action {
-        margin: 0;
-        width: auto;
-    }
-
-    // The text link (mockup .cardlink): ink, underlined, 44px target. Bootstrap's
-    // w-100 utility carries !important, so the width answers in kind.
+// Smallest text on a card is the caption size (owner 26.12); HollywoolPerf pins 12px, the tax link with !important.
+html .card.product-box {
+    .hw-product-card-add,
+    .hw-product-card-stock,
+    .hw-product-card-brand,
+    .hw-product-card-colour-count,
     .hw-v109-tile-foot .hw-product-card-detail-link {
-        border-radius: 0;
-        color: var(--hwt-text);
-        font-size: 0.8rem;
-        font-weight: var(--hwt-weight-label);
-        line-height: 1.27;
-        padding: 2.4px 0;
-        text-decoration: underline;
-        text-underline-offset: 0.2em;
-        width: auto !important;
+        font-size: var(--hwt-text-xs);
+    }
+
+    .hw-product-card-add {
+        font-weight: var(--hwt-weight-button);
+    }
+
+    .product-price-tax-link {
+        font-size: var(--hwt-text-xs) !important;
+    }
+
+    .hw-product-card-facts.hw-product-card-facts--compact .hw-product-card-fact .hw-product-card-fact__value {
+        font-size: var(--hwt-text-xs);
+    }
+
+    .btn-detail:not(.hw-product-card-detail-link) {
+        font-weight: var(--hwt-weight-button);
+        min-height: var(--hwt-control-height);
+    }
+
+    // HollywoolPerf cuts the composition at one line on phones; let it wrap at 14px.
+    @media (max-width: 767.98px) {
+        .hw-product-card-facts.hw-product-card-facts--compact .hw-product-card-fact--composition .hw-product-card-fact__value,
+        .hw-product-card-facts.hw-product-card-facts--compact .hw-product-card-fact--material .hw-product-card-fact__value {
+            white-space: normal;
+        }
+
+        .btn-detail:not(.hw-product-card-detail-link) {
+            padding-inline: var(--hwt-space-1);
+        }
     }
 }
 
-@media (min-width: 901px) {
-    #{$hw-v109-cat-list} .card.product-box {
-        // The mockup's subgrid sizes the kicker row 1.8em high on the desktop grid.
-        .hw-product-card-brand {
-            min-height: 1.8em;
+// Phone toolbar: the sort select takes the rest of the first row (its texts were cut in every
+// language), the density switch moves down to the count.
+@media (max-width: 575.98px) {
+    .cms-element-product-listing-actions.hw-listing-toolbar:is([data-hw-listing-tools], :not([data-hw-listing-tools])) {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+
+        .sorting {
+            grid-column: 2 / -1;
         }
 
-        .product-name.hw-product-card-title {
-            font-size: var(--hwt-text-lg);
+        .sorting select {
+            font-size: var(--hwt-text-xs);
+            text-overflow: ellipsis;
         }
 
-        .hw-product-card-options-count {
-            font-size: 0.87rem;
-            min-height: 1.573em;
+        .hw-listing-count {
+            align-self: center;
+            grid-column: 1 / 3;
         }
 
-        .product-price {
-            font-size: 1.16rem;
+        .hw-listing-density {
+            font-size: var(--hwt-text-xs);
+            grid-column: 3;
+            grid-row: 2;
         }
+    }
+}
+
+// "Notify me" of a sold-out card is a secondary button: outline, not HollywoolPerf's pink one.
+html body .product-box:has(.hw-product-card-stock--out-of-stock) .btn-detail:not(.hw-product-card-detail-link) {
+    &,
+    &:hover {
+        background: var(--hwt-surface-raised);
+        border-color: var(--hwt-line-control);
+        color: var(--hwt-text-nav);
+    }
+
+    &:hover {
+        border-color: var(--hwt-line-strong);
     }
 }

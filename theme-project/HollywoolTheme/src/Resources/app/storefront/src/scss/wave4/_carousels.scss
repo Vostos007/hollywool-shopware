@@ -40,6 +40,12 @@ $hw-w4-pdp: "html body.is-ctl-product";
     }
 }
 
+// The arrows lie inside the row, so the native 25px side padding for outside arrows only moved the
+// cards off the page's left edge.
+#{$hw-w4-pdp} .hw-analogs .base-slider.product-slider.has-nav-outside {
+    padding-inline: 0;
+}
+
 #{$hw-w4-pdp} .product-slider.has-nav .base-slider-controls-prev {
     left: $hw-space-8;
 }
@@ -51,8 +57,12 @@ $hw-w4-pdp: "html body.is-ctl-product";
 #{$hw-w4-pdp} .product-slider.has-nav {
     .base-slider-controls-prev,
     .base-slider-controls-next {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: $hw-touch-target-min;
         height: $hw-touch-target-min;
+        line-height: 1;
         border: 1px solid var(--hwt-line-strong);
         border-radius: $hw-radius-full;
         background: var(--hwt-surface-raised);
@@ -65,6 +75,11 @@ $hw-w4-pdp: "html body.is-ctl-product";
         &:focus-visible {
             outline: $hw-focus-ring-width solid var(--hwt-focus);
             outline-offset: $hw-focus-ring-offset;
+        }
+
+        // The native arrow is 68px of line height and an icon offset: both push it off centre.
+        .icon > svg {
+            top: 0;
         }
 
         &:disabled,
@@ -96,8 +111,8 @@ $hw-w4-pdp: "html body.is-ctl-product";
 #{$hw-w4-pdp} .hw-analogs__title {
     margin: 0;
     color: var(--hwt-text);
-    font-size: 1.125rem;
-    font-weight: 700;
+    font-size: var(--hwt-text-h2);
+    font-weight: var(--hwt-weight-heading);
     letter-spacing: 0;
 }
 
@@ -115,7 +130,7 @@ $hw-w4-pdp: "html body.is-ctl-product";
 #{$hw-w4-pdp} .hw-analogs__note {
     margin: $hw-space-4 0 $hw-space-8;
     color: var(--hwt-text-muted);
-    font-size: 0.8125rem;
+    font-size: var(--hwt-text-xs);
     line-height: 1.35;
 }
 
@@ -179,7 +194,7 @@ $hw-w4-pdp: "html body.is-ctl-product";
 #{$hw-w4-pdp} .hw-analogs__brand,
 #{$hw-w4-pdp} .hw-analogs__fact {
     color: var(--hwt-text-muted);
-    font-size: 0.75rem;
+    font-size: var(--hwt-text-xs);
     line-height: 1.3;
 }
 

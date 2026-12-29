@@ -59,29 +59,30 @@
     --hwt-text-olive-title: #{$hw-color-text-olive-title};
     --hwt-text-studio: #{$hw-color-text-studio};
 
-    // Type: Manrope, body 16px / 1.55, tracking .015em (hollywool-brand.css body)
+    // Type: Manrope, body 16px, caption 14px (floor), headings 28/22/18 -> 40/28/20 (owner 26.12).
     --hwt-font: #{$hw-font-family};
     --hwt-leading-body: 1.55;
-    --hwt-leading-heading: 1.04;
-    --hwt-leading-tight: 1.15;
+    --hwt-leading-heading: 1.1;
+    --hwt-leading-tight: 1.18;
     --hwt-leading-control: 1.25;
     --hwt-tracking-body: 0.015em;
-    --hwt-tracking-heading: -0.045em;
-    --hwt-tracking-eyebrow: 0.14em;
-    --hwt-text-2xs: 0.78rem;
+    --hwt-tracking-heading: -0.025em;
+    --hwt-tracking-eyebrow: 0.08em;
+    --hwt-text-2xs: 0.875rem;
     --hwt-text-xs: 0.875rem;
-    --hwt-text-sm: 0.9rem;
-    --hwt-text-ui: 0.95rem;
+    --hwt-text-sm: 0.875rem;
+    --hwt-text-ui: 1rem;
     --hwt-text-base: 1rem;
-    --hwt-text-lg: 1.07rem;
-    --hwt-text-h2: clamp(1.62rem, 3.2vw, 3rem);
-    --hwt-text-h1: clamp(2rem, 4.7vw, 3.35rem);
+    --hwt-text-lg: clamp(1.125rem, 1.04rem + 0.34vw, 1.25rem);
+    --hwt-text-h3: clamp(1.125rem, 1.04rem + 0.34vw, 1.25rem);
+    --hwt-text-h2: clamp(1.375rem, 1.13rem + 1vw, 1.75rem);
+    --hwt-text-h1: clamp(1.75rem, 1.26rem + 2vw, 2.5rem);
     --hwt-weight-body: 400;
     --hwt-weight-heading: 650;
-    --hwt-weight-ui: 690;
+    --hwt-weight-ui: 650;
     --hwt-weight-strong: 750;
-    --hwt-weight-button: 780;
-    --hwt-weight-label: 800;
+    --hwt-weight-button: 750;
+    --hwt-weight-label: 750;
 
     // Space (style.css --gap, layout-rhythm.css --space-section)
     --hwt-space-1: 4px;
@@ -93,40 +94,26 @@
     --hwt-space-7: 48px;
     --hwt-space-section: 70px;
 
-    // Radius: controls 8px (--hwt-radius-sm), panels .85rem (.return-panel, .checkout-review,
-    // .acct-tabs), photo frames .72rem (.photo-stage), tiles 12px, chips 99px. The earlier
-    // .73rem had no source in the mockup CSS.
-    --hwt-radius-surface: 0.85rem;
-    --hwt-radius-photo: 0.72rem;
-    --hwt-radius-tile: 12px;
-    --hwt-radius-chip: 99px;
-    --hwt-radius-pref: 7px;
+    // Radius (owner 26.12): 8px buttons/fields, 12px cards/photos, circle/pill chips.
+    --hwt-radius-surface: #{$hw-radius-lg};
+    --hwt-radius-photo: #{$hw-radius-lg};
+    --hwt-radius-tile: #{$hw-radius-lg};
+    --hwt-radius-chip: #{$hw-radius-full};
+    --hwt-radius-pref: #{$hw-radius-md};
 
-    // Shadow (--shadow-subtle)
-    --hwt-shadow-subtle: 0 8px 28px #{rgba($hw-color-graphite, 0.035)};
+    // Shadow: overlays above the page only.
+    --hwt-shadow-subtle: 0 8px 28px #{rgba($hw-color-graphite, 0.08)};
 
-    // Container (.wrap): 1240px, gutters 64 / 36 / 28 / 22 px in total
+    // Container (.wrap): 1240px (93px left at 1440), 32px total inset below 992px (16px at 390).
     --hwt-frame: 1240px;
     --hwt-frame-inset: 64px;
     --hwt-shell-height: 74px;
-    --hwt-control-height: 46px;
+    --hwt-control-height: 48px;
 }
 
-@media (max-width: 920px) {
+@media (max-width: 991.98px) {
     :root {
-        --hwt-frame-inset: 36px;
-    }
-}
-
-@media (max-width: 700px) {
-    :root {
-        --hwt-frame-inset: 28px;
-    }
-}
-
-@media (max-width: 360px) {
-    :root {
-        --hwt-frame-inset: 22px;
+        --hwt-frame-inset: 32px;
     }
 }
 

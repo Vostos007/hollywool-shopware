@@ -235,6 +235,15 @@ body.is-act-home .header-main .hw-header-search #searchCollapse.collapse:not(.sh
     width: 100%;
 }
 
+@media (max-width: 575.98px) {
+    .header-main .hw-header-search .header-search-form.is-hollywool-fast-search-open .input-group {
+        background: var(--hwt-surface-page);
+        border: 1px solid var(--hwt-line-strong);
+        border-radius: var(--hwt-radius-sm);
+        width: auto;
+    }
+}
+
 .header-main .hw-header-search .form-control {
     background: transparent;
     border: 0;
@@ -323,11 +332,12 @@ body.is-act-home .header-main .hw-header-search #searchCollapse.collapse:not(.sh
     background: var(--hwt-primary) !important;
     border-radius: var(--hwt-radius-chip);
     color: var(--hwt-on-primary);
-    font-size: var(--hwt-text-2xs);
+    font-size: var(--hwt-text-xs);
+    font-weight: var(--hwt-weight-strong);
     line-height: 1;
-    min-height: 17px;
-    min-width: 17px;
-    padding: 1px 3px;
+    min-height: 20px;
+    min-width: 20px;
+    padding: 2px 5px;
 }
 
 // Language (mockup summary#header-language-trigger): globe, name; 14px, 800; the dropdown
@@ -509,5 +519,59 @@ body.is-act-home .header-main .hw-header-search #searchCollapse.collapse:not(.sh
     grid-template-rows: minmax(54px, auto);
     min-height: 54px;
     padding: 0;
+}
+
+// Language suggestion popup (Perf .hw-ls): dock bottom-right on desktop so it never covers the
+// page H1, and match the unified 3-button / 8-12px radius / shadow-for-overlays contract.
+html body .hw-ls {
+    border: 1px solid var(--hwt-line-soft);
+    border-radius: var(--hwt-radius-tile);
+    box-shadow: var(--hwt-shadow-subtle);
+    font-family: var(--hwt-font);
+
+    .hw-ls__accept {
+        background: var(--hwt-primary);
+        border: 1px solid var(--hwt-primary);
+        border-radius: var(--hwt-radius-sm);
+        color: var(--hwt-on-primary);
+        font-size: var(--hwt-text-base);
+        font-weight: var(--hwt-weight-button);
+        min-height: var(--hwt-control-height);
+
+        &:hover,
+        &:focus-visible {
+            background: var(--hwt-primary-hover);
+            border-color: var(--hwt-primary-hover);
+            color: var(--hwt-on-primary);
+        }
+    }
+
+    .hw-ls__decline {
+        background: var(--hwt-surface-raised);
+        border: 1px solid var(--hwt-line-control);
+        border-radius: var(--hwt-radius-sm);
+        color: var(--hwt-text-nav);
+        font-size: var(--hwt-text-base);
+        font-weight: var(--hwt-weight-button);
+        min-height: var(--hwt-control-height);
+
+        &:hover,
+        &:focus-visible {
+            background: var(--hwt-surface-shell);
+            color: var(--hwt-text-nav);
+        }
+    }
+}
+
+@media (min-width: 768px) {
+    html body .hw-ls {
+        bottom: var(--hwt-space-5) !important;
+        right: var(--hwt-space-5) !important;
+        top: auto !important;
+
+        .hw-ls__arrow {
+            display: none;
+        }
+    }
 }
 

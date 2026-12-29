@@ -28,7 +28,7 @@ $hw-w4-pdp: "html body.is-ctl-product";
         min-height: $hw-control-height;
         border-color: var(--hwt-buy);
         background: var(--hwt-buy);
-        font-weight: 700;
+        font-weight: var(--hwt-weight-button);
 
         &:hover {
             border-color: var(--hwt-buy-hover);

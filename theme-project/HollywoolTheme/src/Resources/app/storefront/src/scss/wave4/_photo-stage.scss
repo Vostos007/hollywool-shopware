@@ -37,20 +37,11 @@ $hw-w4-pdp: "html body.is-ctl-product";
     }
 }
 
-// Cards of the carousels (add-ons, analogues): the same square well for every card, so a tall
-// skein and a wide needle case line up (HW-14: same frame and height).
-#{$hw-w4-pdp} .product-detail-cross-selling .product-box .product-image-wrapper,
+// Analogue cards keep their own square well (HW-14); standard `.card.product-box`
+// tiles in cross-selling share the unified card rules in redesign/_catalog.scss.
 #{$hw-w4-pdp} .hw-analogs__photo {
     aspect-ratio: 1 / 1;
     background: var(--hwt-photo-well);
     border-radius: $hw-radius-md;
     overflow: hidden;
-}
-
-#{$hw-w4-pdp} .product-detail-cross-selling .product-box .product-image {
-    width: 100%;
-    height: 100%;
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
 }
