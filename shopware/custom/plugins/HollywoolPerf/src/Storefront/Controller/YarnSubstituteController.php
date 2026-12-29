@@ -130,7 +130,7 @@ class YarnSubstituteController extends StorefrontController
         // substitute may be swapped without thinking, a close one only once she has read what
         // differs. Merging them into one list is how a shop quietly overstates what it knows.
         $tiers = $this->matcher->findSubstituteTiers($source);
-        $substitutes = $this->matcher->findSubstitutes($source);
+        $substitutes = $this->matcher->mergeTiers($source, $tiers);
         $page = $this->pageLoader->load($request, $context);
         $hasSubstitutes = $substitutes->count() > 0;
         $titleKey = $pageType === 'substitutes'

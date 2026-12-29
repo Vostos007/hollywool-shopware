@@ -39,6 +39,7 @@ def test_sitemap_with_real_loader_matches_page_and_batches_fallback(source):
         "https://hollywool.eu/fr/Guides/Yarn-Substitutes/yarn-bb22",
     ]
     assert result["queries"] == 1
+    assert result["address_batches"] == 1  # one address query for all yarns
     assert result["gauges"] == {"aa11": 13, "bb22": 12}
 
 

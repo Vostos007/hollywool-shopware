@@ -17,7 +17,7 @@ use Shopware\Core\Defaults;
  */
 final class YarnGuideSourceResolver
 {
-    private const CACHE_PREFIX = 'hw.yarn-guide-resolve.v1.';
+    private const CACHE_PREFIX = 'hw.yarn-guide-resolve.v2.';
     private const CACHE_TTL = 86400;
     private const CACHE_TAGS = ['hw-yarn-subs-all', 'hw-yarn-guide-slug-all'];
 
@@ -37,8 +37,8 @@ final class YarnGuideSourceResolver
 
     /**
      * Batch form of resolveProductId() for pages that publish many guide links
-     * at once (the hub): the same verdict per slug, two queries instead of two
-     * per yarn. Parity with the origin/main single form is pinned by the oracle
+     * at once (the hub): the same verdict per slug, a fixed number of queries
+     * instead of several per yarn. Parity with the origin/main single form is pinned by the oracle
      * in tests/shopware/yarn_guide_slug_roundtrip_runtime.php.
      *
      * 1. A seo_url row (even a stale one) wins for its slug, as the single form
@@ -120,15 +120,7 @@ final class YarnGuideSourceResolver
             $slash = $slug . '/';
             $pathInputs[$slash] = array_merge($pathInputs[$slash] ?? [], $inputs);
         }
-        $seoRows = $this->connection->fetchAllAssociative(
-            'SELECT LOWER(s.seo_path_info) AS path_info,
-                    LOWER(HEX(COALESCE(p.parent_id, p.id, s.foreign_key))) AS product_id
-             FROM seo_url s
-             LEFT JOIN product p ON p.id = s.foreign_key AND p.version_id = UNHEX(:versionId)
-             WHERE LOWER(s.seo_path_info) IN (:paths) AND s.route_name = "frontend.detail.page" AND s.is_deleted = 0',
-            ['paths' => array_keys($pathInputs), 'versionId' => Defaults::LIVE_VERSION],
-            ['paths' => ArrayParameterType::STRING],
-        );
+        $seoRows = $this->fetchSeoRows(array_keys($pathInputs));
         foreach ($seoRows as $row) {
             $productId = (string) ($row['product_id'] ?? '');
             foreach ($pathInputs[(string) ($row['path_info'] ?? '')] ?? [] as $input) {
@@ -203,5 +195,52 @@ final class YarnGuideSourceResolver
         }
 
         return $result;
+    }
+
+    /**
+     * Seeks the existing uniq.seo_url.seo_path_info index (language, channel,
+     * path) instead of lowercasing every seo_url row. Every scope that exists is
+     * read from the table, so the verdict is not narrowed to the current
+     * storefront. The column collation ignores case, so the bare path predicate
+     * finds every row LOWER() did; the caller maps rows to slugs exactly. Two
+     * queries on purpose: joined into one, MariaDB drops the index (7 s live).
+     *
+     * @param list<string> $paths
+     * @return list<array<string, mixed>>
+     */
+    private function fetchSeoRows(array $paths): array
+    {
+        $scopes = $this->connection->fetchAllAssociative(
+            'SELECT DISTINCT language_id, sales_channel_id FROM seo_url',
+        );
+        if ($scopes === []) {
+            return [];
+        }
+
+        $params = ['paths' => $paths, 'versionId' => Defaults::LIVE_VERSION];
+        $conditions = [];
+        foreach ($scopes as $i => $scope) {
+            $params['language' . $i] = bin2hex($scope['language_id']);
+            $channel = 's.sales_channel_id IS NULL';
+            if ($scope['sales_channel_id'] !== null) {
+                $params['channel' . $i] = bin2hex($scope['sales_channel_id']);
+                $channel = 's.sales_channel_id = UNHEX(:channel' . $i . ')';
+            }
+            $conditions[] = '(s.language_id = UNHEX(:language' . $i . ') AND ' . $channel . ')';
+        }
+
+        // ORDER BY: the first row wins, so a batch and a single lookup must see one order.
+        return $this->connection->fetchAllAssociative(
+            'SELECT LOWER(s.seo_path_info) AS path_info,
+                    LOWER(HEX(COALESCE(p.parent_id, p.id, s.foreign_key))) AS product_id
+             FROM seo_url s
+             LEFT JOIN product p ON p.id = s.foreign_key AND p.version_id = UNHEX(:versionId)
+             WHERE s.seo_path_info IN (:paths)
+               AND (' . implode(' OR ', $conditions) . ')
+               AND s.route_name = "frontend.detail.page" AND s.is_deleted = 0
+             ORDER BY s.id',
+            $params,
+            ['paths' => ArrayParameterType::STRING],
+        );
     }
 }

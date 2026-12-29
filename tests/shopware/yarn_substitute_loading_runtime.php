@@ -118,8 +118,38 @@ foreach ($rows as $row) {
             if ($mode === 'combined' && count($selected) > 6) { $errors['combined limit exceeded'] = true; }
         }
         $out[$row['productNumber']][$mode] = $mode === 'tiers' ? ['exact' => $pack($result['exact']), 'close' => $pack($result['close']), 'differsBy' => $result['differsBy']] : $pack($result);
+        if ($mode === 'tiers') {
+            // The guide page: one ranked list from the tiers it already holds.
+            $repo->calls = [];
+            $out[$row['productNumber']]['merged'] = $pack($matcher->mergeTiers($source, $result));
+            if ($repo->calls !== []) { $errors['merging tiers reads products again'] = true; }
+        }
     }
 }
-echo json_encode(['total' => count($rows), 'media_entities' => $repo->mediaEntities, 'results' => $out, 'errors' => array_keys($errors)], JSON_THROW_ON_ERROR);
+// Sitemap path: the same yes/no as findSubstitutes(), from one read of the pool.
+$repo->sourceId = '';
+$sources = array_map(static fn(array $row) => new \Shopware\Core\Content\Product\ProductEntity($row), $rows);
+$ask = static fn(): array => array_combine(
+    array_column($rows, 'productNumber'),
+    array_map(static fn($source): bool => $matcher->hasSubstitutes($source), $sources),
+);
+$repo->calls = [];
+$shared = $matcher->withSharedPool($ask);
+$sharedReads = count($repo->calls);
+$sharedHeavy = count(array_filter($repo->calls, static fn($criteria): bool => $criteria->associations !== []));
+// A yarn that has substitutes: one without facts never reads the pool.
+$probe = $sources[(int) array_search(true, array_values($shared), true)];
+// A later pass must see today's stock, also after a failed build.
+$stock = $repo->rows;
+try { $matcher->withSharedPool(static function () use ($matcher, $probe): void { $matcher->hasSubstitutes($probe); throw new \RuntimeException('stop'); }); } catch (\RuntimeException) {}
+$repo->rows = array_map(static fn(array $row) => ['stock' => 0] + $row, $repo->rows);
+// Asked first: a new pass would clear the pool itself and hide a missed cleanup.
+$soldOutAlone = $matcher->hasSubstitutes($probe);
+$soldOut = $matcher->withSharedPool($ask);
+$repo->rows = $stock;
+$repo->calls = [];
+$alone = $matcher->hasSubstitutes($probe);
+$aloneFilters = count(array_filter($repo->calls[0]->filters, static fn($filter): bool => $filter instanceof \Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\NotFilter));
+echo json_encode(['sitemap' => ['shared' => $shared, 'reads' => $sharedReads, 'heavy' => $sharedHeavy, 'sold_out' => array_filter($soldOut), 'sold_out_alone' => $soldOutAlone, 'alone' => $alone, 'alone_excludes_source' => $aloneFilters], 'total' => count($rows), 'media_entities' => $repo->mediaEntities, 'results' => $out, 'errors' => array_keys($errors)], JSON_THROW_ON_ERROR);
 if ($errors !== []) { fwrite(STDERR, implode("\n", array_keys($errors)) . "\n"); exit(1); }
 }

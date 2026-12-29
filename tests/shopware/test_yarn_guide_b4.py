@@ -14,12 +14,12 @@ STOREFRONT = ROOT / "shopware/custom/plugins/HollywoolPerf/src/Storefront"
 @pytest.mark.parametrize("extra_gauge, expected", [(20, True), (24, False)])
 def test_sitemap_and_page_agree_after_primary_candidate_is_rejected(extra_gauge, expected):
     calls = []
-    for path in [
-        STOREFRONT / "Controller/YarnSubstituteController.php",
-        STOREFRONT / "Subscriber/SitemapGuideUrlsSubscriber.php",
+    for path, method in [
+        (STOREFRONT / "Controller/YarnSubstituteController.php", "findSubstituteTiers"),
+        (STOREFRONT / "Subscriber/SitemapGuideUrlsSubscriber.php", "hasSubstitutes"),
     ]:
         code = path.read_text()
-        call = re.search(r"\$this->matcher->findSubstitutes\(([^)]+)\)", code)
+        call = re.search(rf"\$this->matcher->{method}\(([^)]+)\)", code)
         assert call is not None
         # Execute the actual call arguments, not a duplicated test-side limit.
         calls.append(re.sub(r"\$(source|yarn)\b", "$source", call[1]))

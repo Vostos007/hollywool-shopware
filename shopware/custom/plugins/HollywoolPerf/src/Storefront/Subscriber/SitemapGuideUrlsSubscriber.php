@@ -143,15 +143,23 @@ class SitemapGuideUrlsSubscriber implements EventSubscriberInterface
             // publish an address that 301s to the canonical one. The verdict comes from the loader the
             // page uses: the page is noindex,follow for a language where it finds nothing.
             $systemProducts = $this->productRepository->search($criteria, Context::createDefaultContext())->getEntities();
-            $urls = $this->sourceLoader->withFallbackBatch(array_column($yarns, 'id'), function () use ($yarns, $systemProducts, $context, $languageId, $domainUrl): array {
+            $slugs = [];
+            foreach ($yarns as $row) {
+                $yarn = $systemProducts->get((string) $row['id']);
+                $slugs[(string) $row['id']] = $yarn === null ? '' : YarnGuideSlug::fromProduct($yarn);
+            }
+            // One query for all addresses: a single lookup scans every product name and took 6 s
+            // on live data, twice per yarn. The verdicts also land in the resolver cache that
+            // sourceLoader->load() reads below.
+            $lineBySlug = $this->sourceResolver->resolveProductIds(array_values(array_filter($slugs)), $languageId);
+            $urls = $this->matcher->withSharedPool(fn (): array => $this->sourceLoader->withFallbackBatch(array_column($yarns, 'id'), function () use ($yarns, $slugs, $lineBySlug, $context, $languageId, $domainUrl): array {
                 $urls = [];
                 foreach ($yarns as $row) {
-                    $yarn = $systemProducts->get((string) $row['id']);
-                    $slug = $yarn === null ? '' : YarnGuideSlug::fromProduct($yarn);
-                    if ($yarn === null || $slug === '') {
+                    $slug = $slugs[(string) $row['id']] ?? '';
+                    if ($slug === '') {
                         continue;
                     }
-                    if ($this->sourceResolver->resolveProductId($slug, $context->getLanguageId()) !== (string) $row['id']) {
+                    if (($lineBySlug[$slug] ?? null) !== (string) $row['id']) {
                         continue;
                     }
 
@@ -159,8 +167,8 @@ class SitemapGuideUrlsSubscriber implements EventSubscriberInterface
                     $verified = $this->verifiedYarns[$verificationKey] ?? null;
                     if ($verified === null) {
                         $yarn = $this->sourceLoader->load($slug, $context);
-                        // Use the page's default search budget: the limit also controls fallback lookup.
-                        $verified = $yarn !== null && $this->matcher->findSubstitutes($yarn)->count() > 0;
+                        // Same gates as the guide page, over a pool read once per pass.
+                        $verified = $yarn !== null && $this->matcher->hasSubstitutes($yarn);
                         $this->verifiedYarns[$verificationKey] = $verified;
                     }
                     if (!$verified) {
@@ -177,7 +185,7 @@ class SitemapGuideUrlsSubscriber implements EventSubscriberInterface
                 }
 
                 return $urls;
-            });
+            }));
         }
 
         foreach ($this->externalAlternatives->slugs() as $slug) {

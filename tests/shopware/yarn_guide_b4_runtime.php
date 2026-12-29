@@ -97,7 +97,9 @@ namespace {
         'final_rejected' => $matcher->classifyCandidate(fields(20), fields(22)) === null,
     ];
     foreach (['page' => $argv[2], 'sitemap' => $argv[3]] as $key => $arguments) {
-        $out[$key] = eval('return $matcher->findSubstitutes(' . $arguments . ')->count() > 0;');
+        $out[$key] = eval($key === 'page'
+            ? 'return $matcher->mergeTiers($source, $matcher->findSubstituteTiers(' . $arguments . '))->count() > 0;'
+            : 'return $matcher->withSharedPool(fn () => $matcher->hasSubstitutes(' . $arguments . '));');
     }
     echo json_encode($out);
 }

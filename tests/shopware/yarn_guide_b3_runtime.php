@@ -110,6 +110,11 @@ namespace Shopware\Core\System\SalesChannel {
 namespace Hollywool\Perf\Storefront\YarnSubstitute {
     class YarnGuideSourceResolver {
         public function resolveProductId(string $slug, string $language): string { return substr($slug, -4); }
+        public int $batches = 0;
+        public function resolveProductIds(array $slugs, string $language): array {
+            ++$this->batches;
+            return array_combine($slugs, array_map(static fn(string $slug): string => substr($slug, -4), $slugs));
+        }
     }
     // Matcher boundary: one available substitute for valid source gauge, none otherwise.
     class YarnSubstituteMatcher {
@@ -118,6 +123,8 @@ namespace Hollywool\Perf\Storefront\YarnSubstitute {
         public function loadSpecsFromPropertyGroups(string $id): array {
             return ['hollywool_yarn_specs_gauge_stitches_min_per_10cm' => 17];
         }
+        public function withSharedPool(callable $build): mixed { return $build(); }
+        public function hasSubstitutes(object $yarn): bool { return $this->findSubstitutes($yarn)->count() > 0; }
         public function findSubstitutes(object $yarn, int $limit = 6): object {
             if ($this->fail) { throw new \RuntimeException('Matcher failure'); }
             $fields = $yarn->getCustomFields();
@@ -187,6 +194,7 @@ namespace {
     if ($db->source === 'complete') { $sales->fields = $complete; }
     $pageIndexable = $matcher->findSubstitutes($loader->load('yarn-aa11', $context), 1)->count() > 0;
     $db->queries = 0;
+    $resolver->batches = 0;
     $urls = $build->invoke($subscriber, $context);
-    echo json_encode(['page_indexable' => $pageIndexable, 'urls' => $urls, 'queries' => $db->queries, 'sql' => $db->candidateSql, 'gauges' => $matcher->gauges]);
+    echo json_encode(['page_indexable' => $pageIndexable, 'urls' => $urls, 'queries' => $db->queries, 'sql' => $db->candidateSql, 'gauges' => $matcher->gauges, 'address_batches' => $resolver->batches]);
 }

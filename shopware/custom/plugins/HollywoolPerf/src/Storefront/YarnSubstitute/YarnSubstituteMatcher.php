@@ -88,6 +88,11 @@ class YarnSubstituteMatcher
     /** @var array<string, array<string, mixed>> */
     private array $propertySpecsCache = [];
 
+    private bool $sharedPoolEnabled = false;
+
+    /** @var array<string, array<string, mixed>>|null Candidate id => specs, only inside withSharedPool(). */
+    private ?array $sharedPool = null;
+
     /**
      * Uses Admin EntityRepository (system context) — sales_channel.repository
      * returns NULL customFields in non-default language contexts (DE/RU),
@@ -116,7 +121,19 @@ class YarnSubstituteMatcher
         if ($limit <= 0) {
             return new ProductCollection();
         }
-        $tiers = $this->findTiers($source, $limit, true);
+
+        return $this->mergeTiers($source, $this->findTiers($source, $limit, true), $limit);
+    }
+
+    /**
+     * One ranked list out of findSubstituteTiers(). Each tier holds its best $limit yarns, so the
+     * best $limit of both are among them: a page that shows the tiers gets findSubstitutes()
+     * without reading the candidate pool a second time.
+     *
+     * @param array{exact: ProductCollection, close: ProductCollection} $tiers
+     */
+    public function mergeTiers(ProductEntity $source, array $tiers, int $limit = 6): ProductCollection
+    {
         $fields = $source->getTranslated()['customFields'] ?? $source->getCustomFields() ?? [];
         $fields = $this->fillMissingSpecs($fields, $this->loadSpecsFromPropertyGroups($source->getParentId() ?? $source->getId()));
         $fields['name'] = $source->getTranslated()['name'] ?? $source->getName() ?? '';
@@ -141,27 +158,31 @@ class YarnSubstituteMatcher
         return $this->findTiers($source, $limit, false);
     }
 
-    protected function findTiers(ProductEntity $source, int $limit, bool $combinedLimit): array
+    /** @return array<string, mixed>|null null when the source has no comparable facts */
+    private function comparableSourceFields(ProductEntity $source): ?array
     {
-        if ($limit <= 0) {
-            return $this->emptyTiers();
-        }
         $translated = $source->getTranslated();
-        $sourceFields = $translated['customFields'] ?? $source->getCustomFields() ?? [];
-        $sourceFields = $this->fillMissingSpecs($sourceFields, $this->loadSpecsFromPropertyGroups($source->getParentId() ?? $source->getId()));
-        $sourceFields['name'] = $translated['name'] ?? $source->getName() ?? '';
-        $invariants = $this->extractInvariants($sourceFields);
+        $fields = $translated['customFields'] ?? $source->getCustomFields() ?? [];
+        $fields = $this->fillMissingSpecs($fields, $this->loadSpecsFromPropertyGroups($source->getParentId() ?? $source->getId()));
+        $fields['name'] = $translated['name'] ?? $source->getName() ?? '';
+        $invariants = $this->extractInvariants($fields);
 
-        if ($invariants === null) {
-            return $this->emptyTiers();
-        }
+        return $invariants === null || $this->extractFiberList($invariants['composition']) === [] ? null : $fields;
+    }
 
-        $sourceFibers = $this->extractFiberList($invariants['composition']);
-        if ($sourceFibers === []) {
-            return $this->emptyTiers();
-        }
+    /** @return array<string, mixed> */
+    private function candidateFields(ProductEntity $candidate): array
+    {
+        $cFields = $candidate->getCustomFields() ?? [];
+        $cFields = $this->fillMissingSpecs($cFields, $this->loadSpecsFromPropertyGroups($candidate->getId()));
+        $cFields['name'] = $candidate->getTranslated()['name'] ?? $candidate->getName() ?? '';
 
-        // Page the entire eligible pool before ranking: a pre-limit hides better matches.
+        return $cFields;
+    }
+
+    /** Page the entire eligible pool: a limit before ranking hides better matches. */
+    private function loadCandidatePool(?ProductEntity $source): ProductCollection
+    {
         $candidateLimit = 200;
         $criteria = $this->buildCandidateCriteria($source, $candidateLimit);
         $collection = new ProductCollection();
@@ -175,16 +196,27 @@ class YarnSubstituteMatcher
                 break;
             }
         }
-
         $this->loadSpecsFromPropertyGroupsBatch(array_values($collection->getIds()));
+
+        return $collection;
+    }
+
+    protected function findTiers(ProductEntity $source, int $limit, bool $combinedLimit): array
+    {
+        if ($limit <= 0) {
+            return $this->emptyTiers();
+        }
+        $sourceFields = $this->comparableSourceFields($source);
+        if ($sourceFields === null) {
+            return $this->emptyTiers();
+        }
+
+        $collection = $this->loadCandidatePool($source);
         $graded = [];
         $differsBy = [];
 
         foreach ($collection as $candidate) {
-            $cFields = $candidate->getCustomFields() ?? [];
-            $cFields = $this->fillMissingSpecs($cFields, $this->loadSpecsFromPropertyGroups($candidate->getId()));
-
-            $cFields['name'] = $candidate->getTranslated()['name'] ?? $candidate->getName() ?? '';
+            $cFields = $this->candidateFields($candidate);
             $verdict = $this->classifyCandidate($sourceFields, $cFields);
             if ($verdict === null) {
                 continue;
@@ -238,6 +270,59 @@ class YarnSubstituteMatcher
         }
 
         return ['exact' => $exact, 'close' => $close, 'differsBy' => $differsBy];
+    }
+
+    /**
+     * Whether findSubstitutes() would return anything, without ranking or loading cards.
+     * The sitemap asks this for every yarn of every language. A yarn sold out within the
+     * seconds of one pass stays listed until the next daily sitemap; the page itself
+     * re-checks and answers noindex.
+     */
+    public function hasSubstitutes(ProductEntity $source): bool
+    {
+        $sourceFields = $this->comparableSourceFields($source);
+        if ($sourceFields === null) {
+            return false;
+        }
+
+        $pool = $this->sharedPool;
+        if ($pool === null) {
+            $pool = [];
+            foreach ($this->loadCandidatePool($this->sharedPoolEnabled ? null : $source) as $candidate) {
+                $pool[$candidate->getId()] = $this->candidateFields($candidate);
+            }
+            if ($this->sharedPoolEnabled) {
+                $this->sharedPool = $pool;
+            }
+        }
+
+        foreach ($pool as $id => $candidateFields) {
+            // The shared pool holds every yarn, so the source line is excluded here.
+            if ((string) $id === $source->getId() || (string) $id === $source->getParentId()) {
+                continue;
+            }
+            if ($this->classifyCandidate($sourceFields, $candidateFields) !== null) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Read the candidate pool once for all hasSubstitutes() calls made by $build. The pool is
+     * dropped afterwards: a queue worker lives for hours and must see fresh stock next time.
+     */
+    public function withSharedPool(callable $build): mixed
+    {
+        $this->sharedPoolEnabled = true;
+        $this->sharedPool = null;
+        try {
+            return $build();
+        } finally {
+            $this->sharedPoolEnabled = false;
+            $this->sharedPool = null;
+        }
     }
 
     public function computeYardage50g(array $customFields): float
@@ -627,9 +712,8 @@ class YarnSubstituteMatcher
     /**
      * @param list<string> $sourceFibers
      */
-    private function buildCandidateCriteria(ProductEntity $source, int $limit): Criteria
+    private function buildCandidateCriteria(?ProductEntity $source, int $limit): Criteria
     {
-        $sourceProductId = $source->getId();
         $criteria = new Criteria();
         $criteria->addFilter(new EqualsFilter('active', true));
         $criteria->addFilter(new EqualsFilter('parentId', null));
@@ -643,10 +727,12 @@ class YarnSubstituteMatcher
         ]));
 
         // Exclude the source product itself and its parent product (prevent self-matching).
-        $excludeIds = array_values(array_unique(array_filter([$sourceProductId, $source->getParentId()])));
-        $criteria->addFilter(new NotFilter(NotFilter::CONNECTION_AND, [
-            new EqualsAnyFilter('id', $excludeIds),
-        ]));
+        if ($source !== null) {
+            $excludeIds = array_values(array_unique(array_filter([$source->getId(), $source->getParentId()])));
+            $criteria->addFilter(new NotFilter(NotFilter::CONNECTION_AND, [
+                new EqualsAnyFilter('id', $excludeIds),
+            ]));
+        }
 
         $criteria->addSorting(new FieldSorting('productNumber', FieldSorting::ASCENDING));
         $criteria->setLimit($limit);

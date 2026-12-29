@@ -23,21 +23,60 @@ namespace Doctrine\DBAL {
         public array $products = [];
         /** @var array<string, string> lower path (with optional trailing slash) => raw product id */
         public array $seoUrls = [];
+        /** @var list<array{id: int, path: string, productId: string, languageId: string, channelId: ?string}> */
+        public array $scopedSeoUrls = [];
         public int $seoQueries = 0;
+        public int $scopeQueries = 0;
+        public int $unindexedSeoQueries = 0;
         public int $fallbackQueries = 0;
 
         public function fetchAllAssociative(string $sql, array $params = [], array $types = []): array {
+            if (\str_contains($sql, 'SELECT DISTINCT language_id, sales_channel_id FROM seo_url')) {
+                ++$this->scopeQueries;
+                $scopes = [];
+                foreach ($this->seoRows() as $row) {
+                    $scopes[$row['languageId'] . ':' . $row['channelId']] = [
+                        'language_id' => hex2bin($row['languageId']),
+                        'sales_channel_id' => $row['channelId'] === null ? null : hex2bin($row['channelId']),
+                    ];
+                }
+                return array_values($scopes);
+            }
             if (\str_contains($sql, 'seo_url')) {
                 ++$this->seoQueries;
-                $wanted = array_map(self::sqlLower(...), (array) ($params['paths'] ?? []));
+                $wanted = array_map(self::seoCollationKey(...), (array) ($params['paths'] ?? []));
                 // Mirror the real SELECT: only the lineage join projection lifts a
                 // seo row's foreign key to its parent line; without the join the
                 // raw key comes back, exactly as the SQL asks.
                 $lift = \str_contains($sql, 'COALESCE(p.parent_id');
+                // uniq.seo_url.seo_path_info is only seekable with the bare path
+                // column AND both leading keys; anything else reads the whole table.
+                $scopes = [];
+                for ($i = 0; isset($params['language' . $i]); ++$i) {
+                    $channel = $params['channel' . $i] ?? null;
+                    $predicate = '(s.language_id = UNHEX(:language' . $i . ') AND '
+                        . ($channel === null ? 's.sales_channel_id IS NULL)' : 's.sales_channel_id = UNHEX(:channel' . $i . '))');
+                    if (\str_contains($sql, $predicate)) {
+                        $scopes[] = $params['language' . $i] . ':' . $channel;
+                    }
+                }
+                $indexed = $scopes !== [] && \str_contains($sql, 'WHERE s.seo_path_info IN (:paths)');
+                if (!$indexed) {
+                    ++$this->unindexedSeoQueries;
+                }
+                $found = $this->seoRows();
+                // Without ORDER BY the database hands rows out in index order.
+                $byId = \str_contains($sql, 'ORDER BY s.id');
+                usort($found, static fn (array $x, array $y): int => $byId
+                    ? $x['id'] <=> $y['id']
+                    : [$x['languageId'], $x['channelId'], $x['path']] <=> [$y['languageId'], $y['channelId'], $y['path']]);
                 $rows = [];
-                foreach ($this->seoUrls as $path => $productId) {
-                    if (\in_array(self::sqlLower((string) $path), $wanted, true)) {
-                        $rows[] = ['path_info' => self::sqlLower((string) $path), 'product_id' => $lift ? $this->lineOf((string) $productId) : (string) $productId];
+                foreach ($found as $row) {
+                    if ($indexed && !\in_array($row['languageId'] . ':' . $row['channelId'], $scopes, true)) {
+                        continue;
+                    }
+                    if (\in_array(self::seoCollationKey($row['path']), $wanted, true)) {
+                        $rows[] = ['path_info' => self::sqlLower($row['path']), 'product_id' => $lift ? $this->lineOf($row['productId']) : $row['productId']];
                     }
                 }
                 return $rows;
@@ -62,6 +101,25 @@ namespace Doctrine\DBAL {
                 }
             }
             return $rows;
+        }
+
+        /** Scoped rows plus the flat seoUrls map (one channel-neutral scope). */
+        private function seoRows(): array {
+            $rows = $this->scopedSeoUrls;
+            $id = 1000;
+            foreach ($this->seoUrls as $path => $productId) {
+                $rows[] = ['id' => $id++, 'path' => (string) $path, 'productId' => (string) $productId,
+                    'languageId' => str_repeat('11', 16), 'channelId' => null];
+            }
+            return $rows;
+        }
+
+        /**
+         * utf8mb4_unicode_ci returns more rows than the exact mapping accepts
+         * (accents, trailing spaces); the resolver has to reject them itself.
+         */
+        private static function seoCollationKey(string $path): string {
+            return strtr(rtrim(self::sqlLower($path), ' '), ['ü' => 'u', 'é' => 'e']);
         }
 
         /** Old single-slug seo probe: first matching row, raw foreign key, no product join. */
@@ -454,6 +512,42 @@ namespace {
         exit(0);
     }
 
+    if ($scenario === 'resolver-indexed-seo') {
+        $connection = cannedConnection();
+        $row = static fn (int $id, string $path, string $productId, string $language, ?string $channel): array => [
+            'id' => $id, 'path' => $path, 'productId' => $productId,
+            'languageId' => str_repeat($language, 16),
+            'channelId' => $channel === null ? null : str_repeat($channel, 16),
+        ];
+        // For "shared" the lowest id is the LAST one in index order, and it sits
+        // on the slash form while its rivals sit on the raw form.
+        $connection->scopedSeoUrls = [
+            $row(2, 'shared', 'second', 'ab', null),
+            $row(3, 'shared', 'third', 'ab', '12'),
+            $row(1, 'shared/', 'first-stale', 'cd', 'ef'),
+            $row(4, 'same-line', 'vv1', 'cd', 'ef'),
+            $row(5, 'same-line', 'vv2', 'ab', null),
+            $row(6, 'Müller/', 'exact-accented', 'ab', '12'),
+            $row(7, 'spaced ', 'trailing-space', 'cd', null),
+            $row(8, 'only-global', 'global-only', 'ab', null),
+        ];
+        $resolver = new YarnGuideSourceResolver($connection);
+        $slugs = ['shared', 'Shared', 'shared/', 'same-line', 'MÜLLER', 'muller', 'spaced', 'only-global', 'num-x'];
+        $batch = $resolver->resolveProductIds($slugs, 'request-language');
+        $batchQueries = [$connection->scopeQueries, $connection->seoQueries, $connection->fallbackQueries];
+        $single = [];
+        foreach ($slugs as $slug) {
+            $single[$slug] = $resolver->resolveProductId($slug, 'request-language');
+        }
+        echo json_encode([
+            'batch' => $batch,
+            'single' => $single,
+            'batchQueries' => $batchQueries,
+            'unindexed' => $connection->unindexedSeoQueries,
+        ], JSON_THROW_ON_ERROR), "\n";
+        exit(0);
+    }
+
     if ($scenario === 'loader-matrix') {
         $connection = cannedConnection();
         // The -sale shape from the live audit: the parent name carries "Sale Farben",
@@ -529,9 +623,9 @@ namespace {
         };
         $resolver = new YarnGuideSourceResolver($connection, $cache);
         $first = $resolver->resolveProductIds(['yarn-a', 'yarn-e', 'unknown', '123'], 'en');
-        $afterFirst = ['seo' => $connection->seoQueries, 'fallback' => $connection->fallbackQueries];
+        $afterFirst = ['scope' => $connection->scopeQueries, 'seo' => $connection->seoQueries, 'fallback' => $connection->fallbackQueries];
         $second = $resolver->resolveProductIds(['yarn-a', 'YARN-E', 'unknown', '123'], 'en');
-        $afterSecond = ['seo' => $connection->seoQueries, 'fallback' => $connection->fallbackQueries];
+        $afterSecond = ['scope' => $connection->scopeQueries, 'seo' => $connection->seoQueries, 'fallback' => $connection->fallbackQueries];
         echo json_encode([
             'first' => $first,
             'second' => $second,

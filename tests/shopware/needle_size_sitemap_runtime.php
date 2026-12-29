@@ -200,6 +200,11 @@ namespace Hollywool\Perf\Storefront\YarnSubstitute {
         {
             return 'aa11';
         }
+
+        public function resolveProductIds(array $slugs, string $languageId): array
+        {
+            return array_fill_keys($slugs, 'aa11');
+        }
     }
 
     /** Stands in for the page's own read of the product, in the language of the sitemap. */
@@ -226,6 +231,9 @@ namespace Hollywool\Perf\Storefront\YarnSubstitute {
         public array $eligibleLanguages = ['cccccccccccccccccccccccccccccccc'];
         /** @var list<string> */
         public array $asked = [];
+
+        public function withSharedPool(callable $build): mixed { return $build(); }
+        public function hasSubstitutes(object $yarn): bool { return $this->findSubstitutes($yarn)->count() > 0; }
 
         /** The guide has substitutes only when the product was read in Russian. */
         public function findSubstitutes(object $yarn, int $limit = 6): object
