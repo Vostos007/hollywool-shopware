@@ -828,7 +828,39 @@ namespace {
     require_once $root . '/src/Kit/KitCustomFieldRecipeMapper.php';
     require_once $root . '/src/Kit/KitOptionVariantExpander.php';
     require_once $root . '/src/Kit/KitPresentation.php';
-    require_once $root . '/src/Kit/ShadeColourMeter.php';
+    // The real meter, but one measurement per distinct photo: the sections measure the same
+    // fixture photos dozens of times, and the pure-PHP meter overran the 60 s wrapper timeout
+    // on cloud runners. The shipped source is loaded under another name; the class the
+    // refresher receives only remembers its answers and keeps one real meter for all photos of
+    // one refresher. measure() depends on its arguments alone
+    // (ShadeColourMeterSelfTest drives the shipped class itself).
+    $meterSource = (string) file_get_contents($root . '/src/Kit/ShadeColourMeter.php');
+    $meterSource = str_replace('final class ShadeColourMeter' . "\n", 'final class ShadeColourMeterShipped' . "\n", $meterSource, $meterRenamed);
+    if ($meterRenamed !== 1) {
+        fwrite(STDERR, "ShadeColourMeter: class line not found, the memo harness must be updated\n");
+        exit(2);
+    }
+    eval(substr($meterSource, \strlen('<?php')));
+    eval(<<<'PHP'
+        namespace Hollywool\KnittingKits\Kit;
+        final class ShadeColourMeter
+        {
+            private array $measured = [];
+            private ?ShadeColourMeterShipped $shipped = null;
+
+            public function measure(int $width, int $height, string $rgb, ?string $valid = null): array
+            {
+                $key = hash('sha256', serialize([$width, $height, $rgb, $valid]));
+
+                return $this->measured[$key] ??= ($this->shipped ??= new ShadeColourMeterShipped())->measure($width, $height, $rgb, $valid);
+            }
+
+            public static function __callStatic(string $name, array $args): mixed
+            {
+                return ShadeColourMeterShipped::$name(...$args);
+            }
+        }
+        PHP);
     require_once $root . '/src/Kit/KitShadeRefresher.php';
     require_once $root . '/src/ScheduledTask/KitShadeRefreshTaskHandler.php';
 
