@@ -82,7 +82,12 @@
     .order-mail .mail-translate button{flex:1 1 128px;color:var(--accent);min-height:44px;font-weight:600}
     .order-mail .mail-translate+small{font-size:13px;color:var(--muted)}
     .order-mail .mail-editor .options button{min-height:44px}
-    .order-mail .mail-editor textarea{line-height:1.45}
+    .order-mail .mail-editor textarea{line-height:1.45;box-sizing:border-box;width:100%;font-size:16px}
+    .order-mail .mail-private{background:var(--soft);border-radius:14px;padding:10px}
+    .order-mail .mail-private .options{flex-wrap:wrap}
+    .order-mail .mail-private button{white-space:normal;overflow-wrap:anywhere;min-height:44px}
+    .order-mail .mail-editor .event{white-space:pre-wrap;overflow-wrap:anywhere}
+    .order-mail .mail-editor textarea{scroll-margin-block:86px 120px}
     .crm-work .options{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
     .crm-work .options button{flex:1 1 105px;background:var(--soft);border-radius:12px;padding:8px;font-size:14px}
     .crm-work .options button.primary{background:var(--accent);color:white}
@@ -1284,6 +1289,11 @@
     const panel=section('Финансовый результат',box,log)
     panel.className='card order-pnl'
     const title=panel.querySelector('summary')
+    function caption(label,value){
+      if(!preview){title.textContent=label+' · '+value;return}
+      title.replaceChildren(el('span',label),el('b',value))
+    }
+    if(preview)caption('Баланс','Сверяем…')
     const format=new Intl.NumberFormat('ru-RU',{style:'currency',currency:'EUR',signDisplay:'exceptZero'})
     const texts=list=>Array.isArray(list)&&list.every(v=>typeof v==='string'&&v.trim())
     const money=n=>{
@@ -1322,7 +1332,8 @@
       }
       box.replaceChildren(content)
       log.hidden=!history.length
-      title.textContent=entries.length?(partial?'По известным суммам':'Баланс')+' · '+value:'Финансовый результат · нет данных'
+      if(entries.length)caption(partial?'По известным суммам':'Баланс',value)
+      else caption('Баланс','Ждём данные')
     }
     let loading=false,loaded=false
     async function read(){
@@ -1336,7 +1347,7 @@
         loaded=true
       }catch(error){
         if(!panel.isConnected)return
-        if(preview)title.textContent='Финансовый результат · нет данных'
+        if(preview)caption('Баланс','Повторить')
         box.replaceChildren(el('small','Финансовые данные недоступны.'))
         if(!['401','403'].includes(error.message))box.append(button('Повторить',read))
       }finally{loading=false}
@@ -1353,19 +1364,23 @@
     fr:['Bonjour,','Merci pour votre message. Nous allons vérifier votre commande et revenir vers vous.','Pourriez-vous confirmer votre adresse de livraison, y compris le code postal ?','Souhaitez-vous une autre couleur ou un article similaire ? Vous pouvez aussi maintenir votre demande de retour.','Pourriez-vous nous envoyer des photos du problème et de l’emballage pour nous aider à examiner votre demande ?','Bien cordialement,\nL’équipe Hollywool'],
     ru:['Здравствуйте!','Спасибо за сообщение. Проверим заказ и вернёмся к вам с ответом.','Подтвердите, пожалуйста, адрес доставки вместе с индексом.','Хотите, чтобы мы подобрали другой цвет или похожий товар? Вы также можете продолжить возврат.','Пришлите, пожалуйста, фотографии повреждения и упаковки. Это поможет нам разобраться.','С уважением,\nКоманда Hollywool']
   }
+  const mailLanguages={en:'English',de:'Deutsch',fr:'Français',ru:'Русский',it:'Italiano',es:'Español',fi:'Suomi'}
   // A local hint for the operator. Never send message bodies for language detection.
   function mailLanguage(message,locale){
     const words=new Set((message?.summary||'').toLowerCase().match(/[a-zà-ÿа-яё]+/gu)||[])
     const clues={de:'hallo danke guten bitte meine bestellung ich sie möchte können',
       fr:'bonjour merci votre je commande voudrais vous numéro pouvez bonsoir',
       en:'hello thanks thank please could would my order you what',
+      it:'buongiorno salve grazie ordine vorrei potete cortesemente',
+      es:'hola gracias pedido quiero podrían quisiera pueden',
+      fi:'hei kiitos tilaus haluaisin voisitteko tilaukseni',
       ru:'здравствуйте добрый спасибо мой заказ пожалуйста мне можно хочу адрес'}
     const matches=Object.entries(clues).filter(([,terms])=>terms.split(' ').filter(t=>words.has(t)).length>=2)
     if(matches.length===1)return {value:matches[0][0],source:'По тексту письма'}
     const value=locale?.slice(0,2).toLowerCase()
-    return Object.hasOwn(replies,value)?{value,source:'По языку заказа'}:{value:'en',source:'Уточните язык клиента'}
+    return Object.hasOwn(mailLanguages,value)?{value,source:'По языку заказа'}:{value:'en',source:'Уточните язык клиента'}
   }
-  function translationControl(number,draft,input,lang,generate,review,update){
+  function translationControl(number,draft,input,lang,generate,review,update,sourceContext){
     lang.setAttribute('aria-label','Перевести на язык')
     const hint=el('small',draft.languageSource)
     const translation=group('reply-preview')
@@ -1383,7 +1398,7 @@
       review.disabled=translate.disabled=lang.disabled=generate.disabled=true
       translation.replaceChildren(el('small','Михалыч переводит письмо…'))
       try{
-        const data=await returnPost('/mail-draft',{number,language:lang.value,instruction})
+        const data=await returnPost('/mail-draft',{number,language:lang.value,instruction,...(sourceContext.channel?sourceContext:{})})
         if(!input.isConnected||source!==input.value)return
         const apply=button('Принять перевод',()=>{
           if(source!==input.value||!apply.isConnected)return
@@ -1419,16 +1434,19 @@
     control.append(el('small','ИИ получит ваш текст и статусы заказа. Проверьте личные данные.'))
     return control
   }
-  function writingTools(number,draft,input,enabled,context,extras,refund,review,update){
+  function writingTools(number,draft,input,enabled,context,extras,refund,review,update,order,sourceContext){
     let translation
     const unified=Boolean(extras)
-    const lang=select('Язык письма',{en:'English',de:'Deutsch',fr:'Français',ru:'Русский'})
+    const lang=select('Язык письма',mailLanguages)
     lang.value=draft.language||'en'
     lang.onchange=()=>{draft.language=lang.value;draft.languageSource='Ваш выбор';preview.replaceChildren()}
     const preview=group('reply-preview')
     const choices=group('options')
     function suggest(text){
+      const original=input.value
+      input.addEventListener('input',()=>preview.replaceChildren(),{once:true})
       const insert=button(input.value.trim()?'Заменить текст':'Вставить в письмо',()=>{
+        if(!insert.isConnected||input.value!==original)return
         input.value=text
         input.dispatchEvent(new Event('input'))
         preview.replaceChildren()
@@ -1459,29 +1477,44 @@
       const t=replies[lang.value]
       suggest([t[0],initial[lang.value][0],t[5]].join('\n\n'))
     }))
+    function updateTemplates(){
+      const available=Object.hasOwn(replies,lang.value)
+      choices.hidden=withAddress.hidden=!available
+      for(const btn of [...choices.querySelectorAll('button'),...withAddress.querySelectorAll('button')])btn.disabled=!available
+    }
+    lang.addEventListener('change',updateTemplates)
+    updateTemplates()
     tools.append(withAddress)
     if(unified){
       extras.append(lang,choices,withAddress)
     }
     if(enabled){
       const first=Boolean(context?.first)
-      const language=select('Язык ответа',{en:'English',de:'Deutsch',fr:'Français',fi:'Suomi',it:'Italiano',es:'Español',ru:'Русский'})
+      const language=select('Язык ответа',mailLanguages)
       language.value=draft.replyLanguage||'en'
       language.onchange=()=>{draft.replyLanguage=language.value}
       const prompt=field(context?'Что ответить? Можно по-русски.':'Что сообщить клиенту? Без личных данных.',draft.prompt,v=>{draft.prompt=v})
-      if(unified)prompt.rows=2
+      prompt.className='mail-instruction'
+      prompt.rows=2
+      prompt.maxLength=1200
+      prompt.addEventListener('input',()=>preview.replaceChildren())
       const generate=button(context?'Подготовить ответ':'Подготовить черновик · платно',async()=>{
         if(!prompt.value.trim()){prompt.focus();return}
         const key='ai-mail:'+number
-        if(pending.has(key))return
+        if(pending.has(key)||pending.has('mail:'+number))return
+        const original=input.value
         pending.add(key)
         generate.disabled=prompt.disabled=lang.disabled=language.disabled=true
         preview.replaceChildren(el('small','Готовим ответ…'))
         try{
           const instruction=prompt.value.trim()
           const data=context?await returnPost('/return-draft',{...context,instruction,...(first?{language:language.value}:{})}):
-            await returnPost('/mail-draft',{number,language:lang.value,instruction})
+            await returnPost('/mail-draft',{number,language:lang.value,instruction,...sourceContext})
           if(!preview.isConnected)return
+          if(input.value!==original){
+            preview.replaceChildren(el('small','Текст изменился. Черновик оставлен без изменений.'))
+            return
+          }
           if(unified&&!input.value.trim()){
             input.value=data.text
             input.dispatchEvent(new Event('input'))
@@ -1497,12 +1530,29 @@
         finally{pending.delete(key);generate.disabled=prompt.disabled=lang.disabled=language.disabled=false}
       },'primary')
       const ideas=group('options')
-      for(const [label,idea] of [['Первый ответ','Поблагодари за обращение. Подтверди, что мы проверим заказ. Без обещаний сроков.'],
+      const scenarios=[['Первый ответ','Поблагодари за обращение. Подтверди, что мы проверим заказ. Без обещаний сроков.'],
         ['Варианты обмена','Предложи обмен как вариант и уточни пожелания. Не обещай наличие.'],
-        ['Решить проблему','Уточни, какой товар получен, и попроси описать проблему.'],['Комплектность','Уточни состояние и комплектность товара.']]){
+        ['Решить проблему','Уточни, какой товар получен, и попроси описать проблему.'],['Комплектность','Уточни состояние и комплектность товара.']]
+      const facts=[]
+      if(order&&!unified){
+        if(order.paymentState==='paid')facts.push('Оплачено')
+        if(order.paymentState==='refunded')facts.push('Возврат по данным заказа')
+        const parts=order.handoff?.parts||[]
+        if(parts.some(p=>['uploaded','exported','collected','confirmed'].includes(p.state))){
+          facts.push('Есть подтверждение передачи поставщику')
+          scenarios.unshift(['Уточнить этап','Опиши подтверждённый этап по каждому поставщику. Передача на склад не означает отгрузку. Не обещай дату доставки.'])
+        }
+        if(parts.some(p=>p.state==='issue')){
+          facts.push('Есть вопрос по доставке')
+          scenarios.unshift(['Проблема доставки','Извинись за неудобство и попроси подтвердить, получена ли посылка. Не заявляй об утере.'])
+        }
+        if(order.paymentState==='paid')scenarios.unshift(['Оплата получена','Подтверди оплату. Не обещай срок отгрузки.'])
+      }
+      for(const [label,idea] of scenarios){
         ideas.append(button(label,()=>{
           if(prompt.disabled)return
-          prompt.value=draft.prompt=idea
+          prompt.value=idea
+          prompt.dispatchEvent(new Event('input',{bubbles:true}))
           prompt.focus()
         }))
       }
@@ -1516,15 +1566,44 @@
       }else if(refund){
         prompt.rows=2
         tools.append(el('b','Михалыч'),prompt,group('options',generate))
-      }else tools.append(section('Составить с ИИ',el('small','Михалыч получит статус и вашу инструкцию. Переписка останется в CRM.'),ideas,prompt,group('options',generate)))
-      translation=translationControl(number,draft,input,lang,generate,review,update)
+      }else{
+        const ai=section('Составить с ИИ',el('b','Личное поручение Михалычу'),
+          el('small',sourceContext.thread?'ИИ получит последнее входящее, статус и поручение. Проверьте черновик.':'ИИ получит статус и поручение без переписки. Проверьте черновик.'),
+          ideas,prompt,group('options',generate))
+        ai.className='mail-private'
+        if(facts.length)ai.querySelector('b').after(el('small',facts.join(' · ')))
+        tools.prepend(ai)
+      }
+      translation=translationControl(number,draft,input,lang,generate,review,update,sourceContext)
     }else if(!unified)tools.append(el('small','Готовые ответы бесплатны. ИИ пока недоступен.'))
     if(refund){choices.remove();withAddress.remove()}
     tools.append(preview)
     return {tools,translation}
   }
   const mailDrafts=new Map()
-  function mail(number,returnId,openReturn=true,refund=null,locale=null){
+  function mail(number,returnId,openReturn=true,refund=null,locale=null,channel=null,order=null,latestOrder=null){
+    const copyOnly=channel==='Etsy'&&!refund&&!returnId
+    const orderVersion=o=>JSON.stringify([o?.state,o?.paymentState,o?.refundedCents,o?.total,
+      o?.handoff?.parts?.map(p=>[p.supplier,p.state]),o?.parcels?.map(p=>[p.code,p.event])])
+    const baseline=orderVersion(order)
+    let target,request,firstRevision,conversation,orderRevision
+    const conversationKey=({recipient,messages,more})=>JSON.stringify([recipient,more,
+      messages.map(m=>[m.id,m.at,m.thread,m.incoming]).sort()])
+    function focusEditor(){
+      if(!request||!panel.isConnected||refresh.disabled)return
+      if(!editor.querySelector('textarea')&&target)compose(target.recipient,target.message,true)
+      const input=editor.querySelector('textarea')
+      if(!input){request=null;status.scrollIntoView({block:'center'});return}
+      const ai=request.ai||request.mode==='ai'
+      request=null
+      const privateArea=editor.querySelector('.mail-private')
+      if(privateArea)privateArea.open=ai
+      const prompt=privateArea?.querySelector('.mail-instruction')
+      if(ai&&!prompt)report('Михалыч пока недоступен. Можно написать вручную.',true)
+      const field=ai&&prompt?prompt:input
+      field.focus({preventScroll:true})
+      field.scrollIntoView({block:'center'})
+    }
     const unified=Boolean(returnId)
     let firstContact=false
     const current=group('mail-current')
@@ -1536,14 +1615,21 @@
     status.setAttribute('role','status')
     const lock='mail:'+number
     const refresh=button('Обновить письма',loadMessages)
-    const panel=section(unified?'Переписка · Zoho Mail':'Zoho Mail · заказ №'+number,status)
+    const panel=section(unified?'Переписка · Zoho Mail':'Переписка с клиентом',status)
     if(refund){
       panel.querySelector('summary').textContent='Письмо о возврате'
       panel.append(editor,group('options',refresh))
     }else if(unified)panel.append(current,editor,list,group('options',refresh))
     else panel.append(group('options',refresh),list,editor)
     panel.className=unified?'order-mail return-chat':'order-mail'
-    if(unified)panel.addEventListener('input',()=>{panel.dataset.editing='true'})
+    panel.addEventListener('input',()=>{panel.dataset.editing='true'})
+    if(!unified&&!refund)panel.addEventListener('crm-compose',event=>{
+      if(event.detail?.number&&event.detail.number!==number)return
+      request=event.detail||{}
+      panel.open=true
+      if(!loaded)loadMessages()
+      else focusEditor()
+    })
     let assistant=false
     let loaded=false
     panel.ontoggle=()=>{if(panel.open&&!loaded)loadMessages()}
@@ -1558,13 +1644,15 @@
       const context=unified&&message?.thread?{id:returnId,message:id,thread:message.thread}:
         unified&&!id&&firstContact?{id:returnId,first:firstContact}:null
       const subject='Hollywool · Order #'+number+(message?' · в ответ на «'+message.subject+'»':'')
-      const revision=context?.thread||context?.first||message?.thread
-      const key=JSON.stringify([number,recipient,id,returnId,revision,refund?.key])
+      const revision=context?.thread||context?.first||message?.thread||(!id&&!refund?firstRevision:null)
+      const key=JSON.stringify([number,recipient,id,returnId,revision||conversation,refund?.key,copyOnly])
       const language=mailLanguage(message,locale)
       const draft=mailDrafts.get(key)||{
         text:refund?.text||'',language:refund?.text?refund.language:language.value,
         languageSource:refund?.text?'По языку заказа':language.source,prompt:refund?.prompt,attempts:new Map()
       }
+      const needsReview=Boolean(draft.text&&draft.version&&draft.version!==orderRevision)
+      draft.version=orderRevision
       mailDrafts.set(key,draft)
       const input=field('Текст письма',draft.text,value=>{draft.text=value;update()})
       input.removeAttribute("maxlength")
@@ -1575,20 +1663,33 @@
         const text=input.value.trim()
         if(pending.has('ai-mail:'+number)||review.disabled||!text||draft.attempts.has(text)||pending.has(lock))return
         const send=button('Отправить клиенту',async()=>{
-          if(!send.isConnected||pending.has(lock)||draft.attempts.has(text))return
+          if(!send.isConnected||pending.has(lock)||draft.attempts.has(text)||!recipient||copyOnly)return
+          if(latestOrder&&baseline!==orderVersion(latestOrder())){
+            editor.replaceChildren(el('p','Заказ изменился. Откройте заказ заново и проверьте текст.','feedback warning'))
+            return
+          }
           pending.add(lock)
           draft.attempts.set(text,'Отправка началась. Проверьте отправленные письма.')
           editor.replaceChildren(el('p','Отправляем письмо…'))
           refresh.disabled=true
           let state
           try{
-            const data=await returnPost('/mail',{number,action:'send',recipient,id,text,...(revision?{thread:revision}:{})})
+            if(!revision&&!refund&&!unified){
+              const check=await returnPost('/mail',{number,action:'list'})
+              if(!panel.isConnected||conversationKey(check)!==conversation)throw Error('409')
+            }
+            const data=await returnPost('/mail',{number,action:'send',recipient,id,text,...(revision?{thread:revision}:{}),...(orderRevision?{orderRevision}:{})})
             state=data.state
           }catch(error){state=error.message==='409'?'stale':'unknown'}
           finally{pending.delete(lock);refresh.disabled=false}
           if(state==='stale'){
-            editor.replaceChildren(el('p','Переписка изменилась. Письмо не отправлено. Обновите письма.','feedback warning'))
+            editor.replaceChildren(el('p','Заказ или переписка изменились. Письмо не отправлено. Обновите письма.','feedback warning'))
+            draft.attempts.delete(text)
+            target=null
+            loaded=false
           }else if(state==='accepted'){
+            target=null
+            loaded=false
             delete panel.dataset.editing
             mailDrafts.delete(key)
             if(refund){notifiedRefunds.add(refund.key);refresh.remove();report('')}
@@ -1601,7 +1702,8 @@
           }
         },'primary')
         editor.replaceChildren(el('strong','Проверьте перед отправкой'),el('p','Кому · '+recipient),
-          el('b',subject),el('p',text,'event'),group('options',button('Изменить',()=>compose(recipient,message)),send))
+          el('b','Тема · Hollywool · Order #'+number),
+          el('small','Язык редактора · '+draft.language.toUpperCase()),el('p',text,'event'),group('options',button('Изменить',()=>compose(recipient,message)),send))
         editor.scrollIntoView({block:'nearest'})
       },'primary')
       function update(){
@@ -1612,20 +1714,23 @@
       }
       update()
       const extras=unified?section('Шаблоны и адрес возврата'):null
-      const {tools,translation}=writingTools(number,draft,input,assistant&&(!unified||Boolean(context&&openReturn)),context,extras,refund,review,update)
-      const actions=group('options',review)
-      if(unified){
+      const sourceContext=copyOnly?{channel:'Etsy'}:!unified&&message?.thread?{message:id,thread:message.thread}:{}
+      const {tools,translation}=writingTools(number,draft,input,assistant&&(!unified||Boolean(context&&openReturn)),context,extras,refund,review,update,order,sourceContext)
+      const actions=group('options',...(copyOnly?[]:[review]))
+      if(unified||copyOnly){
         input.rows=4
-        const copy=button('Копировать',async()=>{
+        const copyLabel=copyOnly?'Скопировать для Etsy':'Копировать'
+        const copy=button(copyLabel,async()=>{
           try{await navigator.clipboard.writeText(input.value);copy.textContent='Скопировано'}
           catch{input.focus();input.select()}
         })
         copy.disabled=!input.value
-        input.addEventListener('input',()=>{copy.disabled=!input.value;copy.textContent='Копировать'})
+        input.addEventListener('input',()=>{copy.disabled=!input.value;copy.textContent=copyLabel})
         actions.prepend(copy)
       }else if(!refund)actions.prepend(button('Свернуть',()=>editor.replaceChildren()))
-      editor.replaceChildren(el('small','Кому · '+recipient))
-      if(!unified||!auto)editor.append(el('b',subject))
+      editor.replaceChildren(el('small',copyOnly?'Сообщение для Etsy':'Кому · '+recipient))
+      if(needsReview)editor.append(el('p','Заказ изменился. Проверьте сохранённый черновик.','feedback warning'))
+      if(!copyOnly&&(!unified||!auto))editor.append(el('b',subject))
       if(unified&&!auto)current.hidden=!context?.thread
       if(context?.thread&&openReturn&&message.checkSuggestion&&!input.value){
         const hint=group('options')
@@ -1641,6 +1746,7 @@
         }).catch(()=>hint.remove())
       }
       if(unified)editor.append(tools)
+      if(!unified&&!refund)editor.append(el('b','Текст для клиента'))
       editor.append(input)
       if(translation)editor.append(translation)
       editor.append(feedback,actions)
@@ -1664,7 +1770,7 @@
         return group('mail-entry',group('mail-meta',el('small','Входящее · '+time),read),body)
       }
       const actions=group('options',read)
-      if(recipient&&message.canReply===true)actions.append(button('Ответить',()=>compose(recipient,message)))
+      if(recipient&&message.canReply===true&&message.incoming&&message.thread)actions.append(button('Ответить',()=>compose(recipient,message)))
       return group('mail-entry mail-bubble'+(message.incoming?'':' sent'),
         el('small',(message.incoming?'Клиент':'Hollywool')+' · '+time),el('b',message.subject),body,actions)
     }
@@ -1672,6 +1778,8 @@
       if(refresh.disabled||pending.has('ai-mail:'+number))return
       if(pending.has(lock)){report('Письмо отправляется. Обновите почту чуть позже.');return}
       loaded=refresh.disabled=true
+      target=null
+      firstRevision=null
       report('Загружаем письма…')
       current.replaceChildren()
       current.hidden=false
@@ -1679,9 +1787,20 @@
       list.replaceChildren()
       editor.replaceChildren()
       try{
-        const {messages,recipient,more,first,assistant:available}=await returnPost('/mail',{number,action:'list'})
+        if(copyOnly){
+          panel.querySelector('summary').textContent='Сообщение в Etsy'
+          refresh.hidden=true
+          report('Почта не подтверждена. Отправьте текст в чате Etsy.')
+          assistant=true
+          target={recipient:''}
+          compose('',null,true)
+          return
+        }
+        const {messages,recipient,more,first,assistant:available,orderRevision:version}=await returnPost('/mail',{number,action:'list'})
         if(!panel.isConnected)return
         assistant=available===true
+        orderRevision=version
+        conversation=conversationKey({recipient,messages,more})
         report(recipient||'Получатель не подтверждён. Отправка недоступна.',!recipient)
         if(refund){
           if(!recipient)return
@@ -1725,11 +1844,14 @@
         if(recipient){
           list.append(group('options',button('Новое письмо',()=>compose(recipient))))
           const latest=messages.find(m=>m.incoming&&m.thread&&m.canReply)
-          if(latest)compose(recipient,latest,true)
+          firstRevision=first
+          target={recipient,message:latest}
+          panel.dispatchEvent(new CustomEvent('crm-can-reply',{detail:{canReply:Boolean(latest)}}))
+          if(latest||request)compose(recipient,latest,true)
         }
         list.scrollTop=list.scrollHeight
-      }catch{report('Почта временно недоступна. Обновите письма позже.',true)}
-      finally{refresh.disabled=false}
+      }catch{loaded=false;report('Почта временно недоступна. Обновите письма позже.',true)}
+      finally{refresh.disabled=false;focusEditor()}
     }
     return panel
   }
@@ -2174,5 +2296,5 @@
     return [states[w.status]+(w.due?' · Проверить '+stamp(w.due)+' · Париж':''),
       ...history.map(e=>stamp(e.at)+' · '+(events[e.action]||'Изменение')+(e.text?' · '+e.text.slice(0,240):''))].join('\n')
   }
-  window.crmTools={taskSummary,chatLetter,chatTask,dialog:data=>returnPost('/assistant-chat',data),orderState:data=>returnPost('/order-state',data),activityRead:(action,keys)=>returnPost('/activity-read',{action,keys}),clubBalance:number=>returnPost('/club-balance',{number}),billing,pnl,ownerRefund,claimPanel,catalogLookup,catalogPage,createReturn,mail,returns,mark,mount,inbox,profile,busy:()=>pending.size>0||!!document.querySelector('.return-ops[open],.order-mail[open]:not(.return-chat),.return-chat[data-editing],.line-editor[open] .catalog:not([hidden])'),clear:()=>{drafts.clear();mailDrafts.clear();attemptedRefunds.clear()}}
+  window.crmTools={etsyDeliveryAck:(number,key)=>returnPost('/mail',{action:'etsy_delivery_ack',number,key}),taskSummary,chatLetter,chatTask,dialog:data=>returnPost('/assistant-chat',data),orderState:data=>returnPost('/order-state',data),activityRead:(action,keys)=>returnPost('/activity-read',{action,keys}),clubBalance:number=>returnPost('/club-balance',{number}),billing,pnl,ownerRefund,claimPanel,catalogLookup,catalogPage,createReturn,mail,returns,mark,mount,inbox,profile,busy:()=>pending.size>0||!!document.querySelector('.return-ops[open],.order-mail[open]:not(.return-chat),.return-chat[data-editing],.line-editor[open] .catalog:not([hidden])'),clear:()=>{drafts.clear();mailDrafts.clear();attemptedRefunds.clear()}}
 })()

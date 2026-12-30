@@ -158,21 +158,34 @@ summary{padding:10px 0;cursor:pointer;color:var(--accent);font-weight:600}
 .incident .choices button[aria-pressed=true]{background:var(--accent);color:white}
 .incident button:disabled{opacity:.55}
 .card{border-color:transparent;border-radius:18px}
-.control-nav{background:var(--accent);position:relative;overflow:hidden;border-radius:20px;color:white;padding:16px 18px 4px}
-.control-nav button{color:inherit;text-align:left;font-size:14px;position:relative;z-index:1}
-.control-nav .decision{display:block;width:100%;font-size:clamp(28px,8.35vw,36px);line-height:1.15;font-weight:700;letter-spacing:-1px}
-.control-nav .summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.control-nav .summary button{font-size:clamp(12px,3.45vw,15px)}
-.control-nav .summary:before{content:"·";order:1}
-.control-nav .summary button+button{order:2}
-.control-nav time{font-size:14px;color:#eeedff}
-.coil{position:absolute;right:9%;top:10%;width:min(17%,64px);aspect-ratio:1;transform:rotate(-25deg);pointer-events:none}
-.coil i{position:absolute;inset:0;border:2px solid #ffffff99;border-radius:50%}
-.coil i:nth-child(2){transform:translateY(12%)}
-.coil i:nth-child(3){transform:translateY(24%)}
-.coil i:nth-child(4){transform:translateY(36%)}
-.coil i:nth-child(5){transform:translateY(48%)}
-.coil i:nth-child(6){transform:translateY(60%)}
+.control-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.control-nav button{background:white;color:var(--ink);font-size:clamp(12px,3.35vw,14px);border-radius:13px;line-height:1.3;padding:6px;min-height:48px}
+.control-nav button.decision{background:var(--soft);color:var(--accent)}
+.feed-order{background:white;border-radius:16px;margin-bottom:8px;overflow:hidden}
+.feed-order .row.activity-row{padding:13px 14px 6px;border:0}
+.feed-order .row.activity-row small{overflow-wrap:anywhere;line-height:1.45}
+.feed-order .stage{width:100%;text-align:left;color:#40506a;padding:3px 14px 9px 33px;font-size:14px;line-height:1.35;font-weight:500;overflow-wrap:anywhere}
+.feed-order .stage:after{content:" →";color:var(--accent)}
+.feed-order .feed-meta{color:var(--ink);font-size:14px;font-weight:600}
+.reply-dock{position:fixed;left:0;right:0;bottom:calc(60px + max(5px,env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px)));max-width:640px;margin:auto;background:white;border-top:1px solid var(--line);display:grid;grid-template-columns:1.45fr 1fr;gap:7px;z-index:4;padding:8px 12px}
+.reply-dock button{min-height:44px;background:var(--soft);border-radius:12px;padding:4px;font-size:clamp(14px,4vw,16px)}
+.reply-dock button:first-child{color:white;background:var(--accent)}
+main:has(.reply-dock){padding-bottom:calc(160px + max(env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px)))}
+main:has(:is(input,textarea,select):focus) .reply-dock,main:has(details:focus-within button:focus) .reply-dock{display:none}
+.feed-order footer button+button{font-size:13px;padding:6px 12px 6px 3px}
+.feed-order footer{display:grid;grid-template-columns:1fr auto;align-items:center}
+.feed-order .row.activity-row i{display:none}
+.feed-order footer .stage{padding:5px 5px 7px 33px}
+.feed-order .feed-meta{margin-top:5px}
+.feed-order .row:not(.activity-row):before{display:none}
+.feed-new{position:sticky;top:8px;display:block;margin:auto;background:var(--accent);color:white;z-index:1;border-radius:20px;padding:8px 18px}
+main:has(.control-board)>h1{font-size:24px;margin:4px 0 10px}
+main:has(.control-board) .incident:not([open]){margin:6px 0;padding:0 12px}
+main:has(.control-board) .incident:not([open]) summary{font-size:14px;line-height:1.35}
+.feed-order footer button+button[aria-expanded=true]{text-decoration:underline}
+.feed-search{width:100%;margin-bottom:8px;background:white;border-radius:13px;padding:10px 12px;font-size:16px}
+.feed-order [hidden]{display:none}
+
 main>.quick button{background:white;border:0}
 .feed-block{margin:14px 0}
 .feed-block h2{margin:0;font-size:18px}
@@ -323,6 +336,15 @@ main .assistant-log button.assistant-action{width:calc(100% - 24px);margin:0 12p
 .api-usage tr>:last-child{padding-right:12px}
 .api-usage thead th{color:var(--muted);font-weight:500}
 .claim-files:not([hidden]){display:grid;gap:12px;min-width:0}.claim-files label,.claim-files input,.claim-files select{display:block;max-width:100%;min-width:0;box-sizing:border-box;font-size:16px}.claim-files input:not([type=checkbox]){width:100%}.claim-files input[type=checkbox]{width:24px;height:24px}
+main .order-contents>.order-pnl{margin:0;padding:0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+main .order-contents>.order-pnl>summary{display:flex;align-items:center;gap:8px;list-style:none;color:var(--ink);font-size:14px;min-height:48px;padding:8px 0}
+main .order-contents>.order-pnl>summary::-webkit-details-marker{display:none}
+main .order-contents>.order-pnl>summary span{color:var(--muted);font-weight:500;flex:1}
+main .order-contents>.order-pnl>summary b{font-variant-numeric:tabular-nums;text-align:right}
+main .order-contents>.order-pnl>summary:after{content:"";width:7px;height:7px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-right:3px}
+main .order-contents>.order-pnl[open]>summary:after{transform:rotate(45deg)}
+main .repeat-editor:not(:has(.new-order[open])),main .order-mail-card:has(>.order-mail:only-child:not([open])){display:none}
+main .order-mail-card .order-mail{scroll-margin-bottom:160px}
 </style>
 </head>
 <body>
@@ -828,7 +850,7 @@ function unverified(o){
  if(quietHistory(o))return false
  return !inWindow(o)&&window.crmOps.missing(o)
 }
-const priority=o=>o.dispatch==='uncertain'?-2:addressDecision(o)?-1:unverified(o)?1:({due:0,manual:1}[reasonKey(o)]??3)
+const priority=o=>o.etsyDelivery?.canAck?-3:o.dispatch==='uncertain'?-2:addressDecision(o)?-1:unverified(o)?1:({due:0,manual:1}[reasonKey(o)]??3)
 const urgentFirst=(a,b)=>priority(a)-priority(b)||(priority(a)===0?(a.work.due||0)-(b.work.due||0):0)
 let labelWatch=null
 function labelText(item){
@@ -1075,6 +1097,7 @@ function delayedScan(o){
  return parcelTitle(stalled)+' · '+(stamp===stalled.scan?.at?'скан от ':'статус от ')+date+' · '+action
 }
 function ownerReason(o){
+ if(o.etsyDelivery?.canAck)return 'Написать покупателю в Etsy'
  if(o.mailPreview&&quietHistory(o))return ''
  const key=reasonKey(o)
  if(o.dispatch==='changed'&&o.transferConfirmed&&!o.deliveryProgressOnly)return 'Склад получил заказ · сверить изменения'
@@ -1462,16 +1485,103 @@ function eventStamp(at){
  return d.toLocaleString('ru-RU',localDate.format(d)===localDate.format(Date.now())
   ?{timeStyle:'short',timeZone:'Europe/Paris'}:{day:'2-digit',month:'2-digit',timeZone:'Europe/Paris'})
 }
-function activityRows(all,limit,preview=false){
- const list=all.slice(0,limit).map(e=>{
+function feedGroups(){
+ const groups=[]
+ for(const o of orders){
+  if(quietHistory(o)&&!o.etsyDelivery?.canAck)continue
+  const events=orderActivity(o).sort((a,b)=>b.time-a.time)
+  if(events.length)groups.push(events)
+ }
+ return groups.sort((a,b)=>b[0].time-a[0].time)
+}
+function orderFeed(section){
+ const view=current()
+ const groups=feedGroups()
+ const limit=view.feedLimit||8
+ const prior=view.feedKeys
+ if(prior&&view.scroll>0){
+  const rank=new Map(prior.map(([number],i)=>[number,i]))
+  const changed=groups.slice(0,limit).some(([e])=>prior[rank.get(e.o.number)]?.[1]!==e.key)
+  if(changed){
+   groups.sort(([a],[b])=>(rank.get(a.o.number)??Infinity)-(rank.get(b.o.number)??Infinity))
+   section.prepend(button('Есть новые ↑',()=>{view.scroll=0;render()},'feed-new'))
+  }
+ }else view.feedKeys=groups.map(([e])=>[e.o.number,e.key])
+ const search=node('input',null,'feed-search')
+ search.type='search'
+ search.placeholder='Номер, клиент, товар, трек'
+ search.setAttribute('aria-label','Поиск в ленте')
+ search.value=view.feedQuery||''
+ const results=node('div')
+ section.append(search,results)
+ search.oninput=()=>{
+  view.feedQuery=search.value
+  view.feedLimit=8
+  clearTimeout(search.timer)
+  search.timer=setTimeout(()=>{
+   if(search.isConnected)feedResults(results,groups,view)
+  },250)
+ }
+ feedResults(results,groups,view)
+}
+function feedResults(results,groups,view){
+ const section=node('div')
+ results.replaceChildren(section)
+ const limit=view.feedLimit||8
+ const q=(view.feedQuery||'').trim().toLowerCase()
+ const filtered=q?groups.filter(([e])=>matches(e.o,{},q)):groups
+ const visible=filtered.slice(0,limit)
+ if(!visible.length)section.append(node('p','Нет событий с известной датой.','hint'))
+ for(const events of visible){
+  const e=events[0],o=e.o
+  const article=node('article',null,'feed-order')
+  article.dataset.number=o.number
+  const latest=activityRow(e,true)
+  const meta=latest.querySelector('small')
+  meta.textContent=[o.receipt?'Etsy №'+o.receipt:o.channel,e.source===o.channel?'':e.source,
+   (e.source==='Сверка Shopware'?'Обнаружено в ':'')+date(e.time)].filter(Boolean).join(' · ')
+  meta.before(node('small','№'+o.number+' · '+label(o.customer?.name)+' · '+price(o),'feed-meta'))
+  const stage=o.dispatch==='uncertain'&&!o.transferConfirmed&&!o.etsyDelivery?.canAck?'Проверяем передачу · повтор заблокирован':ownerReason(o)||reason(o)||status(o.state)
+  const footer=node('footer')
+  footer.append(button('Сейчас · '+stage,()=>openDecision(o),'stage'))
+  article.append(latest,footer)
+  if(events.length>1){
+   const history=node('div')
+   const expand=button('История · '+events.length,()=>{
+    if(view.expandedOrder===o.number)view.expandedOrder=null
+    else view.expandedOrder=o.number
+    for(const entry of section.querySelectorAll('.feed-order'))entry.updateHistory?.()
+   })
+   article.updateHistory=()=>{
+    const open=view.expandedOrder===o.number
+    expand.setAttribute('aria-expanded',String(open))
+    history.hidden=!open
+    if(open&&!history.childElementCount)for(const past of events.slice(1))history.append(activityRow(past,false,false))
+   }
+   article.updateHistory()
+   footer.append(expand)
+   article.append(history)
+  }
+  section.append(article)
+ }
+ if(filtered.length>limit)section.append(button('Ещё заказы',()=>{
+  view.scroll=window.scrollY
+  view.feedLimit=limit+8
+  render()
+ }))
+ if(!q)activityMarks(section,visible.slice(0,30).map(group=>group[0]),true)
+}
+function activityRow(e,preview,mark=true){
   const r=row(e.title,'№'+e.o.number+' · '+e.source+(preview?'':' · '+date(e.time)),()=>{
-   const section=({reply:e.source==='Zoho'?'claim':'mail',parcel:'shipping',task:'tasks',supplier:'supplier'})[e.kind]
+   const section=({reply:e.source==='Zoho'?'claim':'mail',parcel:'shipping',task:'tasks',supplier:'supplier',order:e.title.startsWith('Платёж ·')?'money':undefined})[e.kind]
    go('detail',e.o,{section,caseId:e.o.claim?.caseId,at:e.time/1000,code:e.code,action:e.action,index:e.index})
   })
   if(preview)r.querySelector('i').textContent=eventStamp(e.time)
-  r.classList.add('activity-row')
+  if(mark)r.classList.add('activity-row')
   return r
- })
+}
+function activityRows(all,limit,preview=false){
+ const list=all.slice(0,limit).map(e=>activityRow(e,preview))
  return list.length?card(...list):node('p','Нет событий с известной датой.','hint')
 }
 async function activityMarks(section,events,preview,filter=null){
@@ -1509,6 +1619,7 @@ async function activityMarks(section,events,preview,filter=null){
   if(!preview&&unread.length){
    const mark=button('Отметить прочитанными · '+unread.length,async()=>{
     mark.disabled=true
+    mark.textContent='Проверяем отметки…'
     try{
      const saved=await window.crmTools.activityRead('read',unread)
      if(!unread.every(k=>saved.seen.includes(k)))throw Error()
@@ -1520,39 +1631,39 @@ async function activityMarks(section,events,preview,filter=null){
  }catch{note.textContent='Отметки о прочтении недоступны'}
 }
 function activityFeed(preview=false){
- const all=orders.flatMap(orderActivity).sort((a,b)=>b.time-a.time)
+ const all=preview?[]:orders.flatMap(orderActivity).sort((a,b)=>b.time-a.time)
  const view=current()
  const section=node('section',null,preview?'activity-feed feed-block':'activity-feed')
  const head=node('div',null,'toolbar')
  head.append(node('h2',preview?'Последние события':'По времени события'))
  if(preview)head.append(button('Все события →',()=>go('activity')))
  section.append(head)
- if(!preview){
-  const filters=node('div',null,'event-pills')
-  const unread=button('Непрочитанные',()=>{
-   view.unreadOnly=!view.unreadOnly;view.offset=0;view.scroll=0;render()
-  })
-  unread.setAttribute('aria-pressed',String(!!view.unreadOnly))
-  filters.append(unread)
-  for(const [text,kind] of [['Всё',''],['Письма','reply'],['Склад','supplier'],['Посылки','parcel'],['Заказы','order'],['Задачи','task']]){
-   const b=button(text,()=>{view.kind=kind;view.offset=0;view.scroll=0;render()})
-   b.setAttribute('aria-pressed',String((view.kind||'')===kind))
-   filters.append(b)
-  }
-  section.append(filters,node('small','Время Парижа · Изменения статуса заказа датированы моментом сверки.'))
+ if(preview){orderFeed(section);return section}
+
+ const filters=node('div',null,'event-pills')
+ const unread=button('Непрочитанные',()=>{
+  view.unreadOnly=!view.unreadOnly;view.offset=0;view.scroll=0;render()
+ })
+ unread.setAttribute('aria-pressed',String(!!view.unreadOnly))
+ filters.append(unread)
+ for(const [text,kind] of [['Всё',''],['Письма','reply'],['Склад','supplier'],['Посылки','parcel'],['Заказы','order'],['Задачи','task']]){
+  const b=button(text,()=>{view.kind=kind;view.offset=0;view.scroll=0;render()})
+  b.setAttribute('aria-pressed',String((view.kind||'')===kind))
+  filters.append(b)
  }
- const items=!preview&&view.kind?all.filter(e=>e.kind===view.kind):all
+ section.append(filters,node('small','Время Парижа · Изменения статуса заказа датированы моментом сверки.'))
+ const items=view.kind?all.filter(e=>e.kind===view.kind):all
  const turn=n=>{view.offset=n;view.scroll=0;render()}
- if(!preview&&view.unreadOnly&&items.length){
+ if(view.unreadOnly&&items.length){
   const offset=view.offset<items.length?view.offset:0
   activityMarks(section,items.slice(offset,offset+90),false,{offset,total:items.length,turn})
   return section
  }
- const offset=preview?0:Math.min(view.offset||0,Math.max(0,Math.floor((items.length-1)/30)*30))
- const visible=items.slice(offset,offset+(preview?3:30))
+ const offset=Math.min(view.offset||0,Math.max(0,Math.floor((items.length-1)/30)*30))
+ const visible=items.slice(offset,offset+30)
  section.append(activityRows(visible,visible.length,preview))
  activityMarks(section,visible,preview)
- if(!preview&&items.length>30){
+ if(items.length>30){
   if(offset)section.append(button('← Новее',()=>turn(offset-30)))
   section.append(node('small',(offset+1)+'–'+(offset+visible.length)+' из '+items.length))
   if(items.length>offset+30)section.append(button('Ранее →',()=>turn(offset+30)))
@@ -1566,15 +1677,10 @@ function counted(n,one,few,many){
 function controlBoard(today,queue){
  const panel=node('section',null,'control-board')
  const quick=node('div',null,'control-nav')
- const now=new Date().toLocaleDateString('ru-RU',{timeZone:'Europe/Paris',weekday:'long',day:'numeric',month:'long'})
- const coil=node('div',null,'coil')
- coil.setAttribute('aria-hidden','true')
- for(let i=0;i<6;i++)coil.append(node('i'))
- const decision=button(counted(queue.length,'решение','решения','решений'),()=>go('queue'),'decision')
- const summary=node('div',null,'summary')
- summary.append(button(counted(today.length,'заказ','заказа','заказов')+' сегодня',()=>go('today')),
+ quick.append(
+  button(counted(queue.length,'решение','решения','решений'),()=>go('queue'),'decision'),
+  button(counted(today.length,'заказ','заказа','заказов')+' сегодня',()=>go('today')),
   button('На сверке · '+orders.filter(o=>reasonKey(o)==='monitoring').length,()=>go('monitoring')))
- quick.append(node('time',now[0].toUpperCase()+now.slice(1)),coil,decision,summary)
  panel.append(quick)
  return panel
 }
@@ -1582,7 +1688,7 @@ function decisionList(queue){
  const panel=node('section',null,'feed-block')
  const title=node('div',null,'toolbar')
  title.append(node('h2','Нужно решить'),button('Очередь',()=>go('queue')))
- panel.append(title,card(...queue.slice(0,2).map(o=>{
+ panel.append(title,card(...queue.map(o=>{
   const r=row(ownerReason(o),heading(o)+' · '+o.channel,()=>openDecision(o))
   r.classList.add('decision-row')
   const due=o.work?.due
@@ -1649,6 +1755,12 @@ function overview(){
  if(count)suppliers.classList.add('supplier-link')
  const monitoring=row('Автоматическая сверка · '+orders.filter(o=>reasonKey(o)==='monitoring').length,'Заказы под наблюдением CRM',()=>go('monitoring'))
  main.append(controlBoard(today,queue))
+ if(!current().incident&&incidents.length<=2)incidentCards()
+ const decisions=queue.filter(o=>!incidents.some(i=>i.number===o.number)||o.etsyDelivery?.canAck)
+ if(decisions.length)main.append(decisionList(decisions.slice(0,1)))
+ if(!current().incident&&incidents.length>2)main.append(button('Предупреждения · '+incidents.length,()=>main.querySelector('.incident')?.scrollIntoView()))
+ main.append(activityFeed(true))
+ if(!current().incident&&incidents.length>2)incidentCards()
  warehouseBoard()
  if(labelWatch?.fresh){
   const box=card(node('b','Контроль этикеток · '+labelWatch.parcels+' посылок'),node('p',date(labelWatch.at*1000)+' · '+({live:'Автоотмена после подтверждения склада',mail:'Письма складу · без автоотмены'}[labelWatch.mode]||'Только наблюдение'),'hint'))
@@ -1658,11 +1770,9 @@ function overview(){
   }
   main.append(box)
  }else if(labelWatch)main.append(node('p','Нет свежего отчёта об этикетках · контроль дублей не подтверждён','notice'))
- if(!current().incident)incidentCards()
- if(queue.length)main.append(decisionList(queue))
  const tools=node('div',null,'quick')
  for(const [title,target] of [['Дашборды','stats'],['Доставка','tracking'],['Возвраты','returns']])tools.append(button(title,()=>go(target)))
- main.append(activityFeed(true),tools)
+ main.append(tools)
  if(!paidAudit)main.append(node('p','Сверка оплат временно недоступна.','notice'))
  else if(paidAudit.differences.length){
   const gap=card(node('b','Расхождения по оплатам · '+paidAudit.differences.length),node('p','Две выгрузки Shopware расходятся. Обновите данные перед передачей.','notice'))
@@ -2305,12 +2415,25 @@ function workspace(o){
 function benefitRows(o){
  return (o.benefits||[]).map(b=>pair(b.kind==='club'?'HollyClub'+(b.points?' · '+b.points+' балл.':''):'Акция · '+label(b.name),amount(b.amount,o.currency)))
 }
+function replyDock(o,panel){
+ const dock=node('div',null,'reply-dock')
+ const compose=ai=>{
+  jumpOrder(panel)
+  panel.dispatchEvent(new CustomEvent('crm-compose',{detail:{number:o.number,ai,mode:ai?'ai':'reply'}}))
+ }
+ const write=button('Написать клиенту',()=>compose(false))
+ panel.addEventListener('crm-can-reply',event=>{
+  write.textContent=event.detail?.canReply?'Ответить':'Написать клиенту'
+ })
+ dock.append(write,button('Михалыч',()=>compose(true)))
+ return dock
+}
 function orderMail(o){
  const box=node('section',null,'crm-work card panel')
  if(o.claim&&window.crmTools.claimPanel)box.append(window.crmTools.claimPanel(o,refund=>{
   if(box.isConnected)jumpOrder(refund?main.querySelector('.owner-refund'):box.querySelector('.order-mail'))
  },current()?.page==='detail'))
- box.append(window.crmTools.mail(o.number,null,true,null,o.locale))
+ box.append(window.crmTools.mail(o.number,null,true,null,o.locale,o.channel,o,()=>orders.find(x=>x.number===o.number)))
  return box
 }
 function customer(o){
@@ -2685,7 +2808,7 @@ function detail(o){
   goodsHead.append(button(action,()=>jumpOrder(tasks?.querySelector('.line-editor'))))
  }
  items.append(goodsHead)
- for(const [supplier,lines] of groups){
+ for(const [supplier,lines] of [...groups].sort(([a],[b])=>Number(a==='Другие позиции')-Number(b==='Другие позиции'))){
   const title=node('div',null,'goods-group')
   title.append(node('b',supplier))
   const part=handoffParts(o).find(p=>p.supplier===supplier)
@@ -2724,7 +2847,12 @@ function detail(o){
   }
  }else if(o.payment)items.append(pair('Оплата',o.payment))
  const finance=window.crmTools.pnl(o.number,{preview:true})
- main.append(styles,head,jumps,finance,items,mail)
+ main.append(styles,head)
+ window.crmEtsyDelivery?.mount(o,main)
+ items.append(finance)
+ main.append(jumps,items,mail)
+ const composer=mail.querySelector('.order-mail')
+ if(composer)main.append(replyDock(o,composer))
  if(!o.stateHold&&!o.work?.orderDraft&&o.channel==='Shopware'&&o.state==='open'&&(['open','failed','cancelled'].includes(o.paymentState)||o.payments?.some(t=>t.state==='open'))&&window.crmTools.billing)
   main.append(window.crmTools.billing(o))
  const refund=window.crmTools.ownerRefund(o)
@@ -2735,7 +2863,6 @@ function detail(o){
    if(other?.tagName==='DETAILS'&&!other.querySelector('input,textarea,select'))other.open=false
   }
  })
- window.crmNewOrder?.mount(main,o,{repeat:true})
  const summary=card()
  summary.classList.add('order-summary')
  const shipping=[...new Set(o.deliveries.map(d=>d.method).filter(Boolean))]
@@ -2767,6 +2894,19 @@ function detail(o){
  }
  if(summary.childElementCount)main.append(summary)
  main.append(links)
+ if(window.crmNewOrder?.canRepeat?.(o)){
+  const repeat=node('div',null,'repeat-editor')
+  window.crmNewOrder.mount(repeat,o,{repeat:true})
+  const draft=repeat.querySelector('.new-order')
+  if(draft){
+   const start=button('Создать по образцу',()=>jumpOrder(draft))
+   links.append(start)
+   main.append(repeat)
+   draft.addEventListener('toggle',()=>{
+    if(!draft.open&&repeat.isConnected)start.focus({preventScroll:true})
+   })
+  }
+ }
  if(o.receipt||o.etsyCheck){
   const check=o.etsyCheck
   const box=card()
@@ -2807,7 +2947,13 @@ function detail(o){
   if(ref.section==='shipping'&&ref.code!=null)target=[...main.querySelectorAll('[data-track]')].find(t=>t.dataset.track===ref.code)||delivery
   if(ref.section==='tasks'&&ref.at)target=[...tasks.querySelectorAll('[data-event-at]')].find(t=>t.dataset.eventAt===String(ref.at)&&(!ref.action||t.dataset.action===ref.action)&&(ref.index==null||t.dataset.eventIndex===String(ref.index)))||tasks
   if(ref.section==='claim'){
-   if(!target||!ref.caseId||ref.caseId!==o.claim?.caseId||o.claim.stale)target=mail
+   if(!target||!ref.caseId||ref.caseId!==o.claim?.caseId||o.claim.stale){
+    target=targets.mail
+    if(!target.querySelector('.claim-unavailable')){
+     const hint=node('p','Обращение уже недоступно. Проверьте переписку по заказу.','notice claim-unavailable')
+     target.querySelector('summary').after(hint)
+    }
+   }
    else target.querySelector('.claim-read')?.click()
   }
   if(target){target.classList.add('order-context');jumpOrder(target)}
@@ -2820,9 +2966,10 @@ function detail(o){
  const points=[[head,0],[items,delivery?3:2],[mail,1],[delivery,2],[tasks,jumps.childElementCount-1]].filter(([el])=>el)
  const highlight=()=>{
   const edge=jumps.getBoundingClientRect().height+84
-  const selected=points.filter(([el])=>el.getBoundingClientRect().top<=edge).at(-1)?.[1]??0
+  const selected=points.filter(([el])=>el.getClientRects().length&&el.getBoundingClientRect().top<=edge).at(-1)?.[1]??0
   Array.from(jumps.children).forEach((b,i)=>i===selected?b.setAttribute('aria-current','location'):b.removeAttribute('aria-current'))
  }
+ composer?.addEventListener('toggle',highlight)
  main.watchOrder=highlight
  highlight()
 }
@@ -3046,6 +3193,11 @@ async function load(requested){
   const next=data.orders.sort((a,b)=>Date.parse(b.date)-Date.parse(a.date))
   const previous=stack
   if(current())current().scroll=window.scrollY
+  const anchor=window.scrollY>0&&[...main.querySelectorAll('.feed-order')].find(el=>{
+   const rect=el.getBoundingClientRect()
+   return rect.bottom>0&&rect.top<innerHeight
+  })
+  const top=anchor&&anchor.getBoundingClientRect().top
   const expanded=new Map(Array.from(main.querySelectorAll('.incident'),el=>[el.dataset.incident,el.open]))
   const disclosures=Array.from(main.querySelectorAll('details'),x=>x.open)
   const interval=main.querySelector('.crm-work select')?.value
@@ -3082,6 +3234,10 @@ async function load(requested){
   main.querySelectorAll('.incident').forEach(el=>{
    if(expanded.has(el.dataset.incident))el.open=expanded.get(el.dataset.incident)
   })
+  if(anchor){
+   const next=[...main.querySelectorAll('.feed-order')].find(el=>el.dataset.number===anchor.dataset.number)
+   if(next)window.scrollBy(0,next.getBoundingClientRect().top-top)
+  }
  }catch{
   if(denied)return
   if(manual)notifyRefresh('Не удалось обновить')
