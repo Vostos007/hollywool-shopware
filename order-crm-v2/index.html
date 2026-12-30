@@ -345,6 +345,13 @@ main .order-contents>.order-pnl>summary:after{content:"";width:7px;height:7px;bo
 main .order-contents>.order-pnl[open]>summary:after{transform:rotate(45deg)}
 main .repeat-editor:not(:has(.new-order[open])),main .order-mail-card:has(>.order-mail:only-child:not([open])){display:none}
 main .order-mail-card .order-mail{scroll-margin-bottom:160px}
+.assistant-context:not(:empty){display:flex;align-items:center;width:fit-content;max-width:100%;margin:4px 0;background:var(--soft);border-radius:24px}
+.assistant-context button{padding-inline:14px;min-height:44px;font-size:14px}
+.assistant-context button+button{min-width:44px;font-size:22px;padding:0}
+main .assistant-log .operator-answer{padding:14px 16px;margin:0;color:var(--ink);font-size:16px;line-height:1.45;overflow-wrap:anywhere;white-space:pre-wrap}
+main .assistant-log .event-pills:only-child{min-height:calc(100% - 24px);align-content:flex-end}
+main .assistant-log .event-pills button{min-height:44px;max-width:100%;overflow-wrap:anywhere}
+main .assistant-log .event-pills:empty{margin:0}
 </style>
 </head>
 <body>
@@ -374,7 +381,7 @@ function tab(key){
  path.setAttribute('d',tabs[key])
  svg.append(path)
  b.prepend(svg)
- if(stack[0].page===key)b.setAttribute('aria-current','page')
+ if((current().page==='assistant'?'assistant':stack[0].page)===key)b.setAttribute('aria-current','page')
  return b
 }
 let orders=[], checked, stack=[], loading=false
@@ -834,7 +841,7 @@ function orderRow(o){
 function go(page,order,ref){
  if(main.querySelector('.claim-upload[data-sending]'))return
  if(current())current().scroll=window.scrollY
- if(Object.hasOwn(tabs,page))stack=[]
+ if(Object.hasOwn(tabs,page)&&!(page==='assistant'&&order))stack=[]
  stack.push({page,order,ref,q:'',scroll:0,filters:{}})
  render()
 }
@@ -1125,14 +1132,28 @@ function ownerReason(o){
  return ''
 }
 // Keep text snapshots in memory only. Links resolve against the latest authorized orders.
-let dialogEnabled=false
-const assistantSession={turns:[],draft:'',context:[],scroll:null}
+let dialogEnabled=false,operatorEnabled=false
+const assistantThreads=new Map()
+function conversation(key=''){
+ if(!assistantThreads.has(key)){
+  if(assistantThreads.size>=20){
+   const oldest=assistantThreads.keys().next().value
+   assistantThreads.get(oldest).turns.length=0
+   assistantThreads.delete(oldest)
+  }
+  assistantThreads.set(key,{turns:[],draft:'',context:key?[key]:[],scroll:null})
+ }
+ return assistantThreads.get(key)
+}
+let assistantSession=conversation()
 function resetAssistant(){
- Object.assign(assistantSession,{turns:[],draft:'',context:[],scroll:null})
+ for(const chat of assistantThreads.values())chat.turns.length=0
+ assistantThreads.clear()
+ assistantSession=conversation()
 }
 const orderMentions=text=>[...text.matchAll(/(?:^|[\s№#(])(\d{3,18}(?:ex|e)?)(?=$|[\s,.?!):;])/gi)]
-function assistantReply(question){
- const chat=assistantSession, lines=[]
+function assistantReply(question,chat){
+ const lines=[]
  const text=question.toLowerCase().replaceAll('ё','е').trim()
  const say=(title,subtitle='',number='',section='')=>lines.push({title,subtitle,number,section})
  const select=(o,section)=>say('№'+o.number+' · '+label(o.customer?.name),ownerReason(o)||reason(o),o.number,section)
@@ -1165,6 +1186,12 @@ function assistantReply(question){
  }
  const id=identifiers[0]?.[1]
  const index=['перв','втор','трет','четверт','пят'].findIndex(word=>text.includes(word))
+ const tracking=text.match(/^трек(?:инг)?\s*[:№#]?\s*([0-9]{5,18})$/)?.[1]
+ if(tracking){
+  const found=orders.filter(o=>[...(o.parcels||[]),...(o.supplierTracks||[])].some(p=>String(p.code)===tracking)
+   ||o.deliveries.some(d=>d.tracking?.some(code=>String(code)===tracking)))
+  return list(found,'shipping','Трек не найден.')
+ }
  const exact=orders.filter(o=>[o.number,o.receipt,...(o.parcels||[]).map(p=>p.code),...(o.supplierTracks||[]).map(p=>p.code),...o.deliveries.flatMap(d=>d.tracking)]
   .some(v=>v&&String(v).toLowerCase()===text))
  const name=text.replace(/^(?:найди|покажи|поищи)\s+/,'').replace(/^(?:заказы?|клиента?)\s+/,'').replace(/[?!]$/,'').trim()
@@ -1222,8 +1249,7 @@ function assistantReply(question){
  }
  return lines
 }
-function assistantPlan(query){
- const chat=assistantSession
+function assistantPlan(query,chat){
  const text=query.toLowerCase().replaceAll('ё','е')
  const note=query.match(/^(?:добавь |сохрани )?заметк[ау](?:\s+(?:к заказу )?[№#]?\d{3,18}(?:ex|e)?)?\s*:\s*(.+)$/iu)
  const delay=text.match(/^напомни(?: мне)?(?: по заказу [№#]?\d{3,18}(?:ex|e)?)? через (час|4 часа|сутки|2 дня)[.!]?$/)
@@ -1272,13 +1298,21 @@ function assistantPlan(query){
  return {...base,value,label:'Подтвердить · '+label,lines:[{number,title,section:'tasks',subtitle}]}
 }
 function assistantChat(){
- const chat=assistantSession
+ const origin=current().order?.number||''
+ const chat=assistantSession=conversation(origin)
+ const activeNumber=()=>origin||(chat.context.length===1?chat.context[0]:'')
+ const context=node('div',null,'assistant-context')
+ const operator=operatorEnabled&&typeof window.crmTools.operator==='function'
+ const unique=number=>{
+  const hits=orders.filter(o=>o.number===number)
+  return hits.length===1?hits[0]:null
+ }
  const log=node('section',null,'assistant-log')
  log.setAttribute('role','log')
  log.setAttribute('aria-label','Переписка с Михалычем')
  log.tabIndex=0
  const input=node('input')
- input.placeholder='Номер, имя, трек или вопрос'
+ input.placeholder=operator?'Ваш вопрос':'Номер, имя, трек или вопрос'
  input.setAttribute('aria-label',input.placeholder)
  input.autocomplete='off'
  input.maxLength=240
@@ -1295,6 +1329,7 @@ function assistantChat(){
   if(!q||!dialogEnabled||chat.turns.some(t=>t.pending))return
   const ids=[...new Set(orderMentions(q).map(m=>m[1].toUpperCase()))]
   if(!ids.length&&/[№#]|\d{3}/.test(q)){window.alert('Уточните номер заказа.');return}
+  if(origin&&ids.some(id=>id!==origin)){window.alert('Снимите привязку к заказу, чтобы сменить тему.');return}
   const scope=ids.length?ids:chat.context
   if(scope.length>1){window.alert('Уточните один номер заказа.');return}
   const number=scope[0]||''
@@ -1330,7 +1365,10 @@ function assistantChat(){
  }
  const clear=button('Очистить',()=>{
   if(!window.confirm('Очистить диалог и введённый текст?'))return
-  resetAssistant()
+  chat.turns.length=0
+  chat.draft=''
+  chat.context=origin?[origin]:[]
+  chat.scroll=0
   input.value=''
   show()
  })
@@ -1341,39 +1379,83 @@ function assistantChat(){
   log.replaceChildren()
   ai.disabled=chat.turns.some(t=>t.pending)
   clear.hidden=!chat.turns.length&&!chat.draft
-  if(dialogEnabled&&!chat.turns.length)log.append(node('p','«Спросить» — поиск в CRM. «ИИ» — платный разбор вопроса после подтверждения.','hint'))
-  if(!chat.turns.length)log.append(node('p','Спросите о заказе. Можете продолжить без номера. Изменения требуют подтверждения.','hint'))
+  if(!operator&&dialogEnabled&&!chat.turns.length)log.append(node('p','«Спросить» — поиск в CRM. «ИИ» — платный разбор вопроса после подтверждения.','hint'))
+  if(!operator&&!chat.turns.length)log.append(node('p','Спросите о заказе. Можете продолжить без номера. Изменения требуют подтверждения.','hint'))
   const byNumber=new Map()
   for(const o of orders)byNumber.set(o.number,byNumber.has(o.number)?null:o)
+  context.replaceChildren()
+  const number=activeNumber(),selected=byNumber.get(number)
+  if(operator&&number){
+   const open=button('№'+number+' · '+(selected?.channel||'Недоступен'),()=>{
+    const order=unique(number)
+    if(order)go('detail',order)
+   })
+   open.disabled=!selected
+   const detach=button('×',()=>{
+    const globalChat=conversation()
+    if(globalChat.turns.some(t=>t.pending)){
+     window.alert('Дождитесь ответа в общем чате.')
+     return
+    }
+    globalChat.context=[]
+    const previous=globalChat.turns.at(-1)
+    if(previous){
+     previous.actions=[]
+     previous.plan=null
+    }
+    if(origin)go('assistant')
+    else show()
+   })
+   detach.setAttribute('aria-label','Снять привязку к заказу')
+   context.append(open,detach)
+  }
+  composer.querySelector('button').disabled=ai.disabled
+  log.setAttribute('aria-busy',String(ai.disabled))
   for(const entry of chat.turns){
    const answer=card()
    log.append(node('p',entry.q,'question'),answer)
    for(const item of entry.lines){
     const target=item.number&&byNumber.get(item.number)
     const open=target?()=>go('detail',target,{section:item.section}):item.section==='returns'?()=>go('returns'):null
-    answer.append(row(item.title,item.subtitle,open))
+    if(item.operator)answer.append(node('p',item.title,'operator-answer'))
+    else answer.append(row(item.title,item.subtitle,open))
    }
    if(entry.plan?.kind&&!entry.finished&&entry===chat.turns.at(-1)){
     const confirm=button(entry.pending?'Проверяю…':entry.plan.label,()=>execute(entry),'assistant-action')
     confirm.disabled=!!entry.pending
     answer.append(confirm)
    }
-   log.append(node('small','По данным на '+date(entry.at),'assistant-stamp'))
+   if(!entry.operator)log.append(node('small','По данным на '+date(entry.at),'assistant-stamp'))
   }
   const shortcuts=node('div',null,'event-pills')
-  const qs=chat.context.length===1?['Где посылка?','Что заказали?','А оплата?']:['Что нового?','Что решить?','Письма','Возвраты','Что ты умеешь?']
-  for(const q of qs)shortcuts.append(button(q,()=>ask(q)))
-  if(chat.context.length===1&&byNumber.get(chat.context[0])){
-   const selected=byNumber.get(chat.context[0])
-   const menu=node('details',null,'assistant-tools')
-   menu.append(node('summary','Управление · №'+selected.number))
-   const tools=node('div',null,'assistant-options')
-   for(const action of ['Прочитай письмо','Измени статус','Измени состав','Покажи задачу',...(selected.work?.status==='resolved'?['Возобнови задачу']:['Напомни через час','Жду ответа сутки',...(selected.work?.status!=='manual'?['Возьми в работу']:[]),...(['manual','waiting'].includes(selected.work?.status)&&!selected.work.orderDraft?['Закрой задачу']:[])]),'Ответь клиенту','Выставь доплату','Проверь оплату','Верни деньги']){
-    tools.append(button(action,()=>ask(action)))
+  const last=chat.turns.at(-1)
+  if(operator){
+   if(!last&&selected){
+    const plus=selected.items?.some(i=>/plus[ _-]?h/i.test(i.supplier))
+    for(const q of ['Что с заказом?',plus?'Проверь в plus H':'Где посылка?','Что заказали?'])
+     shortcuts.append(button(q,()=>ask(q)))
    }
-   tools.append(button('Заметка',()=>{if(!input.value){input.value='Заметка: ';chat.draft=input.value}input.focus()}))
-   menu.append(tools)
-   log.append(menu)
+   if(!last&&!number){
+    for(const q of ['Что рискует не уехать сегодня?','Кому нужно ответить?','Мои поручения'])
+     shortcuts.append(button(q,()=>ask(q)))
+   }
+   if(last&&!last.pending){
+    for(const action of last.actions||[]){
+     if(!action||typeof action.label!=='string'||!action.label.trim())continue
+     if(typeof action.question==='string'&&action.question.trim()&&action.question.length<=240)
+      shortcuts.append(button(action.label,()=>ask(action.question)))
+     else if(['mail','shipping','tasks','money'].includes(action.section)&&unique(action.number)){
+      shortcuts.append(button(action.label,()=>{
+       const target=unique(action.number)
+       if(target)go('detail',target,{section:action.section})
+      }))
+     }
+     if(shortcuts.childElementCount===3)break
+    }
+   }
+  }else{
+   const qs=selected?['Где посылка?','Что заказали?','А оплата?']:['Что нового?','Что решить?','Письма']
+   for(const q of qs)shortcuts.append(button(q,()=>ask(q)))
   }
   log.append(shortcuts)
   log.scrollTop=chat.scroll??0
@@ -1407,12 +1489,26 @@ function assistantChat(){
    if(chat.turns.includes(entry))chat.redraw?.(entry)
   }
  }
- function ask(q){
-  if(!q.trim())return
+ async function ask(q){
   const request=q.trim()
-  const plan=assistantPlan(request)
-  const lines=plan?plan.lines:assistantReply(request)
-  const entry={q:request,lines,at:checked,plan}
+  if(!request||chat.turns.some(t=>t.pending))return
+  const prior=chat.turns.at(-1)
+  const number=activeNumber()
+  const entry={q:request,at:checked}
+  const local=()=>{
+   entry.plan=assistantPlan(request,chat)
+   entry.lines=entry.plan?entry.plan.lines:assistantReply(request,chat)
+   if(origin)chat.context=[origin]
+   entry.operator=false
+  }
+  const ids=orderMentions(request).map(m=>m[1].toUpperCase())
+  if(origin&&ids.some(id=>id!==origin&&id!==unique(origin)?.receipt)){
+   entry.lines=[{title:'Открыт заказ №'+origin,subtitle:'Снимите привязку, чтобы спросить про другой заказ.'}]
+  }else if(operator){
+   entry.pending=true
+   entry.operator=true
+   entry.lines=[{title:'Проверяю…',operator:true}]
+  }else local()
   chat.turns.push(entry)
   if(chat.turns.length>30)chat.turns.shift()
   input.value=chat.draft=''
@@ -1420,10 +1516,32 @@ function assistantChat(){
   const last=log.querySelector('.question:last-of-type')
   log.scrollTop+=last.getBoundingClientRect().top-log.getBoundingClientRect().top
   chat.scroll=log.scrollTop
+  if(!entry.pending)return
+  try{
+   const command={question:request,number}
+   if(number&&prior?.topic==='plus_h'&&number===prior.number)command.previous='plus_h'
+   const result=await window.crmTools.operator(command)
+   if(!chat.turns.includes(entry)||denied)return
+   if(result.handled===false)local()
+   else{
+    if(!result.handled||typeof result.text!=='string'||!result.text.trim())throw Error()
+    if(result.number&&(!unique(result.number)||(origin&&result.number!==origin)))throw Error()
+    entry.number=result.number||number
+    entry.topic=result.topic
+    entry.actions=Array.isArray(result.actions)?result.actions:[]
+    entry.lines=[{title:result.text,operator:true}]
+    if(result.number)chat.context=[result.number]
+   }
+  }catch(e){
+   entry.lines=[{title:'Не удалось получить ответ. Проверьте состояние поручения перед повтором.',operator:true}]
+  }finally{
+   entry.pending=false
+   if(chat.turns.includes(entry))chat.redraw?.(entry)
+  }
  }
  composer.onsubmit=e=>{e.preventDefault();ask(input.value)}
  log.onscroll=()=>{if(log.isConnected)chat.scroll=log.scrollTop}
- main.append(log,composer)
+ main.append(context,log,composer)
  show()
 }
 function orderActivity(o){
@@ -2425,7 +2543,7 @@ function replyDock(o,panel){
  panel.addEventListener('crm-can-reply',event=>{
   write.textContent=event.detail?.canReply?'Ответить':'Написать клиенту'
  })
- dock.append(write,button('Михалыч',()=>compose(true)))
+ dock.append(write,button('Михалыч',()=>operatorEnabled?go('assistant',o):compose(true)))
  return dock
 }
 function orderMail(o){
@@ -2975,6 +3093,7 @@ function detail(o){
 }
 window.addEventListener('scroll',()=>main.watchOrder?.(),{passive:true})
 function render(){
+ assistantSession.redraw=null
  main.watchOrder=null
  main.openOrderContext=null
  const {page,order,scroll}=current()
@@ -3050,7 +3169,7 @@ let stale=false,denied=false,paidAudit=null
 window.crmSession=''
 window.crmDenied=()=>{
  resetAssistant()
- dialogEnabled=false
+ dialogEnabled=operatorEnabled=false
  denied=true
  trackingCache.clear()
  labelWatch=null
@@ -3212,6 +3331,7 @@ async function load(requested){
   apiUsage=data.usage||null
   orders=next
   dialogEnabled=data.dialogEnabled===true
+  operatorEnabled=data.operatorEnabled===true
   checked=data.at*1000
   insurance=data.insurance||null
   carrierAt=Number.isFinite(data.carrierAt)&&data.carrierAt>0&&data.carrierAt*1000<=serverNow+300000?data.carrierAt*1000:null

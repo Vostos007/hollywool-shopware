@@ -1267,7 +1267,7 @@
       if(response.status===401||response.status===403)window.crmDenied?.()
       if(!response.ok)throw Error(String(response.status))
       const data=await response.json()
-      if(path==='/case'||path==='/order-state'||path==='/activity-read'||path==='/club-balance'||path==='/return-ops'||path==='/pnl'||path==='/billing')return data
+      if(path==='/operator'||path==='/case'||path==='/order-state'||path==='/activity-read'||path==='/club-balance'||path==='/return-ops'||path==='/pnl'||path==='/billing')return data
       if(path==='/return-suggestion'){
         return typeof data?.text==='string'&&data.text.trim()?data:{}
       }
@@ -2296,5 +2296,5 @@
     return [states[w.status]+(w.due?' · Проверить '+stamp(w.due)+' · Париж':''),
       ...history.map(e=>stamp(e.at)+' · '+(events[e.action]||'Изменение')+(e.text?' · '+e.text.slice(0,240):''))].join('\n')
   }
-  window.crmTools={etsyDeliveryAck:(number,key)=>returnPost('/mail',{action:'etsy_delivery_ack',number,key}),taskSummary,chatLetter,chatTask,dialog:data=>returnPost('/assistant-chat',data),orderState:data=>returnPost('/order-state',data),activityRead:(action,keys)=>returnPost('/activity-read',{action,keys}),clubBalance:number=>returnPost('/club-balance',{number}),billing,pnl,ownerRefund,claimPanel,catalogLookup,catalogPage,createReturn,mail,returns,mark,mount,inbox,profile,busy:()=>pending.size>0||!!document.querySelector('.return-ops[open],.order-mail[open]:not(.return-chat),.return-chat[data-editing],.line-editor[open] .catalog:not([hidden])'),clear:()=>{drafts.clear();mailDrafts.clear();attemptedRefunds.clear()}}
+  window.crmTools={operator:command=>returnPost('/operator',command),etsyDeliveryAck:(number,key)=>returnPost('/mail',{action:'etsy_delivery_ack',number,key}),taskSummary,chatLetter,chatTask,dialog:data=>returnPost('/assistant-chat',data),orderState:data=>returnPost('/order-state',data),activityRead:(action,keys)=>returnPost('/activity-read',{action,keys}),clubBalance:number=>returnPost('/club-balance',{number}),billing,pnl,ownerRefund,claimPanel,catalogLookup,catalogPage,createReturn,mail,returns,mark,mount,inbox,profile,busy:()=>pending.size>0||!!document.querySelector('.return-ops[open],.order-mail[open]:not(.return-chat),.return-chat[data-editing],.line-editor[open] .catalog:not([hidden])'),clear:()=>{drafts.clear();mailDrafts.clear();attemptedRefunds.clear()}}
 })()
