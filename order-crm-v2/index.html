@@ -366,6 +366,12 @@ main .assistant-log .event-pills:only-child{min-height:calc(100% - 24px);align-c
 main .assistant-log .event-pills button{min-height:44px;max-width:100%;overflow-wrap:anywhere}
 main .assistant-log .event-pills:empty{margin:0}
 body main :is(input:not([type=checkbox]),textarea,select){font-size:max(16px,1rem,var(--fs-body))}
+main:has(.assistant-log) h1{flex-wrap:wrap;gap:4px}
+.saved-dialog{color:var(--ink);width:min(92vw,540px);max-height:80dvh;overflow:auto;border:0;border-radius:16px;padding:16px}
+.saved-dialog::backdrop{background:#151b3366}
+.saved-dialog p{white-space:pre-wrap;overflow-wrap:anywhere}
+.saved-dialog summary{padding:12px 0}
+.saved-dialog button,.assistant-log .save-answer{font-size:var(--fs-meta);min-height:44px;color:var(--accent)}
 </style>
 </head>
 <body>
@@ -1314,6 +1320,71 @@ function assistantPlan(query,chat){
  const subtitle=(note?value+' · ':'')+previous+(kind==='resolve'?'Закрою только задачу. Заказ останется без изменений. Проверьте, можно ли возобновлять автоматику.':note?'Клиенту ничего не отправлю. Если заказ ещё не передан, автоотправка остановится.':'Изменится только задача CRM. Ручная работа может приостановить автоотправку.')
  return {...base,value,label:'Подтвердить · '+label,lines:[{number,title,section:'tasks',subtitle}]}
 }
+function savedDialog(thread,input,chat){
+ const dialog=node('dialog',null,'saved-dialog')
+ const close=button('Закрыть',()=>dialog.close())
+ const title=node('h2',thread?'Сохранённые · №'+thread:'Сохранённые · общий чат')
+ const header=node('div',null,'toolbar')
+ header.append(title,close)
+ const body=node('div','Загружаю…')
+ dialog.append(header,body)
+ main.append(dialog)
+ dialog.onclose=()=>dialog.remove()
+ dialog.showModal()
+ const read=async()=>{
+  try{
+   const result=await window.crmTools.operator({history:{op:'list',thread}})
+   if(!dialog.isConnected||denied)return
+   if(!Array.isArray(result.turns))throw Error()
+   body.replaceChildren(node('p',result.turns.length?'Хранятся 30 дней. Статусы могли измениться.':'Здесь появятся ответы, которые вы сохраните на 30 дней.','hint'))
+   for(const turn of result.turns){
+    const details=node('details')
+    details.append(node('summary',turn.question),node('small',date(turn.at*1000)),node('p',turn.answer))
+    details.append(button('Вставить вопрос',()=>{
+     if(input.value&&!window.confirm('Заменить введённый текст?'))return
+     input.value=chat.draft=turn.question
+     input.dispatchEvent(new Event('input'))
+     dialog.close()
+     input.focus()
+    }))
+    body.append(details)
+   }
+   if(result.turns.length)body.append(button('Удалить сохранённые',async()=>{
+    if(!window.confirm('Удалить сохранённые ответы этого чата?'))return
+    try{
+     if(!(await window.crmTools.operator({history:{op:'clear',thread}})).ok)throw Error()
+     chat.turns.forEach(t=>{t.saved=false;delete t.saveId})
+     chat.redraw?.()
+     dialog.close()
+    }catch{body.textContent='Не удалось подтвердить удаление. Откройте список заново.'}
+   }))
+  }catch{body.textContent='Не удалось загрузить сохранённые ответы.'}
+ }
+ read()
+}
+function saveAnswer(entry,thread){
+ const save=button(entry.saved?'Сохранено':'Сохранить',async()=>{
+  save.disabled=true
+  entry.saving=true
+  try{
+   entry.saveId??=crypto.randomUUID()
+   const payload={history:{op:'save',thread,id:entry.saveId,question:entry.q,answer:entry.savedText}}
+   if(new TextEncoder().encode(JSON.stringify(payload)).length>8192){
+    save.textContent='Ответ слишком длинный для сохранения'
+    return
+   }
+   const result=await window.crmTools.operator(payload)
+   if(!result.ok)throw Error()
+   entry.saved=true
+   save.textContent='Сохранено'
+  }catch{
+   save.disabled=false
+   save.textContent='Не сохранено · повторить'
+  }finally{entry.saving=false}
+ },'save-answer')
+ save.disabled=!!entry.saved||!!entry.saving
+ return save
+}
 function assistantChat(){
  const origin=current().order?.number||''
  const chat=assistantSession=conversation(origin)
@@ -1366,6 +1437,7 @@ function assistantChat(){
   show()
   try{
    const data=await window.crmTools.dialog({question:q,number,history,confirmAI:true})
+   entry.savedText=data.text
    entry.reply=data.text
    entry.lines=[{title:data.cached?'Ответ ИИ · из памяти':'Ответ ИИ · только совет',subtitle:data.text}]
   }catch(e){
@@ -1391,6 +1463,7 @@ function assistantChat(){
  })
  const title=main.querySelector('h1')
  title.classList.add('toolbar')
+ if(operator)title.append(button('Сохранённые',()=>savedDialog(origin,input,chat)))
  title.append(clear)
  function show(){
   log.replaceChildren()
@@ -1437,6 +1510,7 @@ function assistantChat(){
     if(item.operator)answer.append(node('p',item.title,'operator-answer'))
     else answer.append(row(item.title,item.subtitle,open))
    }
+   if(operator&&entry.savedText)answer.append(saveAnswer(entry,origin))
    if(entry.plan?.kind&&!entry.finished&&entry===chat.turns.at(-1)){
     const confirm=button(entry.pending?'Проверяю…':entry.plan.label,()=>execute(entry),'assistant-action')
     confirm.disabled=!!entry.pending
@@ -1449,7 +1523,7 @@ function assistantChat(){
   if(operator){
    if(!last&&selected){
     const plus=selected.items?.some(i=>/plus[ _-]?h/i.test(i.supplier))
-    for(const q of ['Что с заказом?',plus?'Проверь в plus H':'Где посылка?','Что заказали?'])
+    for(const q of ['Разберись с заказом',plus?'Проверь в plus H':'Где посылка?','Что заказали?'])
      shortcuts.append(button(q,()=>ask(q)))
    }
    if(!last&&!number){
@@ -1546,6 +1620,7 @@ function assistantChat(){
     entry.number=result.number||number
     entry.topic=result.topic
     entry.actions=Array.isArray(result.actions)?result.actions:[]
+    entry.savedText=result.text
     entry.lines=[{title:result.text,operator:true}]
     if(result.number)chat.context=[result.number]
    }
