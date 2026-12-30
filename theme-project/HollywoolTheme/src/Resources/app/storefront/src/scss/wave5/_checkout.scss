@@ -29,7 +29,8 @@ html body.is-ctl-checkout {
         background-color: var(--hwt-surface-raised);
         color: var(--hwt-text);
 
-        &:not(.is-invalid) {
+        // The header search keeps its own single outer frame (redesign/_header.scss).
+        &:not(.is-invalid):not(.header-search-input) {
             border: 1px solid var(--hwt-line-strong);
         }
     }

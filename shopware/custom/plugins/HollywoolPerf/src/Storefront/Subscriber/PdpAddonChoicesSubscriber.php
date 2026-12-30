@@ -4,6 +4,8 @@ namespace Hollywool\Perf\Storefront\Subscriber;
 
 use Psr\Cache\CacheItemPoolInterface;
 use Shopware\Core\Content\Product\SalesChannel\SalesChannelProductEntity;
+use Shopware\Core\Framework\Adapter\Cache\CacheTagCollector;
+use Shopware\Core\Framework\DataAbstractionLayer\Cache\EntityCacheKeyGenerator;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsAnyFilter;
@@ -29,7 +31,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 final class PdpAddonChoicesSubscriber implements EventSubscriberInterface
 {
     private const MAX_VARIANTS = 12;
-    private const CACHE_PREFIX = 'hw.pdp-addons.v1.';
+    private const CACHE_PREFIX = 'hw.pdp-addons.v2.';
     private const CACHE_TTL = 300;
     private const DIAMETER_PATTERN = '/^\s*(\d+(?:[.,]\d+)?)\s*(?:мм|mm)\s*$/iu';
 
@@ -37,6 +39,7 @@ final class PdpAddonChoicesSubscriber implements EventSubscriberInterface
         private readonly EntityRepository $productCrossSellingRepository,
         private readonly SalesChannelRepository $salesChannelProductRepository,
         private readonly ?CacheItemPoolInterface $cache = null,
+        private readonly ?CacheTagCollector $tagCollector = null,
     ) {
     }
 
@@ -72,6 +75,7 @@ final class PdpAddonChoicesSubscriber implements EventSubscriberInterface
             $item = $this->cache->getItem($cacheKey);
             if ($item->isHit() && \is_array($cached = $item->get()) && \array_key_exists('payload', $cached)) {
                 if (\is_array($cached['payload'])) {
+                    $this->tagRenderedProducts(array_merge([$ownerId], self::payloadProductIds($cached['payload'])));
                     $event->getPage()->addExtension('hwAddonChoices', new ArrayEntity($cached['payload']));
                 }
 
@@ -154,6 +158,8 @@ final class PdpAddonChoicesSubscriber implements EventSubscriberInterface
             }
             $items[] = [
                 'id' => $parent->getId(),
+                // An assigned child keeps its family here: DAL stock writes drop only the parent's tag.
+                'parentId' => $parent->getParentId(),
                 'name' => (string) ($parent->getTranslation('name') ?? $parent->getName() ?? ''),
                 'cover' => $parent->getCover()?->getMedia()?->getUrl(),
                 'hasVariants' => isset($byParent[$id]),
@@ -162,15 +168,10 @@ final class PdpAddonChoicesSubscriber implements EventSubscriberInterface
                 'variants' => $rows,
             ];
         }
-        $tags = ['product-' . $ownerId];
-        foreach ($ids as $assignedId) {
-            $tags[] = 'product-' . $assignedId;
-        }
-        foreach ($items as $itemRow) {
-            foreach ($itemRow['variants'] as $variantRow) {
-                $tags[] = 'product-' . $variantRow['id'];
-            }
-        }
+        $rendered = array_merge([$ownerId], $ids, self::payloadProductIds(['items' => $items]));
+        $tags = array_map(EntityCacheKeyGenerator::buildProductTag(...), $rendered);
+        // The page cache must drop this PDP when a foreign add-on variant's stock changes (`available`).
+        $this->tagRenderedProducts($rendered);
         if ($items === []) {
             $this->saveCache($cacheKey, null, $tags);
 
@@ -203,6 +204,34 @@ final class PdpAddonChoicesSubscriber implements EventSubscriberInterface
             $item->tag(array_values(array_unique($tags)));
         }
         $this->cache->save($item);
+    }
+
+    /** @param list<string> $productIds */
+    private function tagRenderedProducts(array $productIds): void
+    {
+        if ($this->tagCollector === null || $productIds === []) {
+            return;
+        }
+        $this->tagCollector->addTag(...array_values(array_unique(array_map(EntityCacheKeyGenerator::buildProductTag(...), $productIds))));
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     *
+     * @return list<string>
+     */
+    private static function payloadProductIds(array $payload): array
+    {
+        $ids = [];
+        foreach ($payload['items'] ?? [] as $row) {
+            $ids[] = (string) ($row['id'] ?? '');
+            $ids[] = (string) ($row['parentId'] ?? '');
+            foreach ($row['variants'] ?? [] as $variant) {
+                $ids[] = (string) ($variant['id'] ?? '');
+            }
+        }
+
+        return array_values(array_filter($ids, static fn (string $id): bool => $id !== ''));
     }
 
     /** @return array{0: float, 1: float}|null */

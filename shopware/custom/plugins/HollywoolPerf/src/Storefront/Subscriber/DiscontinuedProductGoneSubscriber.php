@@ -34,6 +34,9 @@ class DiscontinuedProductGoneSubscriber implements EventSubscriberInterface
 {
     private const PRODUCT_ROUTE = 'frontend.detail.page';
 
+    /** @var list<string>|null */
+    private ?array $languageIds = null;
+
     public function __construct(
         private readonly Connection $connection,
         private readonly LoggerInterface $logger,
@@ -110,7 +113,7 @@ class DiscontinuedProductGoneSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $productId = $this->productIdForSeoPath($path, $salesChannelId);
+        $productId = $this->productIdForSeoPath($path, $salesChannelId, $this->languageId($request));
         if ($productId === null) {
             // never was a product URL of ours - leave the 404 alone
             return;
@@ -162,25 +165,87 @@ class DiscontinuedProductGoneSubscriber implements EventSubscriberInterface
         return \is_string($id) && $id !== '' ? $id : null;
     }
 
+    private function languageId(Request $request): ?string
+    {
+        $context = $request->attributes->get(PlatformRequest::ATTRIBUTE_SALES_CHANNEL_CONTEXT_OBJECT);
+        if ($context instanceof SalesChannelContext && method_exists($context, 'getLanguageId')) {
+            $id = $context->getLanguageId();
+            if (\is_string($id) && $id !== '') {
+                return strtolower(str_replace('-', '', $id));
+            }
+        }
+
+        // RequestTransformer puts sw-language-id into the request HEADERS (6.7), not the
+        // attributes; the attribute is only a fallback for callers that set it there.
+        $headerId = $request->headers->get(PlatformRequest::HEADER_LANGUAGE_ID);
+        if (!\is_string($headerId) || $headerId === '') {
+            $headerId = $request->attributes->get(PlatformRequest::HEADER_LANGUAGE_ID);
+        }
+
+        return \is_string($headerId) && $headerId !== '' ? strtolower(str_replace('-', '', $headerId)) : null;
+    }
+
     /**
      * Any seo_url row - including is_deleted = 1 - proves the path once served
      * this product, which is exactly the population whose links are still out
      * there being crawled.
+     *
+     * Binds language_id explicitly so MariaDB seeks uniq.seo_url.seo_path_info
+     * (language_id, sales_channel_id, seo_path_info) instead of scanning the
+     * whole seo_url table (~538k rows) on every 404.
+     *
+     * Deterministic ORDER BY before LIMIT 1 prefers active products over
+     * discontinued/deleted ones (and live seo_url rows, exact sales-channel,
+     * current language) so index plan changes never flip a 404 into 410 Gone.
      */
-    private function productIdForSeoPath(string $path, string $salesChannelId): ?string
+    private function productIdForSeoPath(string $path, string $salesChannelId, ?string $languageId = null): ?string
     {
+        if ($this->languageIds === null) {
+            $rows = $this->connection->fetchFirstColumn('SELECT LOWER(HEX(id)) FROM language');
+            $this->languageIds = array_values(array_filter(
+                array_map(static fn (mixed $v): string => \is_string($v) ? strtolower($v) : '', $rows),
+                static fn (string $v): bool => $v !== '',
+            ));
+        }
+        if ($this->languageIds === []) {
+            return null;
+        }
+
+        $params = [
+            'path' => $path,
+            'route' => self::PRODUCT_ROUTE,
+            'salesChannelId' => $salesChannelId,
+        ];
+        $scopes = [];
+        foreach ($this->languageIds as $i => $langId) {
+            $params['lang' . $i] = $langId;
+            $scopes[] = '(s.language_id = UNHEX(:lang' . $i . ') AND s.sales_channel_id = UNHEX(:salesChannelId))';
+            $scopes[] = '(s.language_id = UNHEX(:lang' . $i . ') AND s.sales_channel_id IS NULL)';
+        }
+
+        $orderClauses = [
+            'CASE WHEN p.id IS NOT NULL AND p.active = 1 THEN 0 ELSE 1 END ASC',
+            's.is_deleted ASC',
+            'CASE WHEN s.sales_channel_id = UNHEX(:salesChannelId) THEN 0 ELSE 1 END ASC',
+        ];
+        if ($languageId !== null) {
+            $params['currentLanguageId'] = $languageId;
+            $orderClauses[] = 'CASE WHEN s.language_id = UNHEX(:currentLanguageId) THEN 0 ELSE 1 END ASC';
+        }
+        $orderClauses[] = 's.id ASC';
+
         $id = $this->connection->fetchOne(
-            'SELECT LOWER(HEX(foreign_key))
-               FROM seo_url
-              WHERE seo_path_info = :path
-                AND route_name = :route
-                AND (sales_channel_id = UNHEX(:salesChannelId) OR sales_channel_id IS NULL)
+            'SELECT LOWER(HEX(s.foreign_key))
+               FROM seo_url s
+               LEFT JOIN product p
+                 ON p.id = s.foreign_key
+                AND p.version_id = UNHEX("0fa91ce3e96a4bc2be4bd9ce752c3425")
+              WHERE s.seo_path_info = :path
+                AND s.route_name = :route
+                AND (' . implode(' OR ', $scopes) . ')
+              ORDER BY ' . implode(', ', $orderClauses) . '
               LIMIT 1',
-            [
-                'path' => $path,
-                'route' => self::PRODUCT_ROUTE,
-                'salesChannelId' => $salesChannelId,
-            ],
+            $params,
         );
 
         return \is_string($id) && $id !== '' ? $id : null;

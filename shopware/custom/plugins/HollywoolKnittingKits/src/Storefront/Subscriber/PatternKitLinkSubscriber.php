@@ -2,6 +2,7 @@
 
 namespace Hollywool\KnittingKits\Storefront\Subscriber;
 
+use Hollywool\KnittingKits\Kit\KitPresentation;
 use Hollywool\KnittingKits\Service\KitCatalogReader;
 use Hollywool\KnittingKits\Service\KnittingKitsConfig;
 use Shopware\Core\Framework\Struct\ArrayEntity;
@@ -40,7 +41,10 @@ final class PatternKitLinkSubscriber implements EventSubscriberInterface
         }
 
         // The CMS buy box may hold its own copy of the product, so the page carries the link too.
-        $link = new ArrayEntity(['patternKey' => $patternKey]);
+        $shortName = KitPresentation::shortPatternName((string) $product->getTranslation('name'));
+        $link = new ArrayEntity($shortName === ''
+            ? ['patternKey' => $patternKey]
+            : ['patternKey' => $patternKey, 'shortName' => $shortName]);
         $product->addExtension('hwKitLink', $link);
         $event->getPage()->addExtension('hwKitLink', $link);
     }

@@ -33,7 +33,8 @@
       "type": {
         "label": "Was möchten Sie tun?",
         "return": "Ware zurückgeben",
-        "exchange": "Ware umtauschen"
+        "exchange": "Ware umtauschen",
+        "exchangeOffer": "Passt eine andere Größe, Farbe oder ein anderes Modell besser? Sie können den Umtausch wählen und uns Ihren Wunsch im Nachrichtenfeld mitteilen. Wir prüfen die Verfügbarkeit."
       },
       "reason": {
         "label": "Grund",

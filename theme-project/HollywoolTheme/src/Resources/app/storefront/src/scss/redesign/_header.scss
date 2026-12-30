@@ -310,6 +310,7 @@ body.is-act-home .header-main .hw-header-search #searchCollapse.collapse:not(.sh
     line-height: var(--hwt-leading-body);
     min-width: var(--hwt-touch);
     padding: 0;
+    position: relative;
     width: var(--hwt-touch);
 
     .icon {
@@ -329,15 +330,29 @@ body.is-act-home .header-main .hw-header-search #searchCollapse.collapse:not(.sh
 
 .header-main .hw-header-actions .header-cart-badge,
 .header-main .hw-header-actions .header-wishlist-badge {
+    align-items: center;
     background: var(--hwt-primary) !important;
     border-radius: var(--hwt-radius-chip);
+    // Bootstrap .badge is content-box: without border-box the padding widened it to 24x16.
+    box-shadow: 0 0 0 1.5px var(--hwt-surface-shell);
+    box-sizing: border-box;
     color: var(--hwt-on-primary);
-    font-size: var(--hwt-text-xs);
-    font-weight: var(--hwt-weight-strong);
+    display: inline-flex;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    height: 15px;
+    justify-content: center;
     line-height: 1;
-    min-height: 20px;
-    min-width: 20px;
-    padding: 2px 5px;
+    min-width: 15px;
+    padding: 0 3.5px;
+    position: absolute;
+    right: 4px;
+    top: 5px;
+
+    &:empty {
+        display: none;
+    }
 }
 
 // Language (mockup summary#header-language-trigger): globe, name; 14px, 800; the dropdown
@@ -462,11 +477,19 @@ body.is-act-home .header-main .hw-header-search #searchCollapse.collapse:not(.sh
     }
 
     // Perf clipped the trigger to the flag-only 38 px; the V109 label is wider.
+    // width: auto drops Perf's 38 px so the 44 px floor no longer clips the RU label.
     .header-main .hw-header-language .top-bar-nav-btn {
-        gap: 0.15rem;
+        gap: 4px;
         max-width: none;
         min-width: var(--hwt-touch);
-        padding: 0 0.22rem;
+        padding: 0 6px;
+        width: auto;
+
+        // width: auto also exposes Perf's older 22 px ::before globe next to the 19 px SVG.
+        &::before {
+            content: none;
+            display: none;
+        }
     }
 
     .header-main .hw-header-language .hw-lang-name {

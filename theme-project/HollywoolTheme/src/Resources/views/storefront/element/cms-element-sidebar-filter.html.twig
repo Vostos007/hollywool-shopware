@@ -1,5 +1,18 @@
 {% sw_extends '@Storefront/storefront/element/cms-element-sidebar-filter.html.twig' %}
 
+{# Perf renders .filter-panel only from 12 products (HollywoolPerf filter-panel.html.twig). Below
+   that the whole element is dropped on the server: no dangling title or empty phone opener, and
+   from 12 up the wrapper stays in the DOM while Shopware moves the panel into the sheet. Use `??`
+   rather than `|default(null)` because ProductListingResult implements \Countable (count 0 is empty). #}
+{% block element_sidebar_filter %}
+    {% set hwSidebarListing = (cmsPage is defined and cmsPage)
+        ? (cmsPage.getFirstElementOfType('product-listing').data.listing ?? null)
+        : (listing ?? null) %}
+    {% if hwSidebarListing is null or hwSidebarListing.total >= 12 %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
 {# The mobile offcanvas copies only the native wrapper contents. The desktop
    disclosure stays outside that wrapper so the mobile sheet gets its usual header. #}
 {% block element_product_listing_filter_button %}

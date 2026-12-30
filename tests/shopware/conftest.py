@@ -33,3 +33,32 @@ def pytest_collection_modifyitems(config, items):  # noqa: ARG001
                 )
             ):
                 item.add_marker(_SKIP)
+
+
+@pytest.fixture()
+def mariadb_sql():
+    """Run SQL on a real MariaDB: HW_TEST_MARIADB_CMD is the client command, e.g.
+    ``docker exec -i <container> mariadb -uroot -p<pw>`` (stdin = SQL). Skipped when unset.
+    Each test gets its own throw-away database. Returns ``run(sql) -> list[list[str]]``."""
+    import os
+    import shlex
+    import subprocess
+    import uuid
+
+    cmd = os.environ.get("HW_TEST_MARIADB_CMD", "")
+    if not cmd:
+        pytest.skip("NOT RUN: set HW_TEST_MARIADB_CMD to a MariaDB client command")
+    base = [*shlex.split(cmd), "-N", "-B", "--default-character-set=utf8mb4"]
+    db = f"hw_test_{uuid.uuid4().hex[:12]}"
+
+    def run(sql: str, use_db: bool = True) -> list[list[str]]:
+        script = (f"USE {db};\n" if use_db else "") + sql
+        proc = subprocess.run(base, input=script, capture_output=True, text=True, check=False)
+        assert proc.returncode == 0, proc.stderr
+        return [line.split("\t") for line in proc.stdout.splitlines()]
+
+    run(f"CREATE DATABASE {db} DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;", use_db=False)
+    try:
+        yield run
+    finally:
+        run(f"DROP DATABASE {db};", use_db=False)

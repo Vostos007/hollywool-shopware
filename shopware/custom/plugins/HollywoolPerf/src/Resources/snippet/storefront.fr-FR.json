@@ -33,7 +33,8 @@
       "type": {
         "label": "Que souhaitez-vous faire ?",
         "return": "Retourner des articles",
-        "exchange": "Échanger des articles"
+        "exchange": "Échanger des articles",
+        "exchangeOffer": "Vous préférez une autre taille, une autre couleur ou un autre modèle ? Vous pouvez choisir un échange et préciser votre souhait dans le message ci-dessous. Nous vérifierons la disponibilité."
       },
       "reason": {
         "label": "Motif",

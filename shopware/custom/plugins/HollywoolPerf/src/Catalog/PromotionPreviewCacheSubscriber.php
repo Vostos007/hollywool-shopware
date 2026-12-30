@@ -14,6 +14,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\Cache\EntityCacheKeyGenerator;
 use Shopware\Core\Framework\DataAbstractionLayer\Event\EntityWrittenContainerEvent;
 use Shopware\Core\PlatformRequest;
 use Shopware\Core\System\SalesChannel\SalesChannelContext;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
@@ -43,6 +44,7 @@ final class PromotionPreviewCacheSubscriber implements EventSubscriberInterface
         private readonly CatalogPromotionPreviewBuilder $builder,
         private readonly \Psr\Clock\ClockInterface $clock,
         private readonly bool $softPurge = false,
+        private readonly ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -101,26 +103,73 @@ final class PromotionPreviewCacheSubscriber implements EventSubscriberInterface
 
     public function onOrderPlaced(CheckoutOrderPlacedEvent $event, string $eventName, EventDispatcherInterface $dispatcher): void
     {
-        $lines = $event->getOrder()->getLineItems();
-        if ($lines === null || $this->usesUpLimitedPromotion($lines)) {
-            $this->builder->reset();
-            $this->invalidator->invalidate([self::CACHE_TAG], true);
-            return;
+        // The order already exists: a cache failure must never reach the checkout.
+        try {
+            $this->invalidateAfterOrder($event, $dispatcher);
+        } catch (\Throwable $e) {
+            $this->logFailure($event, $e);
         }
-        // Core lowers the stock by SQL and leaves the pages cached: refresh the sold goods and their listings.
-        $ids = [];
-        foreach ($lines as $line) {
-            if ($line->getProductId() !== null) {
-                $ids[$line->getProductId()] = true;
+    }
+
+    /** A throwing logger must never escape into checkout either. */
+    private function logFailure(CheckoutOrderPlacedEvent $event, \Throwable $e): void
+    {
+        try {
+            $this->logger?->error('Cache invalidation after order placed failed', [
+                'orderId' => $event->getOrderId(),
+                'exception' => $e::class,
+                'message' => $e->getMessage(),
+            ]);
+        } catch (\Throwable) {
+            // nothing left to do: the order is already placed
+        }
+    }
+
+    private function invalidateAfterOrder(CheckoutOrderPlacedEvent $event, EventDispatcherInterface $dispatcher): void
+    {
+        // Each step has its own guard, so a failed global purge still refreshes the sold goods.
+        $lines = null;
+        try {
+            $lines = $event->getOrder()->getLineItems();
+        } catch (\Throwable $e) {
+            $this->logFailure($event, $e);
+        }
+        try {
+            if ($lines === null || $this->usesUpLimitedPromotion($lines)) {
+                $this->builder->reset();
+                $this->invalidator->invalidate([self::CACHE_TAG], true);
             }
+        } catch (\Throwable $e) {
+            $this->logFailure($event, $e);
         }
-        if ($ids === []) {
+        try {
+            // Core lowers the stock by SQL and leaves the pages cached: refresh the sold goods and their listings.
+            $ids = [];
+            foreach ($lines ?? [] as $line) {
+                if ($line->getProductId() !== null) {
+                    $ids[$line->getProductId()] = true;
+                }
+            }
+            if ($ids === []) {
+                return;
+            }
+            $ids = array_map('strval', array_keys($ids));
+        } catch (\Throwable $e) {
+            $this->logFailure($event, $e);
             return;
         }
-        $ids = array_map('strval', array_keys($ids));
-        $dispatcher->dispatch(new InvalidateProductCache($ids, true));
-        // Hand-picked blocks carry the variant's own tag, the core event clears only the parent's.
-        $this->invalidator->invalidate(array_map(EntityCacheKeyGenerator::buildProductTag(...), $ids), true);
+        try {
+            $dispatcher->dispatch(new InvalidateProductCache($ids, true));
+        } catch (\Throwable $e) {
+            $this->logFailure($event, $e);
+        }
+        try {
+            // Hand-picked blocks and add-on choices carry the variant's own tag, the core event clears only the parent's;
+            // a failing dispatcher above never skips this.
+            $this->invalidator->invalidate(array_map(EntityCacheKeyGenerator::buildProductTag(...), $ids), true);
+        } catch (\Throwable $e) {
+            $this->logFailure($event, $e);
+        }
     }
 
     /** An order changes the prices of other goods only by using up a limited automatic promotion; codes are never previewed. */

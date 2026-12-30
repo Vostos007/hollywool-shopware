@@ -2,5 +2,10 @@
 <aside class="hwk-card" aria-labelledby="hwk-card-title">
     <h2 class="hwk-card__title" id="hwk-card-title">{{ 'hwKit.card.title'|trans|sw_sanitize }}</h2>
     <p class="hwk-card__text">{{ 'hwKit.card.text'|trans|sw_sanitize }}</p>
-    <a class="btn btn-outline-primary hwk-card__link" href="{{ path('frontend.hollywool.kit.page', { patternKey: hwKitLink.patternKey }) }}">{{ 'hwKit.card.cta'|trans|sw_sanitize }}</a>
+    {% set cta = 'hwKit.card.cta'|trans|sw_sanitize %}
+    {% set shortName = hwKitLink.shortName|default('') %}
+    {% if shortName %}
+        {% set cta = cta ~ (context.languageInfo.localeCode starts with 'fr' ? ' : ' : ': ') ~ shortName %}
+    {% endif %}
+    <a class="btn btn-outline-primary hwk-card__link text-wrap text-break mw-100 h-auto lh-sm" href="{{ path('frontend.hollywool.kit.page', { patternKey: hwKitLink.patternKey }) }}">{{ cta }}</a>
 </aside>

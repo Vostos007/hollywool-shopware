@@ -11,7 +11,7 @@
                 {% set hwOauthClients = tinect_oauth_clients(context.context) %}
                 {% if hwOauthClients|length > 0 %}
                     {% set hwGooglePrivacyNotice = 'hollywool.auth.googlePrivacyNotice'|trans %}
-                    <p class="small text-muted mt-3 mb-0">
+                    <p class="small text-muted mt-3 mb-0 px-3">
                         {{ hwGooglePrivacyNotice|sw_sanitize }}
                     </p>
                 {% endif %}

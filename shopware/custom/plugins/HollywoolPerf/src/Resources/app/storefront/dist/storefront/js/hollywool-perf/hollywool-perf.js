@@ -1584,11 +1584,61 @@
           return true;
         }
 
+        var cartShippingDisclosures = ['shipping-terms', 'shipping-methods'];
+
+        function bindCartShippingDisclosurePersistence() {
+          if (storefrontPathname(window.location.pathname) !== '/checkout/cart') return;
+
+          cartShippingDisclosures.forEach(function (name) {
+            var id = 'hw-' + name;
+            var storageKey = 'hollywool:cart-' + name + '-open';
+            var details = document.getElementById(id);
+            try {
+              if (details && window.sessionStorage.getItem(storageKey) === '1') details.open = true;
+              window.sessionStorage.removeItem(storageKey);
+            } catch (error) {
+              // The native disclosure still works when storage is disabled.
+            }
+
+            window.addEventListener('pagehide', function () {
+              var current = document.getElementById(id);
+              try {
+                if (current && current.open) window.sessionStorage.setItem(storageKey, '1');
+                else window.sessionStorage.removeItem(storageKey);
+              } catch (error) {
+                // Cart navigation does not depend on storage.
+              }
+            });
+          });
+        }
+
+        function checkoutDeliveryMessage(root) {
+          var current = root.querySelector('[data-hw-delivery-current]');
+          if (!current) return '';
+          var hint = root.querySelector('[data-hw-shipping-step-hint="cart"]') ||
+            root.querySelector('.hw-ship-scale__end, .hw-delivery__note');
+          return [current, hint].filter(Boolean).map(function (element) {
+            return element.textContent.replace(/\s+/g, ' ').trim();
+          }).join('. ');
+        }
+
         function syncCheckoutQuantityResponse(html, state) {
           var parser = new DOMParser();
           var sourceDocument = parser.parseFromString(html, 'text/html');
+          cartShippingDisclosures.forEach(function (name) {
+            var id = 'hw-' + name;
+            var current = document.getElementById(id);
+            var updated = sourceDocument.getElementById(id);
+            if (current && updated) updated.open = current.open;
+          });
           stripCheckoutQuantitySuccessFlashes(sourceDocument);
+          var deliveryStatus = document.querySelector('[data-hw-delivery-status]');
+          var previousDelivery = deliveryStatus ? checkoutDeliveryMessage(document) : '';
           var content = replaceCheckoutElement(sourceDocument, '#content-main');
+          if (content && deliveryStatus) {
+            var updatedDelivery = checkoutDeliveryMessage(content);
+            if (updatedDelivery && updatedDelivery !== previousDelivery) deliveryStatus.textContent = updatedDelivery;
+          }
           replaceCheckoutElement(sourceDocument, '.header-cart', 'outer');
           refreshCheckoutHeaderWidget();
 
@@ -1667,6 +1717,7 @@
           }
 
           document.documentElement.dataset.hollywoolCheckoutQuantityAjaxBound = '1';
+          bindCartShippingDisclosurePersistence();
 
           document.addEventListener('change', function (event) {
             var input = event.target;
@@ -1694,15 +1745,42 @@
           var sourceFormContainer = sourceDocument.querySelector('.product-detail-form-container');
           var currentForm = document.querySelector('#productDetailPageBuyProductForm');
           var sourceForm = sourceDocument.querySelector('#productDetailPageBuyProductForm');
-          if (!currentForm || !sourceForm) {
-            if (!currentFormContainer || !sourceFormContainer) return false;
-            currentFormContainer.replaceWith(document.importNode(sourceFormContainer, true));
-            window.PluginManager.initializePluginsInParentElement(document.querySelector('.product-detail-form-container'));
-            return true;
+          var currentContainer = currentForm && currentForm.querySelector('.buy-widget-container');
+          var sourceContainer = sourceForm && sourceForm.querySelector('.buy-widget-container');
+
+          // Shopware keeps plugin instances in plain arrays: drop those whose node is about to go,
+          // and those already detached (an async initialisation that resolves after a newer switch).
+          function forgetPluginInstances(root) {
+            if (!window.PluginManager || typeof window.PluginManager.getPluginInstances !== 'function') return;
+            ['QuantitySelector', 'AddToCart'].forEach(function (name) {
+              var instances;
+              try { instances = window.PluginManager.getPluginInstances(name); } catch (e) { return; }
+              if (!Array.isArray(instances)) return;
+              for (var i = instances.length - 1; i >= 0; i -= 1) {
+                var instanceEl = instances[i] && instances[i].el;
+                if ((root && root.contains(instanceEl)) || (instanceEl && !instanceEl.isConnected)) instances.splice(i, 1);
+              }
+            });
           }
 
-          var currentContainer = currentForm.querySelector('.buy-widget-container');
-          var sourceContainer = sourceForm.querySelector('.buy-widget-container');
+          // initializePluginsInParentElement is async: when it resolves after a newer switch removed the node,
+          // it has registered a detached instance, so prune detached ones once it settles.
+          function initPlugins(parent) {
+            if (!window.PluginManager || typeof window.PluginManager.initializePluginsInParentElement !== 'function') return;
+            var pending = window.PluginManager.initializePluginsInParentElement(parent);
+            Promise.resolve(pending).finally(function () { forgetPluginInstances(null); });
+          }
+
+          // A variant that was not buyable has no buy container to patch into: take the whole fetched form.
+          if (!currentForm || !sourceForm || (!currentContainer && sourceContainer)) {
+            if (!currentFormContainer || !sourceFormContainer) return false;
+            forgetPluginInstances(currentFormContainer);
+            var newFormContainer = document.importNode(sourceFormContainer, true);
+            currentFormContainer.replaceWith(newFormContainer);
+            prepareProductDetailAddToCartRedirect(newFormContainer.querySelector('#productDetailPageBuyProductForm'));
+            initPlugins(newFormContainer);
+            return true;
+          }
 
           currentForm.querySelectorAll('input[type="hidden"]').forEach(function (input) {
             input.remove();
@@ -1715,40 +1793,97 @@
 
           prepareProductDetailAddToCartRedirect(currentForm);
 
+          // Replace the whole quantity group: the native QuantitySelector keeps its options
+          // (purchaseLimitUrl) on the node, so copying attributes would leave variant A's URL on B.
           var currentQuantityGroup = currentForm.querySelector('.product-detail-quantity-group');
           var sourceQuantityGroup = sourceForm.querySelector('.product-detail-quantity-group');
-          var currentQuantityInput = currentForm.querySelector('.quantity-selector-group-input');
-          var sourceQuantityInput = sourceForm.querySelector('.quantity-selector-group-input');
-
-          if (currentQuantityGroup && sourceQuantityGroup) {
-            currentQuantityGroup.id = sourceQuantityGroup.id || currentQuantityGroup.id;
+          // Variant A's stock-adjusted alert and the native template/options must not outlive A.
+          ['.quantity-stock-adjusted-alert', '.js-quantity-stock-adjusted-template'].forEach(function (selector) {
+            currentForm.querySelectorAll(selector).forEach(function (node) {
+              node.remove();
+            });
+          });
+          var sourceAdjustedTemplate = sourceForm.querySelector('.js-quantity-stock-adjusted-template');
+          if (sourceAdjustedTemplate) {
+            currentForm.appendChild(document.importNode(sourceAdjustedTemplate, true));
           }
+          if (sourceForm.hasAttribute('data-add-to-cart-options')) {
+            currentForm.setAttribute('data-add-to-cart-options', sourceForm.getAttribute('data-add-to-cart-options'));
+          } else {
+            currentForm.removeAttribute('data-add-to-cart-options');
+          }
+          var addToCartPlugin = window.PluginManager && typeof window.PluginManager.getPluginInstanceFromElement === 'function'
+            ? window.PluginManager.getPluginInstanceFromElement(currentForm, 'AddToCart') : null;
+          if (addToCartPlugin && addToCartPlugin.options) {
+            var parsedOptions = {};
+            try { parsedOptions = JSON.parse(currentForm.getAttribute('data-add-to-cart-options') || '{}'); } catch (e) { parsedOptions = {}; }
+            ['stockAdjustedText', 'outOfStockText'].forEach(function (key) {
+              if (parsedOptions[key] === undefined) delete addToCartPlugin.options[key];
+              else addToCartPlugin.options[key] = parsedOptions[key];
+            });
+          }
+          if (currentQuantityGroup) forgetPluginInstances(currentQuantityGroup);
+          var quantityParent = null;
+          if (currentQuantityGroup && sourceQuantityGroup) {
+            var oldInput = currentQuantityGroup.querySelector('.quantity-selector-group-input');
+            var keptValue = oldInput ? Number(oldInput.value) : NaN;
+            var newQuantityGroup = document.importNode(sourceQuantityGroup, true);
+            currentQuantityGroup.replaceWith(newQuantityGroup);
+            quantityParent = newQuantityGroup.parentElement;
+            var newInput = newQuantityGroup.querySelector('.quantity-selector-group-input');
+            if (newInput) {
+              var min = Number(newInput.getAttribute('min') || '1');
+              var max = Number(newInput.getAttribute('max') || keptValue || min);
+              var next = isFinite(keptValue) ? keptValue : Number(newInput.value || min);
+              newInput.value = String(Math.min(Math.max(next, min), max));
+              clampQuantityInput(newInput, true);
+            }
+          } else if (currentQuantityGroup) {
+            // B has no selector (e.g. digital, maxPurchase 1): A's quantity input must not be submitted.
+            currentQuantityGroup.remove();
+          } else if (sourceQuantityGroup && currentContainer) {
+            var insertedGroup = document.importNode(sourceQuantityGroup, true);
+            currentContainer.insertBefore(insertedGroup, currentContainer.firstChild);
+            quantityParent = currentContainer;
+          }
+          if (quantityParent) initPlugins(quantityParent);
 
-          if (currentQuantityInput && sourceQuantityInput) {
-            var sourceValue = sourceQuantityInput.value;
-            ['name', 'min', 'max', 'step', 'value', 'aria-label'].forEach(function (attr) {
-              var value = sourceQuantityInput.getAttribute(attr);
-              if (value === null) {
-                currentQuantityInput.removeAttribute(attr);
+          [
+            '.quantity-area-live',
+            '[data-quantity-reduced-alert]'
+          ].forEach(function (selector) {
+            var currentNode = currentForm.querySelector(selector);
+            var sourceNode = sourceForm.querySelector(selector);
+            if (currentNode && sourceNode) {
+              currentNode.replaceWith(document.importNode(sourceNode, true));
+            } else if (currentNode) {
+              currentNode.remove();
+            } else if (sourceNode) {
+              var imported = document.importNode(sourceNode, true);
+              var liveGroup = currentForm.querySelector('.product-detail-quantity-group');
+              if (selector === '.quantity-area-live' && liveGroup) {
+                liveGroup.insertAdjacentElement('afterend', imported);
               } else {
-                currentQuantityInput.setAttribute(attr, value);
+                (currentForm.querySelector('.buy-widget-container') || currentForm).appendChild(imported);
+              }
+            }
+          });
+
+          // The buy button keeps variant A's exhausted state unless it follows the fetched variant.
+          var currentBuy = currentForm.querySelector('.btn-buy');
+          var sourceBuy = sourceForm.querySelector('.btn-buy');
+          if (currentBuy && sourceBuy) {
+            ['disabled', 'aria-disabled'].forEach(function (attr) {
+              if (sourceBuy.hasAttribute(attr)) {
+                currentBuy.setAttribute(attr, sourceBuy.getAttribute(attr));
+              } else {
+                currentBuy.removeAttribute(attr);
               }
             });
-
-            var currentNumericValue = Number(currentQuantityInput.value || sourceValue || '1');
-            var min = Number(currentQuantityInput.getAttribute('min') || '1');
-            var max = Number(currentQuantityInput.getAttribute('max') || currentNumericValue);
-            currentQuantityInput.value = String(Math.min(Math.max(currentNumericValue, min), max));
-            clampQuantityInput(currentQuantityInput, true);
+            currentBuy.classList.toggle('disabled', sourceBuy.classList.contains('disabled'));
           }
 
-          if ((!currentContainer && sourceContainer) || (currentContainer && !sourceContainer)) {
-            if (currentContainer && !sourceContainer) {
-              currentContainer.remove();
-            } else if (!currentContainer && sourceContainer) {
-              currentForm.appendChild(document.importNode(sourceContainer, true));
-            }
-          }
+          if (currentContainer && !sourceContainer) currentContainer.remove();
 
           return true;
         }

@@ -4,6 +4,8 @@ namespace Hollywool\Projects\Storefront\Subscriber;
 
 use Hollywool\Projects\Service\RestockAnalogs;
 use Shopware\Core\Content\Product\ProductEntity;
+use Shopware\Core\Framework\Adapter\Cache\CacheTagCollector;
+use Shopware\Core\Framework\DataAbstractionLayer\Cache\EntityCacheKeyGenerator;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsAnyFilter;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
@@ -27,8 +29,10 @@ class RestockAnalogsSubscriber implements EventSubscriberInterface
 {
     private const CANDIDATES = 12;
 
-    public function __construct(private readonly SalesChannelRepository $products)
-    {
+    public function __construct(
+        private readonly SalesChannelRepository $products,
+        private readonly ?CacheTagCollector $tagCollector = null,
+    ) {
     }
 
     public static function getSubscribedEvents(): array
@@ -72,7 +76,22 @@ class RestockAnalogsSubscriber implements EventSubscriberInterface
             $byId[$entity->getId()] = $entity;
         }
 
-        return RestockAnalogs::pick($ids, $byId, RestockAnalogs::LIMIT, $this->sellableVariants($ids, $event));
+        $variants = $this->sellableVariants($ids, $event);
+        $picked = RestockAnalogs::pick($ids, $byId, RestockAnalogs::LIMIT, $variants);
+        // Rendered analogs show live availability: tag every candidate and variant they came from.
+        // A child candidate needs its family too: DAL stock writes drop only the parent's tag.
+        $families = array_filter(array_map(static fn ($p): ?string => $p->getParentId(), array_values($byId)));
+        $this->tagProducts(array_merge($ids, $families, array_map(static fn ($v): string => $v->getId(), $variants), array_map(static fn ($p): string => $p->getId(), $picked)));
+
+        return $picked;
+    }
+
+    /** @param list<string> $productIds */
+    private function tagProducts(array $productIds): void
+    {
+        if ($this->tagCollector !== null && $productIds !== []) {
+            $this->tagCollector->addTag(...array_values(array_unique(array_map(EntityCacheKeyGenerator::buildProductTag(...), $productIds))));
+        }
     }
 
     /**

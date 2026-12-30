@@ -33,7 +33,8 @@
       "type": {
         "label": "What would you like to do?",
         "return": "Return goods",
-        "exchange": "Exchange goods"
+        "exchange": "Exchange goods",
+        "exchangeOffer": "Would a different size, colour or model suit you better? You can choose an exchange and tell us what you prefer in the message below. We’ll check availability."
       },
       "reason": {
         "label": "Reason",

@@ -85,6 +85,18 @@ class YarnSubstituteMatcher
         'hemp' => ['hemp', 'hanf', 'конопля'],
     ];
 
+    private const LIVE_VERSION_HEX = '0fa91ce3e96a4bc2be4bd9ce752c3425';
+
+    /** Exact property group names parsed by parsePropertySpecs() (utf8mb4_unicode_ci in MariaDB). */
+    private const SPEC_PROPERTY_GROUPS = [
+        'composition', 'zusammensetzung', 'состав', 'material', 'материал',
+        'gauge', 'yarn gauge', 'maschenprobe', 'плотность вязания', 'плотность пряжи', 'maschenprobe (10x10 cm)',
+        'needle size', 'nadelstärke', 'размер спиц', 'needles', 'спицы', 'спицы, мм',
+        'yarn weight (cyc)',
+        'yarn meterage', 'lauflänge', 'метраж пряжи', 'length', 'длина нити', 'метраж',
+        'sales unit', 'yarn ball weight', 'gewicht', 'вес мотка', 'вес', 'масса', 'unit weight', 'weight per ball',
+    ];
+
     /** @var array<string, array<string, mixed>> */
     private array $propertySpecsCache = [];
 
@@ -876,13 +888,23 @@ class YarnSubstituteMatcher
         if ($ids === []) {
             return;
         }
-        $params = [];
+
+        // PHP trim() strips exactly " \t\n\r\0\x0B"; SQL TRIM() strips only spaces. The pattern is
+        // bound (not inlined) so it does not depend on the connection's backslash-escape mode.
+        $params = ['ws_trim_re' => '^[ \t\n\r\x00\x0B]+|[ \t\n\r\x00\x0B]+$'];
         $placeholders = [];
         foreach ($ids as $index => $id) {
             $params['id' . $index] = $id;
             $placeholders[] = 'UNHEX(:id' . $index . ')';
         }
         $in = implode(',', $placeholders);
+        $groupsIn = implode(',', array_map(static fn(string $g): string => '"' . $g . '"', self::SPEC_PROPERTY_GROUPS));
+        $liveVersion = 'UNHEX("' . self::LIVE_VERSION_HEX . '")';
+        // Enforce LIVE_VERSION on both parent and child branches (unlike the pre-change
+        // SQL, which omitted version filters) so draft/non-live property rows cannot
+        // leak into live specs and MariaDB uses the versioned indexes.
+        // LOWER(REGEXP_REPLACE(pgt.name, :ws_trim_re, '')) mirrors PHP trim() so names like
+        // ' Gauge' or "\tGauge\n" are not dropped before PHP parsing (MariaDB 11.8 PCRE).
         $rows = $this->connection->fetchAllAssociative(
             '(SELECT LOWER(HEX(pp.product_id)) as product_id, pgt.name as group_name, got.name as option_value
               FROM product_property pp
@@ -890,16 +912,16 @@ class YarnSubstituteMatcher
               INNER JOIN property_group pg ON pgo.property_group_id = pg.id
               INNER JOIN property_group_translation pgt ON pg.id = pgt.property_group_id AND pgt.language_id = UNHEX("2fbb5fe2e29a4d70aa5854ce7ce3e20b")
               INNER JOIN property_group_option_translation got ON pgo.id = got.property_group_option_id AND got.language_id = UNHEX("2fbb5fe2e29a4d70aa5854ce7ce3e20b")
-              WHERE pp.product_id IN (' . $in . '))
+              WHERE pp.product_id IN (' . $in . ') AND pp.product_version_id = ' . $liveVersion . ' AND LOWER(REGEXP_REPLACE(pgt.name, :ws_trim_re, \'\')) IN (' . $groupsIn . '))
              UNION
              (SELECT LOWER(HEX(child.parent_id)) as product_id, pgt.name as group_name, got.name as option_value
               FROM product child
-              INNER JOIN product_property pp ON pp.product_id = child.id
+              INNER JOIN product_property pp ON pp.product_id = child.id AND pp.product_version_id = child.version_id
               INNER JOIN property_group_option pgo ON pp.property_group_option_id = pgo.id
               INNER JOIN property_group pg ON pgo.property_group_id = pg.id
               INNER JOIN property_group_translation pgt ON pg.id = pgt.property_group_id AND pgt.language_id = UNHEX("2fbb5fe2e29a4d70aa5854ce7ce3e20b")
               INNER JOIN property_group_option_translation got ON pgo.id = got.property_group_option_id AND got.language_id = UNHEX("2fbb5fe2e29a4d70aa5854ce7ce3e20b")
-              WHERE child.parent_id IN (' . $in . '))',
+              WHERE child.parent_id IN (' . $in . ') AND child.version_id = ' . $liveVersion . ' AND LOWER(REGEXP_REPLACE(pgt.name, :ws_trim_re, \'\')) IN (' . $groupsIn . '))',
             $params
         );
 
