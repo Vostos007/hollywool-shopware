@@ -804,7 +804,9 @@
     const intent={return:'Возврат товара',address:'Изменение адреса',cancel:'Отмена заказа',refund:'Просит вернуть деньги',exchange:'Обмен',missing:'Не получил заказ',damage:'Повреждение',review:'Нужно уточнить запрос'}
     const states={open:'Расследование продолжается',closed:'Обращение закрыто',conflict:'Противоречивые ответы',review:'Нет однозначной связи с посылкой',unverified:'Не найдено подтверждение в почте',unknown:'Итог пока неизвестен'}
     box.append(el('b','Михалыч · '+(intent[c.intent]||intent.review)))
+    if(c.answeredAt)box.append(el('small','Zoho принял ответ из CRM · '+new Date(c.answeredAt*1000).toLocaleString('ru-RU',{timeZone:'Europe/Paris'})+' · Париж'))
     if(c.advice&&!c.stale)box.append(el('p',c.advice,'notice'))
+    if(c.learnedStep&&!c.stale&&!c.answeredAt)box.append(el('small','Из похожих обращений · '+c.learnedStep))
     if(c.threadMatch)box.append(el('small','Номер заказа найден в предыдущем письме этой переписки.'))
     box.append(el('small','Предыдущих писем от клиента — '+c.prior))
     box.append(el('p','Sendcloud '+(c.ticket?'№'+c.ticket:'')+' · '+states[c.status]))
