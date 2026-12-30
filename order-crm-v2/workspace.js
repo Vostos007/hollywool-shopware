@@ -1259,7 +1259,7 @@
   }
   async function returnPost(path,payload){
     const abort=new AbortController()
-    const timer=setTimeout(()=>abort.abort(),35000)
+    const timer=setTimeout(()=>abort.abort(),path==="/operator"&&payload.analysis===true?67000:35000)
     try{
       const auth=window.crmSession?'Session '+window.crmSession:'tma '+window.Telegram?.WebApp?.initData
       const response=await fetch(path,{method:'POST',headers:{Authorization:auth,'Content-Type':'application/json'},

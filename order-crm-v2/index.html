@@ -1155,7 +1155,7 @@ function ownerReason(o){
  return ''
 }
 // Keep text snapshots in memory only. Links resolve against the latest authorized orders.
-let dialogEnabled=false,operatorEnabled=false
+let dialogEnabled=false,operatorEnabled=false,analysisEnabled=false
 const assistantThreads=new Map()
 function conversation(key=''){
  if(!assistantThreads.has(key)){
@@ -1385,12 +1385,36 @@ function saveAnswer(entry,thread){
  save.disabled=!!entry.saved||!!entry.saving
  return save
 }
+// Only a manual submission can request paid analysis. Never forward local searches or notes.
+function analysisIntent(request,force,followup){
+ const q=request.toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ').trim()
+ if(!q||/@|https?:|(?:\d[ ()+.-]*){7}|телефон|адрес|контакт|e-?mail|(?:^|\s)(?=[a-z0-9-]*\d)[a-z0-9-]{9,}/.test(q))return false
+ if(/(?:трек(?:инг)?|tracking)\s*[:№#-]?\s*(?:\d|[a-z0-9-]*\d[a-z0-9-]*)/.test(q))return false
+ if(/^(?:покажи|прочитай|открой|зачитай|проверь|найди|где|какой|что с|дай)\s+.*(?:переписк|письм|писем|почт|трек|tracking)|^(?:последнее )?(?:письмо|почта|переписка|трек|tracking)[?.! ]*$|^сравни трек[?.! ]*$/.test(q))return false
+ if(/\bno ai\b|не .{0,45}(?:ии|ai|модел|hermes|платн)|(?:ии|ai|hermes) не (?:запуска|вызыва|использ)/.test(q))return false
+ if(/только (?:по |в |из )?(?:crm|срм)|локально|бесплатно|без (?:ии|ai|анализа|оплаты|платн|запрос|внешн|провер|кабинет|plus|плюс)|не (?:надо |нужно |стоит )?(?:провер|чита|заход|использ|запраш|обращ|плат|трат|откры|смотр|лез|ходи|трог)/.test(q))return false
+ if(/напомни|заметк|запомни|поручени|перенеси|на контроль|беру на себя|останови|проверь.*(?:вечер|завтра|\d+:\d+)|\d+:\d+|задач[уе]|жду ответа|ждем ответа|возьми в работу/.test(q))return false
+ if(/(?:^|\s)(?:верни|возврати|оформи|отмени|отправь|спиши|оплати|поменяй|измени|создай|удали|выставь|напиши|подтверди|добавь|перешли|ответь|сделай|закрой|сохрани|сними|возобнови|убери)(?:те)?(?=$|[\s,.?!])/.test(q))return false
+ if(/^(?:[№#]?\d+(?:ex|e)?[?.!]*$|найди (?:заказ|клиента)|поищи|покажи заказ|что ты умеешь|что нового|что решить|привет)/.test(q))return false
+ if(force)return true
+ if(followup&&/^(?:а |и |почему|объясни|уточни|расскажи|подробнее|что дальше|а если|как |зачем)/.test(q))return true
+ return /^(?:стоит ли|имеет ли смысл|какие |какую |какое |что влияет|в чем риск|где мы |что можно |как нам |насколько |чем отличается)|проанализируй|анализ |сравни|сопоставь|порекомендуй|посоветуй|объясни|предложи|оцени|выгодн|потер[ия]|теряем|динамик|тенденц|оптимиз|как (?:лучше|снизить|повысить|увеличить|сократить|улучшить)|что (?:делать|посоветуешь|предлагаешь)|(?:почему|зачем|из-за чего|в чем причина|причин[ау])\s+\S+/.test(q)
+}
+function analysisQuestions(turns,number,request){
+ const questions=[]
+ for(const t of turns){
+  if(t.topic==='analysis'&&t.number===number&&t.paid&&t.q!==questions.at(-1))questions.push(t.q)
+ }
+ if(questions.at(-1)===request)questions.pop()
+ return questions.slice(-3)
+}
 function assistantChat(){
  const origin=current().order?.number||''
  const chat=assistantSession=conversation(origin)
  const activeNumber=()=>origin||(chat.context.length===1?chat.context[0]:'')
  const context=node('div',null,'assistant-context')
  const operator=operatorEnabled&&typeof window.crmTools.operator==='function'
+ const analysis=operator&&analysisEnabled
  const unique=number=>{
   const hits=orders.filter(o=>o.number===number)
   return hits.length===1?hits[0]:null
@@ -1408,10 +1432,15 @@ function assistantChat(){
  input.oninput=()=>{chat.draft=input.value;clear.hidden=!chat.turns.length&&!chat.draft}
  const composer=node('form',null,'ask-line')
  composer.append(input,node('button','Спросить'))
- const ai=button('ИИ',()=>askHermes(input.value),'ask-hermes')
+ const ai=button('ИИ',()=>analysis?ask(input.value,'ai'):askHermes(input.value),'ask-hermes')
  ai.type='button'
  ai.setAttribute('aria-label','Спросить Михалыча через ИИ · платно')
- if(dialogEnabled)composer.append(ai)
+ if(dialogEnabled||analysis)composer.append(ai)
+ if(analysis){
+  const hint=node('small','Сложные вопросы и «ИИ» · платный анализ. Не вводите личные данные.','assistant-stamp')
+  hint.style.gridColumn='1 / -1'
+  composer.append(hint)
+ }
  async function askHermes(value){
   const q=value.trim()
   if(!q||!dialogEnabled||chat.turns.some(t=>t.pending))return
@@ -1510,6 +1539,7 @@ function assistantChat(){
     if(item.operator)answer.append(node('p',item.title,'operator-answer'))
     else answer.append(row(item.title,item.subtitle,open))
    }
+   if(entry.paid&&entry.topic==='analysis')answer.append(node('small',entry.cached?'ИИ · из памяти':'ИИ · анализ','assistant-stamp'))
    if(operator&&entry.savedText)answer.append(saveAnswer(entry,origin))
    if(entry.plan?.kind&&!entry.finished&&entry===chat.turns.at(-1)){
     const confirm=button(entry.pending?'Проверяю…':entry.plan.label,()=>execute(entry),'assistant-action')
@@ -1580,11 +1610,11 @@ function assistantChat(){
    if(chat.turns.includes(entry))chat.redraw?.(entry)
   }
  }
- async function ask(q){
+ async function ask(q,source='shortcut'){
   const request=q.trim()
   if(!request||chat.turns.some(t=>t.pending))return
   const prior=chat.turns.at(-1)
-  const number=activeNumber()
+  let number=activeNumber()
   const entry={q:request,at:checked}
   const local=()=>{
    entry.plan=assistantPlan(request,chat)
@@ -1596,6 +1626,11 @@ function assistantChat(){
   if(origin&&ids.some(id=>id!==origin&&id!==unique(origin)?.receipt)){
    entry.lines=[{title:'Открыт заказ №'+origin,subtitle:'Снимите привязку, чтобы спросить про другой заказ.'}]
   }else if(operator){
+   const paid=analysis&&source!=='shortcut'&&analysisIntent(request,source==='ai',prior?.topic==='analysis'&&prior.number===number)
+   if(paid&&ids.length===1&&!origin&&unique(ids[0]))number=ids[0]
+   entry.paid=!!(paid&&ids.length<=1&&(!ids.length||number===ids[0])&&
+    (!number||unique(number))&&(number||chat.context.length<=1))
+   if(entry.paid)entry.context=analysisQuestions(chat.turns,number,request)
    entry.pending=true
    entry.operator=true
    entry.lines=[{title:'Проверяю…',operator:true}]
@@ -1610,7 +1645,8 @@ function assistantChat(){
   if(!entry.pending)return
   try{
    const command={question:request,number}
-   if(number&&prior?.topic==='plus_h'&&number===prior.number)command.previous='plus_h'
+   if(entry.paid)Object.assign(command,{analysis:true,context:entry.context})
+   else if(number&&prior?.topic==='plus_h'&&number===prior.number)command.previous='plus_h'
    const result=await window.crmTools.operator(command)
    if(!chat.turns.includes(entry)||denied)return
    if(result.handled===false)local()
@@ -1619,19 +1655,20 @@ function assistantChat(){
     if(result.number&&(!unique(result.number)||(origin&&result.number!==origin)))throw Error()
     entry.number=result.number||number
     entry.topic=result.topic
+    entry.cached=result.cached===true
     entry.actions=Array.isArray(result.actions)?result.actions:[]
     entry.savedText=result.text
     entry.lines=[{title:result.text,operator:true}]
     if(result.number)chat.context=[result.number]
    }
   }catch(e){
-   entry.lines=[{title:'Не удалось получить ответ. Проверьте состояние поручения перед повтором.',operator:true}]
+   entry.lines=[{title:entry.paid?'Анализ не получен. Ничего не изменил. Можно спросить «Только локально».':'Не удалось получить ответ. Проверьте состояние поручения перед повтором.',operator:true}]
   }finally{
    entry.pending=false
    if(chat.turns.includes(entry))chat.redraw?.(entry)
   }
  }
- composer.onsubmit=e=>{e.preventDefault();ask(input.value)}
+ composer.onsubmit=e=>{e.preventDefault();ask(input.value,'submit')}
  log.onscroll=()=>{if(log.isConnected)chat.scroll=log.scrollTop}
  main.append(context,log,composer)
  show()
@@ -3261,7 +3298,7 @@ let stale=false,denied=false,paidAudit=null
 window.crmSession=''
 window.crmDenied=()=>{
  resetAssistant()
- dialogEnabled=operatorEnabled=false
+ dialogEnabled=operatorEnabled=analysisEnabled=false
  denied=true
  trackingCache.clear()
  labelWatch=null
@@ -3424,6 +3461,7 @@ async function load(requested){
   orders=next
   dialogEnabled=data.dialogEnabled===true
   operatorEnabled=data.operatorEnabled===true
+  analysisEnabled=data.analysisEnabled===true
   checked=data.at*1000
   insurance=data.insurance||null
   carrierAt=Number.isFinite(data.carrierAt)&&data.carrierAt>0&&data.carrierAt*1000<=serverNow+300000?data.carrierAt*1000:null
