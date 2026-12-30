@@ -268,8 +268,8 @@
       "googlePrivacyNotice": "Die Google-Anmeldung verwendet Ihre E-Mail, Ihren Namen und Ihre Google-Konto-ID nur zur Authentifizierung und Kontoverknüpfung. Wenn Sie noch kein Konto haben, wird automatisch eines erstellt — indem Sie fortfahren, akzeptieren Sie unsere Datenschutzerklärung."
     },
     "cart": {
-      "stepHint": "Noch %remaining% und der Versand kostet %price%.",
-      "stepHintFree": "Noch %remaining% und der Versand ist kostenlos."
+      "stepHint": "Noch <strong>%remaining%</strong>, dann kostet der Versand %price%.",
+      "stepHintFree": "Noch <strong>%remaining%</strong>, dann ist der Versand kostenlos."
     },
     "delivery": {
       "available": "Lieferbar",

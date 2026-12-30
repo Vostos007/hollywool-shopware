@@ -7,15 +7,17 @@
    switch); a key never stored reads as on. #}
 {% set hwScaleOn = config('HollywoolPerf.config.cartShippingScaleEnabled') is same as(false) ? false : true %}
 
-{# Cart page (desktop aside): the shipping-step hint sits between the totals
-   summary and the aside actions, so "add N EUR" reads right under what the
-   cart charges today. The offcanvas cart embeds the same partial with its own
-   modifier in offcanvas-cart.html.twig. With the V109 scale on, the scale in the
-   delivery block says the same thing from the same matrix, so the line steps aside
-   when the scale renders. #}
+{# The status stays mounted when the quantity response replaces #content-main. #}
+{% block base_main %}
+    {{ parent() }}
+    {% if hwScaleOn %}
+        <div class="visually-hidden" role="status" data-hw-delivery-status></div>
+    {% endif %}
+{% endblock %}
+
+{# The compact scale already includes the hint. Keep the standalone placement for rollback. #}
 {% block page_checkout_aside_actions %}
-    {% set hwLadder = hwScaleOn ? hollywool_shipping_ladder(context, page.cart) : [] %}
-    {% if not hwLadder %}
+    {% if not hwScaleOn %}
         {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-shipping-step-hint.html.twig' with {
             surface: 'cart'
         } %}

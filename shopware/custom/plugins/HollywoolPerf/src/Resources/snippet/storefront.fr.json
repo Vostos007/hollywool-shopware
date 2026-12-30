@@ -268,8 +268,8 @@
       "googlePrivacyNotice": "La connexion Google utilise votre e-mail, votre nom et l'identifiant de votre compte Google uniquement pour l'authentification et la liaison de compte. Si vous n'avez pas encore de compte, il sera créé automatiquement — en continuant, vous acceptez notre politique de confidentialité."
     },
     "cart": {
-      "stepHint": "Ajoutez %remaining% et la livraison passe à %price%.",
-      "stepHintFree": "Ajoutez %remaining% et la livraison est offerte."
+      "stepHint": "Encore <strong>%remaining%</strong> pour une livraison à %price%.",
+      "stepHintFree": "Encore <strong>%remaining%</strong> pour la livraison gratuite."
     },
     "delivery": {
       "available": "Disponible",

@@ -1,18 +1,25 @@
-{# Cart shipping-step hint ("add N EUR and delivery becomes cheaper",
-   owner 21.10). The line renders only when the live shipping_method_price
-   matrix of the chosen delivery method prices a strictly cheaper next
-   cart-goods step for this weight; missing matrix data renders nothing.
-   One shared partial for both cart surfaces, each with its own modifier:
-   the cart page (desktop aside) and the offcanvas cart (mobile) style the
-   line separately, wording and data stay shared. #}
-{% set hwStepHint = hollywool_shipping_step_hint(context, page.cart) %}
-{% if hwStepHint %}
-    <p class="hw-step-hint hw-step-hint--{{ surface }}" role="note"
-       data-hw-shipping-step-hint="{{ surface }}">
-        {%- if hwStepHint.free -%}
-            {{ 'hollywool.cart.stepHintFree'|trans({'%remaining%': hwStepHint.missing|currency})|sw_sanitize }}
-        {%- else -%}
-            {{ 'hollywool.cart.stepHint'|trans({'%remaining%': hwStepHint.missing|currency, '%price%': hwStepHint.price|currency})|sw_sanitize }}
-        {%- endif -%}
-    </p>
+{# Both cart views read the same first cheaper step. The cart with its scale
+   switched off falls back to the original single-step calculation. #}
+{% set hwPhysical = constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_PHYSICAL') %}
+{% if page.cart.lineItems.hasLineItemWithProductType(hwPhysical) %}
+    {% set hwBlocked = hwBlocked ?? (page.cart.errors|default([])|filter(error => error.messageKey == 'shipping-method-blocked' and error.parameters.id is same as(context.shippingMethod.id)) is not empty) %}
+    {% if not hwBlocked %}
+        {% if config('HollywoolPerf.config.cartShippingScaleEnabled') is same as(false) %}
+            {% set hwStepHint = hollywool_shipping_step_hint(context, page.cart) %}
+        {% else %}
+            {% set ladder = ladder ?? hollywool_shipping_ladder(context, page.cart) %}
+            {% set hwStep = ladder.steps|default([])|filter(step => not step.reached and step.price < ladder.current)|first %}
+            {% set hwStepHint = hwStep ? {missing: (hwStep.from - ladder.goods)|round(2), price: hwStep.price, free: hwStep.free} : null %}
+        {% endif %}
+        {% if hwStepHint and hwStepHint.missing > 0 %}
+            <p class="hw-step-hint hw-step-hint--{{ surface }}" role="note"
+               data-hw-shipping-step-hint="{{ surface }}">
+                {%- if hwStepHint.free -%}
+                    {{ 'hollywool.cart.stepHintFree'|trans({'%remaining%': hwStepHint.missing|currency})|sw_sanitize }}
+                {%- else -%}
+                    {{ 'hollywool.cart.stepHint'|trans({'%remaining%': hwStepHint.missing|currency, '%price%': hwStepHint.price|currency})|sw_sanitize }}
+                {%- endif -%}
+            </p>
+        {% endif %}
+    {% endif %}
 {% endif %}

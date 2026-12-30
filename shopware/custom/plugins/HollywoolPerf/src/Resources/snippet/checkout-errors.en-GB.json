@@ -1,5 +1,7 @@
 {
   "checkout": {
+    "codeAddedSuccessful": "Discount applied.",
+    "promotion-not-found": "The code “%code%” does not work: it has a typo, has expired or has already been used the maximum number of times.",
     "product-variant-required": "Please select a variant of \"%name%\" before adding it to the cart.",
     "placeholder-address": "Please enter your billing and delivery address before placing the order.",
     "billing-in-eu-delivery-outside-eu": "Your billing address is in the EU. Choose a delivery address in the EU to buy the pattern.",

@@ -1,32 +1,41 @@
-{# V109 cart delivery block (mockup fieldset.delivery-choices + section.ship-game). Native only:
-   the form is core's "precalc" form posting country and shipping method to
-   frontend.checkout.configure (auto-submit); the price shown is the cart's own delivery price,
-   the scale reads the live shipping matrix (hollywool_shipping_ladder). Shopware prices only the
-   chosen method, so the other carriers show a pending estimate. #}
+{# Keep the native precalc form and Shopware's quoted current price. #}
+{% macro carrier(shipping, chosen, priceLabel) %}
+    <label class="hw-delivery__choice{% if chosen %} is-chosen{% endif %}"{% if chosen %} data-hw-delivery-current{% endif %}>
+        <input type="radio" class="form-check-input" name="shippingMethodId" value="{{ shipping.id }}"{% if chosen %} checked="checked"{% endif %}>
+        <span class="hw-delivery__name">{{ shipping.translated.name }}</span>
+        {% if priceLabel is not null %}
+            <strong class="hw-delivery__price">{{ priceLabel }}</strong>
+        {% else %}
+            <small class="hw-delivery__pending">{{ 'hwFlow.carrierEstimatePending'|trans|sw_sanitize }}</small>
+        {% endif %}
+    </label>
+{% endmacro %}
+
 {% set hwPhysical = constant('Shopware\\Core\\Content\\Product\\ProductDefinition::TYPE_PHYSICAL') %}
 {% if page.cart.lineItems.hasLineItemWithProductType(hwPhysical) %}
-    {% set hwCountry = context.shippingLocation.country.translated.name %}
+    {% set hwMethod = context.shippingMethod %}
     {% set hwDelivery = page.cart.deliveries.first %}
     {# A blocked method can leave an unpriced delivery with a placeholder zero. #}
-    {% set hwBlocked = false %}
-    {% for hwError in page.cart.errors %}
-        {% if hwError.messageKey == 'shipping-method-blocked' and hwError.parameters.id is same as(context.shippingMethod.id) %}
-            {% set hwBlocked = true %}
-        {% endif %}
-    {% endfor %}
+    {% set hwBlocked = page.cart.errors|default([])|filter(error => error.messageKey == 'shipping-method-blocked' and error.parameters.id is same as(hwMethod.id)) is not empty %}
+    {% set hwLadder = hwBlocked ? [] : hollywool_shipping_ladder(context, page.cart) %}
+    {% set hwPrice = not hwBlocked and hwDelivery and hwDelivery.shippingMethod.id == hwMethod.id ? hwDelivery.shippingCosts.totalPrice : null %}
+    {% set hwPriceLabel = hwPrice is not null ? hwPrice|currency : null %}
+    {% set hwChosen = page.shippingMethods|filter(method => method.id == hwMethod.id)|first %}
+    {# Materialize the filtered iterator so the emptiness check does not consume it. #}
+    {% set hwOtherMethods = page.shippingMethods|filter(method => method.id != hwMethod.id)|slice(0) %}
+
     <form name="precalc"
           class="hw-delivery"
           method="post"
           action="{{ path('frontend.checkout.configure') }}"
           data-form-auto-submit="true">
         <fieldset class="hw-delivery__choices">
-            <legend class="hw-delivery__legend">{{ 'hwFlow.delivery'|trans|sw_sanitize }} · {{ hwCountry }}</legend>
+            <legend class="visually-hidden">{{ 'hwFlow.delivery'|trans|sw_sanitize }} · {{ context.shippingLocation.country.translated.name }}</legend>
             {% if not context.customer %}
                 <label class="hw-delivery__country" for="countryId">
                     <span>{{ 'hwFlow.country'|trans|sw_sanitize }}</span>
                     <select class="form-select" id="countryId" name="countryId">
-                        {# Countries bound for pattern PDFs only (shippingAvailable=false, owner 24.12) are not
-                           delivery countries; a non-shippable country already in the context stays listed. #}
+                        {# PDF-only countries are not offered for delivery. Keep the current country. #}
                         {% for country in page.countries %}
                             {% if country.shippingAvailable or country.id == context.shippingLocation.country.id %}
                                 <option value="{{ country.id }}"{% if country.id == context.shippingLocation.country.id %} selected="selected"{% endif %}>{{ country.translated.name }}</option>
@@ -34,77 +43,76 @@
                         {% endfor %}
                     </select>
                 </label>
+            {% elseif context.shippingLocation.country.translated.name %}
+                <p class="hw-delivery__country-name">{{ 'hwFlow.country'|trans|sw_sanitize }}: {{ context.shippingLocation.country.translated.name }}</p>
             {% endif %}
-            {% for shipping in page.shippingMethods %}
-                {% set hwChosen = shipping.id == context.shippingMethod.id %}
-                <label class="hw-delivery__choice{% if hwChosen %} is-chosen{% endif %}">
-                    <input type="radio" class="form-check-input" name="shippingMethodId" value="{{ shipping.id }}"{% if hwChosen %} checked="checked"{% endif %}>
-                    <span class="hw-delivery__name">{{ shipping.translated.name }}</span>
-                    {% if hwChosen and not hwBlocked and hwDelivery and hwDelivery.shippingMethod.id == shipping.id %}
-                        <strong class="hw-delivery__price">{{ hwDelivery.shippingCosts.totalPrice|currency }}</strong>
+            {% if hwChosen %}
+                {{ _self.carrier(hwChosen, true, hwPriceLabel) }}
+            {% elseif hwMethod %}
+                <p class="hw-delivery__current" data-hw-delivery-current>
+                    {{ hwMethod.translated.name }}
+                    {% if hwPriceLabel is not null %}
+                        <strong class="hw-delivery__price">{{ hwPriceLabel }}</strong>
                     {% else %}
                         <small class="hw-delivery__pending">{{ 'hwFlow.carrierEstimatePending'|trans|sw_sanitize }}</small>
                     {% endif %}
-                </label>
-            {% endfor %}
-            <p class="hw-delivery__note">{{ 'hwFlow.estimate'|trans|sw_sanitize }}</p>
+                </p>
+            {% endif %}
+            {% if hwOtherMethods is not empty %}
+                <details class="hw-delivery__methods" id="hw-shipping-methods">
+                    <summary>{{ 'hwFlow.changeDeliveryMethod'|trans|sw_sanitize }}</summary>
+                    {% for shipping in hwOtherMethods %}
+                        {{ _self.carrier(shipping, false, null) }}
+                    {% endfor %}
+                </details>
+            {% endif %}
+            {% if not hwLadder %}
+                <p class="hw-delivery__note">{{ 'hwFlow.estimate'|trans|sw_sanitize }}</p>
+            {% endif %}
             <input type="hidden" name="redirectTo" value="frontend.checkout.cart.page">
+            <noscript><button type="submit" class="btn btn-outline-primary">{{ 'hwFlow.apply'|trans|sw_sanitize }}</button></noscript>
         </fieldset>
     </form>
 
-    {% set hwLadder = hwBlocked ? [] : hollywool_shipping_ladder(context, page.cart) %}
     {% if hwLadder %}
-        {# Free delivery is promised only when the matrix's last step is free (review M4, 07.12):
-           a ladder that ends on a paid price names
-           that price instead. #}
         {% set hwLastStep = hwLadder.steps|last %}
         {% set hwFreeAtEnd = hwLastStep.free %}
         {% set hwScaleLabel = (hwFreeAtEnd ? 'hwFlow.scaleLabel' : 'hwFlow.scaleLabelCheaper')|trans|striptags %}
         <section class="hw-ship-scale" aria-label="{{ hwScaleLabel }}" data-hw-ship-scale>
-            <p class="hw-ship-scale__next">
-                <span aria-hidden="true">✦</span>
-                <span>
-                    {%- if hwLadder.missing > 0 and hwFreeAtEnd -%}
-                        {{ 'hwFlow.scaleMissing'|trans({'%amount%': hwLadder.missing|currency})|sw_sanitize }}
-                    {%- elseif hwLadder.missing > 0 -%}
-                        {{ 'hwFlow.scaleMissingCheaper'|trans({'%amount%': hwLadder.missing|currency, '%price%': hwLastStep.price|currency})|sw_sanitize }}
-                    {%- elseif hwFreeAtEnd -%}
-                        {{ 'hwFlow.scaleDone'|trans|sw_sanitize }}
-                    {%- else -%}
-                        {{ 'hwFlow.scaleDoneCheapest'|trans({'%price%': hwLastStep.price|currency})|sw_sanitize }}
-                    {%- endif -%}
-                </span>
-            </p>
-            <div class="hw-ship-scale__summary">
-                <span>{{ 'hwFlow.scaleInCart'|trans({'%goods%': hwLadder.goods|currency, '%target%': hwLadder.target|currency})|sw_sanitize }}</span>
-                <span>{{ 'hwFlow.scaleNow'|trans|sw_sanitize }} <b>{{ hwLadder.current|currency }}</b></span>
-            </div>
+            {% sw_include '@HollywoolPerf/storefront/component/checkout/hw-shipping-step-hint.html.twig' with {surface: 'cart', ladder: hwLadder} %}
             <div class="hw-ship-scale__track" role="progressbar"
-                 aria-valuemin="0" aria-valuemax="{{ hwLadder.target }}" aria-valuenow="{{ hwLadder.goods }}"
+                 aria-valuemin="0" aria-valuemax="{{ hwLadder.target }}"
+                 aria-valuenow="{{ max(0, min(hwLadder.goods, hwLadder.target)) }}"
                  aria-label="{{ hwScaleLabel }}">
-                <span style="width: {{ (hwLadder.progress * 100)|round(2) }}%"></span>
-            </div>
-            <ol class="hw-ship-scale__steps">
-                {% set hwNextMarked = false %}
+                <span class="hw-ship-scale__fill" style="width: {{ (hwLadder.progress * 100)|round(2) }}%"></span>
                 {% for step in hwLadder.steps %}
-                    {% set hwState = step.reached ? 'reached' : (hwNextMarked ? 'ahead' : 'next') %}
-                    {% if not step.reached %}{% set hwNextMarked = true %}{% endif %}
-                    <li data-step="{{ hwState }}">
-                        <span class="hw-ship-scale__medal" aria-hidden="true">{{ step.free ? '✦' : loop.index }}</span>
-                        <span class="hw-ship-scale__reward">
-                            {%- if step.free -%}
-                                {{ 'hwFlow.stepFree'|trans|sw_sanitize }}
-                            {%- elseif loop.first -%}
-                                {{ 'hwFlow.stepDiscount'|trans({'%amount%': step.drop|currency})|sw_sanitize }}
-                            {%- else -%}
-                                {{ 'hwFlow.stepMore'|trans({'%amount%': step.drop|currency})|sw_sanitize }}
-                            {%- endif -%}
-                        </span>
-                        <small>{{ 'hwFlow.stepFrom'|trans({'%amount%': step.from|currency})|sw_sanitize }}</small>
-                    </li>
+                    <span class="hw-ship-scale__mark" style="inset-inline-start: {{ (step.from / hwLadder.target * 100)|round(2) }}%" aria-hidden="true"></span>
                 {% endfor %}
-            </ol>
-            <p class="hw-ship-scale__note">{{ 'hwFlow.scaleNote'|trans|sw_sanitize }}</p>
+            </div>
+            <p class="hw-ship-scale__end">
+                {% if hwLadder.missing > 0 %}
+                    {{ (hwFreeAtEnd ? 'hwFlow.scaleTargetFree' : 'hwFlow.scaleTargetPaid')|trans({'%amount%': hwLastStep.from|currency, '%price%': hwLastStep.price|currency})|sw_sanitize }}
+                {% else %}
+                    {{ (hwFreeAtEnd ? 'hwFlow.scaleDone' : 'hwFlow.scaleDoneCheapest')|trans({'%price%': hwLastStep.price|currency})|sw_sanitize }}
+                {% endif %}
+            </p>
+            <details id="hw-shipping-terms">
+                <summary>{{ 'hwFlow.shippingTerms'|trans|sw_sanitize }}</summary>
+                <p>{{ 'hwFlow.shippingGoodsBasis'|trans|sw_sanitize }}</p>
+                <p>{{ 'hwFlow.scaleInCart'|trans({'%goods%': hwLadder.goods|currency, '%target%': hwLadder.target|currency})|sw_sanitize }}</p>
+                <ol class="hw-ship-scale__steps">
+                    {% for step in hwLadder.steps %}
+                        <li>
+                            <span>{{ 'hwFlow.stepFrom'|trans({'%amount%': step.from|currency})|sw_sanitize }}</span>
+                            <strong>{{ step.free ? 'hwFlow.stepFree'|trans|sw_sanitize : step.price|currency }}</strong>
+                            {% if not step.free %}
+                                <small>{{ (loop.first ? 'hwFlow.stepDiscount' : 'hwFlow.stepMore')|trans({'%amount%': step.drop|currency})|sw_sanitize }}</small>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+                <p>{{ 'hwFlow.scaleNote'|trans|sw_sanitize }}</p>
+            </details>
         </section>
     {% endif %}
 {% endif %}

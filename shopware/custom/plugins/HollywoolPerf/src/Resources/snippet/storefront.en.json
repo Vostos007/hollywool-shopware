@@ -268,8 +268,8 @@
       "googlePrivacyNotice": "Google sign-in uses your email, name, and Google account ID only for authentication and account linking. If you don't have an account yet, one will be created automatically — by continuing you accept our privacy policy."
     },
     "cart": {
-      "stepHint": "Add %remaining% more and delivery drops to %price%.",
-      "stepHintFree": "Add %remaining% more and delivery is free."
+      "stepHint": "Just <strong>%remaining%</strong> more for delivery at %price%.",
+      "stepHintFree": "Just <strong>%remaining%</strong> more for free delivery."
     },
     "delivery": {
       "available": "Available",

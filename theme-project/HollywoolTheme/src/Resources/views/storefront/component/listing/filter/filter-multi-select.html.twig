@@ -38,7 +38,7 @@
          id="{{ filterItemId }}">
         {% if hwLongFacet %}
             <input type="search" class="form-control form-control-sm hw-facet-control{% if not sidebar %} mb-1{% endif %}" data-hw-facet-query
-                   autocomplete="off" spellcheck="false" placeholder="{{ 'hollywoolTheme.catalog.facetSearch'|trans }}"
+                   id="{{ filterItemId }}-query" autocomplete="off" spellcheck="false" placeholder="{{ 'hollywoolTheme.catalog.facetSearch'|trans }}"
                    aria-label="{{ 'hollywoolTheme.catalog.facetSearchLabel'|trans({'%facet%': displayName|striptags}) }}" hidden>
         {% endif %}
         {% block component_filter_multi_select_list %}

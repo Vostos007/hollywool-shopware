@@ -106,6 +106,10 @@ def pytest_configure(config: pytest.Config) -> None:
     getoption = getattr(config, "getoption", None)
     if callable(getoption):
         if not hasattr(config, "workerinput"):
+            if not config.pluginmanager.has_plugin("hw_immediate_failure_printer"):
+                printer = _ImmediateFailurePrinter()
+                config._hw_failure_printer = printer  # type: ignore[attr-defined]
+                config.pluginmanager.register(printer, name="hw_immediate_failure_printer")
             rec_file = getoption("nightly_record_passed_file", default=None)
             if rec_file:
                 recorder = _NightlyPassedRecorder(Path(rec_file))
@@ -127,6 +131,10 @@ def pytest_unconfigure(config: pytest.Config) -> None:
         config.pluginmanager.unregister(recorder)
         recorder.close()
         config._hw_nightly_recorder = None  # type: ignore[attr-defined]
+    printer = getattr(config, "_hw_failure_printer", None)
+    if printer is not None:
+        config.pluginmanager.unregister(printer)
+        config._hw_failure_printer = None  # type: ignore[attr-defined]
 
 
 def pytest_report_header(config: pytest.Config) -> str:
@@ -383,6 +391,15 @@ def pytest_collection_modifyitems(items: list[pytest.Item], config: pytest.Confi
         if dropped:
             config.hook.pytest_deselected(items=dropped)
             items[:] = kept
+
+
+class _ImmediateFailurePrinter:
+    """Контроллер-плагин: сразу печатает имя упавшего теста, чтобы падения были видны при обрыве по времени."""
+
+    def pytest_runtest_logreport(self, report: pytest.TestReport) -> None:
+        if report.failed:
+            stream = sys.__stderr__ or sys.stderr
+            print(f"\nFAILED [{report.when}] {report.nodeid}", file=stream, flush=True)
 
 
 class _NightlyPassedRecorder:

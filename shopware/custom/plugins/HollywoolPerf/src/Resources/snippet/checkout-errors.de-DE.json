@@ -1,5 +1,7 @@
 {
   "checkout": {
+    "codeAddedSuccessful": "Der Rabatt wurde angewendet.",
+    "promotion-not-found": "Der Code „%code%“ funktioniert nicht: Er enthält einen Tippfehler, ist abgelaufen oder wurde bereits so oft wie erlaubt eingelöst.",
     "product-variant-required": "Bitte wählen Sie eine Variante von „%name%“, bevor Sie den Artikel in den Warenkorb legen.",
     "placeholder-address": "Bitte geben Sie Ihre Rechnungs- und Lieferadresse ein, bevor Sie die Bestellung absenden.",
     "billing-in-eu-delivery-outside-eu": "Ihre Rechnungsadresse liegt in der EU. Wählen Sie eine Lieferadresse in der EU, um die Anleitung zu kaufen.",

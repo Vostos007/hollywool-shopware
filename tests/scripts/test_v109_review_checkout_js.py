@@ -120,6 +120,113 @@ def page(browser):
     context.close()
 
 
+def track_delivery_status(page):
+    status = page.locator('[data-hw-delivery-status]')
+    assert status.inner_text() == ''
+    status.evaluate("""el => {
+        window.deliveryMessages = [];
+        new MutationObserver(() => window.deliveryMessages.push(el.textContent))
+            .observe(el, {childList: true});
+    }""")
+    return status.element_handle()
+
+
+@pytest.mark.parametrize("open_terms", [True, False])
+@pytest.mark.parametrize("open_methods", [True, False])
+def test_cart_disclosures_keep_state_after_quantity_and_country(browser, open_terms, open_methods):
+    cart_url = f"{BASE}/checkout/cart"
+    quantity_url = f"{BASE}/checkout/line-item/change-quantity/a"
+
+    hint = 'Noch 8,08 €, dann kostet der Versand 4,90 €.'
+
+    def cart_html(price):
+        lowered = price == '4.90'
+        carrier = 'DHL 5,70 €' if lowered else 'Kostenloser Versand 0,00 €'
+        count = 1 if lowered else 7
+        return f"""<!doctype html><body class="is-ctl-checkout is-act-cartpage">
+        <main id="content-main">
+            <form class="line-item-quantity-container" method="post" action="{quantity_url}">
+                <input type="number" value="{count}" name="quantity">
+                <button>Update</button>
+            </form>
+            <form method="post" action="{cart_url}">
+                <select name="countryId">
+                    <option value="DE">Germany</option><option value="FR">France</option>
+                </select>
+                <button>Apply</button>
+            </form>
+            <div data-hw-delivery-current>{carrier}</div>
+            <details id="hw-shipping-methods" class="hw-delivery__methods">
+                <summary>Change delivery method</summary><p>UPS</p>
+            </details>
+            <p data-hw-shipping-step-hint="cart">{hint if lowered else ''}</p>
+            <details id="hw-shipping-terms">
+                <summary>All delivery terms</summary><p>{price}</p>
+            </details>
+        </main><div role="status" data-hw-delivery-status></div>
+        <script src="/main.js"></script></body>"""
+
+    context = browser.new_context()
+    try:
+        page = context.new_page()
+        page.add_init_script(STUB.split("window.fetch = ", 1)[0])
+        page.route(f"{BASE}/**", lambda route: route.abort())
+        page.route(f"{BASE}/main.js", lambda route: route.fulfill(
+            content_type="application/javascript", body=MAIN_JS.read_text(encoding="utf-8")))
+
+        def cart(route):
+            # Playwright routes only the first URL in a redirect. Serve the
+            # recalculated cart on POST here to exercise a full navigation.
+            price = "3.70"
+            if route.request.method == "POST":
+                assert route.request.post_data == "countryId=FR"
+                price = "9.90"
+            route.fulfill(content_type="text/html", body=cart_html(price))
+
+        page.route(cart_url, cart)
+        page.route(quantity_url, lambda route: route.fulfill(
+            content_type="text/html", body=cart_html("4.90")))
+        page.goto(cart_url, wait_until="domcontentloaded")
+        page.wait_for_function("document.documentElement.dataset.hollywoolCheckoutQuantityAjaxBound")
+        disclosures = {
+            "#hw-shipping-terms": open_terms,
+            "#hw-shipping-methods": open_methods,
+        }
+        for selector, opened in disclosures.items():
+            if opened:
+                page.click(f"{selector} > summary")
+        original_status = track_delivery_status(page)
+        quantity = page.locator("input[name=quantity]")
+        quantity.fill("1")
+        quantity.press("Tab")
+        price_matches = (
+            "price => document.querySelector('#hw-shipping-terms p')?.textContent === price"
+        )
+        page.wait_for_function(price_matches, arg="4.90")
+        assert {s: page.eval_on_selector(s, "el => el.open") for s in disclosures} == disclosures
+        assert page.locator('[data-hw-delivery-current]').inner_text() == 'DHL 5,70 €'
+        assert page.locator('[data-hw-shipping-step-hint]').inner_text() == hint
+        assert (original_status.evaluate('el => el.isConnected')
+                and page.get_by_role('status').count() == 1)
+        assert page.evaluate('window.deliveryMessages') == [f'DHL 5,70 €. {hint}']
+
+        with page.expect_response(quantity_url):
+            quantity.fill('3')
+            quantity.press('Tab')
+        page.wait_for_function('document.querySelector("input[name=quantity]").value === "1"')
+        assert page.evaluate('window.deliveryMessages') == [f'DHL 5,70 €. {hint}']
+
+        page.locator("select[name=countryId]").select_option("FR")
+        page.get_by_role("button", name="Apply").click()
+        page.wait_for_function(price_matches, arg="9.90")
+        # The new price is in the HTML before main.js restores the open blocks.
+        page.wait_for_function("document.documentElement.dataset.hollywoolCheckoutQuantityAjaxBound")
+        assert page.url == cart_url
+        assert {s: page.eval_on_selector(s, "el => el.open") for s in disclosures} == disclosures
+    finally:
+        context.close()
+
+
 def configure_calls(page) -> list[dict]:
     return page.evaluate(
         "() => window.__calls.map(function (c, i) { return { i: i, url: c.url, body: c.body }; })"
