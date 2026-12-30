@@ -21,6 +21,17 @@ jobs:
     if: github.repository == 'Vostos007/hollywool-shopware'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # No published ports or persistent data. Only the local socket accepts root.
+    services:
+      mariadb:
+        image: mariadb:11.8@sha256:79d59758afc91b89b120b0a8904d637f5a3b3e1c4900f29b740d6d46c72fef68
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "1"
+          MARIADB_ROOT_HOST: localhost
+        options: >-
+          --tmpfs /var/lib/mysql
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -50,6 +61,8 @@ jobs:
       # marker expression excludes integration tests only. The legacy junit family adds the
       # file attribute the guard below builds node ids from.
       - name: pytest
+        env:
+          HW_TEST_MARIADB_CMD: docker exec -i ${{ job.services.mariadb.id }} mariadb --protocol=socket -uroot
         shell: bash
         run: >-
           . "$RUNNER_TEMP/deselect_flags.sh";
