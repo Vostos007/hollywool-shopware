@@ -1388,6 +1388,7 @@ function saveAnswer(entry,thread){
 // Only a manual submission can request paid analysis. Never forward local searches or notes.
 function analysisIntent(request,force,followup){
  const q=request.toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ').trim()
+ if(/^(?:поиск по проекту|найди (?:в проекте|по проекту)|поищи в проекте|источники проекта|что в проекте про|проект)(?:\s|:|—|-|$)|по всем источникам|во всех источниках|все источники/.test(q))return false
  if(!q||/@|https?:|(?:\d[ ()+.-]*){7}|телефон|адрес|контакт|e-?mail|(?:^|\s)(?=[a-z0-9-]*\d)[a-z0-9-]{9,}/.test(q))return false
  if(/(?:трек(?:инг)?|tracking)\s*[:№#-]?\s*(?:\d|[a-z0-9-]*\d[a-z0-9-]*)/.test(q))return false
  if(/^(?:покажи|прочитай|открой|зачитай|проверь|найди|где|какой|что с|дай)\s+.*(?:переписк|письм|писем|почт|трек|tracking)|^(?:последнее )?(?:письмо|почта|переписка|трек|tracking)[?.! ]*$|^сравни трек[?.! ]*$/.test(q))return false
@@ -1553,7 +1554,7 @@ function assistantChat(){
   if(operator){
    if(!last&&selected){
     const plus=selected.items?.some(i=>/plus[ _-]?h/i.test(i.supplier))
-    for(const q of ['Разберись с заказом',plus?'Проверь в plus H':'Где посылка?','Что заказали?'])
+    for(const q of ['По всем источникам',plus?'Проверь в plus H':'Где посылка?','Что заказали?'])
      shortcuts.append(button(q,()=>ask(q)))
    }
    if(!last&&!number){
