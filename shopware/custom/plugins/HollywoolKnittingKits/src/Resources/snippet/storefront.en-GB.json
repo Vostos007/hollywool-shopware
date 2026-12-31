@@ -7,6 +7,7 @@
       "schematics": "Schematics",
       "back": "Back to preview"
     },
+    "projectDescription": "Knitting kit for %name%. Pick your yarn colours, see the ball count for your size and check the PDF language.",
     "heading": "Knitting kit: %name%",
     "backToPattern": "Back to the pattern",
     "size": "Finished size",

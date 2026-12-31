@@ -7,6 +7,7 @@
       "schematics": "Maßzeichnungen",
       "back": "Zurück zur Vorschau"
     },
+    "projectDescription": "Strickset für %name%. Wählen Sie die Garnfarben und prüfen Sie den Garnbedarf je Größe und die Sprache der PDF-Anleitung.",
     "heading": "Strickset: %name%",
     "backToPattern": "Zur Anleitung",
     "size": "Größe des fertigen Teils",

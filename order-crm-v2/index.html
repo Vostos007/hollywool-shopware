@@ -214,6 +214,7 @@ main>.quick button{background:white;border:0}
 .feed-block .row.decision-row i{color:#aa430a}
 .feed-block .row.unread i{color:#08775e}
 .activity-feed h2{margin:0}.activity-feed .row b{font-size:var(--fs-copy);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.goal-choices{display:flex;flex-wrap:wrap;gap:6px;margin-block:8px}.goal-choices button{padding:8px 10px;background:var(--soft,#f2f1ff);border-radius:14px;min-height:44px;font-size:var(--fs-label)}
 .event-pills{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
 .event-pills button{border-radius:14px;background:#f2f1ff;padding:0 12px;font-size:var(--fs-label)}
 .event-pills [aria-pressed=true]{color:white;background:var(--accent)}
@@ -1155,6 +1156,7 @@ function ownerReason(o){
  return ''
 }
 // Keep text snapshots in memory only. Links resolve against the latest authorized orders.
+let goalRows=[],goalError=false
 let dialogEnabled=false,operatorEnabled=false,analysisEnabled=false
 const assistantThreads=new Map()
 function conversation(key=''){
@@ -1399,6 +1401,7 @@ function analysisIntent(request,force,followup){
  if(/^(?:покажи|прочитай|открой|зачитай|проверь|найди|где|какой|что с|дай)\s+.*(?:переписк|письм|писем|почт|трек|tracking)|^(?:последнее )?(?:письмо|почта|переписка|трек|tracking)[?.! ]*$|^сравни трек[?.! ]*$/.test(q))return false
  if(/\bno ai\b|не .{0,45}(?:ии|ai|модел|hermes|платн)|(?:ии|ai|hermes) не (?:запуска|вызыва|использ)/.test(q))return false
  if(/только (?:по |в |из )?(?:crm|срм)|локально|бесплатно|без (?:ии|ai|анализа|оплаты|платн|запрос|внешн|провер|кабинет|plus|плюс)|не (?:надо |нужно |стоит )?(?:провер|чита|заход|использ|запраш|обращ|плат|трат|откры|смотр|лез|ходи|трог)/.test(q))return false
+ if(/^потери магазина[?.! ]*$/.test(q))return false
  if(/свяжись|свяжитесь|уведоми|сообщи клиент|напомни|заметк|запомни|поручени|перенеси|на контроль|беру на себя|останови|проверь.*(?:вечер|завтра|\d+:\d+)|\d+:\d+|задач[уе]|жду ответа|ждем ответа|возьми в работу/.test(q))return false
  if(/(?:^|\s)(?:верни|возврати|оформи|отмени|отправь|спиши|оплати|поменяй|измени|создай|удали|выставь|напиши|подтверди|добавь|перешли|ответь|сделай|закрой|сохрани|сними|возобнови|убери)(?:те)?(?=$|[\s,.?!])/.test(q))return false
  if(/^(?:[№#]?\d+(?:ex|e)?[?.!]*$|найди (?:заказ|клиента)|поищи|покажи заказ|что ты умеешь|что нового|что решить|привет)/.test(q))return false
@@ -1617,7 +1620,15 @@ function assistantChat(){
     if(last===chat.turns.at(-1)&&last.scope===activeNumber())ask(last.q,'retryAnalysis')
    }))
   }
-  log.append(shortcuts)
+  if(operator&&(!last||!last.pending)){
+   const more=node('details')
+   more.append(node('summary','Фоновые поручения'))
+   const choices=node('div',null,'goal-choices')
+   for(const q of selected?['Веди заказ','Мои цели','Проследи до вручения','Проследи до отгрузки','Проследи до ответа клиента','Проследи до компенсации','Проследи до возврата денег','План дозаказа','Останови контроль заказа']:['Мои цели','Правила контроля','Риски магазина','План закупок','Потери магазина'])
+    choices.append(button(q,()=>ask(q)))
+   more.append(choices)
+   log.append(shortcuts,more)
+  }else log.append(shortcuts)
   log.scrollTop=chat.scroll??0
  }
  async function execute(entry){
@@ -1719,6 +1730,11 @@ function assistantChat(){
  log.onscroll=()=>{if(log.isConnected)chat.scroll=log.scrollTop}
  main.append(context,log,composer)
  show()
+ if(current().ref?.goals){
+  current().ref.goals=false
+  if(!origin)chat.context=[]
+  ask('Мои цели')
+ }
 }
 function orderActivity(o){
  const result=[]
@@ -2038,6 +2054,18 @@ function performance(records){
  widget.append(trend,distribution)
  return widget
 }
+function goalPanel(order){
+ const rows=goalRows.filter(g=>!order||g.number===order.number)
+ if(!order&&goalError)main.append(card(node('b','Контроль поручений временно недоступен')))
+ if(!rows.length)return
+ const delayed=g=>!g.checked||Date.now()/1000-g.checked>600
+ const urgent=rows.filter(g=>g.state==='review'||delayed(g))
+ const first=urgent[0]||rows[0]
+ const title=urgent.length?'Проверить · '+urgent.length:'Михалыч следит · '+rows.length
+ const box=card(row(title,(order?'':'№'+first.number+' · ')+first.title+' · '+(delayed(first)?'Сверка задерживается':first.reason),()=>go('assistant',order,{goals:true})))
+ if(order)box.append(node('small',first.next+' · '+date(first.checked*1000)))
+ main.append(box)
+}
 function overview(){
  if(current().incident)incidentCards()
  const today=orders.filter(isToday)
@@ -2049,6 +2077,7 @@ function overview(){
  if(count)suppliers.classList.add('supplier-link')
  const monitoring=row('Автоматическая сверка · '+orders.filter(o=>reasonKey(o)==='monitoring').length,'Заказы под наблюдением CRM',()=>go('monitoring'))
  main.append(controlBoard(today,queue))
+ goalPanel()
  if(!current().incident&&incidents.length<=2)incidentCards()
  const decisions=queue.filter(o=>!incidents.some(i=>i.number===o.number)||o.etsyDelivery?.canAck)
  if(decisions.length)main.append(decisionList(decisions.slice(0,1)))
@@ -2978,6 +3007,7 @@ function deliveryWatch(info){
  main.append(box)
 }
 function detail(o){
+ goalPanel(o)
  deliveryWatch(o.deliveryWatch)
  incidentCards(o)
  const money=v=>amount(v,o.currency)
@@ -3359,6 +3389,7 @@ let stale=false,denied=false,paidAudit=null
 window.crmSession=''
 window.crmDenied=()=>{
  resetAssistant()
+ goalRows=[];goalError=false
  dialogEnabled=operatorEnabled=analysisEnabled=false
  denied=true
  trackingCache.clear()
@@ -3515,6 +3546,8 @@ async function load(requested){
    const existing=byNumber.get(order.number)
    if(existing?.work?.version>order.work?.version)order.work=existing.work
   }
+  goalRows=Array.isArray(data.goals)?data.goals:[]
+  goalError=data.goalError===true
   labelWatch=data.labelWatch||null
   incidents=data.incidents||[]
   paidAudit=data.paidAudit||null
