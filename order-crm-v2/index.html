@@ -1473,7 +1473,7 @@ function analysisIntent(request,force,followup){
  if(/^(?:поиск по проекту|найди (?:в проекте|по проекту)|поищи в проекте|источники проекта|что в проекте про|проект)(?:\s|:|—|-|$)|по всем источникам|во всех источниках|все источники/.test(q))return false
  if(!q||/@|https?:|(?:\d[ ()+.-]*){7}|телефон|адрес|контакт|e-?mail|(?:^|\s)(?=[a-z0-9-]*\d)[a-z0-9-]{9,}/.test(q))return false
  if(/(?:трек(?:инг)?|tracking)\s*[:№#-]?\s*(?:\d|[a-z0-9-]*\d[a-z0-9-]*)/.test(q))return false
- if(/\bno ai\b|(?:не|без) .{0,45}(?:ии|ai|модел|hermes|гермес|нейросет|платн)|(?:ии|ai|hermes|гермес|нейросеть|модель) не (?:запуска|вызыва|использ)/.test(q))return false
+ if(/\bno ai\b|(?:не|без) (?:.{0,44}[^\p{L}\p{N}_])?(?:ии|ai|модел|hermes|гермес|нейросет|платн)|(?:ии|ai|hermes|гермес|нейросеть|модель) не (?:запуска|вызыва|использ)/u.test(q))return false
  if(/только (?:по |в |из )?(?:crm|срм)|локально|бесплатно|без (?:ии|ai|анализа|оплаты|платн|запрос|внешн|провер|кабинет|plus|плюс)|не (?:надо |нужно |стоит )?(?:провер|чита|заход|использ|запраш|обращ|плат|трат|откры|смотр|лез|ходи|трог)/.test(q))return false
  if(/^потери магазина[?.! ]*$/.test(q))return false
  if(/свяжись|свяжитесь|уведоми|сообщи клиент|напомни|заметк|запомни|поручени|перенеси|на контроль|беру на себя|останови|проверь.*(?:вечер|завтра|\d+:\d+)|\d+:\d+|задач[уе]|жду ответа|ждем ответа|возьми в работу/.test(q))return false
@@ -1502,6 +1502,7 @@ function orderBrief(request,number){
 function analysisQuestions(turns,number,request){
  const questions=[]
  for(const t of turns){
+  if(t.number&&t.number!==number)questions.length=0
   if(t.topic==='analysis'&&t.number===number&&t.paid&&t.q!==questions.at(-1))questions.push(t.q)
  }
  if(questions.at(-1)===request)questions.pop()
@@ -1655,7 +1656,7 @@ function assistantChat(){
  ai.type='button'
  const photo=operator?photoComposer(composer,input,updateComposer):null
  composer.prepend(hint)
- const exchange=q=>/(?:^|[^\p{L}\p{N}_])(?:зам[еі]н|обм[еі]н|пом[еі]ня|replace|exchange|swap)/iu.test(q)&&
+ const exchange=q=>!/^(?:михалыч[,\s]+)?(?:пожалуйста[,\s]+)?(?:напиши|ответь|свяжись|напомни|заметк|запомни|не\s+(?:делай|оформляй|меняй)|(?:покажи|прочитай|разбери|проанализируй)\s+(?:всю\s+|последн\S+\s+)?(?:переписк|письм|почт))/iu.test(q.trim())&&/(?:^|[^\p{L}\p{N}_])(?:зам[еі]н|обм[еі]н|пом[еі]ня|replace|exchange|swap)/iu.test(q)&&
   !/^(?:какие потери|сколько|статистик|аналитик|покажи отч[её]т)|(?:зам[еі]н|обм[еі]н|пом[еі]ня|replace|exchange|swap)\S*\s+(?:поставщик|подрядчик|тариф|способ оплат|курс валют|адрес|статус|доставк|supplier|vendor|rate|status)/i.test(q)
  function updateComposer(){
   const busy=chat.turns.some(t=>t.pending)
@@ -1997,7 +1998,8 @@ function assistantChat(){
    Object.assign(entry,revision)
   }else if(operator){
    const paid=!intake&&analysis&&source!=='shortcut'&&analysisIntent(request,source==='ai'||source==='retryAnalysis',prior?.topic==='analysis'&&prior.number===number)
-   if(paid&&ids.length===1&&!origin&&unique(ids[0]))number=ids[0]
+   const lookup=/^(?:где|покажи|статус|что с|трек)?\s*(?:заказ[а-я]*)?\s*[№#]?\d{4,18}(?:EX|E)?[?!. ]*$/i.test(request)
+   if((paid||lookup)&&ids.length===1&&!origin&&unique(ids[0])&&!orders.some(o=>o.receipt===ids[0]&&o.number!==ids[0]))number=ids[0]
    entry.paid=!!(paid&&ids.length<=1&&(!ids.length||number===ids[0])&&
     (!number||unique(number))&&(number||chat.context.length<=1))
    if(entry.paid)entry.context=analysisQuestions(chat.turns,number,request)
@@ -2057,7 +2059,7 @@ function assistantChat(){
     else if(image&&!input.value&&input.isConnected)input.value=chat.draft=request
    }
   }catch(e){
-   if(image&&chat.turns.includes(entry)&&!input.value&&input.isConnected&&!denied)input.value=chat.draft=request
+   if((source==='submit'||source==='ai')&&chat.turns.at(-1)===entry&&!chat.draft&&!input.value&&input.isConnected&&!denied)input.value=chat.draft=request
    entry.lines=[{title:image?'Не удалось сверить фото. Проверьте номер заказа и приложите снимок ещё раз.':entry.paid?'Анализ не получен. Ничего не изменил. Можно спросить «Только локально».':'Не удалось получить ответ. Проверьте состояние поручения перед повтором.',operator:true}]
   }finally{
    entry.pending=false
