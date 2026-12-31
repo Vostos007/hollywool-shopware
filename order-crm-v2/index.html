@@ -1557,7 +1557,7 @@ function assistantChat(){
      shortcuts.append(button(q,()=>ask(q)))
    }
    if(!last&&!number){
-    for(const q of ['Сводка','Кому нужно ответить?','Мои поручения'])
+    for(const q of ['Сводка','На контроле','Мои поручения'])
      shortcuts.append(button(q,()=>ask(q)))
    }
    if(last&&!last.pending){
