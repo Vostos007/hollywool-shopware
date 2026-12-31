@@ -2162,6 +2162,9 @@ function carrierNote(o,supplier){
   const detail=Object.hasOwn(parcelStates,scan)?parcelStates[scan]:'Статусы расходятся'
   return {text:parcelTitle(p)+' · Сканирование: '+detail+' · сверить',tone:'warn'}
  }
+ if(single&&o.deliveryWatch?.event===p.event&&o.deliveryWatch.review){
+  return {text:o.deliveryWatch.review==='stalled'?'Нет обновлений от перевозчика за неделю':'Статусы перевозчика расходятся',tone:'warn'}
+ }
  const watching=single&&complete&&o.parcels.length===1&&match&&!carrierOutdated()&&o.reason==='carrier_issue'&&
   !o.work?.orderDraft&&!o.stateHold&&!['changed','uncertain','claimed'].includes(o.dispatch)&&
   (changed&&age>=0&&age<48*3600000||o.deliveryWatch?.event===p.event&&!o.deliveryWatch.late)
@@ -2913,6 +2916,14 @@ function deliveryWatch(info){
  if(!info)return
  const box=node('section',null,'card')
  const stamp=t=>date(t*1000)
+ if(info.review){
+  box.append(node('b',info.review==='stalled'?'Нет обновлений от перевозчика за неделю':'Статусы перевозчика расходятся'),
+   node('p','Нужно сверить выдачу или возврат с перевозчиком. Напоминание клиенту не предлагается.'),
+   node('small','Последнее событие · '+stamp(info.lastEvent)+' · Париж'))
+  if(info.sent)box.append(node('small','Сайт отправил письмо · '+stamp(info.sent)))
+  main.append(box)
+  return
+ }
  box.append(node('b',info.event==='pickup_required'?'Ждёт в пункте выдачи':'Не удалось вручить'))
  box.append(node('p',info.sent?'Сайт отправил письмо · '+stamp(info.sent):
   info.run?'Проверка отправки сайтом · '+stamp(info.run):'Отправка письма не подтверждена'))
