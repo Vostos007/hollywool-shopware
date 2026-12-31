@@ -1571,7 +1571,11 @@ function assistantChat(){
     for(const action of last.actions||[]){
      if(!action||typeof action.label!=='string'||!action.label.trim())continue
      if(typeof action.question==='string'&&action.question.trim()&&action.question.length<=240)
-      shortcuts.append(button(action.label,()=>ask(action.question)))
+      shortcuts.append(button(action.label,()=>{
+       if(last!==chat.turns.at(-1))return
+       if(action.number&&(action.number!==activeNumber()||!unique(action.number)))return
+       ask(action.question)
+      }))
      else if(['mail','shipping','tasks','money'].includes(action.section)&&unique(action.number)){
       const open=button(action.label,async()=>{
        if(open.disabled||!open.isConnected)return
@@ -1607,6 +1611,11 @@ function assistantChat(){
   }else{
    const qs=selected?['Где посылка?','Что заказали?','А оплата?']:['Что нового?','Что решить?','Письма']
    for(const q of qs)shortcuts.append(button(q,()=>ask(q)))
+  }
+  if(last?.offerAnalysis&&last.q&&last.scope===activeNumber()){
+   shortcuts.prepend(button('Разобрать с ИИ · платно',()=>{
+    if(last===chat.turns.at(-1)&&last.scope===activeNumber())ask(last.q,'retryAnalysis')
+   }))
   }
   log.append(shortcuts)
   log.scrollTop=chat.scroll??0
@@ -1656,7 +1665,7 @@ function assistantChat(){
   if(origin&&ids.some(id=>id!==origin&&id!==unique(origin)?.receipt)){
    entry.lines=[{title:'Открыт заказ №'+origin,subtitle:'Снимите привязку, чтобы спросить про другой заказ.'}]
   }else if(operator){
-   const paid=analysis&&source!=='shortcut'&&analysisIntent(request,source==='ai',prior?.topic==='analysis'&&prior.number===number)
+   const paid=analysis&&source!=='shortcut'&&analysisIntent(request,source==='ai'||source==='retryAnalysis',prior?.topic==='analysis'&&prior.number===number)
    if(paid&&ids.length===1&&!origin&&unique(ids[0]))number=ids[0]
    entry.paid=!!(paid&&ids.length<=1&&(!ids.length||number===ids[0])&&
     (!number||unique(number))&&(number||chat.context.length<=1))
@@ -1667,7 +1676,7 @@ function assistantChat(){
   }else local()
   chat.turns.push(entry)
   if(chat.turns.length>30)chat.turns.shift()
-  input.value=chat.draft=''
+  if(source==='ai'||source==='submit')input.value=chat.draft=''
   show()
   const last=log.querySelector('.question:last-of-type')
   log.scrollTop+=last.getBoundingClientRect().top-log.getBoundingClientRect().top
@@ -1679,7 +1688,15 @@ function assistantChat(){
    else if(number&&prior?.topic==='plus_h'&&number===prior.number)command.previous='plus_h'
    const result=await window.crmTools.operator(command)
    if(!chat.turns.includes(entry)||denied)return
-   if(result.handled===false)local()
+   if(result.handled===false){
+    local()
+    if(analysis&&!entry.plan&&!entry.paid&&source!=='shortcut'&&ids.length===0&&
+       number===activeNumber()&&chat.context.length<=1&&analysisIntent(request,true,false)&&
+       (request.trim().split(/\s+/).length>=3||number)){
+     entry.offerAnalysis=true
+     entry.scope=number
+    }
+   }
    else{
     if(!result.handled||typeof result.text!=='string'||!result.text.trim())throw Error()
     if(result.number&&(!unique(result.number)||(origin&&result.number!==origin)))throw Error()
