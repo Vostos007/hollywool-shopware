@@ -7,6 +7,43 @@
 <title>Hollywool · Заказы</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
+/* Conversation: one input, a single send action and a secondary menu. */
+main:has(.assistant-log) .chat-menu{position:relative;margin-left:auto;font-size:var(--fs-label);line-height:1.35;letter-spacing:normal}
+main .chat-menu summary{list-style:none;padding:0;width:44px;min-height:44px;display:grid;place-items:center;font-size:20px;letter-spacing:1px;color:var(--ink)}
+main .chat-menu summary::-webkit-details-marker{display:none}
+main .chat-menu>div{position:absolute;right:0;top:100%;width:min(252px,80vw);max-height:58dvh;overflow:auto;background:white;border-radius:14px;border:1px solid var(--line);box-shadow:0 6px 26px #1624431f;z-index:6;padding:6px}
+main .chat-menu button{display:block;width:100%;text-align:left;padding:8px 12px;color:var(--ink);border-radius:8px}
+main .chat-menu .chat-goals>summary{width:auto;text-align:left;display:flex;justify-content:space-between;font-size:var(--fs-label);padding:8px 12px;letter-spacing:normal;color:var(--accent)}
+main .chat-menu .chat-goals>summary:after{content:"＋"}
+main .chat-menu .chat-goals[open]>summary:after{content:"−"}
+main .chat-menu button:disabled{opacity:.5}
+main .chat-menu button:hover{background:var(--soft)}
+main .chat-menu button[hidden]{display:none}
+main .chat-menu small{display:block;margin:4px 12px 10px;font-weight:400;font-size:var(--fs-caption)}
+main form.ask-line.chat-input{grid-template-columns:minmax(0,1fr) 44px;align-items:end;gap:4px;border:1px solid var(--line);padding:4px;border-radius:24px}
+main form.chat-input:focus-within{border-color:var(--accent)}
+main form.ask-line.chat-input textarea{width:100%;min-width:0;min-height:44px;max-height:clamp(44px,18dvh,132px);padding:11px 8px;resize:none;line-height:1.35;display:block;font-family:inherit;color:var(--ink);background:transparent;outline:0;border:0;margin:0}
+main form.ask-line.chat-input .photo-field{align-items:end}
+main form.ask-line.chat-input button{height:44px;min-height:44px;border-radius:50%;padding:0}
+main form.ask-line.chat-input .attach-photo{background:transparent;color:var(--muted);font-size:26px;font-weight:400}
+main form.chat-input button.send-message{font:600 24px/1 system-ui}
+main form.chat-input .photo-preview{padding:4px 4px 0}
+main form.chat-input .paid-note[hidden]{display:none}
+main form.chat-input .paid-note{grid-column:1/-1;color:var(--muted);font-size:var(--fs-caption);padding:4px 12px 0}
+main .assistant-log.chat-messages{padding-block:6px;scroll-padding-block:8px}
+main .assistant-log.chat-messages .question{margin-block:14px 0;padding:9px 14px;white-space:pre-wrap;line-height:1.45;max-width:90%}
+main .assistant-log.chat-messages .card{width:fit-content;max-width:97%;border-radius:4px 18px 18px;border:0;box-shadow:none;padding:0}
+main .assistant-log.chat-messages .operator-answer{padding:11px 14px}
+main .assistant-log.chat-messages .card:has(.save-answer){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+main .assistant-log.chat-messages .card .save-answer{grid-column:2;grid-row:1;display:grid;place-items:center;min-height:44px;min-width:44px;margin:0;padding:4px 10px;font-size:var(--fs-caption);color:var(--muted)}
+main .assistant-log.chat-messages .card .save-answer:not(:has(svg)){grid-column:1/-1;grid-row:auto;justify-self:end}
+main .assistant-log.chat-messages .assistant-stamp{grid-column:1/-1;display:block;padding:3px 12px;font-weight:400;color:var(--muted)}
+main .assistant-log.chat-messages .event-pills{margin:8px 0 0;gap:6px}
+main .assistant-log.chat-messages .event-pills button{min-height:44px;font-size:var(--fs-meta);font-weight:500;line-height:1.3;padding:8px 12px}
+main .assistant-log.chat-messages details summary{font-size:var(--fs-meta);font-weight:500;color:var(--muted);padding:12px 4px}
+main .assistant-log.chat-messages .start-chat{padding:8px 2px;color:var(--muted);margin:0;font-size:var(--fs-copy)}
+main .chat-messages .expand-message{padding:4px 12px;min-height:40px;font-size:var(--fs-meta)}
+main .chat-messages .question .expand-message{color:white;display:block;padding:4px 0 0}
 *{box-sizing:border-box}
 :root{--accent:#483ed2;--muted:#616b84;--line:#e4e6ee;--soft:#eeedff;--ink:#1b2034;scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom))}
 /* Scale with the viewport up to the 640px content column. Preserve browser text preferences. */
@@ -58,9 +95,10 @@ main,header,nav{max-width:640px;margin:auto}
 header,nav,.row,.pair{display:flex;align-items:center;justify-content:space-between;gap:10px}
 header{padding:0 16px;padding-top:max(0px,env(safe-area-inset-top),var(--tg-content-safe-area-inset-top,0px))}
 main{padding:10px 16px calc(105px + env(safe-area-inset-bottom))}
-nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);padding:5px 8px max(5px,env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px));gap:0;z-index:5}
+nav{container-type:inline-size;position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);padding:5px 8px max(5px,env(safe-area-inset-bottom),var(--tg-content-safe-area-inset-bottom,0px));gap:0;z-index:5}
 nav button{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:clamp(.6875rem,.25rem + 2.2vw,.875rem);color:var(--muted);font-weight:500}
 nav button:nth-child(3),nav button:nth-child(4){flex:1.13}
+@container (min-width:19rem){nav button{white-space:nowrap}}
 nav [aria-current]{font-weight:700;color:var(--accent)}
 nav [aria-current] svg{background:var(--soft);border-radius:10px;width:44px;padding-inline:11px}
 h1,h2,p{margin:0}
@@ -243,7 +281,7 @@ main .toolbar>*{min-width:0}
 main .row b{line-height:1.3}
 main .row i{flex-shrink:0}
 main .row:active{background:var(--soft)}
-main .card:not(.panel,.order-summary,.order-contents,.order-pnl,.owner-refund) > :is(h3,small,b,details,.hint):not(.signal,.tag){margin-inline:14px}
+main .card:not(.panel,.order-summary,.order-contents,.order-pnl,.owner-refund,.order-glance) > :is(h3,small,b,details,.hint):not(.signal,.tag){margin-inline:14px}
 main .card:not(.panel,.order-summary,.order-contents,.order-pnl,.owner-refund)>:is(b,small,h3):first-child{display:block;margin-top:14px}
 main .card:not(.panel,.order-summary,.order-contents,.order-pnl,.owner-refund)>small:last-child{margin-bottom:14px}
 main>.panel:not(.crm-work){padding:14px}
@@ -357,13 +395,13 @@ main .assistant-log button.assistant-action{width:calc(100% - 24px);margin:0 12p
 .api-usage tr>:last-child{padding-right:12px}
 .api-usage thead th{color:var(--muted);font-weight:500}
 .claim-files:not([hidden]){display:grid;gap:12px;min-width:0}.claim-files label,.claim-files input,.claim-files select{display:block;max-width:100%;min-width:0;box-sizing:border-box;font-size:var(--fs-body)}.claim-files input:not([type=checkbox]){width:100%}.claim-files input[type=checkbox]{width:24px;height:24px}
-main .order-contents>.order-pnl{margin:0;padding:0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
-main .order-contents>.order-pnl>summary{display:flex;align-items:center;gap:8px;list-style:none;color:var(--ink);font-size:var(--fs-label);min-height:48px;padding:8px 0}
-main .order-contents>.order-pnl>summary::-webkit-details-marker{display:none}
-main .order-contents>.order-pnl>summary span{color:var(--muted);font-weight:500;flex:1}
-main .order-contents>.order-pnl>summary b{font-variant-numeric:tabular-nums;text-align:right}
-main .order-contents>.order-pnl>summary:after{content:"";width:7px;height:7px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-right:3px}
-main .order-contents>.order-pnl[open]>summary:after{transform:rotate(45deg)}
+main .order-glance>.order-pnl{width:100%;margin:0;padding:0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+main .order-glance>.order-pnl>summary{display:flex;align-items:center;gap:8px;list-style:none;color:var(--ink);font-size:var(--fs-label);min-height:48px;padding:8px 0}
+main .order-glance>.order-pnl>summary::-webkit-details-marker{display:none}
+main .order-glance>.order-pnl>summary span{color:var(--muted);font-weight:500;flex:1}
+main .order-glance>.order-pnl>summary b{min-width:0;font-variant-numeric:tabular-nums;text-align:right}
+main .order-glance>.order-pnl>summary:after{content:"";width:7px;height:7px;border:solid var(--accent);border-width:0 2px 2px 0;transform:rotate(-45deg);margin-right:3px}
+main .order-glance>.order-pnl[open]>summary:after{transform:rotate(45deg)}
 main .repeat-editor:not(:has(.new-order[open])),main .order-mail-card:has(>.order-mail:only-child:not([open])){display:none}
 main .order-mail-card .order-mail{scroll-margin-bottom:160px}
 .assistant-context:not(:empty){display:flex;align-items:center;width:fit-content;max-width:100%;margin:4px 0;background:var(--soft);border-radius:24px}
@@ -380,6 +418,24 @@ main:has(.assistant-log) h1{flex-wrap:wrap;gap:4px}
 .saved-dialog p{white-space:pre-wrap;overflow-wrap:anywhere}
 .saved-dialog summary{padding:12px 0}
 .saved-dialog button,.assistant-log .save-answer{font-size:var(--fs-meta);min-height:44px;color:var(--accent)}
+
+/* One order section at a time. The composer and tab bar remain outside the panes. */
+main:has(.order-jumps)>h1{font-size:var(--fs-section);letter-spacing:-.03em;margin:4px 0 12px}
+main [data-order-pane][hidden]{display:none}
+main [data-order-pane]{min-width:0;scroll-margin-top:calc(68px + var(--order-inset))}
+main [data-order-pane]>.card{border-radius:16px;margin-block:10px}
+main .order-jumps{margin:0 0 10px;border-radius:12px;box-shadow:none}
+main .order-jumps button,main .order-jumps button:first-child{border-radius:9px}
+main .order-jumps button[aria-current]{background:var(--soft);color:var(--accent)}
+main .order-glance{padding:0 14px}
+main .order-glance .order-preview{padding:12px 0;border:none}
+main .order-preview span{min-width:0}
+main .order-preview small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+main .order-head>.state-management{margin:10px 0 -6px;border-top:1px solid var(--line)}
+main .order-issues,main .state-management>summary,main .other-actions>summary{font-size:var(--fs-label);min-height:44px;padding:12px 0;color:var(--accent)}
+main .other-actions{padding:0 14px}
+main .other-actions .order-links{margin:0}
+main .order-contents .goods-copy{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -400,7 +456,12 @@ const actions={extra_labels:'Несколько этикеток одного п
 const states={paid:'Оплачен',open:'Открыт',in_progress:'В работе',completed:'Завершён',cancelled:'Отменён',shipped:'Отправлен',delivered:'Доставлен',shipped_partially:'Частично отправлен',refunded:'Возврат',refunded_partially:'Частичный возврат',paid_partially:'Частичная оплата',failed:'Ошибка',waiting:'Ожидание',sent:'Отправлен по данным Shopware',closed:'Закрыт'}
 const tabs={home:'M3 10 12 3l9 7v11h-6v-8H9v8H3z',orders:'M3 7l9-4 9 4v10l-9 4-9-4z M3 7l9 4 9-4M12 11v10M8 5l9 4',inbox:'M3 5h18v14H3z M3 5l9 8 9-8',assistant:'M3 4H21V17H10L3 22ZM7 9H17M7 12H13',more:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'}
 function tab(key){
- const b=button(key==='home'?'Сегодня':titles[key],()=>go(key))
+ const b=button(key==='home'?'Сегодня':titles[key],()=>{
+  const here=current()
+  if(key==='assistant'&&here.page==='assistant')return
+  if(key==='assistant'&&here.page==='detail'&&operatorEnabled)go(key,here.order)
+  else go(key)
+ })
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  const path=document.createElementNS(svg.namespaceURI,'path')
  svg.setAttribute('viewBox','0 0 24 24')
@@ -871,6 +932,12 @@ function orderRow(o){
 }
 function go(page,order,ref){
  if(main.querySelector('.claim-upload[data-sending]'))return
+ const previous=stack.at(-2)
+ if(!ref&&order&&previous?.page===page&&previous.order?.number===order.number&&
+    ((page==='detail'&&current().page==='assistant')||(page==='assistant'&&current().page==='detail'))){
+  back()
+  return
+ }
  if(current())current().scroll=window.scrollY
  if(Object.hasOwn(tabs,page)&&!(page==='assistant'&&order))stack=[]
  stack.push({page,order,ref,q:'',scroll:0,filters:{}})
@@ -1524,39 +1591,50 @@ function assistantChat(){
   const hits=orders.filter(o=>o.number===number)
   return hits.length===1?hits[0]:null
  }
- const log=node('section',null,'assistant-log')
+ const log=node('section',null,'assistant-log chat-messages')
  log.setAttribute('role','log')
  log.setAttribute('aria-label','Переписка с Михалычем')
  log.tabIndex=0
- const input=node('input')
+ const input=node('textarea')
+ input.rows=1
+ input.enterKeyHint='send'
+ input.onkeydown=e=>{
+  if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+   e.preventDefault()
+   if(!e.repeat&&!submit.disabled)composer.requestSubmit()
+  }
+ }
  input.placeholder=operator?'Ваш вопрос':'Номер, имя, трек или вопрос'
  input.setAttribute('aria-label',input.placeholder)
  input.autocomplete='off'
  input.maxLength=operator?4000:240
  input.value=chat.draft
  input.oninput=()=>{chat.draft=input.value;updateComposer()}
- const composer=node('form',null,'ask-line')
- const submit=node('button','Спросить')
+ const composer=node('form',null,'ask-line chat-input')
+ const submit=node('button','↑','send-message')
+ submit.type='submit'
+ submit.setAttribute('aria-label','Отправить')
+ const hint=node('small','Платный анализ · без личных данных','paid-note')
+ hint.hidden=true
  composer.append(input,submit)
- const ai=button('ИИ',()=>analysis?ask(input.value,'ai'):askHermes(input.value),'ask-hermes')
+ const ai=button('Подробный анализ · платно',()=>analysis?ask(input.value,'ai'):askHermes(input.value),'ask-hermes')
  ai.type='button'
- ai.setAttribute('aria-label','Спросить Михалыча через ИИ · платно')
- if(dialogEnabled||analysis)composer.append(ai)
- if(analysis){
-  const hint=node('small','Сложные вопросы и «ИИ» · платный анализ. Не вводите личные данные.','assistant-stamp')
-  hint.style.gridColumn='1 / -1'
-  composer.append(hint)
- }
  const photo=operator?photoComposer(composer,input,updateComposer):null
+ composer.prepend(hint)
  const exchange=q=>/(?:^|[^\p{L}\p{N}_])(?:зам[еі]н|обм[еі]н|пом[еі]ня|replace|exchange|swap)/iu.test(q)&&
   !/^(?:какие потери|сколько|статистик|аналитик|покажи отч[её]т)|(?:зам[еі]н|обм[еі]н|пом[еі]ня|replace|exchange|swap)\S*\s+(?:поставщик|подрядчик|тариф|способ оплат|курс валют|адрес|статус|доставк|supplier|vendor|rate|status)/i.test(q)
  function updateComposer(){
   const busy=chat.turns.some(t=>t.pending)
-  ai.disabled=busy||!!photo?.active||input.value.length>240
+  input.style.height='auto'
+  input.style.height=input.scrollHeight+'px'
+  const q=input.value.trim()
+  const prior=chat.turns.at(-1)
+  ai.disabled=busy||!!photo?.active||input.value.length>240||!q
+  hint.hidden=!analysis||!!photo?.active||exchange(q)||!analysisIntent(q,false,prior?.topic==='analysis'&&prior.number===activeNumber())
   if(photo)photo.attach.disabled=busy
-  if(analysis)composer.querySelector('.assistant-stamp').hidden=!!photo?.active
-  submit.disabled=busy||!!(photo?.active&&!photo.data)
+  submit.disabled=busy||(photo?.active?!photo.data:!q)
   clear.hidden=!chat.turns.length&&!chat.draft&&!photo?.active
+  menu.hidden=!operator&&!dialogEnabled&&clear.hidden
   log.setAttribute('aria-busy',String(busy))
  }
  async function askHermes(value){
@@ -1597,7 +1675,7 @@ function assistantChat(){
  chat.redraw=entry=>{
   if(!log.isConnected)return
   show()
-  if(chat.turns.at(-1)===entry)log.querySelector('.question:last-of-type')?.scrollIntoView({block:'start'})
+  if(chat.turns.at(-1)===entry)scrollToAnswer()
  }
  const clear=button('Очистить',()=>{
   if(!window.confirm('Очистить диалог и введённый текст?'))return
@@ -1611,13 +1689,41 @@ function assistantChat(){
  })
  const title=main.querySelector('h1')
  title.classList.add('toolbar')
- if(operator)title.append(button('Сохранённые',()=>savedDialog(origin,input,chat)))
- title.append(clear)
+ const menu=node('details',null,'chat-menu')
+ const toggle=node('summary','•••')
+ toggle.setAttribute('aria-label','Меню чата')
+ const panel=node('div')
+ if(operator)panel.append(button('Сохранённые',()=>savedDialog(origin,input,chat)))
+ if(dialogEnabled||analysis)panel.append(ai,node('small','Анализ сложных вопросов платный. Не вводите личные данные.'))
+ panel.append(clear)
+ menu.append(toggle,panel)
+ menu.onkeydown=e=>{if(e.key==='Escape'){menu.open=false;toggle.focus()}}
+ panel.onclick=e=>{if(e.target.closest('button'))menu.open=false}
+ const dismiss=()=>{menu.open=false}
+ for(const el of [log,context,composer])el.addEventListener('pointerdown',dismiss)
+ input.addEventListener('focus',dismiss)
+ title.append(menu)
+ function message(text,cls,limit){
+  const bubble=node('div',null,cls)
+  const copy=node('span',text)
+  bubble.append(copy)
+  if(text.length>limit){
+   const brief=text.slice(0,limit).trimEnd()+'…'
+   copy.textContent=brief
+   const expand=button('Читать полностью',()=>{
+    const opened=expand.getAttribute('aria-expanded')==='true'
+    expand.setAttribute('aria-expanded',String(!opened))
+    copy.textContent=opened?brief:text
+    expand.textContent=opened?'Читать полностью':'Свернуть'
+   },'expand-message')
+   expand.setAttribute('aria-expanded','false')
+   bubble.append(expand)
+  }
+  return bubble
+ }
  function show(){
   log.replaceChildren()
   updateComposer()
-  if(!operator&&dialogEnabled&&!chat.turns.length)log.append(node('p','«Спросить» — поиск в CRM. «ИИ» — платный разбор вопроса после подтверждения.','hint'))
-  if(!operator&&!chat.turns.length)log.append(node('p','Спросите о заказе. Можете продолжить без номера. Изменения требуют подтверждения.','hint'))
   const byNumber=new Map()
   for(const o of orders)byNumber.set(o.number,byNumber.has(o.number)?null:o)
   context.replaceChildren()
@@ -1650,24 +1756,43 @@ function assistantChat(){
 
   for(const entry of chat.turns){
    const answer=card()
-   log.append(node('p',entry.q,'question'),answer)
+   log.append(message(entry.q,'question',320),answer)
    for(const item of entry.lines){
     const target=item.number&&byNumber.get(item.number)
     const open=target?()=>go('detail',target,{section:item.section}):item.section==='returns'?()=>go('returns'):null
-    if(item.operator)answer.append(node('p',item.title,'operator-answer'))
+    if(item.operator)answer.append(message(item.title,'operator-answer',950))
     else answer.append(row(item.title,item.subtitle,open))
    }
    if(entry.paid&&entry.topic==='analysis')answer.append(node('small',entry.cached?'ИИ · из памяти':'ИИ · анализ','assistant-stamp'))
-   if(operator&&entry.savedText)answer.append(saveAnswer(entry,origin))
+   if(operator&&entry.savedText){
+    const save=saveAnswer(entry,origin)
+    if(!entry.saved){
+     const icon=document.createElementNS('http://www.w3.org/2000/svg','svg')
+     icon.setAttribute('viewBox','0 0 24 24')
+     icon.setAttribute('width','19')
+     icon.setAttribute('height','19')
+     icon.setAttribute('aria-hidden','true')
+     const path=document.createElementNS(icon.namespaceURI,'path')
+     path.setAttribute('d','M6 4 Q6 3 7 3 H17 Q18 3 18 4 V21 L12 17 L6 21 Z')
+     path.setAttribute('fill','none')
+     path.setAttribute('stroke','currentColor')
+     path.setAttribute('stroke-width','1.75')
+     icon.append(path)
+     save.title=save.textContent
+     save.replaceChildren(icon)
+    }
+    answer.append(save)
+   }
    if(entry.plan?.kind&&!entry.finished&&entry===chat.turns.at(-1)){
     const confirm=button(entry.pending?'Проверяю…':entry.plan.label,()=>execute(entry),'assistant-action')
     confirm.disabled=!!entry.pending
     answer.append(confirm)
    }
-   if(!entry.operator)log.append(node('small','По данным на '+date(entry.at),'assistant-stamp'))
+   if(!entry.operator&&entry===chat.turns.at(-1))log.append(node('small','По данным на '+date(entry.at),'assistant-stamp'))
   }
   const shortcuts=node('div',null,'event-pills')
   const last=chat.turns.at(-1)
+  if(!last)log.append(node('p',selected?'Что проверить по заказу?':'Чем помочь?','start-chat'))
   if(operator){
    if(!last&&selected){
     const plus=selected.items?.some(i=>/plus[ _-]?h/i.test(i.supplier))
@@ -1742,6 +1867,7 @@ function assistantChat(){
     if(last===chat.turns.at(-1)&&last.scope===activeNumber())ask(last.q,'retryAnalysis')
    }))
   }
+  panel.querySelector('.chat-goals')?.remove()
   if(operator&&(!last||!last.pending)){
    const more=node('details')
    more.append(node('summary','Фоновые поручения'))
@@ -1749,7 +1875,11 @@ function assistantChat(){
    for(const q of selected?['Веди заказ','Мои цели','Проследи до вручения','Проследи до отгрузки','Проследи до ответа клиента','Проследи до компенсации','Проследи до возврата денег','План дозаказа','Останови контроль заказа']:['Мои цели','Правила контроля','Риски магазина','План закупок','Потери магазина'])
     choices.append(button(q,()=>ask(q)))
    more.append(choices)
-   log.append(shortcuts,more)
+   log.append(shortcuts)
+   if(last){
+    more.className='chat-goals'
+    panel.prepend(more)
+   }else log.append(more)
   }else log.append(shortcuts)
   log.scrollTop=chat.scroll??0
  }
@@ -1781,6 +1911,12 @@ function assistantChat(){
    entry.finished=true
    if(chat.turns.includes(entry))chat.redraw?.(entry)
   }
+ }
+ function scrollToAnswer(){
+  const answer=log.querySelectorAll('.card')[chat.turns.length-1]
+  if(!answer)return
+  log.scrollTop+=answer.getBoundingClientRect().top-log.getBoundingClientRect().top-6
+  chat.scroll=log.scrollTop
  }
  async function ask(q,source='shortcut'){
   const request=q.trim()
@@ -1823,9 +1959,7 @@ function assistantChat(){
   if(source==='ai'||source==='submit')input.value=chat.draft=''
   if(image)photo.reset()
   show()
-  const last=log.querySelector('.question:last-of-type')
-  log.scrollTop+=last.getBoundingClientRect().top-log.getBoundingClientRect().top
-  chat.scroll=log.scrollTop
+  scrollToAnswer()
   if(!entry.pending)return
   try{
    const command={question:request,number}
@@ -2950,6 +3084,7 @@ const promiseText={
 }
 function jumpOrder(target){
  if(!target)return
+ target.closest('[data-order-pane]')?.activate?.()
  for(let parent=target.parentElement;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true
  if(target.tagName==='DETAILS')target.open=true
  const focus=target.querySelector(':scope > summary')||target
@@ -2990,7 +3125,15 @@ function stateControl(o){
  live.setAttribute('aria-live','polite')
  box.append(actions,live)
  function close(){live.replaceChildren();actions.hidden=false;box.removeAttribute('data-open')}
+ box.dismissPreview=()=>{if(!changingOrder)close()}
  function report(message){
+  if(box.isConnected&&box.closest('[data-order-pane][hidden],details:not([open])')){
+   close()
+   const warning=node('p','№'+number+' · '+message,'notice')
+   warning.setAttribute('role','alert')
+   main.querySelector('.order-jumps').after(warning)
+   return
+  }
   live.replaceChildren(node('p',message,'hint'),button('Закрыть',close))
  }
  const primary=o.ownerTest?({open:'test_process',in_progress:'test_complete',completed:'test_reopen'})[o.state]:undefined
@@ -3055,13 +3198,14 @@ function stateControl(o){
  }
  async function preview(intent){
   if(!begin())return
-  live.replaceChildren(node('small','Сверяю с Shopware…'))
+  const pending=node('small','Сверяю с Shopware…')
+  live.replaceChildren(pending)
   try{
    const {data,step,reason}=await check(intent)
-   if(!box.isConnected)return
+   if(!pending.isConnected)return
    if(reason)return live.replaceChildren(...blocked(reason),button('Все переходы',()=>{close();box.openTransitions()}),button('Закрыть',close))
    confirmStep(intent,data,step)
-  }catch(error){report(failed(error))}
+  }catch(error){if(pending.isConnected)report(failed(error))}
  }
  function confirmStep(intent,data,step){
    const testing=intent?.startsWith('test_')
@@ -3145,15 +3289,58 @@ function deliveryWatch(info){
  main.append(box)
 }
 function detail(o){
- goalPanel(o)
- deliveryWatch(o.deliveryWatch)
- incidentCards(o)
- const money=v=>amount(v,o.currency)
- const mail=orderMail(o)
- mail.classList.add('order-mail-card')
+ const page=current()
+ const panes=new Map()
  const jumps=node('div',null,'order-jumps')
  jumps.setAttribute('role','group')
  jumps.setAttribute('aria-label','Разделы заказа')
+ main.append(jumps)
+ function pane(key,title,icon){
+  const area=node('section')
+  area.dataset.orderPane=key
+  area.id='order-'+key+'-pane'
+  area.setAttribute('aria-label',title)
+  const tab=orderShortcut(title,icon,()=>{
+   area.activate()
+   if(area===mailPane&&composer)composer.open=true
+   window.scrollTo(0,0)
+  })
+  tab.setAttribute('aria-controls',area.id)
+  area.activate=()=>{
+   if(key!=='mail'){
+    const reader=mailPane.querySelector('.order-mail[open]:not([data-editing])')
+    if(reader)reader.open=false
+   }
+   if(key!=='overview')overview.querySelector('.state-controls[data-open]')?.dismissPreview()
+   page.orderPane=key
+   for(const [name,section] of panes){
+    section.hidden=name!==key
+    section.tab.setAttribute('aria-pressed',String(name===key))
+    if(name===key)section.tab.setAttribute('aria-current','page')
+    else section.tab.removeAttribute('aria-current')
+   }
+  }
+  area.tab=tab
+  panes.set(key,area)
+  jumps.append(tab)
+  main.append(area)
+  return area
+ }
+ const overview=pane('overview','Заказ','M4 20V4h16v16z M8 9h8 M8 14h5')
+ const mailPane=pane('mail','Почта',tabs.inbox)
+ const shippingPane=o.digitalOnly?null:pane('shipping','Доставка','M2 17V5h12v12H7 M14 9h5l3 4v4h-2 M14 17h2 M7 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M20 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0')
+ const goodsPane=pane('goods','Товары',tabs.orders)
+ const taskPane=pane('tasks','Задачи','M3 6l2 2 4-5 M12 6h9 M3 16l2 2 4-5 M12 16h9')
+ // Existing renderers append to main. Move their nodes once; switching never rebuilds forms.
+ function collect(section,render){
+  const marker=main.lastElementChild
+  const result=render()
+  while(marker.nextElementSibling)section.append(marker.nextElementSibling)
+  return result
+ }
+ const money=v=>amount(v,o.currency)
+ const mail=orderMail(o)
+ mail.classList.add('order-mail-card')
  const meta=node('div',null,'toolbar')
  const platform=node('span',o.channel,'signal order-channel')
  const placed=node('small',[o.receipt?'Чек Etsy №'+o.receipt:'',date(o.date)].filter(Boolean).join(' · '),'order-date')
@@ -3185,14 +3372,18 @@ function detail(o){
  },'order-next'+(exception?' blocked':needs(o)||o.work?.orderDraft?' attention':''))
  if(exception)next.append(node('small','Требуется сверка'),node('p',exception,'exception'))
  next.append(notice,' →')
- const buyer=row(label(o.customer.name),o.customer.address||o.customer.email||label(o.customer.country),()=>go('customer',o))
+ const contact=o.customer.address||o.customer.email||o.customer.country
+ const buyer=row(o.customer.name||'Покупатель',contact,()=>go('customer',o))
+ if(!contact)buyer.querySelector('small').remove()
  buyer.classList.add('order-buyer')
  const words=String(o.customer.name||'').trim().split(/\s+/)
  const initials=(words[0].slice(0,1)+(words.length>1?words.at(-1).slice(0,1):'')).toLocaleUpperCase()
  const avatar=node('span',initials||'–','order-avatar')
  avatar.setAttribute('aria-hidden','true')
  buyer.prepend(avatar)
- const head=card(meta,placed,buyer,next)
+ const head=card(meta,placed,buyer)
+ if(exception||notice.textContent!==status(o.state))head.append(next)
+ const shipmentInfo=shippingPane||overview
  const address=addressPanel(o)
  if(address)buyer.after(address)
  for(const info of o.carrierFollow||[]){
@@ -3206,13 +3397,13 @@ function detail(o){
    })
    panel.append(copy)
   }
-  head.append(panel)
+  shipmentInfo.append(panel)
  }
  for(const issue of o.labelIssues||[]){
-  head.append(node('p',labelText(issue),'notice'))
-  for(const x of issue.labels)head.append(node('p',x.code+' · '+(x.scanned===true?'есть скан':x.scanned===false?'нет скана':'статус неизвестен'),'hint'))
+  shipmentInfo.append(node('p',labelText(issue),'notice'))
+  for(const x of issue.labels)shipmentInfo.append(node('p',x.code+' · '+(x.scanned===true?'есть скан':x.scanned===false?'нет скана':'статус неизвестен'),'hint'))
  }
- if(invoiceSummary(o))head.append(node('p',invoiceSummary(o),'hint'))
+ if(invoiceSummary(o))shipmentInfo.append(node('p',invoiceSummary(o),'hint'))
  if(o.stripeTest)head.append(node('p','Stripe подтвердил тестовый режим. Боевой платёж по этому идентификатору отсутствует.','hint'))
  if(delayedScan(o))head.append(node('p',delayedScan(o)+'. Вручение не подтверждено.','notice'))
  if(refundMismatch(o))head.append(node('p',refundMismatch(o)+'. Дополнительный возврат автоматически не выполняется.','notice'))
@@ -3224,7 +3415,20 @@ function detail(o){
  if(o.state==='cancelled'&&['paid','paid_partially','refunded_partially'].includes(o.paymentState))
   head.append(node('p','Отмена не возвращает деньги. Проверьте сумму и оформите возврат отдельно, если он нужен.','notice state-refund'))
  head.classList.add('order-head')
- if(canManage)head.append(stateControl(o))
+ if(o.carrierFollow?.length||o.labelIssues?.length){
+  head.append(button('Обращения и этикетки →',()=>jumpOrder(shipmentInfo),'order-issues'))
+ }
+ if(canManage){
+  const state=node('details',null,'state-management')
+  state.append(node('summary','Управление статусом'),stateControl(o))
+  state.open=!!page.stateExpanded
+  state.addEventListener('toggle',()=>{
+   if(!state.isConnected)return
+   page.stateExpanded=state.open
+   if(!state.open)state.querySelector('.state-controls').dismissPreview()
+  })
+  head.append(state)
+ }
  const styles=node('style',`
  .state-controls{border-top:1px solid var(--line);padding:4px 0}
  .state-controls button{min-height:44px;font-size:var(--fs-label);color:#493ed0}
@@ -3320,16 +3524,30 @@ function detail(o){
   }
  }else if(o.payment)items.append(pair('Оплата',o.payment))
  const finance=window.crmTools.pnl(o.number,{preview:true})
- main.append(styles,head)
- window.crmEtsyDelivery?.mount(o,main)
- items.append(finance)
- main.append(jumps,items,mail)
+ main.append(styles)
+ overview.prepend(head)
+ collect(overview,()=>incidentCards(o))
+ window.crmEtsyDelivery?.mount(o,overview)
+ const products=[...groups.values()].flat()
+ const compact=row(products.length?'Товары · '+products.length:'Состав заказа',
+  products.slice(0,2).map(x=>label(x.name)).join(' · ')||'Нет данных',
+  ()=>goodsPane.tab.click())
+ compact.classList.add('order-preview')
+ const totals=card(compact,finance)
+ totals.classList.add('order-glance')
+ overview.append(totals)
+ collect(overview,()=>goalPanel(o))
+ collect(shipmentInfo,()=>deliveryWatch(o.deliveryWatch))
+ goodsPane.append(items)
+ mailPane.append(mail)
  const composer=mail.querySelector('.order-mail')
  if(composer)main.append(replyDock(o,composer))
  if(!o.stateHold&&!o.work?.orderDraft&&o.channel==='Shopware'&&o.state==='open'&&(['open','failed','cancelled'].includes(o.paymentState)||o.payments?.some(t=>t.state==='open'))&&window.crmTools.billing)
-  main.append(window.crmTools.billing(o))
+  overview.append(window.crmTools.billing(o))
  const refund=window.crmTools.ownerRefund(o)
- main.append(refund)
+ const refundActive=o.claim?.intent==='refund'||o.stripeRefundUnverified||refundMismatch(o)||
+  o.paymentState==='refunded_partially'||o.state==='cancelled'
+ if(refundActive)overview.append(refund)
  for(const panel of [finance,refund])if(panel?.tagName==='DETAILS')panel.addEventListener('toggle',()=>{
   if(panel.open&&panel.isConnected){
    const other=panel===finance?refund:finance
@@ -3365,8 +3583,11 @@ function detail(o){
   o.deliveries.forEach((d,i)=>shipments.append(pair('Отправление '+(i+1),d.method),pair('Статус',status(d.state)),pair('Адрес',d.address)))
   summary.append(shipments)
  }
- if(summary.childElementCount)main.append(summary)
- main.append(links)
+ if(summary.childElementCount)shipmentInfo.append(summary)
+ const more=node('details',null,'other-actions card')
+ more.append(node('summary','Другие действия'),links)
+ if(!refundActive)more.append(refund)
+ overview.append(more)
  if(window.crmNewOrder?.canRepeat?.(o)){
   const repeat=node('div',null,'repeat-editor')
   window.crmNewOrder.mount(repeat,o,{repeat:true})
@@ -3374,7 +3595,7 @@ function detail(o){
   if(draft){
    const start=button('Создать по образцу',()=>jumpOrder(draft))
    links.append(start)
-   main.append(repeat)
+   overview.append(repeat)
    draft.addEventListener('toggle',()=>{
     if(!draft.open&&repeat.isConnected)start.focus({preventScroll:true})
    })
@@ -3393,18 +3614,18 @@ function detail(o){
    }else if(o.deliveries.some(d=>d.tracking.length))box.append(pair('Треки Etsy','Нет свежих данных для сверки'))
    if(check.status==='shipped')box.append(row('Отправка отмечена на Etsy','Вручение проверяется отдельно по данным перевозчика.'))
   }else box.append(pair('Прямая сверка Etsy','Нет данных'))
-  main.append(box)
+  shipmentInfo.append(box)
  }
- if(o.reason==='monitoring')main.append(node('p','Этикетка совпала с треком поставщика. Ждём сканирования перевозчиком. Через 48 часов после заказа без движения CRM вернёт его в очередь.','hint'))
+ if(o.reason==='monitoring')shipmentInfo.append(node('p','Этикетка совпала с треком поставщика. Ждём сканирования перевозчиком. Через 48 часов после заказа без движения CRM вернёт его в очередь.','hint'))
  if(!o.digitalOnly){
-  suppliers=handoffDetail(o)
+  suppliers=collect(shippingPane,()=>handoffDetail(o))
   const entries=tracks(o)
   delivery=node('h2','Доставка')
-  main.append(delivery,carrierNotice(),...entries.map(t=>trackCard(o,t)))
-  if(!entries.length)main.append(node('p','Данных об отправлениях нет.','hint'))
-  main.append(node('p','Статус Shopware сам по себе не подтверждает передачу поставщику.','hint'))
+  shippingPane.append(delivery,carrierNotice(),...entries.map(t=>trackCard(o,t)))
+  if(!entries.length)shippingPane.append(node('p','Данных об отправлениях нет.','hint'))
+  shippingPane.append(node('p','Статус Shopware сам по себе не подтверждает передачу поставщику.','hint'))
  }
- tasks=workspace(o)
+ tasks=collect(taskPane,()=>workspace(o))
  const targets={address,goods:items,mail:mail.querySelector('.order-mail'),tasks,shipping:delivery,supplier:suppliers,money:finance,claim:mail.querySelector('.claim-panel')}
  main.openOrderContext=ref=>{
   let target=targets[ref.section]
@@ -3434,25 +3655,15 @@ function detail(o){
    target.dispatchEvent(new CustomEvent('crm-compose',{detail:{number:o.number,...ref.compose}}))
   }
  }
- jumps.append(orderShortcut('Почта','M3 5h18v14H3z M3 6l9 7 9-7',()=>jumpOrder(mail.querySelector('.order-mail'))))
- if(delivery)jumps.append(orderShortcut('Доставка','M2 17V5h12v12H7 M14 9h5l3 4v4h-2 M14 17h2 M7 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M20 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',()=>jumpOrder(delivery)))
- jumps.append(orderShortcut('Товары',tabs.orders,()=>jumpOrder(items)),
-  orderShortcut('Задачи','M3 6l2 2 4-5 M12 6h9 M3 16l2 2 4-5 M12 16h9',()=>jumpOrder(tasks)))
- jumps.prepend(orderShortcut('Заказ','M4 20V4h16v16z M8 9h8 M8 14h5',()=>jumpOrder(head)))
- const points=[[head,0],[items,delivery?3:2],[mail,1],[delivery,2],[tasks,jumps.childElementCount-1]].filter(([el])=>el)
- const highlight=()=>{
-  const edge=jumps.getBoundingClientRect().height+84
-  const selected=points.filter(([el])=>el.getClientRects().length&&el.getBoundingClientRect().top<=edge).at(-1)?.[1]??0
-  Array.from(jumps.children).forEach((b,i)=>i===selected?b.setAttribute('aria-current','location'):b.removeAttribute('aria-current'))
- }
- composer?.addEventListener('toggle',highlight)
- main.watchOrder=highlight
- highlight()
+ const selected=panes.get(page.orderPane)||overview
+ selected.activate()
+ if(selected===mailPane&&composer)composer.open=true
+ composer?.addEventListener('toggle',()=>{
+  if(composer.isConnected&&!composer.open&&!mailPane.hidden&&!mail.querySelector('.claim-panel'))overview.activate()
+ })
 }
-window.addEventListener('scroll',()=>main.watchOrder?.(),{passive:true})
 function render(){
  assistantSession.redraw=null
- main.watchOrder=null
  main.openOrderContext=null
  const {page,order,scroll}=current()
  const nested=stack.length>1
@@ -3516,7 +3727,6 @@ function render(){
  else listing(page)
  nav.replaceChildren(...Object.keys(tabs).map(tab))
  window.scrollTo(0,scroll)
- main.watchOrder?.()
  if(page==='detail'&&current().ref?.section){
   const ref=current().ref
   current().ref=null
