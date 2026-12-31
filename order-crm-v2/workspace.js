@@ -1531,6 +1531,7 @@
           'Черновик недоступен. Выберите готовый ответ или напишите свой.'))}
         finally{pending.delete(key);generate.disabled=prompt.disabled=lang.disabled=language.disabled=false}
       },'primary')
+      generate.classList.add('mail-generate')
       const ideas=group('options')
       const scenarios=[['Первый ответ','Поблагодари за обращение. Подтверди, что мы проверим заказ. Без обещаний сроков.'],
         ['Варианты обмена','Предложи обмен как вариант и уточни пожелания. Не обещай наличие.'],
@@ -1596,6 +1597,7 @@
       if(!editor.querySelector('textarea')&&target)compose(target.recipient,target.message,true)
       const input=editor.querySelector('textarea')
       if(!input){request=null;status.scrollIntoView({block:'center'});return}
+      const {instruction,body,generate,language}=request
       const ai=request.ai||request.mode==='ai'
       request=null
       const privateArea=editor.querySelector('.mail-private')
@@ -1603,6 +1605,23 @@
       const prompt=privateArea?.querySelector('.mail-instruction')
       if(ai&&!prompt)report('Михалыч пока недоступен. Можно написать вручную.',true)
       const field=ai&&prompt?prompt:input
+      const suggested=ai?instruction:body
+      if(typeof suggested==='string'&&suggested.trim()&&(!ai||prompt)){
+        if(field.value.trim()||field.disabled||pending.has(lock)||pending.has('ai-mail:'+number)){
+          report('Ваш текст сохранён. Предложение Михалыча осталось в чате.',true)
+        }else{
+          const lang=editor.querySelector('select')
+          if(!ai&&lang&&Object.hasOwn(mailLanguages,language)&&lang.value!==language){
+            lang.value=language
+            lang.dispatchEvent(new Event('change',{bubbles:true}))
+          }
+          field.value=suggested
+          field.dispatchEvent(new Event('input',{bubbles:true}))
+          if(ai&&generate&&prompt&&panel.isConnected&&!input.value.trim()){
+            privateArea.querySelector('.mail-generate')?.click()
+          }
+        }
+      }
       field.focus({preventScroll:true})
       field.scrollIntoView({block:'center'})
     }

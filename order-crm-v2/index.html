@@ -1248,7 +1248,11 @@ function assistantReply(question,chat){
   if(!hits.length){say('Не удалось выбрать заказ.','Назовите номер заказа из текущей выборки.');return lines}
  }
  if(!hits.length&&!id){
-  if(!writing)say(section?'Назовите номер заказа.':'Не понял вопрос.','Можно спросить «Что решить?», «Что ты умеешь?» или указать номер заказа, имя или трек.')
+  if(!writing&&chat.context.length===1&&orders.some(o=>o.number===chat.context[0])){
+   const n=chat.context[0]
+   say('Что сделать по заказу №'+n+'?','Например, «Ответь клиенту с извинениями» или «Проверь по всем источникам».')
+   say('Переписка','Открыть последнее письмо и ответить',n,'mail')
+  }else if(!writing)say(section?'Назовите номер заказа.':'Не понял вопрос.','Можно спросить «Что решить?», «Что ты умеешь?» или указать номер заказа, имя или трек.')
   return lines
  }
  if(hits.length!==1)return list(hits,section,'Заказ не найден. Проверьте номер.')
@@ -1395,7 +1399,7 @@ function analysisIntent(request,force,followup){
  if(/^(?:покажи|прочитай|открой|зачитай|проверь|найди|где|какой|что с|дай)\s+.*(?:переписк|письм|писем|почт|трек|tracking)|^(?:последнее )?(?:письмо|почта|переписка|трек|tracking)[?.! ]*$|^сравни трек[?.! ]*$/.test(q))return false
  if(/\bno ai\b|не .{0,45}(?:ии|ai|модел|hermes|платн)|(?:ии|ai|hermes) не (?:запуска|вызыва|использ)/.test(q))return false
  if(/только (?:по |в |из )?(?:crm|срм)|локально|бесплатно|без (?:ии|ai|анализа|оплаты|платн|запрос|внешн|провер|кабинет|plus|плюс)|не (?:надо |нужно |стоит )?(?:провер|чита|заход|использ|запраш|обращ|плат|трат|откры|смотр|лез|ходи|трог)/.test(q))return false
- if(/напомни|заметк|запомни|поручени|перенеси|на контроль|беру на себя|останови|проверь.*(?:вечер|завтра|\d+:\d+)|\d+:\d+|задач[уе]|жду ответа|ждем ответа|возьми в работу/.test(q))return false
+ if(/свяжись|свяжитесь|уведоми|сообщи клиент|напомни|заметк|запомни|поручени|перенеси|на контроль|беру на себя|останови|проверь.*(?:вечер|завтра|\d+:\d+)|\d+:\d+|задач[уе]|жду ответа|ждем ответа|возьми в работу/.test(q))return false
  if(/(?:^|\s)(?:верни|возврати|оформи|отмени|отправь|спиши|оплати|поменяй|измени|создай|удали|выставь|напиши|подтверди|добавь|перешли|ответь|сделай|закрой|сохрани|сними|возобнови|убери)(?:те)?(?=$|[\s,.?!])/.test(q))return false
  if(/^(?:[№#]?\d+(?:ex|e)?[?.!]*$|найди (?:заказ|клиента)|поищи|покажи заказ|что ты умеешь|что нового|что решить|привет)/.test(q))return false
  if(force)return true
@@ -1555,7 +1559,8 @@ function assistantChat(){
   if(operator){
    if(!last&&selected){
     const plus=selected.items?.some(i=>/plus[ _-]?h/i.test(i.supplier))
-    for(const q of ['По всем источникам',plus?'Проверь в plus H':'Где посылка?','Что заказали?'])
+    const pickup=selected.parcels?.some(p=>p.event==='pickup_required')
+    for(const q of ['По всем источникам',plus?'Проверь в plus H':'Где посылка?',pickup?'Напомни клиенту забрать посылку':'Что заказали?'])
      shortcuts.append(button(q,()=>ask(q)))
    }
    if(!last&&!number){
@@ -1568,10 +1573,33 @@ function assistantChat(){
      if(typeof action.question==='string'&&action.question.trim()&&action.question.length<=240)
       shortcuts.append(button(action.label,()=>ask(action.question)))
      else if(['mail','shipping','tasks','money'].includes(action.section)&&unique(action.number)){
-      shortcuts.append(button(action.label,()=>{
+      const open=button(action.label,async()=>{
+       if(open.disabled||!open.isConnected)return
+       const ref={section:action.section}
+       if(action.section==='mail'&&last.topic==='contact'&&last.number===action.number){
+        if(action.compose==='draft'&&typeof action.body==='string'){
+         open.disabled=true
+         try{
+          const check=await window.crmTools.operator({question:last.q,number:last.number})
+          if(!open.isConnected||last!==chat.turns.at(-1)||denied)return
+          const draft=check.actions?.find(a=>a.compose==='draft'&&a.number===last.number)
+          if(check.number!==last.number||check.topic!=='contact'||draft?.body!==action.body){
+           open.textContent='Данные изменились · задайте вопрос снова'
+           return
+          }
+          ref.compose={body:draft.body,language:draft.language}
+         }catch{
+          open.textContent='Повторить проверку'
+          open.disabled=false
+          return
+         }
+        }
+        if(action.compose==='instruction')ref.compose={ai:true,instruction:last.q,generate:true}
+       }
        const target=unique(action.number)
-       if(target)go('detail',target,{section:action.section})
-      }))
+       if(target)go('detail',target,ref)
+      })
+      shortcuts.append(open)
      }
      if(shortcuts.childElementCount===3)break
     }
@@ -3217,6 +3245,9 @@ function detail(o){
    else target.querySelector('.claim-read')?.click()
   }
   if(target){target.classList.add('order-context');jumpOrder(target)}
+  if(target&&ref.section==='mail'&&ref.compose){
+   target.dispatchEvent(new CustomEvent('crm-compose',{detail:{number:o.number,...ref.compose}}))
+  }
  }
  jumps.append(orderShortcut('Почта','M3 5h18v14H3z M3 6l9 7 9-7',()=>jumpOrder(mail.querySelector('.order-mail'))))
  if(delivery)jumps.append(orderShortcut('Доставка','M2 17V5h12v12H7 M14 9h5l3 4v4h-2 M14 17h2 M7 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M20 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',()=>jumpOrder(delivery)))
