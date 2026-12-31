@@ -9,6 +9,7 @@ use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Api\Context\AdminApiSource;
 use Shopware\Core\Framework\Context;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
+use Shopware\Core\Framework\DataAbstractionLayer\Indexing\EntityIndexerRegistry;
 use Shopware\Core\Framework\Routing\ApiRouteScope;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\PlatformRequest;
@@ -97,6 +98,13 @@ final class CatalogAtomicCasApiController extends AbstractController
             }
             if ($normalized['familyMode'] === true) {
                 return new JsonResponse($this->mutatePreparedFamily($normalized, $context, $requestFingerprint), 200);
+            }
+
+            // Translation-only edits can collide with a storefront SEO index write.
+            // Keep the DAL write and CAS receipt atomic and run indexing through Shopware's queue.
+            if ($normalized['action'] === 'apply' && $this->onlyTranslationPatches($normalized['products'])) {
+                $context = clone $context;
+                $context->addState(EntityIndexerRegistry::USE_INDEXING_QUEUE);
             }
 
             $receipt = $this->connection->transactional(function () use ($context, $normalized, $requestFingerprint): array {
@@ -1267,6 +1275,18 @@ final class CatalogAtomicCasApiController extends AbstractController
             'sha256' => strtolower($sha256),
         ];
         return hash('sha256', json_encode(self::canonicalize($metadata), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), true);
+    }
+
+    /** @param list<array<string,mixed>> $products */
+    private function onlyTranslationPatches(array $products): bool
+    {
+        foreach ($products as $product) {
+            if (array_keys($product['patch']) !== ['translations']) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /** @param array<string,mixed> $patch @return array<string,mixed> */
