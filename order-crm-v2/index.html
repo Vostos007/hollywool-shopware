@@ -1328,6 +1328,7 @@ function assistantReply(question,chat){
    const n=chat.context[0]
    say('Что сделать по заказу №'+n+'?','Например, «Ответь клиенту с извинениями» или «Проверь по всем источникам».')
    say('Переписка','Открыть последнее письмо и ответить',n,'mail')
+   say('Доставка','Проверить отправления и треки',n,'shipping')
   }else if(!writing)say(section?'Назовите номер заказа.':'Не понял вопрос.','Можно спросить «Что решить?», «Что ты умеешь?» или указать номер заказа, имя или трек.')
   return lines
  }
@@ -1579,6 +1580,20 @@ function photoComposer(form,input,onUpdate){
   load(files[0])
  }
  return {reset,attach,get data(){return photo},get active(){return !preview.hidden}}
+}
+// Amend only an unsubmitted instruction. Never reuse a carrier-dependent draft.
+function refineMail(prior,number,request){
+ if(!number||prior?.number!==number||prior.topic!=='contact')return
+ const action=prior.actions?.find(a=>a.number===number&&a.section==='mail'&&a.compose==='instruction')
+ if(!action)return
+ const q=request.toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ').replace(/^(?:а |и |тогда |давай |только )?(?:сделай |напиши |переведи )?/,'').replace(/[.!?]+$/,'')
+ const languages={'на немецком':'de','на английском':'en','на французском':'fr','на итальянском':'it','на русском':'ru','на испанском':'es','на финском':'fi'}
+ const language=Object.hasOwn(languages,q)?languages[q]:null
+ if(!language&&!/^(?:по)?(?:короче|мягче|теплее|проще|вежливее|подробнее|дружелюбнее)$|^(?:кратко|без лишних слов|с извинениями|извинись|добавь извинения)$/.test(q))return
+ const instruction=(prior.instruction||prior.q)+(language?'':'\n'+q)
+ if(instruction.length>800)return
+ return {number,topic:'contact',operator:true,instruction,language:language||prior.language,
+  actions:[action],lines:[{operator:true,title:'№'+number+' · Учту при подготовке письма. Ничего не отправлено.\n'+instruction+(language?' · '+q:'')}]}
 }
 function assistantChat(){
  const origin=current().order?.number||''
@@ -1848,7 +1863,7 @@ function assistantChat(){
           return
          }
         }
-        if(action.compose==='instruction')ref.compose={ai:true,instruction:last.q,generate:true}
+        if(action.compose==='instruction')ref.compose={ai:true,instruction:last.instruction||last.q,language:last.language,generate:true}
        }
        const target=unique(action.number)
        if(target)go('detail',target,ref)
@@ -1942,8 +1957,11 @@ function assistantChat(){
    entry.operator=false
   }
   const ids=orderMentions(request).map(m=>m[1].toUpperCase())
+  const revision=operator&&!intake&&source==='submit'&&unique(number)&&refineMail(prior,number,request)
   if(!intake&&origin&&ids.some(id=>id!==origin&&id!==unique(origin)?.receipt)){
    entry.lines=[{title:'Открыт заказ №'+origin,subtitle:'Снимите привязку, чтобы спросить про другой заказ.'}]
+  }else if(revision){
+   Object.assign(entry,revision)
   }else if(operator){
    const paid=!intake&&analysis&&source!=='shortcut'&&analysisIntent(request,source==='ai'||source==='retryAnalysis',prior?.topic==='analysis'&&prior.number===number)
    if(paid&&ids.length===1&&!origin&&unique(ids[0]))number=ids[0]

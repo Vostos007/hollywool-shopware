@@ -1611,7 +1611,7 @@
           report('Ваш текст сохранён. Предложение Михалыча осталось в чате.',true)
         }else{
           const lang=editor.querySelector('select')
-          if(!ai&&lang&&Object.hasOwn(mailLanguages,language)&&lang.value!==language){
+          if(lang&&Object.hasOwn(mailLanguages,language)&&lang.value!==language){
             lang.value=language
             lang.dispatchEvent(new Event('change',{bubbles:true}))
           }
