@@ -1388,6 +1388,7 @@ function saveAnswer(entry,thread){
 // Only a manual submission can request paid analysis. Never forward local searches or notes.
 function analysisIntent(request,force,followup){
  const q=request.toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ').trim()
+ if(/^(?:какие (?:сейчас )?(?:языки|локали)|(?:какая (?:сейчас )?)?версия shopware|чему (?:ты )?научился|что ты усвоил|как (?:прошло|идет) обучение|факты проекта|project_facts)/.test(q))return false
  if(/^(?:поиск по проекту|найди (?:в проекте|по проекту)|поищи в проекте|источники проекта|что в проекте про|проект)(?:\s|:|—|-|$)|по всем источникам|во всех источниках|все источники/.test(q))return false
  if(!q||/@|https?:|(?:\d[ ()+.-]*){7}|телефон|адрес|контакт|e-?mail|(?:^|\s)(?=[a-z0-9-]*\d)[a-z0-9-]{9,}/.test(q))return false
  if(/(?:трек(?:инг)?|tracking)\s*[:№#-]?\s*(?:\d|[a-z0-9-]*\d[a-z0-9-]*)/.test(q))return false
