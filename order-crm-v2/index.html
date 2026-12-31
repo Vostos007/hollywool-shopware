@@ -1473,16 +1473,30 @@ function analysisIntent(request,force,followup){
  if(/^(?:поиск по проекту|найди (?:в проекте|по проекту)|поищи в проекте|источники проекта|что в проекте про|проект)(?:\s|:|—|-|$)|по всем источникам|во всех источниках|все источники/.test(q))return false
  if(!q||/@|https?:|(?:\d[ ()+.-]*){7}|телефон|адрес|контакт|e-?mail|(?:^|\s)(?=[a-z0-9-]*\d)[a-z0-9-]{9,}/.test(q))return false
  if(/(?:трек(?:инг)?|tracking)\s*[:№#-]?\s*(?:\d|[a-z0-9-]*\d[a-z0-9-]*)/.test(q))return false
- if(/^(?:покажи|прочитай|открой|зачитай|проверь|найди|где|какой|что с|дай)\s+.*(?:переписк|письм|писем|почт|трек|tracking)|^(?:последнее )?(?:письмо|почта|переписка|трек|tracking)[?.! ]*$|^сравни трек[?.! ]*$/.test(q))return false
- if(/\bno ai\b|не .{0,45}(?:ии|ai|модел|hermes|платн)|(?:ии|ai|hermes) не (?:запуска|вызыва|использ)/.test(q))return false
+ if(/\bno ai\b|(?:не|без) .{0,45}(?:ии|ai|модел|hermes|гермес|нейросет|платн)|(?:ии|ai|hermes|гермес|нейросеть|модель) не (?:запуска|вызыва|использ)/.test(q))return false
  if(/только (?:по |в |из )?(?:crm|срм)|локально|бесплатно|без (?:ии|ai|анализа|оплаты|платн|запрос|внешн|провер|кабинет|plus|плюс)|не (?:надо |нужно |стоит )?(?:провер|чита|заход|использ|запраш|обращ|плат|трат|откры|смотр|лез|ходи|трог)/.test(q))return false
  if(/^потери магазина[?.! ]*$/.test(q))return false
  if(/свяжись|свяжитесь|уведоми|сообщи клиент|напомни|заметк|запомни|поручени|перенеси|на контроль|беру на себя|останови|проверь.*(?:вечер|завтра|\d+:\d+)|\d+:\d+|задач[уе]|жду ответа|ждем ответа|возьми в работу/.test(q))return false
  if(/(?:^|\s)(?:верни|возврати|оформи|отмени|отправь|спиши|оплати|поменяй|измени|создай|удали|выставь|напиши|подтверди|добавь|перешли|ответь|сделай|закрой|сохрани|сними|возобнови|убери)(?:те)?(?=$|[\s,.?!])/.test(q))return false
  if(/^(?:[№#]?\d+(?:ex|e)?[?.!]*$|найди (?:заказ|клиента)|поищи|покажи заказ|что ты умеешь|что нового|что решить|привет)/.test(q))return false
+ // Keep short single-source lookups local. Delegate investigations and cross-checks.
+ if(/(?:напомн|задач|запиши|запланируй|сохрани|не отправляй|не пиши|веди заказ|проследи|следи за|отслеживай|под контрол|не надо|не нужно|не ходи|без запрос|не гля|не лезь|не смотри)/.test(q))return false
+ const domains=[/склад|поставщик|plus[ -]?h|плюс|кабинет/,/достав|трек|скан|посыл|отгруз|перевоз|sendcloud/,/письм|почт|переписк|обращен|zoho/,/платеж|оплат|деньг|компенсац|возврат|прибыл|расход/,/остатк|наличи|дефицит/]
+ const topics=domains.filter(pattern=>pattern.test(q)).length
+ const delegated=/(?:разберис|расследуй|докопайся|выясни причину|проведи проверку|собери картину|найди причину|что пошло не так|в чем дело|где застрял)/.test(q)
+ const words=q.split(' ').length
+ if(/^(?:покажи|прочитай|открой|зачитай|найди|поищи) /.test(q)&&!delegated)return false
+ if(delegated||topics>1&&words>=4)return true
+ if(/^(?:покажи|прочитай|открой|зачитай|проверь|найди|где|какой|что с|дай)\s+.*(?:переписк|письм|писем|почт|трек|tracking)|^(?:последнее )?(?:письмо|почта|переписка|трек|tracking)[?.! ]*$|^сравни трек[?.! ]*$/.test(q))return false
  if(force)return true
  if(followup&&/^(?:а |и |почему|объясни|уточни|расскажи|подробнее|что дальше|а если|как |зачем)/.test(q))return true
  return /^(?:стоит ли|имеет ли смысл|какие |какую |какое |что влияет|в чем риск|где мы |что можно |как нам |насколько |чем отличается)|проанализируй|анализ |сравни|сопоставь|порекомендуй|посоветуй|объясни|предложи|оцени|выгодн|потер[ия]|теряем|динамик|тенденц|оптимиз|как (?:лучше|снизить|повысить|увеличить|сократить|улучшить)|что (?:делать|посоветуешь|предлагаешь)|(?:почему|зачем|из-за чего|в чем причина|причин[ау])\s+\S+/.test(q)
+}
+// Only a declined local route can escalate a free-form brief, once, on manual submit.
+function orderBrief(request,number){
+ const q=request.trim().toLowerCase().replace(/\s+/g,' ')
+ return !!number&&q.split(' ').length>=6&&analysisIntent(q,true,false)&&
+  !/[\d№#]|^(?:покажи|найди|поищи|открой|прочитай|зачитай|поиск|трек|где |глянь|проверь|что с |напомн|ответ|письмо|скажи клиент)/.test(q)
 }
 function analysisQuestions(turns,number,request){
  const questions=[]
@@ -1490,6 +1504,9 @@ function analysisQuestions(turns,number,request){
   if(t.topic==='analysis'&&t.number===number&&t.paid&&t.q!==questions.at(-1))questions.push(t.q)
  }
  if(questions.at(-1)===request)questions.pop()
+ const prior=turns.at(-1)
+ // Never forward mail, portal output or free-form notes as chat history.
+ if(number&&prior?.number===number&&prior.topic==='plus_h')return ['Проверка заказа в кабинете plus H']
  return questions.slice(-3)
 }
 // The image belongs only to this mounted composer, never to the chat or saved history.
@@ -1629,7 +1646,7 @@ function assistantChat(){
  const submit=node('button','↑','send-message')
  submit.type='submit'
  submit.setAttribute('aria-label','Отправить')
- const hint=node('small','Платный анализ · без личных данных','paid-note')
+ const hint=node('small','Платный анализ возможен · без личных данных','paid-note')
  hint.hidden=true
  composer.append(input,submit)
  const ai=button('Подробный анализ · платно',()=>analysis?ask(input.value,'ai'):askHermes(input.value),'ask-hermes')
@@ -1645,7 +1662,7 @@ function assistantChat(){
   const q=input.value.trim()
   const prior=chat.turns.at(-1)
   ai.disabled=busy||!!photo?.active||input.value.length>240||!q
-  hint.hidden=!analysis||!!photo?.active||exchange(q)||!analysisIntent(q,false,prior?.topic==='analysis'&&prior.number===activeNumber())
+  hint.hidden=!analysis||!!photo?.active||exchange(q)||!(analysisIntent(q,false,prior?.topic==='analysis'&&prior.number===activeNumber())||orderBrief(q,activeNumber()))
   if(photo)photo.attach.disabled=busy
   submit.disabled=busy||(photo?.active?!photo.data:!q)
   clear.hidden=!chat.turns.length&&!chat.draft&&!photo?.active
@@ -1841,9 +1858,10 @@ function assistantChat(){
        if(action.number&&(action.number!==activeNumber()||!unique(action.number)))return
        ask(action.question)
       }))
-     else if(['mail','shipping','tasks','money'].includes(action.section)&&unique(action.number)){
+     else if(['mail','shipping','tasks','money','goods','refund'].includes(action.section)&&unique(action.number)){
       const open=button(action.label,async()=>{
-       if(open.disabled||!open.isConnected)return
+       if(open.disabled||!open.isConnected||last!==chat.turns.at(-1))return
+       if(last.topic==='analysis'&&action.number!==activeNumber())return
        const ref={section:action.section}
        if(action.section==='mail'&&last.topic==='contact'&&last.number===action.number){
         if(action.compose==='draft'&&typeof action.body==='string'){
@@ -1970,7 +1988,7 @@ function assistantChat(){
    if(entry.paid)entry.context=analysisQuestions(chat.turns,number,request)
    entry.pending=true
    entry.operator=true
-   entry.lines=[{title:'Проверяю…',operator:true}]
+   entry.lines=[{title:entry.paid?'Выбираю источники и сверяю данные…':'Проверяю…',operator:true}]
   }else local()
   chat.turns.push(entry)
   if(chat.turns.length>30)chat.turns.shift()
@@ -1984,8 +2002,16 @@ function assistantChat(){
    if(image)command.photo=image
    else if(entry.paid)Object.assign(command,{analysis:true,context:entry.context})
    else if(!intake&&number&&prior?.topic==='plus_h'&&number===prior.number)command.previous='plus_h'
-   const result=await window.crmTools.operator(command)
+   let result=await window.crmTools.operator(command)
    if(!chat.turns.includes(entry)||denied)return
+   if(result.handled===false&&source==='submit'&&!entry.paid&&!intake&&analysis&&
+      assistantSession===chat&&input.isConnected&&number===activeNumber()&&unique(number)&&
+      orderBrief(request,number)&&!assistantPlan(request,{context:[number]})){
+    entry.paid=true
+    entry.context=analysisQuestions(chat.turns.slice(0,-1),number,request)
+    result=await window.crmTools.operator({question:request,number,analysis:true,context:entry.context})
+    if(!chat.turns.includes(entry)||denied)return
+   }
    if(result.handled===false){
     if(image)throw Error()
     local()
