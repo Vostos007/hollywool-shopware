@@ -1486,6 +1486,7 @@ function analysisIntent(request,force,followup){
  const delegated=/(?:разберис|расследуй|докопайся|выясни причину|проведи проверку|собери картину|найди причину|что пошло не так|в чем дело|где застрял)/.test(q)
  const words=q.split(' ').length
  if(/^(?:покажи|прочитай|открой|зачитай|найди|поищи) /.test(q)&&!delegated)return false
+ if(/переписк|истори[яю] писем|диалог/.test(q)&&/разбер|проанализируй|объясни|выясни|о чем|что (?:нужно|хочет|просит)/.test(q))return true
  if(delegated||topics>1&&words>=4)return true
  if(/^(?:покажи|прочитай|открой|зачитай|проверь|найди|где|какой|что с|дай)\s+.*(?:переписк|письм|писем|почт|трек|tracking)|^(?:последнее )?(?:письмо|почта|переписка|трек|tracking)[?.! ]*$|^сравни трек[?.! ]*$/.test(q))return false
  if(force)return true
@@ -1506,6 +1507,7 @@ function analysisQuestions(turns,number,request){
  if(questions.at(-1)===request)questions.pop()
  const prior=turns.at(-1)
  // Never forward mail, portal output or free-form notes as chat history.
+ if(number&&prior?.number===number&&prior.topic==='correspondence')return ['Переписка с клиентом по заказу']
  if(number&&prior?.number===number&&prior.topic==='plus_h')return ['Проверка заказа в кабинете plus H']
  return questions.slice(-3)
 }
@@ -1796,6 +1798,17 @@ function assistantChat(){
     else answer.append(row(item.title,item.subtitle,open))
    }
    if(entry.paid&&entry.topic==='analysis')answer.append(node('small',entry.cached?'ИИ · из памяти':'ИИ · анализ','assistant-stamp'))
+   if(analysis&&entry.excerpt&&entry===chat.turns.at(-1)&&entry.number===activeNumber()){
+    const review=node('details')
+    const excerpt=node('p',entry.excerpt,'operator-answer')
+    excerpt.style.whiteSpace='pre-wrap'
+    const interpret=button('Разобрать этот текст · платно',()=>{
+     if(entry!==chat.turns.at(-1)||entry.number!==activeNumber()||!unique(entry.number)||denied)return
+     ask('Что хочет клиент и что мы обещали?', 'mailReading')
+    },'assistant-action')
+    review.append(node('summary','Разобрать текст с ИИ'),node('p','Проверьте текст ниже. Если остались личные данные, не отправляйте его модели.'),excerpt,interpret)
+    answer.append(review)
+   }
    if(operator&&entry.savedText){
     const save=saveAnswer(entry,origin)
     if(!entry.saved){
@@ -1968,6 +1981,8 @@ function assistantChat(){
   const prior=chat.turns.at(-1)
   let number=activeNumber()
   const entry={q:request||'Фото',at:checked}
+  const mailReading=source==='mailReading'
+  if(mailReading&&(!analysis||!prior?.revision||prior.number!==number||prior.topic!=='correspondence'))return
   const local=()=>{
    entry.plan=assistantPlan(request,chat)
    entry.lines=entry.plan?entry.plan.lines:assistantReply(request,chat)
@@ -1999,7 +2014,10 @@ function assistantChat(){
   if(!entry.pending)return
   try{
    const command={question:request,number}
-   if(image)command.photo=image
+   if(mailReading){
+    delete command.question
+    Object.assign(command,{analysis:true,mailRevision:prior.revision})
+   }else if(image)command.photo=image
    else if(entry.paid)Object.assign(command,{analysis:true,context:entry.context})
    else if(!intake&&number&&prior?.topic==='plus_h'&&number===prior.number)command.previous='plus_h'
    let result=await window.crmTools.operator(command)
@@ -2029,7 +2047,11 @@ function assistantChat(){
     entry.topic=result.topic
     entry.cached=result.cached===true
     entry.actions=Array.isArray(result.actions)?result.actions:[]
-    if(!image&&request.length<=240)entry.savedText=result.text
+    if(result.topic==='correspondence'&&typeof result.excerpt==='string'&&/^[a-f0-9]{64}$/.test(result.revision)){
+     entry.excerpt=result.excerpt
+     entry.revision=result.revision
+    }
+    if(!image&&!mailReading&&request.length<=240&&result.topic!=='correspondence')entry.savedText=result.text
     entry.lines=[{title:result.text,operator:true}]
     if(result.number)chat.context=[result.number]
     else if(image&&!input.value&&input.isConnected)input.value=chat.draft=request
