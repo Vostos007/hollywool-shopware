@@ -129,9 +129,14 @@ check(
 );
 
 /* 5. No script-driven navigation anywhere in the block. */
-$blockStart = strpos($main, 'var COOKIE_NAME = ');
-check($blockStart !== false, 'the locale suggestion block is missing from main.js');
-$block = substr($main, (int) $blockStart);
+// Match the complete function at its opening indentation. Other widgets follow it.
+$matched = preg_match(
+    '~^([ \t]*)\(function \(\) \{\s*var COOKIE_NAME = \'hw-lang-suggest\';.*?^\1\}\)\(\);~ms',
+    $main,
+    $matches
+);
+check($matched === 1, 'the complete locale suggestion function is missing from main.js');
+$block = $matches[0] ?? '';
 check(!str_contains($block, 'location.href ='), 'the block assigns to location.href; the accept control must stay a plain link');
 check(!str_contains($block, 'location.assign'), 'the block calls location.assign; the accept control must stay a plain link');
 check(!str_contains($block, 'location.replace'), 'the block calls location.replace; the accept control must stay a plain link');
@@ -154,7 +159,7 @@ check(!str_contains($block, '.focus('), 'the block moves focus; the panel must a
 /* 7. Kill switch executed, not read. The text checks this section used to
       carry could not tell a live branch from a dead one: `2040` still
       contains `204`, so a mutated comparison stayed green. Instead the popup
-      block itself — the self-contained IIFE main.js ends with — runs under
+      block itself — the self-contained suggestion function — runs under
       Node against four stubbed endpoints, and the panel's presence in the
       document is the verdict:
         204       -> finish({ disabled: true }) -> panel never enters the DOM
@@ -168,14 +173,6 @@ $nodeBin = trim((string) shell_exec('command -v node 2>/dev/null'));
 check($nodeBin !== '', 'node is not on PATH; the 204 gate can be read here but not executed');
 
 if ($nodeBin !== '') {
-    $iifeStart = strrpos(substr($main, 0, (int) $blockStart), '(function () {');
-    check($iifeStart !== false, 'the locale suggestion IIFE could not be located before COOKIE_NAME');
-    $iife = substr($main, (int) $iifeStart);
-    check(
-        substr(rtrim($iife), -5) === '})();',
-        'the locale suggestion block is no longer the last statement of main.js and cannot be executed in isolation'
-    );
-
     $harness = <<<'JS'
 'use strict';
 const scenario = process.argv[2] || '';
@@ -213,6 +210,9 @@ const alternateLinks = [
   fakeElement({ hreflang: 'fr-FR', href: 'https://hollywool.eu/fr/' }),
   fakeElement({ hreflang: 'de-DE', href: 'https://hollywool.eu/de/' })
 ];
+
+// This fixture has a static DOM with no late consent banner.
+installGlobal('MutationObserver', class { observe() {} disconnect() {} });
 
 installGlobal('document', {
   cookie: '',
@@ -269,7 +269,7 @@ __HW_LOCALE_BLOCK_575__
 })();
 JS;
 
-    $harness = str_replace('__HW_LOCALE_BLOCK_575__', $iife, $harness);
+    $harness = str_replace('__HW_LOCALE_BLOCK_575__', $block, $harness);
     $harnessPath = tempnam(sys_get_temp_dir(), 'hw-ls-575-');
     file_put_contents($harnessPath, $harness);
     try {
