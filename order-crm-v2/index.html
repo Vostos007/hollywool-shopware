@@ -1284,7 +1284,7 @@ function assistantReply(question,chat){
   return lines
  }
  const id=identifiers[0]?.[1]
- const index=['перв','втор','трет','четверт','пят'].findIndex(word=>text.includes(word))
+ const index=['перв','втор','трет','четверт','пят'].findIndex(word=>new RegExp('(?:^| )'+word+'(?:ый|ий|ой|ому|ему|ого|его|ом|ем)(?:$|[?!. ,])').test(text))
  const tracking=text.match(/^трек(?:инг)?\s*[:№#]?\s*([0-9]{5,18})$/)?.[1]
  if(tracking){
   const found=orders.filter(o=>[...(o.parcels||[]),...(o.supplierTracks||[])].some(p=>String(p.code)===tracking)
@@ -1326,7 +1326,8 @@ function assistantReply(question,chat){
  if(!hits.length&&!id){
   if(!writing&&chat.context.length===1&&orders.some(o=>o.number===chat.context[0])){
    const n=chat.context[0]
-   say('Что сделать по заказу №'+n+'?','Например, «Ответь клиенту с извинениями» или «Проверь по всем источникам».')
+   say('По заказу №'+n+' нужен ещё один ориентир.','Уточните, что проверить у поставщика, перевозчика или в переписке.')
+   lines[0].unresolved=true
    say('Переписка','Открыть последнее письмо и ответить',n,'mail')
    say('Доставка','Проверить отправления и треки',n,'shipping')
   }else if(!writing)say(section?'Назовите номер заказа.':'Не понял вопрос.','Можно спросить «Что решить?», «Что ты умеешь?» или указать номер заказа, имя или трек.')
@@ -1467,7 +1468,7 @@ function saveAnswer(entry,thread){
  return save
 }
 // Only a manual submission can request paid analysis. Never forward local searches or notes.
-function analysisIntent(request,force,followup){
+function analysisIntent(request,force,followup,declined=false){
  const q=request.toLowerCase().replaceAll('ё','е').replace(/\s+/g,' ').trim()
  if(/^(?:михалыч,? )?(?:покажи |проверь )?(?:риски(?: на сегодня)?|что под угрозой|что (?:сейчас )?под риском|деньги под риском|где (?:я |мы )?(?:сегодня )?(?:могу |можем )?(?:сегодня )?потерять деньги|есть (?:ли )?что-то,? из-за чего я (?:сегодня )?могу потерять деньги)[?!.]*$/.test(q))return false
  if(/^(?:какие (?:сейчас )?(?:языки|локали)|(?:какая (?:сейчас )?)?версия shopware|чему (?:ты )?научился|что ты усвоил|как (?:прошло|идет) обучение|факты проекта|project_facts)/.test(q))return false
@@ -1490,7 +1491,7 @@ function analysisIntent(request,force,followup){
  if(/переписк|истори[яю] писем|диалог/.test(q)&&/разбер|проанализируй|объясни|выясни|о чем|что (?:нужно|хочет|просит)/.test(q))return true
  if(delegated||topics>1&&words>=4)return true
  // A supplier lookup remains local even immediately after a paid investigation.
- if(/^(?:михалыч,? )?(?:а |и )?(?:кому |какому (?:поставщику|складу)|на какой склад|кто из поставщиков|какие поставщики)/.test(q)&&
+ if(!declined&&/^(?:михалыч,? )?(?:а |и )?(?:кому |какому (?:поставщику|складу)|на какой склад|кто из поставщиков|какие поставщики)/.test(q)&&
     (domains[0].test(q)||!topics&&/отправил|передал|выгрузил|ушел|ушла|ушли/.test(q))&&
     !/почему|зачем|проанализируй|объясни|сравни/.test(q))return false
  if(/^(?:покажи|прочитай|открой|зачитай|проверь|найди|где|какой|что с|дай)\s+.*(?:переписк|письм|писем|почт|трек|tracking)|^(?:последнее )?(?:письмо|почта|переписка|трек|tracking)[?.! ]*$|^сравни трек[?.! ]*$/.test(q))return false
@@ -1499,9 +1500,16 @@ function analysisIntent(request,force,followup){
  return /^(?:стоит ли|имеет ли смысл|какие |какую |какое |что влияет|в чем риск|где мы |что можно |как нам |насколько |чем отличается)|проанализируй|анализ |сравни|сопоставь|порекомендуй|посоветуй|объясни|предложи|оцени|выгодн|потер[ия]|теряем|динамик|тенденц|оптимиз|как (?:лучше|снизить|повысить|увеличить|сократить|улучшить)|что (?:делать|посоветуешь|предлагаешь)|(?:почему|зачем|из-за чего|в чем причина|причин[ау])\s+\S+/.test(q)
 }
 // Only a declined local route can escalate a free-form brief, once, on manual submit.
-function orderBrief(request,number){
+function orderBrief(request,number,declined=false){
  const q=request.trim().toLowerCase().replace(/\s+/g,' ')
- return !!number&&q.split(' ').length>=6&&analysisIntent(q,true,false)&&
+ if(!number||!analysisIntent(q,true,false,declined))return false
+ if(q.length<=180&&!/[\d№#]/.test(q)&&q.includes(' ')&&
+    (/\?$/.test(q)||/^(?:кому|кто|чей|чья|куда|когда|что|сколько|уже|успел|получил|принял|дошл)/.test(q))&&
+    !/^(?:найди|поиск|прочитай|открой|скажи клиент)/.test(q)){
+  const preview=assistantReply(request,{context:[number]})
+  if(preview[0]?.unresolved)return true
+ }
+ return q.split(' ').length>=6&&
   !/[\d№#]|^(?:покажи|найди|поищи|открой|прочитай|зачитай|поиск|трек|где |глянь|проверь|что с |напомн|ответ|письмо|скажи клиент)/.test(q)
 }
 function analysisQuestions(turns,number,request){
@@ -1514,6 +1522,7 @@ function analysisQuestions(turns,number,request){
  const prior=turns.at(-1)
  // Never forward mail, portal output or free-form notes as chat history.
  if(number&&prior?.number===number&&prior.topic==='correspondence')return ['Переписка с клиентом по заказу']
+ if(number&&prior?.number===number&&prior.topic==='handoff')return ['Передача заказа поставщикам']
  if(number&&prior?.number===number&&prior.topic==='plus_h')return ['Проверка заказа в кабинете plus H']
  return questions.slice(-3)
 }
@@ -2031,8 +2040,10 @@ function assistantChat(){
    if(!chat.turns.includes(entry)||denied)return
    if(result.handled===false&&source==='submit'&&!entry.paid&&!intake&&analysis&&
       assistantSession===chat&&input.isConnected&&number===activeNumber()&&unique(number)&&
-      orderBrief(request,number)&&!assistantPlan(request,{context:[number]})){
+      orderBrief(request,number,true)&&!assistantPlan(request,{context:[number]})){
     entry.paid=true
+    entry.lines=[{title:'Сверяю данные с ИИ · платный анализ…',operator:true}]
+    show()
     entry.context=analysisQuestions(chat.turns.slice(0,-1),number,request)
     result=await window.crmTools.operator({question:request,number,analysis:true,context:entry.context})
     if(!chat.turns.includes(entry)||denied)return
