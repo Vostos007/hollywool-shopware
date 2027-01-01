@@ -20,7 +20,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import url2pathname
 
-from tests.shopware.pdp_v2_render import build_full_page_fixture, compile_base_scss
+from tests.shopware.pdp_v2_render import build_full_page_fixture, compile_base_scss, stylesheet_key
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -55,6 +55,12 @@ def _cached_page(
     return _uri_path(uri).read_text(encoding="utf-8")
 
 
+@lru_cache(maxsize=1)
+def _select_stylesheet(key: str) -> None:
+    # Rendered pages share one adjacent hw_base_scss.css. Invalidate even on an A -> B -> A edit.
+    _cached_page.cache_clear()
+
+
 def buybox_html_from_templates(
     *,
     multi_group: bool = False,
@@ -63,6 +69,7 @@ def buybox_html_from_templates(
     colour_count: int = 2,
 ) -> str:
     """Full product page rendered by the real Twig chain (plugin -> core)."""
+    _select_stylesheet(stylesheet_key())
     if not with_reference_price:
         # Always re-render the no-unit-price fixture: Playwright G5 asserts the
         # reference line is absent, and a warm lru_cache entry must not reuse HTML
@@ -81,6 +88,7 @@ def buybox_html_from_templates(
 
 def accordion_html_from_template(locale: str = "en") -> str:
     """Full rendered page including the five <details> product sections."""
+    _select_stylesheet(stylesheet_key())
     return _cached_page(locale, False, True, 2)
 
 
