@@ -1489,6 +1489,10 @@ function analysisIntent(request,force,followup){
  if(/^(?:покажи|прочитай|открой|зачитай|найди|поищи) /.test(q)&&!delegated)return false
  if(/переписк|истори[яю] писем|диалог/.test(q)&&/разбер|проанализируй|объясни|выясни|о чем|что (?:нужно|хочет|просит)/.test(q))return true
  if(delegated||topics>1&&words>=4)return true
+ // A supplier lookup remains local even immediately after a paid investigation.
+ if(/^(?:михалыч,? )?(?:а |и )?(?:кому |какому (?:поставщику|складу)|на какой склад|кто из поставщиков|какие поставщики)/.test(q)&&
+    (domains[0].test(q)||!topics&&/отправил|передал|выгрузил|ушел|ушла|ушли/.test(q))&&
+    !/почему|зачем|проанализируй|объясни|сравни/.test(q))return false
  if(/^(?:покажи|прочитай|открой|зачитай|проверь|найди|где|какой|что с|дай)\s+.*(?:переписк|письм|писем|почт|трек|tracking)|^(?:последнее )?(?:письмо|почта|переписка|трек|tracking)[?.! ]*$|^сравни трек[?.! ]*$/.test(q))return false
  if(force)return true
  if(followup&&/^(?:а |и |почему|объясни|уточни|расскажи|подробнее|что дальше|а если|как |зачем)/.test(q))return true
