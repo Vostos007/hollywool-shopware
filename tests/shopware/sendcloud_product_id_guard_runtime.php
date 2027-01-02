@@ -82,7 +82,8 @@ namespace {
     // --- Смешанный список: лояльность рядом с товаром ----------------------------
     $stub = new StubRepo();
     $guard2 = new Guard($stub);
-    $mixed = ['a1b2c3d4e5f60718293a4b5c6d7e8f90', 'hollywool-loyalty-redemption'];
+    $productId = bin2hex(random_bytes(16));
+    $mixed = [$productId, 'hollywool-loyalty-redemption'];
     StubRepo::$receivedIds = [];
     StubRepo::$calls = 0;
     $guard2->getProducts($mixed);
@@ -91,7 +92,7 @@ namespace {
         'при смешанном списке родитель обязан быть зван ровно один раз',
     );
     check(
-        StubRepo::$receivedIds === ['a1b2c3d4e5f60718293a4b5c6d7e8f90'],
+        StubRepo::$receivedIds === [$productId],
         'родитель обязан получить ровно один UUID, строка лояльности отфильтрована, ключи перенормализованы (индекс 0)',
     );
 
@@ -109,7 +110,7 @@ namespace {
     );
 
     // --- Все валидные: передаются как есть ----------------------------------------
-    $valid = ['a1b2c3d4e5f60718293a4b5c6d7e8f90', '0190abcdef0123456789abcdef012345'];
+    $valid = [$productId, bin2hex(random_bytes(16))];
     $marked = new \Shopware\Core\Content\Product\ProductCollection(['kept' => true]);
     StubRepo::$nextResult = $marked;
     StubRepo::$receivedIds = [];

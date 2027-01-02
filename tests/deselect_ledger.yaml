@@ -22,11 +22,5 @@
 #     #436); order/catalog unit drift; перемерено на чистом main @ 479c8af0.
 #   Group 3 — runner-environment: поведение зависит от чекаута/раннера.
 
-frozen_count: 1
-entries:
-  - selector: 'tests/shopware/test_large_colour_configurator_assets.py::test_pdp_heading_reserves_space_between_name_and_manufacturer_logo[meta-in-009]'
-    kind: deselect
-    date: 2026-08-25
-    reason: 'Group 2 (red on a clean checkout of main): storefront template/snippet contracts expect content the repo copy of the HollywoolPerf tree does not carry (deploy tree drift, #436).'
-    deadline: 2026-10-01
-    owner: unassigned
+frozen_count: 0
+entries: []

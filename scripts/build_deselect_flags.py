@@ -43,7 +43,6 @@ from pathlib import Path
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_LEDGER = REPO_ROOT / "tests/deselect_ledger.yaml"
 KINDS = ("deselect", "ignore")
 REQUIRED_FIELDS = ("selector", "kind", "date", "reason", "deadline", "owner")
 # Среды раннеров гейта (значения runner.environment в GitHub Actions).
@@ -237,7 +236,7 @@ def collection_check(repo_root: Path, args: list[str]) -> subprocess.CompletedPr
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("ledger", type=Path, nargs="?", default=DEFAULT_LEDGER)
+    parser.add_argument("ledger", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument(
         "--environment",
@@ -254,6 +253,10 @@ def main(argv: list[str]) -> int:
         "пропускается с печатью имени (закрытый CI этот флаг не передаёт)",
     )
     args = parser.parse_args(argv)
+    if args.ledger.resolve() == args.output.resolve() or (
+        args.output.exists() and args.ledger.samefile(args.output)
+    ):
+        parser.error("output must be a different file from the input ledger")
 
     guard = venv_guard_problem(Path(sysconfig.get_paths()["purelib"]))
     if guard:

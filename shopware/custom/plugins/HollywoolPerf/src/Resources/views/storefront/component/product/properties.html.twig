@@ -34,7 +34,7 @@
     {% endfor %}
     {# The yarn weight class (DK, Sport…) is shown in the key-facts line under the H1 (V109,
        owner 06.12), so the facts table does not repeat it. #}
-    {% set hwHiddenPropertyGroupIds = ['59888411b85c58e6858ee3f30e0e5b1a', 'e88ee0e8a5a258bcbe908e8f2af24b9f', 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4'] %}
+    {% set hwHiddenPropertyGroupIds = ['59888411b85c58e6858ee3f30e0e5b1a', 'e88ee0e8a5a258bcbe908e8f2af24b9f'] %}
     {% set hwHiddenPropertyOptionIds = ['cecf89d13a775d10ae340d896d8778d6', 'eda64964269c507ba3e1aef753b3817c'] %}
     {% if '2dc597c47c435dfcadd62da644cbd0b8' in hwAvailablePropertyGroupIds and '07eb34c7ba315d29b46738d79ba68f8d' in hwAvailablePropertyGroupIds %}
         {% set hwHiddenPropertyGroupIds = hwHiddenPropertyGroupIds|merge(['4833d1c368215c1b9ce7496c2a714ab5', '5061da15efef5209a6feb2700cdbd719', 'e7d7f006f5ee52639a44b3852389625d']) %}

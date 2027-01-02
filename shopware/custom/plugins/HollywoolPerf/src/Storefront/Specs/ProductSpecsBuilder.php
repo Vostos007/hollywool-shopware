@@ -109,7 +109,6 @@ class ProductSpecsBuilder
 
     private const GROUP_ID_SLOTS = [
         'e88ee0e8a5a258bcbe908e8f2af24b9f' => 'yarnWeight',
-        'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4' => 'yarnWeight',
         'b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5' => 'composition',
         '2dc597c47c435dfcadd62da644cbd0b8' => 'yardage',
         '5061da15efef5209a6feb2700cdbd719' => 'yardage',
